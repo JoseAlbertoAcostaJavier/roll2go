@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, X } from "lucide-react";
 import Avatar from "@/app/components/ui/Avatar";
 import { card, cardTitle, errorClass, field, labelClass, primaryButton, successClass } from "@/app/components/ui/formStyles";
+import { FIRST_YEAR, PRIVACY_FIELDS, VISIBILITIES, type ProfilePrivacy, type Visibility } from "@/lib/shared/profile";
+import { system as rpgSystems } from "@/lib/utils/systems";
 
 const SIZE = 256;
 
@@ -24,7 +26,8 @@ async function squareAvatar(file: File): Promise<File> {
   return new File([blob], "avatar.webp", { type: blob.type });
 }
 
-type Errors = Partial<Record<"displayName" | "pronouns" | "location" | "bio" | "avatar", string>>;
+type Errors = Partial<Record<"displayName" | "pronouns" | "location" | "bio" | "avatar" | "playingSince", string>>;
+const YEARS = Array.from({ length: new Date().getFullYear() - FIRST_YEAR + 1 }, (_, i) => new Date().getFullYear() - i);
 
 export default function ProfileForm({
   username,
@@ -33,13 +36,20 @@ export default function ProfileForm({
 }: {
   username: string;
   avatarUrl: string | null;
-  initial: { displayName: string; pronouns: string; location: string; bio: string };
+  initial: {
+    displayName: string; pronouns: string; location: string; bio: string;
+    lookingForGroup: boolean; favoriteSystems: string[]; playingSince: number | null; privacy: ProfilePrivacy;
+  };
 }) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(initial.displayName);
   const [pronouns, setPronouns] = useState(initial.pronouns);
   const [location, setLocation] = useState(initial.location);
   const [bio, setBio] = useState(initial.bio);
+  const [lookingForGroup, setLookingForGroup] = useState(initial.lookingForGroup);
+  const [favoriteSystems, setFavoriteSystems] = useState<string[]>(initial.favoriteSystems);
+  const [playingSince, setPlayingSince] = useState(initial.playingSince ? String(initial.playingSince) : "");
+  const [privacy, setPrivacy] = useState<ProfilePrivacy>(initial.privacy);
   const [avatar, setAvatar] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -97,6 +107,12 @@ export default function ProfileForm({
       fd.set("pronouns", pronouns);
       fd.set("location", location);
       fd.set("bio", bio);
+      fd.set("lookingForGroup", String(lookingForGroup));
+      fd.set("favoriteSystems", favoriteSystems.join(","));
+      fd.set("playingSince", playingSince);
+      fd.set("privacyCharacters", privacy.characters);
+      fd.set("privacyFriends", privacy.friends);
+      fd.set("privacyLocation", privacy.location);
       fd.set("removeAvatar", String(removeAvatar));
       if (avatar) fd.set("avatar", avatar);
 
@@ -183,6 +199,72 @@ export default function ProfileForm({
         <p className="mt-1 text-right text-xs text-muted">{bio.length}/500</p>
         {errors.bio && <p className={errorClass} role="alert">{errors.bio}</p>}
       </div>
+
+      {/* Como jugador: todo opcional; se enseña en «Sobre el jugador» del perfil */}
+      <fieldset className="mb-6 border-t border-line pt-6">
+        <legend className="sr-only">Como jugador</legend>
+        <h3 className="mb-4 font-heading text-base font-bold text-fg">Como jugador</h3>
+
+        <label className="mb-5 flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-line bg-surface/40 p-4">
+          <span>
+            <span className="block font-semibold text-fg">Buscando grupo</span>
+            <span className="block text-sm text-muted">Muestra en tu perfil que te interesa unirte a campañas y conocer jugadores.</span>
+          </span>
+          <input type="checkbox" role="switch" checked={lookingForGroup} onChange={(e) => setLookingForGroup(e.target.checked)} className="peer sr-only" />
+          <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full border border-line-strong bg-panel transition-colors peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-soft after:absolute after:left-0.5 after:top-0.5 after:size-4.5 after:rounded-full after:bg-muted after:transition-transform after:content-[''] peer-checked:after:translate-x-5 peer-checked:after:bg-white" />
+        </label>
+
+        <div className="mb-5">
+          <p className={labelClass} id="favorite-systems-label">Juegos favoritos</p>
+          <div role="group" aria-labelledby="favorite-systems-label" className="flex flex-wrap gap-2">
+            {rpgSystems.map((sys) => {
+              const on = favoriteSystems.includes(sys.id);
+              return (
+                <label key={sys.id} className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${on ? "border-brand bg-brand/10 text-fg" : "border-line-strong text-muted hover:text-fg"}`}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => setFavoriteSystems((f) => (on ? f.filter((x) => x !== sys.id) : [...f, sys.id]))}
+                    className="sr-only"
+                  />
+                  {sys.name}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="max-w-xs">
+          <label htmlFor="playingSince" className={labelClass}>Juego desde</label>
+          <select id="playingSince" value={playingSince} onChange={(e) => setPlayingSince(e.target.value)} className={field}>
+            <option value="">Sin indicar</option>
+            {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          {errors.playingSince && <p className={errorClass} role="alert">{errors.playingSince}</p>}
+        </div>
+      </fieldset>
+
+      {/* Privacidad: quién ve cada apartado del perfil (uno mismo lo ve siempre) */}
+      <fieldset id="privacidad" className="mb-6 scroll-mt-24 border-t border-line pt-6">
+        <legend className="sr-only">Privacidad</legend>
+        <h3 className="mb-1 font-heading text-base font-bold text-fg">Privacidad</h3>
+        <p className="mb-4 text-sm text-muted">Quién puede ver cada apartado de tu perfil. Tú siempre lo ves todo.</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {PRIVACY_FIELDS.map((f) => (
+            <div key={f.id}>
+              <label htmlFor={`privacy-${f.id}`} className={labelClass}>{f.label}</label>
+              <select
+                id={`privacy-${f.id}`}
+                value={privacy[f.id]}
+                onChange={(e) => setPrivacy((p) => ({ ...p, [f.id]: e.target.value as Visibility }))}
+                className={field}
+              >
+                {VISIBILITIES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      </fieldset>
 
       {formError && <p className="mb-4 text-sm text-danger" role="alert">{formError}</p>}
 

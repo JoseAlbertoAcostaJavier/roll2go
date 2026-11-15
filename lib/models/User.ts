@@ -27,6 +27,17 @@ const UserSchema = new mongoose.Schema(
     location: { type: String, trim: true, maxlength: 60, default: "" },
     bio: { type: String, maxlength: 500, default: "" },
     avatarId: { type: mongoose.Schema.Types.ObjectId, ref: "CampaignImage" },
+    // Preferencias de jugador, todas opcionales: si busca grupo, sus sistemas favoritos (ids de lib/utils/systems.ts)
+    // y desde qué año juega
+    lookingForGroup: { type: Boolean, default: false },
+    favoriteSystems: { type: [String], default: [] },
+    playingSince: { type: Number, default: null },
+    // Quién ve cada apartado del perfil (lib/shared/profile.ts): todos, solo amigos o solo uno mismo
+    privacy: {
+      characters: { type: String, enum: ["everyone", "friends", "nobody"], default: "friends" },
+      friends: { type: String, enum: ["everyone", "friends", "nobody"], default: "friends" },
+      location: { type: String, enum: ["everyone", "friends", "nobody"], default: "everyone" },
+    },
     // Cambio de correo pendiente de confirmar (reutiliza verifyTokenHash y verifyTokenExpires)
     pendingEmail: { type: String, select: false, lowercase: true },
     // Si, además de en Roll2Go, la notificación llega por correo

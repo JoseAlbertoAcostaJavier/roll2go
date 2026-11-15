@@ -1,28 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
-import ProfileCard from "@/app/components/account/ProfileCard";
+import ProfileView, { PROFILE_TABS, type ProfileTab } from "@/app/components/account/ProfileView";
 import { requireUser } from "@/lib/server/auth/currentUser";
-import { getPublicProfile } from "@/lib/server/account/userProfile";
+import { loadProfilePage } from "@/lib/server/account/userProfile";
+import { first } from "@/lib/utils/utils";
 
 export const metadata: Metadata = { title: "Mi perfil" };
 
-export default async function MyProfilePage() {
+export default async function MyProfilePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireUser("/profile");
-  const profile = await getPublicProfile(me.username);
+  const profile = await loadProfilePage(me.id, me.username);
   if (!profile) notFound();
-
-  return (
-    <div className="mx-auto max-w-xl px-5 py-10">
-      <ProfileCard profile={profile}>
-        <Link
-          href="/settings/profile"
-          className="flex items-center gap-2 rounded-md border border-brand px-4 py-2 text-sm font-bold text-brand-soft transition-colors hover:bg-brand hover:text-white"
-        >
-          <Pencil size={14} aria-hidden="true" /> Editar perfil
-        </Link>
-      </ProfileCard>
-    </div>
-  );
+  const sp = await searchParams;
+  const tab = PROFILE_TABS.find((t) => t === first(sp.tab)) ?? "resumen";
+  return <ProfileView profile={profile} tab={tab as ProfileTab} base="/profile" />;
 }

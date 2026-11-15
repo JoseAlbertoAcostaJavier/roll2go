@@ -9,6 +9,8 @@ import { createVerificationToken } from "@/lib/server/auth/verification";
 import { sendVerificationEmail } from "@/lib/server/notifications/mail";
 import { fail, type Result } from "@/lib/server/result";
 import { CAMPAIGN_EMAIL_PREFS, type EmailPrefs } from "@/lib/shared/notificationText";
+import { privacyOf } from "@/lib/shared/profile";
+import { system as rpgSystems } from "@/lib/utils/systems";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,12 +33,18 @@ export async function emailPrefsOf(userId: string) {
 // Datos del perfil que se editan en la página del perfil
 export async function profileFields(userId: string) {
   await connectDB();
-  const u = await User.findById(userId).select("displayName pronouns location bio").lean();
+  const u = await User.findById(userId)
+    .select("displayName pronouns location bio lookingForGroup favoriteSystems playingSince privacy")
+    .lean();
   return {
     displayName: (u?.displayName ?? "") as string,
     pronouns: (u?.pronouns ?? "") as string,
     location: (u?.location ?? "") as string,
     bio: (u?.bio ?? "") as string,
+    lookingForGroup: !!u?.lookingForGroup,
+    favoriteSystems: ((u?.favoriteSystems ?? []) as string[]).filter((id) => rpgSystems.some((s) => s.id === id)),
+    playingSince: typeof u?.playingSince === "number" ? (u.playingSince as number) : null,
+    privacy: privacyOf(u?.privacy),
   };
 }
 

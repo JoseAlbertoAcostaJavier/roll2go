@@ -1,52 +1,28 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import ConfirmAction from "@/app/components/ui/ConfirmAction";
-import FriendActions from "@/app/components/social/FriendActions";
-import ProfileCard from "@/app/components/account/ProfileCard";
+import ProfileView, { PROFILE_TABS, type ProfileTab } from "@/app/components/account/ProfileView";
 import { requireUser } from "@/lib/server/auth/currentUser";
-import { getPublicProfile } from "@/lib/server/account/userProfile";
-import { relationBetween } from "@/lib/server/social/friends";
-import { blockStatus } from "@/lib/server/social/blocks";
+import { loadProfilePage } from "@/lib/server/account/userProfile";
+import { first } from "@/lib/utils/utils";
 
 export const metadata: Metadata = { title: "Perfil" };
 
-export default async function UserProfilePage({ params }: { params: Promise<{ username: string }> }) {
+// Perfil de otro jugador: lo que su privacidad deja ver y las acciones sociales (el propio redirige a /profile)
+export default async function UserProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ username: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { username } = await params;
   const me = await requireUser(`/users/${username}`);
   if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) notFound();
   if (username.toLowerCase() === me.username.toLowerCase()) redirect("/profile");
 
-  const profile = await getPublicProfile(username);
+  const profile = await loadProfilePage(me.id, username);
   if (!profile) notFound();
-  const [relation, block] = await Promise.all([relationBetween(me.id, profile.id), blockStatus(me.id, profile.id)]);
-
-  return (
-    <div className="mx-auto max-w-xl px-5 py-10">
-      <ProfileCard profile={profile}>
-        {block.byMe ? (
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-sm text-muted">Has bloqueado a {username}.</p>
-            <ConfirmAction
-              url={`/api/blocks/${profile.username}`}
-              method="DELETE"
-              label="Desbloquear"
-              question="¿Desbloquear a este usuario?"
-              confirmLabel="Sí, desbloquear"
-            />
-          </div>
-        ) : block.byThem ? null : (
-          <div className="flex flex-col items-center gap-4">
-            <FriendActions username={profile.username} initialRelation={relation} showStatus />
-            <ConfirmAction
-              url={`/api/blocks/${profile.username}`}
-              method="PUT"
-              label="Bloquear usuario"
-              question={`¿Quieres bloquear a ${username}? Dejará de poder escribirte y enviarte solicitudes.`}
-              confirmLabel="Sí, bloquear"
-            />
-          </div>
-        )}
-      </ProfileCard>
-    </div>
-  );
+  const sp = await searchParams;
+  const tab = PROFILE_TABS.find((t) => t === first(sp.tab)) ?? "resumen";
+  return <ProfileView profile={profile} tab={tab as ProfileTab} base={`/users/${profile.username}`} />;
 }

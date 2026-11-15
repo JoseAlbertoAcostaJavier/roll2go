@@ -7,7 +7,19 @@ import { storeImage, type NewImage } from "@/lib/server/campaigns/campaignInput"
 import { officialBookIds } from "@/lib/server/catalog/books";
 import { fail, type Result } from "@/lib/server/result";
 
-export type ProfileInput = { displayName: string; pronouns: string; location: string; bio: string };
+import type { ProfilePrivacy } from "@/lib/shared/profile";
+
+/** Lo que se edita del perfil (ya validado). Las preferencias y la privacidad, si vienen, también se guardan. */
+export type ProfileInput = {
+  displayName: string;
+  pronouns: string;
+  location: string;
+  bio: string;
+  lookingForGroup?: boolean;
+  favoriteSystems?: string[];
+  playingSince?: number | null;
+  privacy?: ProfilePrivacy;
+};
 
 /* Guarda el perfil (ya validado). Con `newAvatar` sustituye la foto; con `removeAvatar`, la quita. La foto antigua se
    borra después de guardar; si el guardado falla, se borra la nueva. */
@@ -29,6 +41,10 @@ export async function updateProfile(
     location,
     bio,
   };
+  if (fields.lookingForGroup !== undefined) set.lookingForGroup = fields.lookingForGroup;
+  if (fields.favoriteSystems !== undefined) set.favoriteSystems = fields.favoriteSystems;
+  if (fields.playingSince !== undefined) set.playingSince = fields.playingSince;
+  if (fields.privacy !== undefined) set.privacy = fields.privacy;
   const unset: Record<string, ""> = {};
   let createdId: unknown;
   let oldAvatar: unknown;

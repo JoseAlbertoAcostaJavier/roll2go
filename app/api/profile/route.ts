@@ -4,6 +4,8 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { detectImageType } from "@/lib/server/account/images";
 import { updateProfile } from "@/lib/server/account/profile";
 import { failureResponse } from "@/lib/server/result";
+import { playingSinceOf, privacyOf } from "@/lib/shared/profile";
+import { system as rpgSystems } from "@/lib/utils/systems";
 
 const MAX_AVATAR = 512 * 1024; // el navegador ya la reduce a 256x256, así que pesa muy poco
 
@@ -40,6 +42,18 @@ export async function PATCH(req: NextRequest) {
   if (location.length > 60) errors.location = "Máximo 60 caracteres.";
   if (bio.length > 500) errors.bio = "Máximo 500 caracteres.";
 
+  // Preferencias de jugador y privacidad: los sistemas que existen, un año válido (o vacío) y una visibilidad por apartado
+  const lookingForGroup = text(form.get("lookingForGroup")) === "true";
+  const favoriteSystems = [...new Set(text(form.get("favoriteSystems")).split(",").filter((id) => rpgSystems.some((s) => s.id === id)))];
+  const sinceRaw = text(form.get("playingSince")).trim();
+  const playingSince = sinceRaw ? playingSinceOf(sinceRaw) : null;
+  if (sinceRaw && playingSince === null) errors.playingSince = "Elige un año entre 1974 y el actual.";
+  const privacy = privacyOf({
+    characters: text(form.get("privacyCharacters")),
+    friends: text(form.get("privacyFriends")),
+    location: text(form.get("privacyLocation")),
+  });
+
   let newAvatar: { data: Buffer; contentType: string } | undefined;
   const entry = form.get("avatar");
   if (entry instanceof File && entry.size > 0) {
@@ -56,7 +70,7 @@ export async function PATCH(req: NextRequest) {
 
   const result = await updateProfile(
     session.id,
-    { displayName, pronouns, location, bio },
+    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy },
     newAvatar,
     text(form.get("removeAvatar")) === "true",
   );
