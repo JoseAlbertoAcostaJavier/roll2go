@@ -54,8 +54,8 @@ function Row({ name, source, chip, summary, entry, aside, extra, children }: {
                 {entry && !entry.nameEs && <UntranslatedTag className="ml-2" />}
               </span>
               {extra}
-              {source && <span className="block text-xs text-brand-soft">{source}</span>}
-              {chip && <span className={`${tagChip} mt-1 inline-block text-[11px]!`}>{chip}</span>}
+              {source && <span className="block text-xs text-muted">{source}</span>}
+              {chip && <span className={`${tagChip} mt-1 inline-block`}>{chip}</span>}
             </span>
             <span className="line-clamp-2 min-w-0 text-muted group-aria-expanded:hidden print:hidden">{summary}</span>
           </span>

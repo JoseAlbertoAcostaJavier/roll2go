@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T12:00:00Z",
+  "title": "Design System: Roll2Go",
+  "extensions": {
+    "colorMeta": {
+      "brand": { "role": "primary", "displayName": "Rojo dado", "canonical": "#dc3741", "tonalRamp": ["#3a0d11", "#5e151b", "#8f1d25", "#c22d37", "#dc3741", "#e85a62", "#f27474", "#fbd3d5"] },
+      "brand-hover": { "role": "primary", "displayName": "Rojo dado presionado", "canonical": "#c22d37" },
+      "brand-dark": { "role": "primary", "displayName": "Rojo sangre seca", "canonical": "#8f1d25" },
+      "brand-soft": { "role": "primary", "displayName": "Rojo brasa", "canonical": "#f27474" },
+      "surface": { "role": "neutral", "displayName": "Mesa nocturna", "canonical": "#121214", "tonalRamp": ["#0a0a0b", "#121214", "#1a1a1c", "#222224", "#2e2e31", "#45454a", "#737378", "#b8b8bc"] },
+      "panel": { "role": "neutral", "displayName": "Tapete", "canonical": "#222224" },
+      "line": { "role": "neutral", "displayName": "Hilo", "canonical": "#45454a" },
+      "line-strong": { "role": "neutral", "displayName": "Hilo marcado", "canonical": "#737378" },
+      "fg": { "role": "neutral", "displayName": "Pergamino", "canonical": "#f5f5f5" },
+      "muted": { "role": "neutral", "displayName": "Ceniza", "canonical": "#b8b8bc" },
+      "danger": { "role": "semantic", "displayName": "Peligro", "canonical": "#ef4444" },
+      "success": { "role": "semantic", "displayName": "Éxito", "canonical": "#6fd08c" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Solo los nombres de sistema en la rejilla de Inicio." },
+      "headline": { "displayName": "Headline", "purpose": "El h1 de cada página." },
+      "title": { "displayName": "Title", "purpose": "Títulos de tarjeta y de sección." },
+      "body": { "displayName": "Body", "purpose": "Texto de interfaz; la prosa de reglas va en 1rem a 65–75ch." },
+      "label": { "displayName": "Label", "purpose": "Botones compactos, metadatos y contadores." }
+    },
+    "shadows": [
+      { "name": "card-rest", "value": "0 1px 2px 0 rgba(0,0,0,0.05)", "purpose": "Tarjetas de catálogo en reposo." },
+      { "name": "overlay", "value": "0 12px 30px rgba(0,0,0,0.6)", "purpose": "Menú móvil y elementos que flotan sobre la página." }
+    ],
+    "motion": [
+      { "name": "fade-up", "value": "0.35s cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Contenido que aparece (8px hacia arriba)." },
+      { "name": "fade-in", "value": "0.2s ease-out", "purpose": "Capas y fondos que aparecen." },
+      { "name": "pop", "value": "0.16s cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Menús y chips (escala desde 0.94)." },
+      { "name": "state", "value": "150ms ease", "purpose": "Cambios de color en hover y foco." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "nav", "value": "1248px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción principal de una zona; solo una en rojo.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Crear personaje</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#dc3741);color:#fff;font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;padding:10px 20px;border:0;border-radius:6px;cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:var(--color-brand-hover,#c22d37)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand-soft,#f27474);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acciones secundarias (buscar, enviar mensaje), sin rojo.",
+      "html": "<button class=\"ds-btn-secondary\">Buscar</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;background:var(--color-panel,#222224);color:var(--color-fg,#f5f5f5);font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;padding:10px 20px;border:1px solid var(--color-line-strong,#737378);border-radius:6px;cursor:pointer;transition:border-color .15s}.ds-btn-secondary:hover{border-color:var(--color-fg,#f5f5f5)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-brand-soft,#f27474);outline-offset:2px}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Input hundido en surface con etiqueta encima.",
+      "html": "<label class=\"ds-field\"><span>Nombre</span><input placeholder=\"Elara\"></label>",
+      "css": ".ds-field{display:block;font-family:'Open Sans',sans-serif;color:var(--color-fg,#f5f5f5)}.ds-field span{display:block;margin-bottom:6px;font-size:14px;font-weight:600}.ds-field input{width:100%;background:var(--color-surface,#121214);color:var(--color-fg,#f5f5f5);border:1px solid var(--color-line-strong,#737378);border-radius:6px;padding:10px 12px;font:inherit}.ds-field input::placeholder{color:var(--color-muted,#b8b8bc)}.ds-field input:focus{outline:none;border-color:var(--color-brand,#dc3741)}"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filtro de estado con contador; el activo en rojo suave.",
+      "html": "<span class=\"ds-chip ds-chip-active\">Activos <b>8</b></span> <span class=\"ds-chip\">Retirados <b>1</b></span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-line,#45454a);border-radius:9999px;padding:4px 12px;font-family:'Open Sans',sans-serif;font-size:14px;font-weight:600;color:var(--color-muted,#b8b8bc);cursor:pointer;transition:border-color .15s,color .15s}.ds-chip b{font-size:12px}.ds-chip:hover{border-color:var(--color-line-strong,#737378);color:var(--color-fg,#f5f5f5)}.ds-chip-active{border-color:var(--color-brand,#dc3741);background:rgba(220,55,65,.1);color:var(--color-fg,#f5f5f5)}.ds-chip-active b{color:var(--color-brand-soft,#f27474)}"
+    },
+    {
+      "name": "Tarjeta",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Panel elevado por tono con borde fino.",
+      "html": "<article class=\"ds-card\"><h3>Puntos de golpe</h3><p>7 / 7 · Dados de golpe 1d6</p></article>",
+      "css": ".ds-card{background:var(--color-panel,#222224);border:1px solid var(--color-line,#45454a);border-radius:12px;padding:24px;color:var(--color-fg,#f5f5f5);font-family:'Open Sans',sans-serif}.ds-card h3{margin:0 0 8px;font-family:Montserrat,sans-serif;font-size:20px;font-weight:700}.ds-card p{margin:0;font-size:14px;color:var(--color-muted,#b8b8bc)}"
+    },
+    {
+      "name": "Navegación principal",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Menú superior en mayúsculas con subrayado rojo en el activo.",
+      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Mis personajes</a><a>Mis campañas</a><a>Social</a></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;background:var(--color-surface,#121214)}.ds-nav a{position:relative;padding:16px 12px;font-family:Montserrat,sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.025em;color:#d1d5db;cursor:pointer;transition:color .15s}.ds-nav a:hover,.ds-nav a[aria-current]{color:#fff}.ds-nav a::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--color-brand,#dc3741);transform:scaleX(0);transform-origin:left;transition:transform .3s}.ds-nav a:hover::after,.ds-nav a[aria-current]::after{transform:scaleX(1)}"
+    },
+    {
+      "name": "Tarjeta de catálogo",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Firma del catálogo: texto a la izquierda y retrato fundido a la derecha.",
+      "html": "<article class=\"ds-cat\"><div class=\"ds-cat-art\"></div><div class=\"ds-cat-body\"><h3>Bárbaro</h3><i>Manual del Jugador 2024</i><span></span><p>Guerreros que canalizan una furia primigenia.</p></div></article>",
+      "css": ".ds-cat{position:relative;overflow:hidden;min-height:256px;background:var(--color-panel,#222224);border:1px solid var(--color-line,#45454a);border-radius:12px;transition:border-color .3s}.ds-cat:hover{border-color:var(--color-line-strong,#737378)}.ds-cat-art{position:absolute;top:0;bottom:0;right:0;width:60%;opacity:.75;background:linear-gradient(160deg,#5e151b,#121214);-webkit-mask-image:linear-gradient(to right,transparent,#000 45%);mask-image:linear-gradient(to right,transparent,#000 45%)}.ds-cat-body{position:relative;padding:20px 30% 20px 20px;font-family:'Open Sans',sans-serif;color:var(--color-fg,#f5f5f5)}.ds-cat-body h3{margin:0;font-family:Montserrat,sans-serif;font-size:20px;font-weight:800}.ds-cat-body i{font-size:12px;color:var(--color-muted,#b8b8bc)}.ds-cat-body span{display:block;width:75%;height:1px;margin:8px 0 12px;background:rgba(220,55,65,.7)}.ds-cat-body p{margin:0;font-size:14px;line-height:1.6}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La ficha viva",
+    "overview": "Roll2Go convierte la hoja de personaje de papel en una herramienta: precisa, siempre a mano y sin adornos. Casi toda la app está en modo Operate. El jugador prepara en el ordenador y juega con el móvil o el portátil en la mesa, así que la interfaz se lee de un vistazo, es densa donde hace falta (PV, conjuros, inventario) y no hace esperar con coreografías. El mundo es una mesa a oscuras. El fondo es casi negro y los paneles se elevan un escalón por tono, no por sombra. El rojo de la marca es el dado: marca la acción principal, el elemento activo y la identidad, y nada más. La personalidad vive en los detalles: los retratos de clase fundidos con el panel, los iconos propios de la ficha y el logotipo con el dado. No vive en efectos.",
+    "keyCharacteristics": [
+      "Tema oscuro único (`color-scheme: dark`), con impresión en claro.",
+      "Rojo de marca reservado a la acción principal y al estado activo.",
+      "Profundidad por tono (surface → panel), bordes finos y sombras discretas.",
+      "Montserrat para la voz de la interfaz, Open Sans para leer.",
+      "Movimiento corto y de estado: aparecer, desvanecer y saltar.",
+      "Objetivo de accesibilidad WCAG 2.1 AA."
+    ],
+    "rules": [
+      { "name": "La regla del dado único", "body": "El rojo de marca rellena como mucho una acción por zona: la principal. Las acciones secundarias van en panel con borde, nunca en rojo.", "section": "colors" },
+      { "name": "La regla del rojo legible", "body": "El rojo de marca no se usa como color de texto pequeño sobre surface o panel (no llega a 4,5:1). Para texto e iconos, usa el rojo brasa.", "section": "colors" },
+      { "name": "La regla del token", "body": "El texto principal es `fg`, no `white` ni los grises de Tailwind.", "section": "colors" },
+      { "name": "La regla de la voz única", "body": "Las mayúsculas con tracking son de la navegación y de los botones compactos. Los títulos de sección no se escriben en mayúsculas, y no se pone una etiqueta encima de un título o de un grupo de controles.", "section": "typography" },
+      { "name": "La regla de la barra de estado", "body": "El borde rojo izquierdo de 4px solo marca el elemento activo en las navegaciones verticales. Los títulos de tarjeta no la llevan: ganan peso con la tipografía (Montserrat 700–800 en `fg`) o, si necesitan acento, con la línea roja de 1px del catálogo.", "section": "shapes" },
+      { "name": "La regla del escalón", "body": "Un bloque se eleva cambiando de surface a panel y añadiendo un borde, no con una sombra. Nunca va un panel dentro de otro panel del mismo tono.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar los tokens (`fg`, `muted`, `panel`, `line`…) en vez de `white`, `gray-*` o valores `[#hex]`.",
+      "Do reservar el rojo dado para una acción principal por zona y para el estado activo.",
+      "Do usar el rojo brasa cuando el rojo tenga que ser texto o icono.",
+      "Do elevar cambiando de surface a panel y con un borde de 1px.",
+      "Do usar 6px en los controles, 12px en las tarjetas y redondo en los chips y avatares.",
+      "Do mantener las transiciones en 150–300ms y las animaciones de entrada (fade-up de 0,35s, fade-in de 0,2s y pop de 0,16s) solo al aparecer contenido.",
+      "Do comprobar cada pantalla de la ficha también al imprimir."
+    ],
+    "donts": [
+      "Don't poner un segundo botón rojo junto al principal.",
+      "Don't escribir los títulos de sección en mayúsculas ni poner etiquetas encima de los títulos.",
+      "Don't anidar paneles del mismo tono ni añadir sombras para separar bloques.",
+      "Don't usar texto con degradado, brillos de color ni desenfoque decorativo.",
+      "Don't usar la barra roja izquierda en títulos ni en tarjetas; solo marca el activo en las navegaciones verticales.",
+      "Don't modificar los iconos de `public/assets/icons/light/`."
+    ]
+  }
+}

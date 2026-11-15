@@ -5,7 +5,7 @@ import UserLink from "@/app/components/ui/UserLink";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { campaignOverview } from "@/lib/server/campaigns/queries";
 
-const heading = "mb-3 border-l-4 border-brand pl-3 font-heading text-xl font-bold";
+const heading = "mb-3 font-heading text-xl font-bold";
 
 export default async function CampaignDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

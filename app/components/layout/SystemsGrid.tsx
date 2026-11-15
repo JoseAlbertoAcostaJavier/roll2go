@@ -60,7 +60,7 @@ export default function SystemsGrid() {
   const ordered = [...system].sort((a, b) => Number(isSystemAvailable(b)) - Number(isSystemAvailable(a)));
   return (
     <section id="sistemas">
-      <h2 className="mb-5 border-l-4 border-brand pl-3 font-heading text-2xl font-bold">Sistemas</h2>
+      <h2 className="mb-5 font-heading text-2xl font-bold">Sistemas</h2>
       <div className="grid gap-5 pb-16 md:grid-cols-2 xl:grid-cols-3">
         {ordered.map((s) => {
           const href = systemHref(s);

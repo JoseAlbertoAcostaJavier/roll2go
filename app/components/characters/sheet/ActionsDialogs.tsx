@@ -79,7 +79,7 @@ export default function ActionsDialogs({ characterId, active, spells, basics, fe
         <StatDialog title={basic.info.name} description="" onClose={() => setBasic(null)} opener={basic.opener}>
           <div className="mb-4 flex items-center gap-3 text-muted">
             <MaskIcon src={basic.info.icon} size={40} className="text-brand-soft" />
-            <span className="text-sm font-semibold uppercase tracking-wide">{basic.info.time}</span>
+            <span className="text-sm font-semibold">{basic.info.time}</span>
           </div>
           {basic.info.description
             ? <Bbcode source={basic.info.description} className="text-sm" />
@@ -96,7 +96,7 @@ export default function ActionsDialogs({ characterId, active, spells, basics, fe
       )}
       {feature && (
         <StatDialog title={feature.info.name} description="" onClose={() => setFeature(null)} opener={feature.opener}>
-          <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted">{feature.info.source}</p>
+          <p className="mb-4 text-sm font-semibold text-muted">{feature.info.source}</p>
           {feature.info.description
             ? <Bbcode source={feature.info.description} className="text-sm" />
             : <p className="text-sm text-muted">Sin descripción.</p>}
@@ -118,7 +118,7 @@ export function SpellLink({ spellRef, name }: { spellRef: Ref; name: string }) {
         e.preventDefault();
         openSpell(spellRef, e.currentTarget);
       }}
-      className="inline-block py-0.5 font-semibold text-fg hover:text-brand-soft hover:underline"
+      className="relative inline-block py-0.5 font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
     >
       {name}
     </a>
@@ -133,7 +133,7 @@ export function BasicActionButton({ actionKey, name }: { actionKey: string; name
       type="button"
       data-print="text"
       onClick={(e) => openBasic(actionKey, e.currentTarget)}
-      className="inline-block py-0.5 font-semibold text-fg hover:text-brand-soft hover:underline"
+      className="relative inline-block py-0.5 font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
     >
       {name}
     </button>
@@ -148,7 +148,7 @@ export function FeatureButton({ featureKey, name }: { featureKey: string; name: 
       type="button"
       data-print="text"
       onClick={(e) => openFeature(featureKey, e.currentTarget)}
-      className="inline-block py-0.5 text-left font-semibold text-fg hover:text-brand-soft hover:underline"
+      className="relative inline-block py-0.5 text-left font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
     >
       {name}
     </button>
@@ -163,7 +163,7 @@ export function ItemButton({ lineId, name }: { lineId: string; name: string }) {
       type="button"
       data-print="text"
       onClick={(e) => openItem(lineId, e.currentTarget)}
-      className="inline-block py-0.5 text-left font-semibold text-fg hover:text-brand-soft hover:underline"
+      className="relative inline-block py-0.5 text-left font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
     >
       {name}
     </button>

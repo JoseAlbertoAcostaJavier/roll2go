@@ -73,7 +73,7 @@ export default function BasicActionsManager({ characterId, title, options }: { c
         aria-label={`Gestionar ${title}`}
         title="Gestionar acciones"
         onClick={(e) => setOpener(e.currentTarget)}
-        className="rounded p-0.5 text-muted transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand print:hidden"
+        className="relative rounded p-0.5 text-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-white focus-visible:outline-2 focus-visible:outline-brand print:hidden"
       >
         <Settings size={16} aria-hidden="true" />
       </button>
@@ -83,7 +83,7 @@ export default function BasicActionsManager({ characterId, title, options }: { c
           <p className="mb-3 text-sm text-muted">Activa las que quieras ver en la ficha. Las que no tienen texto oficial en español se pueden renombrar y traducir.</p>
           {books.map((book) => (
             <section key={book} className="mb-4" aria-label={book}>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{book}</h4>
+              <h4 className="mb-1 text-xs font-semibold text-muted">{book}</h4>
               <ul>
                 {options.filter((o) => o.book === book).map((o) => (
                   <li key={o.key} className="rounded-md px-2 py-1 hover:bg-surface">

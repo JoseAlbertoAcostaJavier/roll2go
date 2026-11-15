@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { startTransition, useEffect, useOptimistic, useRef, type MouseEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { SHEET_TABS, type SheetTab } from "./sheetTabsList";
 
 // Pestañas de la ficha con el estilo de CampaignTabs; la activa va en `?tab=`. `tabs`: las que se muestran. Barra
-// fija (`sticky`) al desplazarse; la barra superior de la web no es fija, así que `top-0`.
+// fija (`sticky`) al desplazarse; la barra superior de la web no es fija, así que `top-0` (en móvil, bajo la barra de mesa).
+// Cada pestaña es una navegación al servidor (Conjuros trae sus listas), así que al pulsar se marca al momento la nueva
+// (`useOptimistic`) y la barra lleva `aria-busy` mientras llega: el panel actual se atenúa y una línea indica la carga.
 export default function SheetTabs({ base, active, tabs }: { base: string; active: SheetTab; tabs: SheetTab[] }) {
+  const router = useRouter();
+  const [shown, setShown] = useOptimistic(active);
+  const [pending, setPending] = useOptimistic(false);
   const nav = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -20,22 +26,38 @@ export default function SheetTabs({ base, active, tabs }: { base: string; active
     if (!first.current && panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: "start" });
     first.current = false;
   }, [active]);
+
+  const go = (e: MouseEvent<HTMLAnchorElement>, id: SheetTab, href: string) => {
+    // Abrir en otra pestaña o ventana sigue siendo un enlace normal
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (id === shown) return;
+    startTransition(() => {
+      setShown(id);
+      setPending(true);
+      router.push(href, { scroll: false });
+    });
+  };
+
   return (
     <nav
       ref={nav}
       aria-label="Secciones de la ficha"
-      className="sticky top-0 z-30 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden"
+      aria-busy={pending || undefined}
+      className="sticky top-14 z-30 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] md:top-0 print:hidden [&::-webkit-scrollbar]:hidden"
     >
       {SHEET_TABS.filter((t) => tabs.includes(t.id)).map(({ id, label }) => {
-        const current = id === active;
+        const current = id === shown;
+        const href = id === "acciones" ? base : `${base}?tab=${id}`;
         return (
           <Link
             key={id}
-            href={id === "acciones" ? base : `${base}?tab=${id}`}
+            href={href}
             scroll={false}
+            onClick={(e) => go(e, id, href)}
             aria-current={current ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold uppercase transition-colors ${
-              current ? "border-brand text-white" : "border-transparent text-muted hover:text-white"
+              current ? `border-brand text-fg ${pending ? "animate-pulse" : ""}` : "border-transparent text-muted hover:text-fg"
             }`}
           >
             {label}

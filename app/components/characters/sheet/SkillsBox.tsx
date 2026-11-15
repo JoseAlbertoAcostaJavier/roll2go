@@ -24,7 +24,7 @@ export default function SkillsBox({ skills, show, className = "" }: {
               >
                 <span className="min-w-0 flex-1 font-semibold leading-tight text-fg">{skillName(s.id)}</span>
                 <span className={abbrChip}>{ABILITY_ABBR[s.ability]}</span>
-                <span className={`flex h-7 w-9 shrink-0 items-center justify-center rounded-md border font-heading text-sm font-bold text-white ${s.proficiency > 0 ? "border-brand bg-brand/20" : "border-transparent bg-surface"}`}>
+                <span className={`flex h-7 w-9 shrink-0 items-center justify-center rounded-md border font-heading text-sm font-bold text-fg ${s.proficiency > 0 ? "border-fg/60 bg-fg/15" : "border-transparent bg-surface"}`}>
                   {fmtMod(s.total)}
                 </span>
                 <ProficiencyDot level={s.proficiency} />

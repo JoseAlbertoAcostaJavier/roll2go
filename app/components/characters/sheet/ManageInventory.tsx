@@ -165,7 +165,7 @@ function Group({ group: g, info, items, containers, actions }: {
   return (
     <section aria-labelledby={`${uid}-h`}>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h4 id={`${uid}-h`} className="min-w-0 font-heading text-sm font-bold text-brand-soft">
+        <h4 id={`${uid}-h`} className="min-w-0 font-heading text-sm font-bold text-fg">
           {c ? containerTitle(g) : `${g.title} (${g.lines.length}) — ${fmt(loose)} lb`}
         </h4>
         {c?.over && (

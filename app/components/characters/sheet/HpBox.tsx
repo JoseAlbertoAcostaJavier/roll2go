@@ -2,6 +2,7 @@ import type { HitDicePool } from "@/lib/rules/dnd2024/sheet/rest";
 import HitDiceField from "./HitDiceField";
 import HpEditor, { HpBar } from "./HpEditor";
 import RestButtons from "./RestButtons";
+import { HP_BOX_ID } from "./TableBar";
 import { boxTitle, sheetBox } from "./statUi";
 import type { SheetData } from "./types";
 
@@ -10,7 +11,7 @@ export default function HpBox({ d, characterId, isOwner, version, pools, recover
   d: SheetData; characterId: string; isOwner: boolean; version: number; pools: HitDicePool[]; recoversOther: boolean;
 }) {
   return (
-    <section aria-label="Puntos de golpe" className={`${sheetBox} flex flex-col gap-3 p-4`}>
+    <section id={HP_BOX_ID} aria-label="Puntos de golpe" className={`${sheetBox} flex scroll-mt-20 flex-col gap-3 p-4`}>
       <h2 className={boxTitle}>Puntos de golpe</h2>
       <div className="flex flex-1 flex-col justify-center">
       {isOwner ? (

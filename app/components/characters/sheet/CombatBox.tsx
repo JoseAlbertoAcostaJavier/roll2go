@@ -14,7 +14,7 @@ export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armo
         onClick={show({ kind: "ac" })}
         className={`${statButton} flex flex-1 items-center justify-between gap-2 rounded-md border-b border-line px-1 py-1.5 text-left`}
       >
-        <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-fg">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
           Clase de armadura
           {d.armorWarning && <TriangleAlert size={13} className="shrink-0 text-brand-soft" role="img" aria-label={d.armorWarning} />}
         </span>
@@ -30,7 +30,7 @@ export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armo
         onClick={show({ kind: "speed" })}
         className={`${statButton} flex flex-1 items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left`}
       >
-        <span className="text-xs font-bold uppercase text-fg">Velocidad <span className="font-normal normal-case text-muted">(pies)</span></span>
+        <span className="text-xs font-bold text-fg">Velocidad <span className="font-normal text-muted">(pies)</span></span>
         <span className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-line-strong font-heading text-lg font-extrabold text-white">{d.speed}</span>
       </button>
     </section>

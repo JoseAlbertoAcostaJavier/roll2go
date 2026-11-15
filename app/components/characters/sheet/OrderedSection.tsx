@@ -37,7 +37,7 @@ export async function customOp(characterId: string, op: object): Promise<string 
   }
 }
 
-const iconButton = "rounded p-0.5 text-muted transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand print:hidden";
+const iconButton = "relative rounded p-0.5 text-muted after:absolute after:-inset-2 after:content-[''] print:after:hidden transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand print:hidden";
 
 // Sección de una pestaña de la ficha: barra con candado y «+». Abierto el candado, las filas se arrastran (o se mueven con
 // las flechas sobre el asa) y se quitan: las personalizadas se borran y las demás se ocultan, con vuelta atrás. El orden y

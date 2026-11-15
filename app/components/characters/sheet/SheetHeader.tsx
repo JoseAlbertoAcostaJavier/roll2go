@@ -20,7 +20,7 @@ const MAX_LEVEL = 20;
 const sideButton =
   "flex items-center justify-center gap-1 rounded-md border border-line-strong px-1 py-2 font-heading text-xs font-bold transition-colors print:hidden";
 const iconButton =
-  "rounded p-1.5 text-muted transition-colors hover:bg-surface hover:text-white focus-visible:outline-2 focus-visible:outline-brand";
+  "rounded p-1.5 text-muted transition-colors max-md:p-2.5 hover:bg-surface hover:text-white focus-visible:outline-2 focus-visible:outline-brand";
 
 export type SheetHeaderProps = {
   id: string;
@@ -56,6 +56,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
 }) {
   const [notice, setNotice] = useState(p.notice);
   const next = xpForNextLevel(p.level);
+  const identity = [p.classes, p.species, p.background].filter(Boolean).join(" · ");
 
   // Al imprimir (botón o Ctrl+P) se despliegan todos los rasgos plegados; al terminar se vuelven a plegar
   useEffect(() => {
@@ -152,9 +153,10 @@ export default function SheetHeader(p: SheetHeaderProps & {
 
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-start justify-between gap-2">
-              <h1 className="min-w-0 break-words font-heading text-xl font-extrabold uppercase leading-tight text-brand-soft">
+              {/* El espacio antes del pronombre es real (no solo margen) para que un lector de pantalla no lea «Elara PruebaElla» */}
+              <h1 className="min-w-0 text-balance break-words font-heading text-2xl font-extrabold leading-tight text-fg md:text-3xl">
                 {p.name}
-                {p.pronouns && <span className="ml-2 align-middle font-body text-xs font-semibold normal-case text-fg">{p.pronouns}</span>}
+                {p.pronouns && <>{" "}<span className="ml-1 align-middle font-body text-xs font-semibold text-muted">{p.pronouns}</span></>}
               </h1>
               {p.isOwner && (
                 <div className="flex shrink-0 items-center print:hidden">
@@ -170,13 +172,13 @@ export default function SheetHeader(p: SheetHeaderProps & {
             {/* Datos a la izquierda; inspiración e iniciativa a su lado, abajo a la derecha */}
             <div className="mt-1 flex flex-1 flex-wrap gap-x-4 gap-y-3">
             <div className="min-w-44 flex-1">
-            <div className="space-y-0.5 text-sm text-fg">
-              {p.classes && <p>{p.classes}</p>}
-              {p.species && <p>{p.species}</p>}
-              {p.background && <p>{p.background}</p>}
-              <p className="text-muted">Exp.: {p.xp.toLocaleString("es-ES")}{next !== null && `/${next.toLocaleString("es-ES")}`}</p>
+            {/* Identidad en una línea (clase · especie · trasfondo) y, debajo, los datos de progreso */}
+            <div className="space-y-1 text-sm">
+              {identity && <p className="font-semibold text-fg">{identity}</p>}
               <p className="text-muted">
-                Bonificador de competencia <span className="ml-1 rounded bg-surface px-1.5 text-xs font-bold text-fg">{fmtMod(p.proficiencyBonus)}</span>
+                Exp. {p.xp.toLocaleString("es-ES")}{next !== null && `/${next.toLocaleString("es-ES")}`}
+                {" "}<span aria-hidden="true" className="px-1">·</span>{" "}
+                Competencia <span className="ml-0.5 rounded bg-surface px-1.5 text-xs font-bold text-fg">{fmtMod(p.proficiencyBonus)}</span>
               </p>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -227,9 +229,10 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 aria-haspopup="dialog"
                 data-print="text"
                 onClick={p.show({ kind: "initiative" })}
-                className="h-10 w-full rounded-md bg-brand px-3 font-heading text-sm font-bold uppercase text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
+                // Mismo marco que Inspiración: solo el número (lo que se tira) va en rojo
+                className="h-10 w-full rounded-md border border-line-strong px-3 font-heading text-sm font-bold uppercase text-fg transition-colors hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
               >
-                Iniciativa {fmtMod(p.initiative)}
+                Iniciativa <span className="text-brand-soft">{fmtMod(p.initiative)}</span>
               </button>
             </div>
             </div>

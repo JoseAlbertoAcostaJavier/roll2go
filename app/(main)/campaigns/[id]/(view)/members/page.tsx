@@ -7,7 +7,7 @@ import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { MAX_MEMBERS } from "@/lib/server/campaigns/members";
 import { listMembers } from "@/lib/server/campaigns/queries";
 
-const heading = "mb-3 border-l-4 border-brand pl-3 font-heading text-xl font-bold";
+const heading = "mb-3 font-heading text-xl font-bold";
 const list = "divide-y divide-line rounded-lg border border-line bg-surface";
 const row = "flex flex-wrap items-center justify-between gap-3 px-4 py-3";
 

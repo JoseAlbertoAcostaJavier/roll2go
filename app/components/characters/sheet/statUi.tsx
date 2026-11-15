@@ -9,16 +9,20 @@ export const abbr = (a: Ability) => ABILITY_ABBR[a][0] + ABILITY_ABBR[a].slice(1
 export const statButton =
   "cursor-pointer transition-colors hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand";
 // Caja de la ficha, su título y sus piezas (etiquetas, recuadros, rótulos pequeños)
+/** Agranda la zona pulsable de un botón de icono pequeño (unos 36 px) con un pseudoelemento invisible, sin mover nada. */
+export const hitArea = "relative after:absolute after:-inset-2 after:content-[''] print:after:hidden";
 export const sheetBox = "rounded-xl border border-line bg-panel";
 export const sheetSideBox = "rounded-xl border border-line bg-panel p-3";
-export const boxTitle = "font-heading text-sm font-extrabold uppercase tracking-wide text-brand-soft";
+/** Título de caja: el peso lo da la tipografía, no el rojo (el rojo de la ficha es para lo que se tira). */
+export const boxTitle = "font-heading text-base font-bold text-fg";
 export const subLabel = "mb-1 text-xs font-semibold text-muted";
-export const abbrChip = "shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] font-bold text-fg";
+export const abbrChip = "shrink-0 rounded bg-surface px-1.5 py-0.5 text-xs font-bold text-fg";
 export const tagChip = "rounded bg-surface px-1.5 py-0.5 text-xs font-medium text-fg";
 export const fieldBox = "flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-line p-1";
 // Interruptor (casilla nativa con forma de palanca): para equipar objetos
-export const switchTrack = "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-line transition-colors has-checked:bg-brand has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";
-export const switchThumb = "pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-fg transition-transform peer-checked:translate-x-4";
+export const switchTrack = "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-line transition-colors has-checked:bg-fg/80 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";
+// Activado: pista clara y botón oscuro, sin rojo (preparar o equipar es un estado, no una tirada)
+export const switchThumb = "pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-fg transition-[transform,background-color] peer-checked:translate-x-4 peer-checked:bg-surface";
 
 /** Texto llano de una descripción (sin etiquetas BBCode), para el resumen de dos líneas de las filas. */
 export const plainText = (source: string) => source.replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
@@ -36,7 +40,7 @@ export function SectionBar({ title, lead, extra, children }: { title: string; le
 }
 
 export const chip = "flex h-14 flex-col items-center justify-center rounded-md border border-line bg-surface px-2 text-center";
-export const chipLabel = "flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted";
+export const chipLabel = "flex items-center gap-1 text-xs font-semibold text-muted";
 export const chipValue = "font-heading text-xl font-extrabold leading-tight";
 
 // Marca de competencia, un solo marcador: sin competencia = anillo atenuado, competencia = punto relleno,
@@ -47,10 +51,10 @@ export function ProficiencyDot({ level }: { level: 0 | 1 | 2 }) {
     <span
       title={label}
       className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
-        level === 0 ? "border-muted/50" : level === 1 ? "border-brand bg-brand" : "border-brand"
+        level === 0 ? "border-muted/50" : level === 1 ? "border-fg bg-fg" : "border-fg"
       }`}
     >
-      {level === 2 && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
+      {level === 2 && <span className="h-1.5 w-1.5 rounded-full bg-fg" />}
       <span className="sr-only">{label}</span>
     </span>
   );

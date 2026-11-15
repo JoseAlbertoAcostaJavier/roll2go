@@ -87,7 +87,7 @@ function Row({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellOpener; 
               e.preventDefault();
               onOpen(item.ref, e.currentTarget);
             }}
-            className="inline-block py-0.5 font-semibold text-fg hover:text-brand-soft hover:underline"
+            className="relative inline-block py-0.5 font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
           >
             {name}
           </a>

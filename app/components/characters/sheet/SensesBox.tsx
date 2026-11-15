@@ -21,15 +21,20 @@ export default function SensesBox({ d, className = "" }: {
             <li key={p.id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 font-semibold text-fg">{skillName(p.id)}</span>
               <span className={abbrChip}>{ABILITY_ABBR[p.ability]}</span>
-              <span className="w-6 text-right font-heading font-bold text-white">{p.value}</span>
+              <span className="w-6 text-right font-heading font-bold text-fg">{p.value}</span>
             </li>
           ))}
         </ul>
-        <p className={`${subLabel} mt-3`}>Otros sentidos</p>
-        <p className="flex items-center justify-between gap-2 text-sm">
-          <span className="font-semibold text-fg">Visión en la oscuridad</span>
-          <span className="shrink-0 text-muted">{d.darkvision ? distanceText(d.darkvision) : "—"}</span>
-        </p>
+        {/* Solo si la tiene: un «—» en quien no la tiene parecía un dato sin rellenar */}
+        {d.darkvision ? (
+          <>
+            <p className={`${subLabel} mt-3`}>Otros sentidos</p>
+            <p className="flex items-center justify-between gap-2 text-sm">
+              <span className="font-semibold text-fg">Visión en la oscuridad</span>
+              <span className="shrink-0 text-fg">{distanceText(d.darkvision)}</span>
+            </p>
+          </>
+        ) : null}
       </MobileCollapse>
     </section>
   );

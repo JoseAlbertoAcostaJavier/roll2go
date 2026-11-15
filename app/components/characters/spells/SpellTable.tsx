@@ -44,11 +44,12 @@ type Props = {
 };
 
 // Columnas de cada fila y de la barra de su nivel: nombre | alcance | golpe/CD | daño
-const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_6.5rem]";
+// En móvil, como los ataques: el nombre en una línea y alcance, golpe y daño juntos en la siguiente
+const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_6.5rem]";
 
 function Flag({ letter, title }: { letter: string; title: string }) {
   return (
-    <abbr title={title} className="flex size-5 items-center justify-center rounded-full bg-surface text-[10px] font-bold text-fg no-underline">
+    <abbr title={title} className="flex size-5 items-center justify-center rounded-full bg-surface text-xs font-bold text-fg no-underline">
       {letter}
       <span className="sr-only"> ({title})</span>
     </abbr>
@@ -63,7 +64,8 @@ function PrepareSwitch({ row, block, props }: { row: SpellRow; block: CasterBloc
   return (
     <label
       title={!prepared && full ? `Ya tienes ${block.prepared.length} de ${block.preparedLimit} preparados` : prepared ? "Dejar de preparar" : "Preparar"}
-      className={`${switchTrack} print:hidden`}
+      // Zona pulsable de unos 44 × 40 px con un pseudoelemento invisible: el interruptor se ve igual
+      className={`${switchTrack} after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] print:hidden`}
     >
       <input
         type="checkbox"
@@ -81,11 +83,13 @@ function PrepareSwitch({ row, block, props }: { row: SpellRow; block: CasterBloc
 function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBlock | null; props: Props; search: string }) {
   const { isOwner, busy } = props;
   const limitedUsed = row.limited ? (props.limitedUsed[row.limited.key] ?? row.limited.used) : 0;
-  const notes = [row.timeShort, row.duration, row.components].filter(Boolean).join(" · ");
+  // En la fila basta con «V, S, M»: el material (aún sin traducir, en inglés) se lee en la ficha del conjuro
+  const components = row.components.replace(/M \(.*?\)(?=, R$|$)/, "M");
+  const notes = [row.timeShort, row.duration, components].filter(Boolean).join(" · ");
   const expr = row.damage ? diceIn(row.damage.dice) : null;
   return (
     <div className={ROW_GRID}>
-      <div className="col-span-2 flex min-w-0 items-start gap-2 sm:col-span-1">
+      <div className="col-span-3 flex min-w-0 items-start gap-2 sm:col-span-1">
         {isOwner && row.prepare && block && <PrepareSwitch row={row} block={block} props={props} />}
         {row.limited && isOwner && (
           <Uses
@@ -104,7 +108,7 @@ function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBl
                 e.preventDefault();
                 props.onOpen(row.ref, e.currentTarget);
               }}
-              className="font-semibold text-white hover:text-brand-soft hover:underline"
+              className="relative font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:text-brand-soft hover:underline"
             >
               {row.name}
             </a>
@@ -129,10 +133,11 @@ function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBl
           </span>
         )}
       </span>
-      <span className="font-heading font-bold text-success">
+      {/* Lo que se tira va en rojo brasa (el dado); la CD de salvación no se tira y va en el color del texto */}
+      <span className="font-heading font-bold text-fg">
         {row.hit && /^[+-]\d+$/.test(row.hit)
-          ? <RollButton label={`${row.name}: ataque`} expr={d20Expr(Number(row.hit))} d20>{row.hit}</RollButton>
-          : row.hit ?? <span className="font-normal text-muted">—</span>}
+          ? <RollButton label={`${row.name}: ataque`} expr={d20Expr(Number(row.hit))} d20 kind="attack" className="text-brand-soft">{row.hit}</RollButton>
+          : row.hit ?? <span className="font-normal text-muted max-sm:invisible">—</span>}
       </span>
       <span className={`flex flex-wrap items-center gap-1.5 font-semibold ${row.damage?.healing ? "text-success" : "text-brand-soft"}`}>
         {row.damage ? (
@@ -142,7 +147,7 @@ function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBl
               ? <span className="text-xs font-normal">Curación</span>
               : <MaskIcon src={iconSrc("damageType", row.damage.damageTypeId)} size={15} className="text-brand-soft" />}
           </>
-        ) : <span className="font-normal text-muted">—</span>}
+        ) : <span className="font-normal text-muted max-sm:invisible">—</span>}
       </span>
     </div>
   );

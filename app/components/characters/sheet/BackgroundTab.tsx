@@ -100,12 +100,12 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
               editable={isOwner}
             />
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Género</div>
+              <div className="text-xs font-semibold text-muted">Género</div>
               <p className="text-sm text-fg">{pronounsText(parsePronouns(pronouns.join(",")) ?? []) || "—"}</p>
             </div>
             {text("eyes", "Ojos", false, true)}
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Tamaño</div>
+              <div className="text-xs font-semibold text-muted">Tamaño</div>
               <p className="text-sm text-fg">{size}</p>
             </div>
             {text("height", "Altura", false, true)}

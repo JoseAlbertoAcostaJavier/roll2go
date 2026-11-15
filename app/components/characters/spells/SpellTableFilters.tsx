@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { spellTableHref, type SpellTableFilter, type Tri } from "@/lib/rules/dnd2024/spells/spellTableFilter";
 import { field } from "@/app/components/ui/formStyles";
 
@@ -11,7 +11,7 @@ type Query = Record<string, string | string[] | undefined>;
 
 const chip = (on: boolean) =>
   `shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-    on ? "border-brand bg-brand text-white" : "border-line text-muted hover:text-white"
+    on ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
   }`;
 
 const KINDS: { id: SpellTableFilter["kind"]; label: string }[] = [
@@ -24,14 +24,23 @@ const TRI_OPTIONS: { id: Tri; label: string }[] = [
 // Búsqueda, chips y selectores de la tabla de conjuros (spec de la tabla de conjuros §3.1): todo vive en la URL
 // (`?q=&tipo=&nivel=&conc=&ritual=`), así que se puede compartir. La búsqueda espera 300 ms antes de cambiarla; los
 // chips son enlaces. En móvil se apilan y los chips se desplazan en horizontal.
-export default function SpellTableFilters({ base, query, filter, levels }: {
+// Concentración, ritual y lo que añada la pestaña (p. ej. «Solo preparados») van plegados tras «Filtros», con un contador
+// de los que están activos: en la mesa, la lista de conjuros empieza antes.
+export default function SpellTableFilters({ base, query, filter, levels, extra, extraActive = 0 }: {
   base: string;
   query: Query;
   filter: SpellTableFilter;
   /** Niveles (1–9) que tienen conjuros. */
   levels: number[];
+  /** Más filtros dentro del panel plegable. */
+  extra?: ReactNode;
+  /** Cuántos de los filtros de `extra` están activos (para el contador). */
+  extraActive?: number;
 }) {
   const router = useRouter();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  const active = (filter.concentration !== "any" ? 1 : 0) + (filter.ritual !== "any" ? 1 : 0) + extraActive;
   const [q, setQ] = useState(filter.q);
   // Último valor ya enviado a la URL y último que llegó de ella: si llega otro (p. ej. «Quitar filtros»), se adopta;
   // si es el propio, no se pisa lo que se siga escribiendo
@@ -81,13 +90,13 @@ export default function SpellTableFilters({ base, query, filter, levels }: {
           value={q}
           onChange={(e) => onSearch(e.target.value)}
           aria-label="Buscar conjuros"
-          placeholder="Buscar por nombre, daño, estado o tiempo"
+          placeholder="Buscar conjuro, daño o estado"
           className={`${field} pl-9`}
         />
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="flex items-start gap-2">
+        <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1">
           <nav aria-label="Filtrar por tipo" className="flex gap-2">
             {KINDS.map((k) => (
               <Link
@@ -125,7 +134,22 @@ export default function SpellTableFilters({ base, query, filter, levels }: {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => setMoreOpen((o) => !o)}
+          className={`${chip(active > 0)} flex items-center gap-1.5`}
+        >
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          Filtros
+          {active > 0 && <span className="text-brand-soft">{active}</span>}
+          <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+
+      <div id={moreId} hidden={!moreOpen} className="animate-fade-in rounded-md border border-line bg-surface p-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
           {([["concentration", "Concentración"], ["ritual", "Ritual"]] as const).map(([key, label]) => (
             <label key={key} className="flex items-center gap-2">
               <span className="text-muted">{label}:</span>
@@ -138,6 +162,7 @@ export default function SpellTableFilters({ base, query, filter, levels }: {
               </select>
             </label>
           ))}
+          {extra}
         </div>
       </div>
     </div>

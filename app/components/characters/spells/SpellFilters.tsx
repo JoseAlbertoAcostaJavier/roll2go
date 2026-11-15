@@ -12,7 +12,7 @@ const SCHOOLS = ["A", "C", "D", "E", "V", "I", "N", "T"];
 
 const chip = (on: boolean) =>
   `rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-    on ? "border-brand bg-brand text-white" : "border-line text-muted hover:text-white"
+    on ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
   }`;
 
 // Desplegable de etiquetas con selección múltiple (lista de casillas)

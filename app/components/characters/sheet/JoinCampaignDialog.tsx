@@ -17,7 +17,8 @@ export type JoinableCampaign = {
 };
 
 const smallButton =
-  "rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-white";
+  // Zona pulsable de unos 40 px de alto con un pseudoelemento invisible: el botón se ve igual de discreto
+  "relative rounded-md border border-line px-2 py-1 text-xs font-semibold text-muted transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:border-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const secondary =
   "rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50";
 const primary =

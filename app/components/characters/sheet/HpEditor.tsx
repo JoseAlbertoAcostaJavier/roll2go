@@ -16,6 +16,8 @@ const sameHp = (a: Hp, b: Hp) => a.current === b.current && a.temp === b.temp;
 
 /** Evento de ventana que lanza un descanso hecho: el editor descarta los PG que aún no ha enviado. */
 export const REST_EVENT = "roll2go:rest";
+/** Evento de ventana con los PG que muestra el editor (`detail`: `{ current, temp }`), para la barra de mesa móvil. */
+export const HP_EVENT = "roll2go:hp";
 
 // Barra de vida: los PG actuales en verde, amarillo o rojo según lo que queda y, a continuación, los temporales
 export function HpBar({ current, max, temp }: Hp & { max: number }) {
@@ -134,6 +136,10 @@ export default function HpEditor({ characterId, max, current, temp, version, res
   useEffect(() => {
     if (!dirty) saved.current = hp;
   }, [dirty, hp]);
+  // La barra de mesa (móvil) refleja al momento los PG de este editor, también los aún no guardados
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<Hp>(HP_EVENT, { detail: hp }));
+  }, [hp]);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);

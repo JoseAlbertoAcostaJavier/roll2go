@@ -1,15 +1,48 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { boxTitle } from "./statUi";
 
+// Plegado de cada caja, compartido por todas las fichas: se recuerda por título en este navegador
+const storageKey = (title: string) => `roll2go:ficha-plegado:${title}`;
+const readStored = (title: string): boolean | null => {
+  try {
+    const v = localStorage.getItem(storageKey(title));
+    return v === null ? null : v === "1";
+  } catch {
+    return null;
+  }
+};
+const subscribe = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+
 // Título y contenido de una caja de la ficha. Por debajo de `md` (donde la ficha pasa a una columna) el título es un
 // botón con `aria-expanded` y el contenido va plegado; desde `md`, y al imprimir, el título es un encabezado y el
-// contenido se ve siempre. Todo se decide con CSS, así que no hay desajuste de hidratación. El estado no se guarda.
-export default function MobileCollapse({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+// contenido se ve siempre. El servidor pinta la caja plegada; en el navegador se abre si el jugador la dejó abierta la
+// última vez o si `openWhen` lo pide (p. ej. Estados con algún estado activo).
+export default function MobileCollapse({ title, openWhen = false, children }: {
+  title: string;
+  /** Abre la caja aunque el jugador la plegara (hay algo que conviene ver en la mesa). */
+  openWhen?: boolean;
+  children: ReactNode;
+}) {
+  const stored = useSyncExternalStore(subscribe, () => readStored(title), () => null);
+  // Lo que el jugador pulse en esta visita manda sobre lo guardado y sobre `openWhen`
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? (openWhen || stored === true);
   const id = useId();
+  const toggle = () => {
+    const next = !open;
+    setToggled(next);
+    try {
+      localStorage.setItem(storageKey(title), next ? "1" : "0");
+    } catch {
+      // Sin almacenamiento (modo privado): el plegado solo dura esta visita
+    }
+  };
   return (
     <>
       <h3 className={`${boxTitle} mb-3 hidden md:block print:block`}>{title}</h3>
@@ -18,8 +51,8 @@ export default function MobileCollapse({ title, children }: { title: string; chi
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-brand-soft"
+          onClick={toggle}
+          className="flex min-h-11 w-full items-center justify-between gap-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-brand-soft"
         >
           {title}
           <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />

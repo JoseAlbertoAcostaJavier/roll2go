@@ -48,6 +48,7 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [preparedOnly, setPreparedOnly] = useState(false);
+  const [confirmingUnprepare, setConfirmingUnprepare] = useState(false);
   const byKey = useMemo(() => new Map(spells.map((s) => [refKey(s.ref), s])), [spells]);
 
   async function send(op: SpellOp): Promise<boolean> {
@@ -107,7 +108,8 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
   );
 
   const preparers = state.blocks.filter((b) => b.mode !== "levelUp" && b.preparedLimit > 0);
-  const anyPrepared = preparers.some((b) => b.prepared.length > 0);
+  const preparedCount = preparers.reduce((n, b) => n + b.prepared.length, 0);
+  const anyPrepared = preparedCount > 0;
   const unprepareAll = async () => {
     for (const b of preparers) if (b.prepared.length > 0 && !(await send({ op: "unprepareAll", class: b.class }))) return;
   };
@@ -115,43 +117,78 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
   return (
     <div className="space-y-4">
       {errorBox}
-      <header className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-sm">
+      {/* Datos de lanzamiento de cada clase: encabezan la pestaña porque se consultan en cada tirada */}
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-1">
         {state.blocks.map((b) => (
-          <p key={refKey(b.class)}>
-            <span className="font-heading font-bold text-brand-soft">{b.name}</span>
-            <span className="text-muted"> · CD </span><span className="font-heading font-bold text-white">{b.dc}</span>
-            <span className="text-muted"> · Mod. </span><span className="font-heading font-bold text-white">{fmtMod(b.attack - proficiencyBonus)}</span>
-            <span className="text-muted"> · Ataque </span><span className="font-heading font-bold text-white">{fmtMod(b.attack)}</span>
+          <p key={refKey(b.class)} className="text-sm">
+            <span className="font-heading text-base font-bold text-fg">{b.name}</span>
+            <span className="text-muted"> · CD </span><span className="font-heading text-base font-bold text-fg">{b.dc}</span>
+            <span className="text-muted"> · Mod. </span><span className="font-heading text-base font-bold text-fg">{fmtMod(b.attack - proficiencyBonus)}</span>
+            <span className="text-muted"> · Ataque </span><span className="font-heading text-base font-bold text-fg">{fmtMod(b.attack)}</span>
           </p>
         ))}
       </header>
 
-      {rows.length > 0 && <SpellTableFilters base={base} query={query} filter={filter} levels={levels} />}
+      {rows.length > 0 && (
+        <SpellTableFilters
+          base={base}
+          query={query}
+          filter={filter}
+          levels={levels}
+          extraActive={preparedOnly ? 1 : 0}
+          extra={preparers.length > 0 && (
+            <label className="flex items-center gap-2 font-semibold text-fg">
+              <span className={switchTrack}>
+                <input type="checkbox" className="peer sr-only" checked={preparedOnly} onChange={(e) => setPreparedOnly(e.target.checked)} />
+                <span aria-hidden="true" className={switchThumb} />
+              </span>
+              Solo preparados
+            </label>
+          )}
+        />
+      )}
 
       {preparers.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
-          <label className="flex items-center gap-2 text-sm font-semibold text-fg">
-            <span className={switchTrack}>
-              <input type="checkbox" className="peer sr-only" checked={preparedOnly} onChange={(e) => setPreparedOnly(e.target.checked)} />
-              <span aria-hidden="true" className={switchThumb} />
-            </span>
-            Solo preparados
-          </label>
           {preparers.map((b) => (
-            <span key={refKey(b.class)} title={`Preparados de ${b.name}`} className="rounded bg-surface px-2 py-0.5 text-xs font-bold text-fg" aria-live="polite">
-              {preparers.length > 1 && `${b.name} `}{b.prepared.length}/{b.preparedLimit}
+            <span key={refKey(b.class)} title={`Preparados de ${b.name}`} className="text-sm text-muted" aria-live="polite">
+              Preparados{preparers.length > 1 && ` de ${b.name}`}: <span className="font-heading font-bold text-fg">{b.prepared.length}/{b.preparedLimit}</span>
             </span>
           ))}
-          {isOwner && (
+          {/* Quitar toda la preparación no se deshace: se confirma en línea, diciendo cuántos conjuros quita */}
+          {isOwner && (confirmingUnprepare ? (
+            <span role="group" aria-label="Confirmar desmarcar todos" className="ml-auto flex animate-fade-in flex-wrap items-center gap-2 text-sm">
+              <span className="text-fg">¿Desmarcar {preparedCount === 1 ? "el conjuro preparado" : `los ${preparedCount} conjuros preparados`}?</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setConfirmingUnprepare(false);
+                  void unprepareAll();
+                }}
+                className="h-9 rounded-md border border-danger px-3 font-semibold text-danger transition-colors enabled:hover:bg-danger/15 disabled:opacity-40"
+              >
+                Desmarcar
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmingUnprepare(false)}
+                className="h-9 rounded-md border border-line-strong px-3 font-semibold text-fg transition-colors hover:border-fg"
+              >
+                Cancelar
+              </button>
+            </span>
+          ) : (
             <button
               type="button"
               disabled={busy || !anyPrepared}
-              onClick={() => void unprepareAll()}
-              className="ml-auto rounded-md border border-brand/60 px-3 py-1.5 text-sm font-semibold text-fg transition-colors enabled:hover:bg-brand/15 disabled:opacity-40"
+              onClick={() => setConfirmingUnprepare(true)}
+              className="ml-auto h-9 rounded-md border border-line-strong px-3 text-sm font-semibold text-fg transition-colors enabled:hover:border-fg disabled:opacity-40"
             >
               Desmarcar todos
             </button>
-          )}
+          ))}
         </div>
       )}
 

@@ -32,7 +32,7 @@ function useShown(value: string) {
   return [shown, setShown] as const;
 }
 
-const labelText = "text-xs font-semibold uppercase tracking-wide text-muted";
+const labelText = "text-xs font-semibold text-muted";
 const valueButton =
   "block w-full rounded-md px-1.5 py-1 -mx-1.5 text-left text-sm text-fg hover:bg-surface focus-visible:bg-surface";
 

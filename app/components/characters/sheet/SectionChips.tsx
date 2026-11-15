@@ -5,7 +5,7 @@ type Query = Record<string, string | string[] | undefined>;
 
 const chip = (on: boolean) =>
   `shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-    on ? "border-brand bg-brand text-white" : "border-line text-muted hover:text-white"
+    on ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
   }`;
 
 // Chips de sección de las pestañas Rasgos y Trasfondo (spec de rasgos §3–4): enlaces con `?seccion=`, para poder

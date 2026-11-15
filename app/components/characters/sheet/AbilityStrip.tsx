@@ -4,7 +4,7 @@ import { ProficiencyDot, boxTitle, sheetBox, statButton } from "./statUi";
 import type { SheetData, ShowStat } from "./types";
 
 const cell = "flex h-11 w-full items-center justify-center rounded-md border font-heading text-lg font-bold";
-const cellLabel = "mt-1 block text-[11px] font-semibold text-muted";
+const cellLabel = "mt-1 block text-xs font-semibold text-muted";
 
 // Características: la abreviatura y la puntuación arriba; debajo, el modificador y la tirada de salvación (resaltada si es
 // competente). Cada valor abre su desglose.
@@ -34,7 +34,7 @@ export default function AbilityStrip({ d, show }: { d: SheetData; show: ShowStat
                     data-print="text"
                     aria-label={`${ABILITY_NAMES[a]}: modificador ${fmtMod(d.abilities[a].mod)}`}
                     onClick={show({ kind: "ability", ability: a })}
-                    className={`${statButton} ${cell} border-line bg-surface ${d.abilities[a].mod < 0 ? "text-brand-soft" : "text-white"}`}
+                    className={`${statButton} ${cell} border-line bg-surface text-fg`}
                   >
                     {fmtMod(d.abilities[a].mod)}
                   </button>
@@ -48,7 +48,7 @@ export default function AbilityStrip({ d, show }: { d: SheetData; show: ShowStat
                       data-print="text"
                       aria-label={`Salvación de ${ABILITY_NAMES[a]}${save.proficient ? ", competente" : ""}: ${fmtMod(save.total)}`}
                       onClick={show({ kind: "save", ability: a })}
-                      className={`${statButton} ${cell} relative ${save.proficient ? "border-brand bg-brand/20 text-white" : "border-transparent bg-surface text-white"}`}
+                      className={`${statButton} ${cell} relative ${save.proficient ? "border-fg/60 bg-fg/15 text-fg" : "border-transparent bg-surface text-fg"}`}
                     >
                       {fmtMod(save.total)}
                       <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-panel"><ProficiencyDot level={save.proficient ? 1 : 0} /></span>

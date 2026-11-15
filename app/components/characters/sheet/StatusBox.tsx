@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Minus, Settings } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, Settings } from "lucide-react";
 import { CampaignDialog } from "@/app/components/campaigns/CharacterActions";
 import { CONDITION_KEYS } from "@/lib/rules/dnd2024/sheet/status";
 import type { CustomCondition } from "@/lib/rules/dnd2024/sheet/sheet";
@@ -16,6 +16,7 @@ import { MANUAL_DEFENSE_SOURCE, defenseTypes } from "@/lib/rules/dnd2024/sheet/c
 import ConditionsDialog from "./ConditionsDialog";
 import MobileCollapse from "./MobileCollapse";
 import { customOp } from "./OrderedSection";
+import { CONDITIONS_EVENT } from "./rolls";
 import { fieldBox, sheetSideBox, statButton, subLabel, tagChip } from "./statUi";
 import type { ShowStat, StatusState } from "./types";
 
@@ -103,14 +104,22 @@ function DefenseField({ kind, title: label, rows, characterId, isOwner, show }: 
 
 type RemoveTarget = { type: "condition"; key: string } | { type: "custom"; id: string } | { type: "exhaustion" };
 
-export default function StatusBox({ characterId, isOwner, defenses, status, show, customConditions }: {
+export default function StatusBox({ characterId, isOwner, defenses, status, show, customConditions, defensesClassName = "", statusClassName = "" }: {
   characterId: string; isOwner: boolean; defenses: DefenseRow[]; status: StatusState; show: ShowStat;
   /** Estados creados por el jugador. */
   customConditions: CustomCondition[];
+  /** Clases extra de cada caja (orden en la ficha móvil, `SheetLayout`). */
+  defensesClassName?: string;
+  statusClassName?: string;
 }) {
   const router = useRouter();
   const [conditions, setConditions] = useState(status.conditions);
   const [exhaustion, setExhaustion] = useState(status.exhaustion);
+  const [addingDefense, setAddingDefense] = useState(false);
+  // Las tiradas de la ficha aplican solas el efecto de los estados: se les avisa al momento de cada cambio
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<string[]>(CONDITIONS_EVENT, { detail: conditions }));
+  }, [conditions]);
   const [seen, setSeen] = useState(status);
   const [managing, setManaging] = useState<HTMLElement | null>(null);
   const [error, setError] = useState("");
@@ -199,7 +208,8 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
       aria-label={`Quitar ${name}`}
       title="Quitar"
       onClick={(e) => setRemoving({ name, target, opener: e.currentTarget })}
-      className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft/80 text-surface opacity-0 transition-opacity hover:bg-brand-soft focus-visible:opacity-100 group-hover/cond:opacity-100 max-md:opacity-100 print:hidden"
+      // Zona pulsable de 36 × 24 px: crece a los lados y poco en vertical, para no invadir la fila de al lado
+      className="relative mr-1 flex size-5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-x-2 after:-inset-y-0.5 after:content-[''] bg-brand-soft/80 text-surface opacity-0 transition-opacity hover:bg-brand-soft focus-visible:opacity-100 group-hover/cond:opacity-100 max-md:opacity-100 print:hidden"
     >
       <Minus size={12} strokeWidth={3} aria-hidden="true" />
     </button>
@@ -207,17 +217,33 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
 
   return (
     <>
-    <section aria-label="Defensas" className={sheetSideBox}>
+    <section aria-label="Defensas" className={`${sheetSideBox} min-w-0 ${defensesClassName}`}>
       <MobileCollapse title="Defensas">
-        <div className="space-y-2">
-          {DEFENSE_GROUPS.map((g) => (
-            <DefenseField key={g.kind} kind={g.kind} title={g.title} rows={defenses.filter((r) => r.kind === g.kind)} characterId={characterId} isOwner={isOwner} show={show} />
-          ))}
-        </div>
+        {/* Sin defensas, una línea en vez de cuatro recuadros vacíos; el dueño los despliega para añadir */}
+        {defenses.length === 0 && !addingDefense ? (
+          <p className="flex items-center justify-between gap-2 text-sm text-muted">
+            Sin defensas especiales
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setAddingDefense(true)}
+                className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 font-semibold text-fg transition-colors hover:bg-surface print:hidden"
+              >
+                <Plus size={14} aria-hidden="true" /> Añadir
+              </button>
+            )}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {DEFENSE_GROUPS.map((g) => (
+              <DefenseField key={g.kind} kind={g.kind} title={g.title} rows={defenses.filter((r) => r.kind === g.kind)} characterId={characterId} isOwner={isOwner} show={show} />
+            ))}
+          </div>
+        )}
       </MobileCollapse>
     </section>
 
-    <section aria-label="Estados" className={`${sheetSideBox} relative`}>
+    <section aria-label="Estados" className={`${sheetSideBox} relative min-w-0 ${statusClassName}`}>
       {isOwner && (
         <button
           type="button"
@@ -225,12 +251,12 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
           aria-label="Gestionar estados"
           title="Gestionar estados"
           onClick={(e) => setManaging(e.currentTarget)}
-          className="absolute right-9 top-2 z-10 rounded p-1 text-muted transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand md:right-2 print:hidden"
+          className="absolute right-9 top-[22px] z-10 rounded p-1 text-muted after:absolute after:-inset-1.5 after:content-[''] md:top-2 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand md:right-2 print:hidden"
         >
           <Settings size={16} aria-hidden="true" />
         </button>
       )}
-      <MobileCollapse title="Estados">
+      <MobileCollapse title="Estados" openWhen={hasStatus}>
         {!hasStatus && <p className="text-sm text-muted">Sin estados</p>}
         {hasStatus && (
           <ul className="space-y-1 text-sm">

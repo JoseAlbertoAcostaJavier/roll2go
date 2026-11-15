@@ -45,7 +45,7 @@ function Section({ title, people }: { title: string; people: Person[] }) {
   if (people.length === 0) return null;
   return (
     <section className="mt-8">
-      <h2 className="mb-4 border-l-4 border-brand pl-3 font-heading text-xl font-bold">
+      <h2 className="mb-4 font-heading text-xl font-bold">
         {title} <span className="text-sm font-normal text-muted">({people.length})</span>
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
@@ -82,7 +82,7 @@ export default async function SocialPage() {
 
       {blockedUsers.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-4 border-l-4 border-brand pl-3 font-heading text-xl font-bold">
+          <h2 className="mb-4 font-heading text-xl font-bold">
             Usuarios bloqueados <span className="text-sm font-normal text-muted">({blockedUsers.length})</span>
           </h2>
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">

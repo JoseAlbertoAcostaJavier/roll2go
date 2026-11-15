@@ -20,6 +20,9 @@ import SheetHeader, { type SheetHeaderProps } from "./SheetHeader";
 import SkillsBox from "./SkillsBox";
 import StatDialog from "./StatDialog";
 import StatusBox from "./StatusBox";
+import TableBar from "./TableBar";
+import { hitArea } from "./statUi";
+import type { RollKind } from "@/lib/rules/dnd2024/sheet/conditionRolls";
 import { useStatDialog } from "./useStatDialog";
 import type { SheetData, StatusState } from "./types";
 
@@ -28,8 +31,15 @@ export type { SheetData } from "./types";
 // Maqueta de la ficha:
 // - Primera fila: identidad y puntos de golpe. Segunda: características (con salvaciones) y CA y velocidad.
 // - Debajo, desde 1280 px, tres columnas: habilidades y competencias | pestañas | recursos, defensas, estados y sentidos.
-// - Por debajo de 1280 px: las dos columnas de cajas a los lados y las pestañas debajo; en móvil, una sola columna con las
-//   cajas plegadas (`MobileCollapse`).
+// - Por debajo de 1280 px: las dos columnas de cajas a los lados y las pestañas debajo.
+// - En móvil («modo mesa»), una sola columna con las cajas plegadas (`MobileCollapse`): las columnas se disuelven
+//   (`contents`) y cada caja se ordena sola. Antes de las pestañas va lo que se mira en cada turno (estados, recursos y
+//   habilidades); las de consulta (defensas, herramientas, competencias y sentidos), después. Al imprimir se mantiene el
+//   orden de siempre.
+const mobileFirst = "order-1 md:order-none print:order-none";
+const mobileSkills = "order-2 md:order-none print:order-none";
+const mobileLast = "order-4 md:order-none print:order-none";
+const column = "contents md:flex md:min-w-0 md:flex-col md:gap-3 print:flex print:min-w-0 print:flex-col print:gap-3";
 export default function SheetLayout({ d, header, headerKey, characterId, isOwner, version, pools, recoversOther, featureUses, customConditions, status, tabs, children }: {
   d: SheetData;
   /** Datos de la tarjeta de identidad. */
@@ -58,29 +68,35 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
   const { open, show, close, detail } = useStatDialog(d);
 
   // Bonificador de la tirada de d20 del valor abierto (para el botón de tirar del diálogo)
-  const rollOf = (stat: NonNullable<typeof open>["stat"]): { label: string; bonus: number } | null => {
-    if (stat.kind === "ability") return { label: `${ABILITY_NAMES[stat.ability]}: prueba`, bonus: d.abilities[stat.ability].mod };
+  const rollOf = (stat: NonNullable<typeof open>["stat"]): { label: string; bonus: number; kind: RollKind } | null => {
+    if (stat.kind === "ability") return { label: `${ABILITY_NAMES[stat.ability]}: prueba`, bonus: d.abilities[stat.ability].mod, kind: "check" };
     if (stat.kind === "save") {
       const save = d.saves.find((s) => s.ability === stat.ability);
-      return save ? { label: `${ABILITY_NAMES[stat.ability]}: salvación`, bonus: save.total } : null;
+      return save ? { label: `${ABILITY_NAMES[stat.ability]}: salvación`, bonus: save.total, kind: `save:${stat.ability}` } : null;
     }
     if (stat.kind === "skill") {
       const skill = d.skills.find((s) => s.id === stat.id);
-      return skill ? { label: skillName(stat.id), bonus: skill.total } : null;
+      return skill ? { label: skillName(stat.id), bonus: skill.total, kind: "check" } : null;
     }
-    return stat.kind === "initiative" ? { label: "Iniciativa", bonus: d.initiative } : null;
+    return stat.kind === "initiative" ? { label: "Iniciativa", bonus: d.initiative, kind: "initiative" } : null;
   };
   const roll = open ? rollOf(open.stat) : null;
 
   return (
-    <RollProvider>
-    <div className="space-y-3">
+    <RollProvider conditions={status.conditions}>
+    {/* En móvil, margen inferior para que el botón flotante del asistente no tape las últimas filas */}
+    <div className="space-y-3 max-md:pb-16 print:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href={header.backHref} className="flex w-max items-center gap-1 text-sm text-muted hover:text-white">
+        <Link href={header.backHref} className={`flex w-max items-center gap-1 text-sm text-muted hover:text-fg ${hitArea}`}>
           <ChevronLeft size={16} aria-hidden="true" /> Volver
         </Link>
-        <RollModeBar />
+        {/* En móvil el modo de tirada va en la barra de mesa, siempre a la vista */}
+        <div className="max-md:hidden">
+          <RollModeBar />
+        </div>
       </div>
+
+      <TableBar d={d} show={show} />
 
       <div className="grid animate-fade-up items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <SheetHeader key={headerKey} {...header} initiative={d.initiative} proficiencyBonus={d.proficiencyBonus} inspiration={status.heroicInspiration} show={show} />
@@ -96,22 +112,32 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         className="grid animate-fade-up grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-[17rem_minmax(0,1fr)_15rem]"
         style={{ animationDelay: "100ms" }}
       >
-        <div className="flex min-w-0 flex-col gap-3">
-          <SkillsBox skills={d.skills} show={show} />
-          <ToolsBox tools={d.tools} />
-          <ProficienciesBox d={d} />
+        <div className={column}>
+          <div className={`min-w-0 ${mobileSkills}`}><SkillsBox skills={d.skills} show={show} /></div>
+          <div className={`min-w-0 ${mobileLast}`}><ToolsBox tools={d.tools} /></div>
+          <div className={`min-w-0 ${mobileLast}`}><ProficienciesBox d={d} /></div>
         </div>
 
-        {/* Pestañas: en el centro desde 1280 px; por debajo, a todo el ancho tras las dos columnas de cajas */}
-        <div className="order-last min-w-0 md:col-span-2 xl:order-none xl:col-span-1">
+        {/* Pestañas: en el centro desde 1280 px; de 768 a 1280 px, a todo el ancho tras las dos columnas de cajas; en móvil,
+            justo después de las cajas de cada turno */}
+        <div className="order-3 min-w-0 md:order-last md:col-span-2 xl:order-none xl:col-span-1 print:order-last [&:has(>nav[aria-busy=true])>section]:opacity-50 [&>section]:transition-opacity">
           {tabs}
           {children}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3">
-          <ResourcesBox uses={featureUses} characterId={characterId} isOwner={isOwner} />
-          <StatusBox characterId={characterId} isOwner={isOwner} defenses={d.defenses} status={status} show={show} customConditions={customConditions} />
-          <SensesBox d={d} />
+        <div className={column}>
+          <div className={`min-w-0 ${mobileFirst}`}><ResourcesBox uses={featureUses} characterId={characterId} isOwner={isOwner} /></div>
+          <StatusBox
+            characterId={characterId}
+            isOwner={isOwner}
+            defenses={d.defenses}
+            status={status}
+            show={show}
+            customConditions={customConditions}
+            defensesClassName={mobileLast}
+            statusClassName={`-order-1 md:order-none print:order-none`}
+          />
+          <div className={`min-w-0 ${mobileLast}`}><SensesBox d={d} /></div>
         </div>
       </div>
 
@@ -119,7 +145,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         <StatDialog {...detail(open.stat)} onClose={close} opener={open.opener}>
           {roll && (
             <div className="mt-4 flex justify-end print:hidden">
-              <RollButton label={roll.label} expr={d20Expr(roll.bonus)} d20 className="rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white no-underline! hover:bg-brand-hover">
+              <RollButton label={roll.label} expr={d20Expr(roll.bonus)} d20 kind={roll.kind} className="rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white no-underline! hover:bg-brand-hover">
                 Tirar {d20Expr(roll.bonus)}
               </RollButton>
             </div>

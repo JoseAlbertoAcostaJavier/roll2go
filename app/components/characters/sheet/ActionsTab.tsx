@@ -60,7 +60,8 @@ const hide = (visible: boolean) => (visible ? "" : "hidden print:block");
 // Columnas de los ataques: nombre | alcance | golpe | daño (también en la barra de la sección)
 const ATTACK_GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_9rem]";
 const DETAIL_GRID = "grid gap-x-4 gap-y-1 px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]";
-const hitClass = "font-heading font-bold text-success";
+// Golpe que se tira en rojo brasa, como el daño (el dado); una CD (no se tira) en el color del texto
+const hitClass = "font-heading font-bold";
 const damageClass = "flex flex-wrap items-center gap-x-1.5 font-semibold text-brand-soft";
 
 const GROUP_TITLES = { action: "Acciones", bonus: "Acciones adicionales", reaction: "Reacciones", other: "Otras" } as const;
@@ -68,8 +69,8 @@ type Group = keyof typeof GROUP_TITLES;
 
 function HitCell({ name, hit }: { name: string; hit: string }) {
   return /^[+-]\d+$/.test(hit)
-    ? <RollButton label={`${name}: ataque`} expr={d20Expr(Number(hit))} d20 className={hitClass}>{hit}</RollButton>
-    : <span className={`${hitClass} ${hit ? "" : "font-normal text-muted"}`}>{hit || "—"}</span>;
+    ? <RollButton label={`${name}: ataque`} expr={d20Expr(Number(hit))} d20 kind="attack" className={`${hitClass} text-brand-soft`}>{hit}</RollButton>
+    : <span className={`${hitClass} ${hit ? "text-fg" : "font-normal text-muted"}`}>{hit || "—"}</span>;
 }
 
 function DamageCell({ name, damage, healing = false, children }: { name: string; damage: string; healing?: boolean; children?: ReactNode }) {
@@ -220,7 +221,7 @@ export default function ActionsTab({ characterId, isOwner, active, summary, filt
               <FeatureButton featureKey={f.uses?.key ?? refKey(f.ref)} name={f.name} />
               {e && !e.nameEs && <UntranslatedTag className="ml-2" />}
               {f.special && <span className="ml-2 text-muted">(Especial)</span>}
-              <span className="block text-xs text-brand-soft">{f.source}</span>
+              <span className="block text-xs text-muted">{f.source}</span>
               {f.uses && <FeatureUsesControl characterId={characterId} use={f.uses} isOwner={isOwner} className="mt-1.5" />}
             </div>
             <p className="line-clamp-2 min-w-0 text-muted print:hidden">{e ? plainText(e.descriptionEs || e.description) : ""}</p>

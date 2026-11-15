@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookPlus, LoaderCircle, TriangleAlert } from "lucide-react";
+import { BookPlus, ChevronDown, LoaderCircle, TriangleAlert } from "lucide-react";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import type { CasterBlock } from "@/lib/rules/dnd2024/derive";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { spellOptionName, spellOptionTitle } from "@/lib/rules/dnd2024/sheet/labels";
 import type { SpellOp } from "@/lib/rules/dnd2024/spells/spellOps";
 import type { Ref } from "@/lib/rules/types";
-import { field, labelClass, primaryButton } from "@/app/components/ui/formStyles";
+import { field, labelClass, secondaryButton } from "@/app/components/ui/formStyles";
 import RuleSelect from "../creator/RuleSelect";
 import MasterySelector from "./MasterySelector";
 
@@ -24,6 +24,7 @@ export default function SpellBlockTools({ block, listId, spells, isOwner, busy, 
   onOp: (op: SpellOp) => Promise<boolean>;
 }) {
   const [copyRef, setCopyRef] = useState<Ref | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
   const id = `spell-tools-${refKey(block.class)}`.replace(/[^\w-]/g, "_");
   const book = useMemo(() => new Set(block.spellbook.map((s) => refKey(s.ref))), [block.spellbook]);
   // Conjuros que el Mago puede copiar a su libro: de su lista, de nivel 1 hasta el máximo y que no tenga ya
@@ -73,15 +74,31 @@ export default function SpellBlockTools({ block, listId, spells, isOwner, busy, 
         onChange={(level, ref) => void onOp({ op: "setMastery", level, ref })}
       />
 
+      {/* Copiar al libro es tarea de preparación, no de la mesa: plegado tras un botón */}
       {copyable.length > 0 && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-0 flex-1 basis-56">
-            <RuleSelect id={`${id}-copy`} label="Copiar conjuro al libro" options={copyable} value={copyRef} onChange={setCopyRef} placeholder="Busca un conjuro de tu lista" />
-          </div>
-          <button type="button" onClick={copy} disabled={!copyRef || busy} className={primaryButton}>
-            {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <BookPlus size={16} aria-hidden="true" />}
-            Copiar
+        <div>
+          <button
+            type="button"
+            aria-expanded={copyOpen}
+            aria-controls={`${id}-copy-panel`}
+            onClick={() => setCopyOpen((o) => !o)}
+            className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-fg"
+          >
+            <BookPlus size={16} aria-hidden="true" />
+            Copiar un conjuro al libro
+            <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${copyOpen ? "rotate-180" : ""}`} />
           </button>
+          <div id={`${id}-copy-panel`} hidden={!copyOpen} className="mt-2 animate-fade-in">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-56">
+                <RuleSelect id={`${id}-copy`} label="Conjuro" options={copyable} value={copyRef} onChange={setCopyRef} placeholder="Busca un conjuro de tu lista" />
+              </div>
+              <button type="button" onClick={copy} disabled={!copyRef || busy} className={secondaryButton}>
+                {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <BookPlus size={16} aria-hidden="true" />}
+                Copiar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

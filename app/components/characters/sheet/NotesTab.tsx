@@ -85,7 +85,7 @@ export default function NotesTab({ characterId, isOwner, sheet, notes }: {
           <button type="button" onClick={() => setAdding(false)} className="text-sm font-semibold text-muted hover:text-white">Cancelar</button>
         </form>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-heading text-sm font-bold uppercase text-brand-soft transition-colors hover:text-white print:hidden">
+        <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-heading text-sm font-bold text-muted transition-colors hover:text-fg print:hidden">
           <Plus size={16} aria-hidden="true" /> Añadir categoría
         </button>
       ))}

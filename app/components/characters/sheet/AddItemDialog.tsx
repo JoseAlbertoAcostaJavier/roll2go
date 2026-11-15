@@ -93,7 +93,7 @@ export default function AddItemDialog({ systemId, books, onAdd }: Props) {
   }
 
   const tab = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${active ? "bg-brand text-white" : "border border-line text-muted hover:text-white"}`;
+    `rounded-md px-3 py-1.5 text-sm font-semibold transition-colors border ${active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"}`;
 
   return (
     <>
