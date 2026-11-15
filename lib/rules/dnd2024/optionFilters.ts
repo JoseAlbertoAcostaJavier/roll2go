@@ -2,8 +2,8 @@
 // basta con un valor marcado y entre grupos tienen que cumplirse todos. Módulo puro.
 import type { EntryOption } from "@/lib/rules/catalog/types";
 import { normalizeName } from "@/lib/rules/schemas";
-import type { ClassData, LineageData, SpeciesData } from "@/lib/rules/types";
-import { ABILITY_NAMES, sizeName } from "./sheet/labels";
+import type { BackgroundData, ClassData, LineageData, SpeciesData } from "@/lib/rules/types";
+import { ABILITY_NAMES, sizeName, skillName } from "./sheet/labels";
 
 export type Facets = Record<string, string[]>;
 export type FilterState = Record<string, string[]>;
@@ -40,6 +40,19 @@ const CLASS_GROUPS: GroupDef[] = [
   { id: "primary", label: "Característica principal", name: (v) => ABILITY_NAMES[v as keyof typeof ABILITY_NAMES] ?? v, order: Object.keys(ABILITY_NAMES) },
 ];
 
+const BACKGROUND_GROUPS: GroupDef[] = [
+  { id: "book", label: "Libro de origen" },
+  { id: "skills", label: "Habilidades", name: skillName },
+  { id: "abilities", label: "Características que mejora", name: (v) => ABILITY_NAMES[v as keyof typeof ABILITY_NAMES] ?? v, order: Object.keys(ABILITY_NAMES) },
+  { id: "feat", label: "Dote de origen", name: yesNo, order: YES_NO },
+];
+
+/** Facetas de un trasfondo: libro, habilidades que da, características que mejora y si trae dote de origen. */
+export function backgroundFacets(option: EntryOption): Facets {
+  const data = option.data as BackgroundData;
+  return { book: [option.bookName], skills: data.skills, abilities: data.abilities, feat: yes(!!data.feat) };
+}
+
 /** Facetas de una especie; los legados cuentan para la magia y las resistencias (Elfo, Dracónido…). */
 export function speciesFacets(option: EntryOption, lineages: EntryOption[] = []): Facets {
   const data = option.data as SpeciesData;
@@ -69,8 +82,8 @@ export function classFacets(option: EntryOption): Facets {
 }
 
 /** Grupos con los valores que existen de verdad en las opciones; un grupo sin nada que distinguir no se ofrece. */
-export function filterGroups(kind: "species" | "class", facets: Facets[]): FilterGroup[] {
-  return (kind === "species" ? SPECIES_GROUPS : CLASS_GROUPS).flatMap((group) => {
+export function filterGroups(kind: "species" | "class" | "background", facets: Facets[]): FilterGroup[] {
+  return (kind === "species" ? SPECIES_GROUPS : kind === "class" ? CLASS_GROUPS : BACKGROUND_GROUPS).flatMap((group) => {
     const values = [...new Set(facets.flatMap((f) => f[group.id] ?? []))];
     if (values.length < 2) return [];
     const name = group.name ?? ((v: string) => v);
@@ -88,8 +101,17 @@ export function matchesSearch(option: EntryOption, query: string) {
   return !q || normalizeName(option.nameEs ?? option.name).includes(q) || normalizeName(option.name).includes(q);
 }
 
+/* Libros pensados para las reglas de 2024: los publicados a partir del Manual del Jugador 2024 (17/09/2024, fechas de
+   5etools), aunque no lo digan sus entradas (las clases de World of Warcraft no llevan la marca de edición), y los de
+   terceros adaptados a 2024. Al importar un libro nuevo de esa época, se añade aquí su sigla. */
+const BOOKS_2024 = [
+  "xphb", "xdmg", "xmm", "xsac", "abh", "fraif", "frhof", "nf", "lfl", "efa", "rhw", "au", "hfllott", "pl", "wow",
+  "bloodhunter2024",
+];
+const EDITION_2024 = new RegExp(`\\|(${BOOKS_2024.join("|")})$`);
+
 /** Si la entrada es de un libro con las reglas de 2024 (va en su clave: «class:artificer|efa»). */
-export const isEdition2024 = (key: string) => /\|(xphb|xdmg|xmm|efa|frhof|fraif|bloodhunter2024)$/.test(key);
+export const isEdition2024 = (key: string) => EDITION_2024.test(key);
 
 /** Marca o desmarca un valor; los grupos vacíos desaparecen. */
 export function toggleFilter(state: FilterState, group: string, value: string): FilterState {

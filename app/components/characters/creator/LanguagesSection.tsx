@@ -10,7 +10,7 @@ import SkillPicker from "../fields/SkillPicker";
 import { refFromKey } from "./ClassFeaturesSection";
 
 const nameOf = (o: EntryOption) => o.nameEs ?? o.name;
-const heading = "mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white";
+const heading = "mb-3 flex items-center gap-2 font-heading text-sm font-bold text-fg";
 
 /* Idiomas del personaje: los que da la clase (chips) y un desplegable por cada hueco. `choices` lleva una posición por
    idioma a elegir, en el orden de los huecos; lo elegido en un desplegable no se ofrece en los demás. */
@@ -30,27 +30,38 @@ export default function LanguagesSection({
   for (const l of languages) if (!byKey.has(l.ref.key)) byKey.set(l.ref.key, l);
 
   const starts = slots.map((_, i) => slots.slice(0, i).reduce((n, x) => n + x.count, 0));
+  const toChoose = slots.reduce((n, s) => n + s.count, 0);
+  const chosen = choices.slice(0, toChoose).filter(Boolean).length;
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {fixed.length > 0 && (
         <div>
           <h3 className={heading}><Globe size={16} className="text-brand-soft" aria-hidden="true" /> Idiomas conocidos</h3>
-          <ul className="flex flex-wrap gap-2" aria-label="Idiomas que ya conoces">
+          <p className="-mt-2 mb-3 text-sm text-muted">Los que tu personaje habla sin tener que elegirlos.</p>
+          <ul className="divide-y divide-line border-y border-line" aria-label="Idiomas que ya conoces">
             {fixed.map((key) => {
               const found = languages.find((l) => languageName(l.ref.key) === languageName(key));
               return (
-                <li key={key} className="flex items-center gap-1.5 rounded-lg border border-line bg-surface/50 px-3 py-1.5 text-sm font-medium text-white">
-                  <Check size={14} strokeWidth={3} className="text-brand-soft" aria-hidden="true" />
-                  {found ? nameOf(found) : (FIXED_LANGUAGE_NAMES_ES[languageName(key)] ?? languageName(key))}
+                <li key={key} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <span className="flex items-center gap-2 font-semibold text-fg">
+                    <Check size={15} strokeWidth={3} className="text-success" aria-hidden="true" />
+                    {found ? nameOf(found) : (FIXED_LANGUAGE_NAMES_ES[languageName(key)] ?? languageName(key))}
+                  </span>
+                  <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">Automático</span>
                 </li>
               );
             })}
           </ul>
         </div>
       )}
-      {legacyText && <p className="rounded-lg border border-line bg-surface/50 p-3 text-sm text-muted">Anotados antes: {legacyText}</p>}
-      {slots.some((s) => s.count > 0) && (
-        <h3 className={`${heading} -mb-3`}><Languages size={16} className="text-brand-soft" aria-hidden="true" /> Idiomas adicionales</h3>
+      {legacyText && <p className="text-sm text-muted">Anotados antes: {legacyText}</p>}
+      {toChoose > 0 && (
+        <div className="-mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className={`${heading} mb-0`}><Languages size={16} className="text-brand-soft" aria-hidden="true" /> Idiomas adicionales</h3>
+          <span aria-live="polite" className={`text-sm font-bold ${chosen === toChoose ? "text-success" : "text-muted"}`}>
+            {chosen}/{toChoose} elegidos
+          </span>
+        </div>
       )}
       {slots.map((slot, si) => {
         if (slot.count === 0) return null;
@@ -63,7 +74,7 @@ export default function LanguagesSection({
           .filter((l) => !slot.standardOnly || (l.data as LanguageData | null)?.type === "standard")
           .map((l) => ({ id: refKey(l.ref), label: nameOf(l) }));
         return (
-          <div key={slot.source} className="rounded-xl border border-line bg-surface/30 p-5">
+          <div key={slot.source}>
           <SkillPicker
             id={`language-${slot.source}`}
             label={slot.label}

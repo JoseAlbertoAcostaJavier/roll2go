@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname} from "next/navigation";
@@ -10,6 +10,7 @@ import {
 import UserMenu, { type NavUser } from "@/app/components/layout/UserMenu";
 import logo from "@/assets/logo.png";
 import NotificationBell from "@/app/components/notifications/NotificationBell";
+import SystemsMenu from "@/app/components/layout/SystemsMenu";
 /*Definición del menú principal con etiquetas, iconos y a dónde lleva cada uno.
   El formato es: label: "Nombre de la sección", icon: Icono correspondiente, href: "/ruta".
   Los iconos se importan desde la librería lucide-react y se asignan a cada sección del menú.
@@ -69,11 +70,12 @@ const MENU = [
 
         {/* Navegación principal: solo cuando cabe completa */}
         <nav className="hidden items-stretch gap-1 nav:flex" aria-label="Menú principal">
-          {MENU.map(({ label, icon: Icon, href }) => {
+          {MENU.map(({ label, icon: Icon, href }, i) => {
             const active = isActive(href);
             return (
+              <Fragment key={href}>
+              {i === 1 && <SystemsMenu />}
               <Link
-                key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className="group relative flex items-center whitespace-nowrap"
@@ -97,6 +99,7 @@ const MENU = [
                   aria-hidden="true"
                 />
               </Link>
+              </Fragment>
             );
           })}
         </nav>
@@ -148,11 +151,12 @@ const MENU = [
         }`}
         aria-label="Menú principal"
       >
-        {MENU.map(({ label, icon: Icon, href }) => {
+        {MENU.map(({ label, icon: Icon, href }, i) => {
           const active = isActive(href);
           return (
+            <Fragment key={href}>
+            {i === 1 && <SystemsMenu mobile onNavigate={() => setMenuOpen(false)} />}
             <Link
-              key={href}
               href={href}
               onClick={() => setMenuOpen(false)}
               aria-current={active ? "page" : undefined}
@@ -165,6 +169,7 @@ const MENU = [
               <Icon size={18} className={active ? "text-white" : "text-gray-400"} aria-hidden="true" />
               {label}
             </Link>
+            </Fragment>
           );
         })}
       </nav>

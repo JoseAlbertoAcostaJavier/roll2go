@@ -105,6 +105,13 @@ describe("listMyCharacters", () => {
     expect(cards[1].canLevelUp).toBe(false);
   });
 
+  it("con sistema, solo los personajes de ese sistema (también al contar por estado)", async () => {
+    await queries.listMyCharacters(OWNER, { q: "", status: "active", sort: "recent", system: "dnd-2024" });
+    const [cards, counts] = db.callsOf("Character", "find").map((c) => c[0] as Record<string, unknown>);
+    expect(cards).toEqual({ owner: OWNER, systemId: "dnd-2024", status: "active" });
+    expect(counts).toEqual({ owner: OWNER, systemId: "dnd-2024" });
+  });
+
   it("la búsqueda mira nombre, especie, legado, clase y el nombre de sus campañas", async () => {
     db.results["Campaign.find"] = (f: { name?: unknown }) => (f.name ? [{ _id: CAMPAIGN }] : []);
     await queries.listMyCharacters(OWNER, { q: "elfo", status: "active", sort: "recent" });

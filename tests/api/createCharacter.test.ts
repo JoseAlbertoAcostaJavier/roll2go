@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 const CAMPAIGN = "c00000000000000000000001";
 const created = vi.hoisted(() => [] as Record<string, unknown>[]);
+const draftsDeleted = vi.hoisted(() => [] as unknown[][]);
 
 vi.mock("@/lib/server/campaigns/campaignApi", () => ({ sessionOf: async () => ({ id: "a00000000000000000000003" }) }));
 vi.mock("@/lib/server/rateLimit", () => ({
@@ -30,6 +31,9 @@ vi.mock("@/lib/models/Character", () => ({
   Character: { create: async (doc: Record<string, unknown>) => (created.push(doc), { _id: "b00000000000000000000001" }) },
 }));
 vi.mock("@/lib/server/notifications/notify", () => ({ notify: async () => {} }));
+vi.mock("@/lib/server/characters/drafts", () => ({
+  deleteDraft: async (...args: unknown[]) => (draftsDeleted.push(args), { ok: true }),
+}));
 vi.mock("@/lib/server/catalog/catalog", () => ({
   NotFoundError: class extends Error {},
   listEntries: async () => [],
@@ -51,8 +55,11 @@ describe("POST /api/characters", () => {
     form.set("pronouns", "");
     form.set("campaign", CAMPAIGN);
     form.set("sheet", "{}");
+    form.set("draft", "e00000000000000000000001");
     const res = await POST(new NextRequest("http://localhost/api/characters", { method: "POST", body: form }));
     expect(res.status).toBe(201);
     expect(created[0]).toMatchObject({ campaign: CAMPAIGN, origin: "internal", campaignStatus: "approved" });
+    // El borrador del que salía se borra al crearlo
+    expect(draftsDeleted).toEqual([["a00000000000000000000003", "e00000000000000000000001"]]);
   });
 });

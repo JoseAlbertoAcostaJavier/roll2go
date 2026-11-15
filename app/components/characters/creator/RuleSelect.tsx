@@ -176,7 +176,7 @@ export default function RuleSelect({
           aria-activedescendant={open && filtered[active] ? optionId(active) : undefined}
           autoComplete="off"
           disabled={disabled}
-          className={`w-full rounded-lg border bg-surface py-2.5 pl-3 pr-10 text-fg transition-colors placeholder:text-muted focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`w-full rounded-md border bg-surface py-2.5 pl-3 pr-10 text-fg transition-colors placeholder:text-muted focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
             selected && !open ? "border-brand-soft/50 bg-brand-soft/5 font-medium" : "border-line-strong"
           }`}
           placeholder={selected ? displayName(selected) : placeholder}
@@ -195,7 +195,7 @@ export default function RuleSelect({
             type="button"
             onClick={clearSelection}
             aria-label={`Quitar ${displayName(selected)}`}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted transition-colors hover:bg-line hover:text-white"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted transition-colors hover:bg-line hover:text-fg"
           >
             <X size={14} strokeWidth={3} aria-hidden="true" />
           </button>
@@ -241,19 +241,19 @@ export default function RuleSelect({
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => choose(o)}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm transition-colors ${i === active ? "bg-surface text-white" : "text-muted"}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm transition-colors ${i === active ? "bg-surface text-fg" : "text-muted"}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{displayName(o)}</span>
                 {o.bookName && <span className="block truncate text-xs text-muted">{o.bookName}</span>}
               </span>
               {showEdition && isEdition2024(o.ref.key) && (
-                <span className="rounded bg-brand px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white" title="De las reglas de 2024">
+                <span className="rounded bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="De las reglas de 2024">
                   2024
                 </span>
               )}
               {o.srd52 && (
-                <span className="rounded bg-line/50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted" title="Incluido en el SRD 5.2">
+                <span className="rounded bg-line/50 px-1.5 py-0.5 text-xs font-bold leading-none text-muted" title="Incluido en el SRD 5.2">
                   SRD
                 </span>
               )}

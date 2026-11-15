@@ -65,7 +65,8 @@ export function StepAnchor({ href, onGo, className, children, ...rest }: {
   );
 }
 
-const stateText = (s: CreatorStep) => (s.pending === null ? "opcional" : s.pending ? "pendiente" : "completo");
+const stateText = (s: CreatorStep) =>
+  s.locked ? "bloqueado hasta completar los anteriores" : s.pending === null ? "opcional" : s.pending ? "pendiente" : "completo";
 
 /* Barra de progreso de los asistentes (crear personaje y subir de nivel). Se puede saltar a cualquier paso no bloqueado: la marca de completo sale de las mismas
    comprobaciones que «Falta por completar», y solo se pinta en los pasos ya vistos (las características parten de valores
@@ -89,7 +90,9 @@ export default function CreatorStepper({ steps, current, onGo }: {
   }, [current]);
 
   return (
-    <nav aria-label="Pasos" className="rounded-xl border border-line bg-panel px-3 py-4 sm:px-5">
+    // En escritorio se queda pegada arriba en los pasos largos (Clase, Características); el resumen lateral se pega justo
+    // debajo (lg:top-24 en el asistente)
+    <nav aria-label="Pasos" className="rounded-xl border border-line bg-panel px-3 py-4 sm:px-5 lg:sticky lg:top-0 lg:z-30 lg:rounded-t-none lg:border-t-0 lg:py-3 lg:shadow-[0_8px_20px_rgba(0,0,0,0.35)]">
       <ol ref={list} className="-m-1 flex overflow-x-auto p-1">
         {steps.map((s, i) => {
           const active = s.id === current;
@@ -100,27 +103,29 @@ export default function CreatorStepper({ steps, current, onGo }: {
               {i > 0 && (
                 <span
                   aria-hidden="true"
-                  // De borde a borde de los círculos (2.25rem de diámetro), sin pasar por encima de sus iconos
-                  className={`absolute right-[calc(50%+1.125rem)] top-[1.0625rem] h-0.5 w-[calc(100%-2.25rem)] transition-colors ${i <= index ? "bg-brand" : "bg-line"}`}
+                  // De borde a borde de los círculos (2.25rem de diámetro), sin pasar por encima de sus iconos. Verde si el
+                  // paso del que sale está completo; si no, gris (el rojo es solo del paso actual)
+                  className={`absolute right-[calc(50%+1.125rem)] top-[1.0625rem] h-0.5 w-[calc(100%-2.25rem)] transition-colors ${
+                    steps[i - 1].seen && steps[i - 1].pending === false ? "bg-success" : "bg-line"
+                  }`}
                 />
               )}
               {(() => {
                 const inner = (
                   <>
                     <span
+                      // Tres estados y nada más: completo (verde con check), actual (rojo relleno) y el resto (gris)
                       className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors ${
                         active
                           ? "border-brand bg-brand text-white"
                           : done
                             ? "border-success bg-panel text-success"
-                            : i < index
-                              ? "border-brand bg-panel text-brand-soft"
-                              : "border-line-strong bg-panel text-muted group-hover:border-fg group-hover:text-white"
+                            : "border-line-strong bg-panel text-muted group-hover:border-fg group-hover:text-fg"
                       }`}
                     >
                       {done && !active ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : typeof Icon === "string" ? <MaskIcon src={Icon} size={20} /> : <Icon size={16} aria-hidden="true" />}
                     </span>
-                    <span title={s.label} className={`hidden w-full px-1 text-xs leading-tight line-clamp-2 md:[display:-webkit-box] ${active ? "font-bold text-white" : "font-medium text-muted group-hover:text-white"}`}>
+                    <span title={s.label} className={`hidden w-full px-1 text-xs leading-tight line-clamp-2 md:[display:-webkit-box] lg:text-sm ${active ? "font-bold text-fg" : "font-medium text-muted group-hover:text-fg"}`}>
                       {s.label}
                     </span>
                     <span className="sr-only md:hidden">{s.label}</span>
@@ -129,7 +134,7 @@ export default function CreatorStepper({ steps, current, onGo }: {
                 );
                 const shape = "relative flex flex-col items-center gap-1.5 rounded-md text-center";
                 return s.locked ? (
-                  <span aria-disabled="true" className={`${shape} cursor-not-allowed opacity-50`}>{inner}</span>
+                  <span aria-disabled="true" title="Completa antes los pasos anteriores" className={`${shape} cursor-not-allowed opacity-50`}>{inner}</span>
                 ) : (
                   <StepAnchor href={`#${s.id}`} onGo={() => onGo(s.id)} aria-current={active ? "step" : undefined} className={`group ${shape}`}>
                     {inner}
@@ -143,14 +148,15 @@ export default function CreatorStepper({ steps, current, onGo }: {
       {/* Sin sitio para las etiquetas: solo la del paso actual */}
       <p className="mt-3 text-center text-sm md:hidden" aria-hidden="true">
         <span className="text-muted">Paso {index + 1} de {steps.length}:</span>{" "}
-        <span className="font-bold text-white">{steps[index]?.label}</span>
+        <span className="font-bold text-fg">{steps[index]?.label}</span>
       </p>
     </nav>
   );
 }
 
 /* Un paso del asistente. Los ocultos siguen montados: conservan los archivos elegidos, las listas de conjuros cargadas y
-   los errores de sus campos. */
+   los errores de sus campos. Plantilla común: título, una línea de lo que hay que hacer y el contenido (con StepBlock para
+   cada sección); la posición ya la da la barra de pasos, así que aquí solo queda como dato discreto. */
 export function StepSection({ step, number, total, active, children }: {
   step: CreatorStep;
   number: number;
@@ -160,18 +166,40 @@ export function StepSection({ step, number, total, active, children }: {
 }) {
   return (
     <section id={step.id} hidden={!active} aria-labelledby={`${step.id}-title`} className="animate-fade-up rounded-xl border border-line bg-panel p-5 sm:p-7">
-      <header className="mb-6 flex items-start gap-3 border-b border-line pb-4">
-        <div className="min-w-0 flex-1">
-          <h2 id={`${step.id}-title`} tabIndex={-1} className="font-heading text-xl font-extrabold text-white outline-none">
-            {step.title}
-          </h2>
-          {step.description && <p className="text-sm text-muted">{step.description}</p>}
-        </div>
-        <span className="hidden shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted sm:block">
-          Paso {number} de {total}
-        </span>
+      <header className="mb-7">
+        {/* En móvil ya lo dice la barra de pasos, bajo los círculos */}
+        <p className="hidden text-xs font-medium text-muted md:block">Paso {number} de {total}</p>
+        <h2 id={`${step.id}-title`} tabIndex={-1} className="font-heading text-2xl font-extrabold text-fg outline-none">
+          {step.title}
+        </h2>
+        {step.description && <p className="mt-1 text-sm text-muted">{step.description}</p>}
       </header>
       {children}
     </section>
+  );
+}
+
+/* Una sección dentro de un paso: separada por espacio y una línea fina, sin caja alrededor. Las cajas se reservan para
+   lo que es una unidad que se elige (una tarjeta, una opción de equipo). */
+export function StepBlock({ title, icon: Icon, aside, children, className = "" }: {
+  title?: string;
+  icon?: LucideIcon;
+  /** A la derecha del título: un contador, una etiqueta… */
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`mt-8 border-t border-line pt-6 ${className}`}>
+      {title && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-heading text-base font-bold text-fg">
+            {Icon && <Icon size={17} className="text-brand-soft" aria-hidden="true" />} {title}
+          </h3>
+          {aside}
+        </div>
+      )}
+      {children}
+    </div>
   );
 }

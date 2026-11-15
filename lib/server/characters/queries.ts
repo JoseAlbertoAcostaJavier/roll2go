@@ -22,23 +22,26 @@ export type CharacterFilters = {
   q: string;
   status: "active" | "retired" | "dead" | "npc" | "all";
   sort: "recent" | "name";
+  /** Solo los de este sistema (id ya validado con `systemParam`). */
+  system?: string | null;
 };
 
 /* «Mis personajes»: las tarjetas de los personajes del usuario con los filtros (la búsqueda mira el nombre, la
    especie, el legado, la clase y el nombre de la campaña), las campañas activas que admiten crear personajes desde
    ellas, los libros que ve el usuario (para el diálogo de «Nuevo personaje») y cuántos hay de cada estado con esa
    búsqueda (para las pestañas). */
-export async function listMyCharacters(userId: string, { q, status, sort }: CharacterFilters) {
+export async function listMyCharacters(userId: string, { q, status, sort, system }: CharacterFilters) {
   await connectDB();
 
   // Campañas del usuario: alimentan el diálogo y los enlaces de las tarjetas
   const myCampaigns = await Campaign.find({ members: userId, status: "active" })
-    .select("name systemId restrictBooks characters")
+    .select("name systemId restrictBooks allowedBooks characters")
     .sort({ name: 1 })
     .collation({ locale: "es", strength: 2 })
     .lean();
 
   const base: Record<string, unknown> = { owner: userId };
+  if (system) base.systemId = system;
   if (q) {
     const rx = { $regex: accentInsensitive(q), $options: "i" }; // sin distinguir tildes ni mayúsculas
     // Para buscar por campaña se averiguan antes los ids por nombre (también las que ya no están activas)
@@ -105,6 +108,7 @@ export async function listMyCharacters(userId: string, { q, status, sort }: Char
       name: c.name as string,
       systemId: c.systemId as string,
       restrictBooks: !!c.restrictBooks,
+      allowedBooks: c.restrictBooks ? ((c.allowedBooks ?? []) as unknown[]).map(String) : [],
     }));
 
   const counts = { active: 0, retired: 0, dead: 0, npc: 0, all: statuses.length };

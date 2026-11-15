@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronDown, LoaderCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import type { CatalogEntry, EntryOption } from "@/lib/rules/catalog/types";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
@@ -23,6 +23,7 @@ type Cache = Record<string, CatalogEntry | null>;
 const ALL_SKILLS = Object.keys(SKILL_NAMES);
 const nameOf = (e: { nameEs: string | null; name: string }) => e.nameEs ?? e.name;
 import { languageName } from "@/lib/rules/dnd2024/creation/languages";
+import TextSkeleton from "@/app/components/ui/TextSkeleton";
 const lower = (s: string) => s.toLowerCase();
 // "classFeature:protector|cleric|xphb|1" → "Protector"
 export const nameFromKey = (key: string) => {
@@ -66,9 +67,7 @@ export const unfinished = (pending: PendingChoice[], values: ChoiceValues) =>
 export function Description({ entry }: { entry: CatalogEntry | null | undefined }) {
   if (entry === undefined)
     return (
-      <p className="flex items-center gap-2 text-sm text-muted">
-        <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Cargando descripción…
-      </p>
+      <TextSkeleton label="Cargando descripción…" />
     );
   const text = entry ? entry.descriptionEs || entry.description : "";
   if (!text) return <p className="text-sm text-muted">{entry ? "Sin descripción." : "Contenido no disponible."}</p>;
@@ -233,7 +232,7 @@ export function FeatureList({ features, entry, open = false }: {
         return (
           <li key={refKey(r)}>
             <details open={open && i === 0} className="group/feat">
-              <summary className="flex cursor-pointer list-none items-center gap-3 py-3 hover:text-white">
+              <summary className="flex cursor-pointer list-none items-center gap-3 py-3 hover:text-fg">
                 <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/feat:rotate-180" />
                 <span className="flex-1 font-semibold">{e ? nameOf(e) : nameFromKey(r.key)}</span>
               </summary>
@@ -290,11 +289,9 @@ export default function ClassFeaturesSection({
       ))}
 
       <div>
-        <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">Rasgos de nivel 1</h3>
+        <h3 className="mb-3 font-heading text-sm font-bold text-fg">Rasgos de nivel 1</h3>
         {loadingFeatures && (
-          <p className="mb-2 flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Cargando rasgos…
-          </p>
+          <TextSkeleton label="Cargando rasgos…" lines={4} className="mb-3" />
         )}
         <FeatureList features={features.map((f) => f.ref)} entry={(r) => cache[refKey(r)]} />
       </div>

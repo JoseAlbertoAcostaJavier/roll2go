@@ -110,13 +110,13 @@ export default function DeleteCharacter({
             <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-muted">
 <li>Se borrarán el personaje, su hoja, su inventario y sus imágenes.</li>
               <li>
-                <strong className="text-white">Esta acción no se puede deshacer.</strong>
+                <strong className="text-fg">Esta acción no se puede deshacer.</strong>
               </li>
             </ul>
 
             <label htmlFor="confirm-name" className="mb-1.5 block text-sm">
               Para confirmar, escribe el nombre del personaje:{" "}
-              <strong className="wrap-anywhere font-semibold text-white">{characterName}</strong>
+              <strong className="wrap-anywhere font-semibold text-fg">{characterName}</strong>
             </label>
             <input
               id="confirm-name"
@@ -140,7 +140,7 @@ export default function DeleteCharacter({
                 type="button"
                 onClick={close}
                 disabled={loading}
-                className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50"
+                className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-fg disabled:opacity-50"
               >
                 Cancelar
               </button>

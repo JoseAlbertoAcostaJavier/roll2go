@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntryOption } from "@/lib/rules/catalog/types";
-import { classFacets, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
+import { backgroundFacets, classFacets, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
 import { normalizeSpecies } from "@/lib/rules/import/normalize";
 import { validateEntryData } from "@/lib/rules/schemas";
 
@@ -41,12 +41,32 @@ describe("clases", () => {
   });
 });
 
+describe("trasfondos", () => {
+  const bg = (over: object = {}) => ({ abilities: ["str", "con", "wis"], feat: { book: "b", key: "feat:tough|xphb" }, skills: ["athletics", "survival"], tools: [], equipment: {}, ...over });
+  it("resume libro, habilidades, características y si da dote", () => {
+    expect(backgroundFacets(option("Farmer", bg()))).toEqual({
+      book: ["Libro A"], skills: ["athletics", "survival"], abilities: ["str", "con", "wis"], feat: ["yes"],
+    });
+    expect(backgroundFacets(option("Old", bg({ feat: null, abilities: [] }))).feat).toEqual(["no"]);
+  });
+  it("ofrece los grupos con nombres en español", () => {
+    const groups = filterGroups("background", [backgroundFacets(option("A", bg())), backgroundFacets(option("B", bg({ skills: ["stealth"], feat: null }), "Libro B"))]);
+    expect(groups.map((g) => g.label)).toEqual(["Libro de origen", "Habilidades", "Características que mejora", "Dote de origen"]);
+    expect(groups.find((g) => g.id === "skills")?.options.map((o) => o.label)).toEqual(["Atletismo", "Sigilo", "Supervivencia"]);
+  });
+});
+
 describe("edición de la entrada", () => {
   it("reconoce los libros de 2024 por su clave", () => {
     expect(isEdition2024("class:artificer|efa")).toBe(true);
     expect(isEdition2024("species:elf|xphb")).toBe(true);
     expect(isEdition2024("class:artificer|tce")).toBe(false);
     expect(isEdition2024("species:goblin|mpmm")).toBe(false);
+    // Libros posteriores al Manual 2024 sin marca de edición en sus entradas
+    expect(isEdition2024("class:death knight|wow")).toBe(true);
+    expect(isEdition2024("species:changeling|lfl")).toBe(true);
+    // La sigla tiene que ser el libro entero, no un final que coincida
+    expect(isEdition2024("species:elf|newow")).toBe(false);
   });
 });
 

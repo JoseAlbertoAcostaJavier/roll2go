@@ -37,7 +37,7 @@ export default function SheetTabs({ base, tabs }: { base: string; tabs: SheetTab
     <nav
       ref={nav}
       aria-label="Secciones de la ficha"
-      className="sticky top-14 z-30 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] md:top-0 print:hidden [&::-webkit-scrollbar]:hidden"
+      className="sticky top-14 z-20 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] md:top-0 print:hidden [&::-webkit-scrollbar]:hidden"
     >
       {SHEET_TABS.filter((t) => tabs.includes(t.id)).map(({ id, label }) => {
         const current = id === active;

@@ -195,6 +195,20 @@ export async function listActions(books: string[]): Promise<CatalogEntry[]> {
   });
 }
 
+/** Especies, clases o subclases de los libros dados, completas (con descripción) y válidas, para las páginas de la sección Sistemas. */
+export async function listFullEntries(books: string[], kind: "species" | "class" | "subclass" | "optionalFeature" | "feat"): Promise<CatalogEntry[]> {
+  const ids = validIds(books);
+  return cachedList("rules-full-v1", [kind], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind, ...NOT_SUPERSEDED })
+      .select("-foundry")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as FullEntryDoc[];
+    return docs
+      .filter((d) => names.has(String(d.book)) && validateEntryData(kind, d.data).ok)
+      .map((d) => toEntry(d, names.get(String(d.book))!));
+  });
+}
+
 /** Filas ligeras de una lista de clase (`ALL_LISTS`: de todas) en los libros dados, ordenadas por nombre. */
 export async function listSpellRows(books: string[], list: string): Promise<SpellRow[]> {
   return (await listSpells(books)).filter((s) => inSpellList(s.data.classes, list)).map(spellRowOf);

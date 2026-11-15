@@ -37,7 +37,7 @@ export default function TableBar({ d, show }: { d: Pick<SheetData, "hp" | "ac">;
   };
 
   return (
-    <div className="sticky top-0 z-40 -mx-4 flex h-14 items-center gap-1.5 border-b border-line bg-surface px-3 sm:-mx-5 sm:px-5 md:hidden print:hidden">
+    <div className="sticky top-0 z-30 -mx-4 flex h-14 items-center gap-1.5 border-b border-line bg-surface px-3 sm:-mx-5 sm:px-5 md:hidden print:hidden">
       <button
         type="button"
         onClick={goToHp}

@@ -24,16 +24,19 @@ export type CampaignFilters = {
   owner: "all" | "mine" | "others";
   status: "active" | "inactive" | "all";
   sort: "recent" | "new" | "name";
+  /** Solo las de este sistema (id ya validado con `systemParam`). */
+  system?: string | null;
 };
 
 // «Mis campañas»: siempre solo las campañas de las que el usuario es miembro, y las invitaciones que le han enviado
-export async function listMyCampaigns(userId: string, { q, owner, status, sort }: CampaignFilters) {
+export async function listMyCampaigns(userId: string, { q, owner, status, sort, system }: CampaignFilters) {
   await connectDB();
 
   const filter: Record<string, unknown> = { members: userId };
   if (owner === "mine") filter.owner = userId;
   if (owner === "others") filter.owner = { $ne: userId };
   if (status !== "all") filter.status = status;
+  if (system) filter.systemId = system;
   if (q) filter.name = { $regex: escapeRegex(q), $options: "i" };
 
   const sortBy: Record<string, 1 | -1> =

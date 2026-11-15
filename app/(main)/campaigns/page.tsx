@@ -9,6 +9,8 @@ import CampaignCard from "@/app/components/campaigns/CampaignCard";
 import CampaignInvites, { type InviteData } from "@/app/components/campaigns/CampaignInvites";
 import { first } from "@/lib/utils/utils";
 import ListFilters from "@/app/components/ui/ListFilters";
+import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFilterNotice";
+import { systemParam } from "@/lib/utils/systems";
 import { primaryButton } from "@/app/components/ui/formStyles";
 
 export const metadata: Metadata = { title: "Mis campañas" };
@@ -33,13 +35,14 @@ export default async function CampaignsPage({
   const owner = pick(first(sp.owner), OWNERS, "all");
   const status = pick(first(sp.status), STATUSES, "active");
   const sort = pick(first(sp.sort), SORTS, "recent");
+  const system = systemParam(sp.system);
   const hasFilters = q !== "" || owner !== "all" || status !== "active" || sort !== "recent";
 
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   const session = token ? await verifySession(token) : null;
   if (!session) redirect("/sign_in?next=/campaigns");
 
-  const { campaigns, ownerCards, invites } = await listMyCampaigns(session.id, { q, owner, status, sort });
+  const { campaigns, ownerCards, invites } = await listMyCampaigns(session.id, { q, owner, status, sort, system });
   const inviteData: InviteData[] = invites;
 
   return (
@@ -52,6 +55,8 @@ export default async function CampaignsPage({
       </div>
 
       <CampaignInvites invites={inviteData} />
+
+      {system && <SystemFilterNotice systemId={system} clearHref={withoutSystem("/campaigns", sp)} />}
 
       <ListFilters
         className="mb-8 rounded-xl border border-line bg-surface/50 p-5 shadow-sm"

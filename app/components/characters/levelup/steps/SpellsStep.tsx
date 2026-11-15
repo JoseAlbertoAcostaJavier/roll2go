@@ -48,12 +48,20 @@ const levels = (max: number) => (max <= 1 ? "de nivel 1" : `de nivel 1–${max}`
 const nameOf = (s: SpellOption) => s.nameEs ?? s.name;
 const byLevelAndName = (a: SpellOption, b: SpellOption) => a.data.level - b.data.level || nameOf(a).localeCompare(nameOf(b), "es");
 
-function Counter({ label, done, value }: { label: string; done: boolean; value: string }) {
+// Lo que queda por elegir, con su barra: verde al completarlo
+function Counter({ label, done, value, n, of }: { label: string; done: boolean; value: string; n: number; of: number }) {
   return (
-    <li className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm ${done ? "border-brand bg-brand/10" : "border-line"}`}>
-      {done && <Check size={14} aria-hidden="true" className="text-brand-soft" />}
-      <span className="font-semibold">{label}</span>
-      <span className="text-muted">{value}</span>
+    <li className="min-w-44 flex-1">
+      <p className="mb-1 flex items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-1.5 font-semibold text-fg">
+          {done && <Check size={14} strokeWidth={3} aria-hidden="true" className="text-success" />}
+          {label}
+        </span>
+        <span className={`font-heading font-bold ${done ? "text-success" : "text-fg"}`}>{value}</span>
+      </p>
+      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-surface">
+        <span className={`block h-full rounded-full transition-[width] duration-300 ${done ? "bg-success" : "bg-brand"}`} style={{ width: `${of ? Math.min(100, (n / of) * 100) : 0}%` }} />
+      </span>
     </li>
   );
 }
@@ -185,15 +193,15 @@ export default function SpellsStep(props: Props) {
   const counters = [
     ...(counts.cantrips > 0 ? [{
       label: `Elige ${plural(counts.cantrips, "truco", "trucos")}`, done: picked.cantrips.length === counts.cantrips,
-      value: `${picked.cantrips.length}/${counts.cantrips}`,
+      value: `${picked.cantrips.length}/${counts.cantrips}`, n: picked.cantrips.length, of: counts.cantrips,
     }] : []),
     ...(counts.spells > 0 ? [{
       label: `Elige ${plural(counts.spells, "conjuro", "conjuros")} ${levels(maxLevel)}${mode === "spellbook" ? " para tu libro" : ""}`,
-      done: picked.spells.length === counts.spells, value: `${picked.spells.length}/${counts.spells}`,
+      done: picked.spells.length === counts.spells, value: `${picked.spells.length}/${counts.spells}`, n: picked.spells.length, of: counts.spells,
     }] : []),
     ...(free ? [{
       label: `Gratis de ${spellSchoolName(free.school)} (hasta ${free.count})`, done: freePicked.length === free.count,
-      value: `${freePicked.length}/${free.count}`,
+      value: `${freePicked.length}/${free.count}`, n: freePicked.length, of: free.count,
     }] : []),
   ];
   // La lista empieza abierta mientras quede algo por elegir y plegada si ya está todo (p. ej. al volver a un borrador)
@@ -202,7 +210,7 @@ export default function SpellsStep(props: Props) {
   return (
     <div className="min-w-0 space-y-5">
       {counters.length > 0 ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Lo que eliges">
+        <ul className="flex flex-wrap gap-x-6 gap-y-3" aria-label="Lo que eliges">
           {counters.map((c) => <Counter key={c.label} {...c} />)}
         </ul>
       ) : (
@@ -211,21 +219,21 @@ export default function SpellsStep(props: Props) {
 
       {chosen.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Elegidos</h3>
-          <SpellList items={chosen} empty="" onOpen={open} href={spellUrl} />
+          <h3 className="font-heading text-sm font-bold text-fg">Elegidos</h3>
+          <SpellList items={chosen} empty="" onOpen={open} href={spellUrl} compact />
         </div>
       )}
 
       {free && (
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+          <h3 className="font-heading text-sm font-bold text-fg">
             Gratis en tu libro ({spellSchoolName(free.school)})
           </h3>
           <p className="mt-1 text-xs text-muted">
             Puedes añadir hasta {plural(free.count, "conjuro", "conjuros")} de {spellSchoolName(free.school)}{" "}
             {levels(free.maxLevel)} a tu libro, además de los de este nivel.
           </p>
-          <SpellList items={freeOptions} empty="No hay conjuros de esta escuela en los libros del personaje." onOpen={open} href={spellUrl} />
+          <SpellList items={freeOptions} empty="No hay conjuros de esta escuela en los libros del personaje." onOpen={open} href={spellUrl} compact />
         </div>
       )}
 
@@ -274,9 +282,10 @@ export default function SpellsStep(props: Props) {
       })}
 
       <details open={listOpen} onToggle={(e) => setListOpen(e.currentTarget.open)} className="group/list">
-        <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted hover:text-white">
+        <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 font-heading text-sm font-bold text-fg hover:text-brand-soft [&::-webkit-details-marker]:hidden">
           <ChevronDown size={16} aria-hidden="true" className="shrink-0 transition-transform group-open/list:rotate-180" />
           <h3>{props.accepts?.title ?? (extraLists ? "Listas de conjuros" : `Lista de ${props.casterName}`)}</h3>
+          <span className="font-sans text-xs font-normal text-muted">· pulsa un conjuro para ver qué hace</span>
         </summary>
         {extraLists && (
           <div className="mb-3 max-w-xs">
@@ -296,6 +305,7 @@ export default function SpellsStep(props: Props) {
             : "Ningún conjuro coincide con los filtros."}
           onOpen={open}
           href={spellUrl}
+          compact
         />
       </details>
 

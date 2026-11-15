@@ -58,6 +58,7 @@ export function ImagePicker({
   const [cropping, setCropping] = useState<{ src: string; name: string } | null>(null);
   const [removed, setRemoved] = useState(false);
   const [localError, setLocalError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const urlRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -81,7 +82,18 @@ export function ImagePicker({
   }
 
   function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    take(e.target.files?.[0]);
+  }
+
+  // Archivo soltado sobre la zona de la vista previa: pasa por las mismas comprobaciones que el elegido
+  function drop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) take(file);
+  }
+
+  function take(file: File | undefined) {
     if (!file) return clearFile();
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       clearFile();
@@ -137,14 +149,30 @@ export function ImagePicker({
       )}
       <label htmlFor={id} className={labelClass}>{label}</label>
       <div className="flex items-start gap-4">
-        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed border-line bg-surface text-muted ${previewClass}`}>
+        {/* La vista previa abre el selector al pulsarla y admite soltar un archivo encima */}
+        <label
+          htmlFor={id}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={drop}
+          title="Pulsa o suelta aquí una imagen"
+          className={`flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border-2 border-dashed text-muted transition-colors hover:border-line-strong hover:text-fg ${
+            dragging ? "border-brand-soft bg-brand-soft/10 text-fg" : "border-line bg-surface"
+          } ${previewClass}`}
+        >
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={shown} alt="" className={keepRatio ? "h-full w-auto max-w-full object-contain" : "h-full w-full object-cover"} />
           ) : (
-            <ImagePlus size={26} aria-hidden="true" />
+            <>
+              <ImagePlus size={24} aria-hidden="true" />
+              <span aria-hidden="true" className="px-1 text-center text-xs font-semibold leading-tight">{dragging ? "Suéltala" : "Pulsa o arrastra"}</span>
+            </>
           )}
-        </div>
+        </label>
         <div className="min-w-0">
           <input
             ref={inputRef}

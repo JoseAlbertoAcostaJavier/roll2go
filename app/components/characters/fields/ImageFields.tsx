@@ -18,9 +18,9 @@ export default function ImageFields({
       <ImagePicker
         id="portrait"
         label="Retrato"
-        hint={`PNG, JPG o WebP. Máximo ${IMAGE_MB} MB.`}
+        hint={`Su cara en las tarjetas, la cabecera de la ficha y las campañas. Lo recortarás en cuadrado. PNG, JPG o WebP de hasta ${IMAGE_MB} MB.`}
         maxMB={IMAGE_MB}
-        previewClass="h-24 w-24"
+        previewClass="h-28 w-28"
         cropSquare
         currentUrl={portraitUrl}
         onFile={onPortrait}
@@ -29,10 +29,10 @@ export default function ImageFields({
       />
       <ImagePicker
         id="image"
-        label="Imagen"
-        hint={`PNG, JPG o WebP. Máximo ${IMAGE_MB} MB.`}
+        label="Ilustración"
+        hint={`De cuerpo entero, junto a su historia en la pestaña Trasfondo de la ficha. Conserva sus proporciones. PNG, JPG o WebP de hasta ${IMAGE_MB} MB.`}
         maxMB={IMAGE_MB}
-        previewClass="h-24 w-auto min-w-20 max-w-32"
+        previewClass="h-28 w-auto min-w-24 max-w-36"
         keepRatio
         currentUrl={imageUrl}
         onFile={onImage}

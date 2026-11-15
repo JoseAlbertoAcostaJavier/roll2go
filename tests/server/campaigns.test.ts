@@ -72,6 +72,13 @@ beforeEach(() => {
 });
 
 describe("listMyCampaigns", () => {
+  it("con sistema, solo las campañas de ese sistema", async () => {
+    db.results["Campaign.find"] = [];
+    db.results["CampaignInvite.find"] = [];
+    await queries.listMyCampaigns(PLAYER, { q: "", owner: "all", status: "all", sort: "recent", system: "dnd-2024" });
+    expect(db.callsOf("Campaign", "find")[0][0]).toEqual({ members: PLAYER, systemId: "dnd-2024" });
+  });
+
   it("solo las campañas de las que es miembro, con los filtros y la búsqueda escapada", async () => {
     db.results["Campaign.find"] = [];
     db.results["CampaignInvite.find"] = [];

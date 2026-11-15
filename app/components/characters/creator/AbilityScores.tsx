@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Dices, LoaderCircle, Minus, Plus } from "lucide-react";
+import { Dices, Info, LoaderCircle, Minus, Plus } from "lucide-react";
 import { ABILITIES, type Ability } from "@/lib/rules/types";
 import type { AbilityMethod } from "@/lib/rules/dnd2024/sheet/sheet";
 import { POINT_BUY_TOTAL, STANDARD_ARRAY, checkBackgroundBonus, pointBuyCost } from "@/lib/rules/dnd2024/creation/abilities";
@@ -176,12 +176,13 @@ export default function AbilityScores({
     <div className="space-y-5">
       <fieldset className="min-w-0">
         <legend className={labelClass}>Método</legend>
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        {/* Selector segmentado: una sola pieza con el método activo en relieve, para que no se lea como pestañas */}
+        <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1 xl:grid-cols-4">
           {METHODS.map((m) => (
             <label
               key={m.id}
-              className={`flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2.5 text-center text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
-                m.id === method ? "border-brand bg-brand/10 text-white" : "border-line bg-surface/40 text-muted hover:border-line-strong hover:text-white"
+              className={`flex cursor-pointer items-center justify-center rounded-md px-3 py-2.5 text-center text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+                m.id === method ? "bg-panel text-fg shadow-sm ring-1 ring-brand" : "text-muted hover:bg-panel/50 hover:text-fg"
               }`}
             >
               <input type="radio" name="ability-method" className="sr-only" checked={m.id === method} onChange={() => requestMethod(m.id)} />
@@ -189,35 +190,30 @@ export default function AbilityScores({
             </label>
           ))}
         </div>
-        <p className="mt-3 text-sm text-muted">{current.help}</p>
+        <p className="mt-2 text-sm text-muted">{current.help}</p>
         {pending && (
-          <div role="alert" className="animate-fade-in mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-brand-soft/30 bg-brand-soft/5 p-4 text-sm font-medium">
-            <span className="flex-1 text-white">
+          <div role="alert" className="animate-fade-in mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-brand-soft/30 bg-brand-soft/5 p-4 text-sm font-medium">
+            <span className="flex-1 text-fg">
               Cambiar a <strong className="text-brand-soft">«{METHODS.find((m) => m.id === pending)!.label}»</strong> reinicia los valores base. ¿Continuar?
             </span>
             <button type="button" onClick={() => switchTo(pending)} className="rounded-md bg-brand px-4 py-2 font-bold text-white hover:bg-brand-hover">
               Sí, cambiar
             </button>
-            <button type="button" onClick={() => setPending(null)} className="rounded-md border border-line bg-panel px-4 py-2 hover:border-fg hover:text-white">
+            <button type="button" onClick={() => setPending(null)} className="rounded-md border border-line bg-panel px-4 py-2 hover:border-fg hover:text-fg">
               Cancelar
             </button>
           </div>
         )}
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Cuánto queda por repartir, como barra: se entiende de un vistazo */}
+      <div className="grid gap-4 sm:grid-cols-2">
         {method === "pointBuy" && (
-          <p className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm" aria-live="polite">
-            <span className="text-muted">Puntos por gastar:</span>
-            <span className={`font-heading text-lg font-bold ${remaining === 0 ? "text-success" : "text-white"}`}>{remaining}</span>
-            <span className="text-muted">/ {POINT_BUY_TOTAL}</span>
-          </p>
+          <PointsMeter label="Puntos de característica" used={POINT_BUY_TOTAL - remaining} total={POINT_BUY_TOTAL} />
         )}
-        <p className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm" aria-live="polite">
-          <span className="text-muted">Trasfondo:</span>
-          <span className={`font-heading text-lg font-bold ${bonusLeft === 0 ? "text-success" : "text-white"}`}>{bonusLeft}</span>
-          <span className="text-muted">/ {BONUS_POINTS}</span>
-        </p>
+        <PointsMeter label="Bonificación del trasfondo" used={BONUS_POINTS - bonusLeft} total={BONUS_POINTS} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3 empty:hidden">
         {method === "roll" && (
           <>
             <button
@@ -246,7 +242,7 @@ export default function AbilityScores({
       )}
 
       <div className="rounded-xl border border-line">
-        <div aria-hidden="true" className={`hidden items-center gap-x-3 border-b border-line bg-surface/50 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-muted sm:grid ${rowColumns}`}>
+        <div aria-hidden="true" className={`hidden items-center gap-x-3 border-b border-line bg-surface/50 px-4 py-2.5 text-center text-xs font-bold text-muted sm:grid ${rowColumns}`}>
           <span className="text-left">Característica</span>
           <span>{current.column}</span>
           <span>Trasfondo</span>
@@ -264,13 +260,13 @@ export default function AbilityScores({
             return (
               <li key={a} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-3 px-4 py-3 transition-colors hover:bg-surface/30 ${rowColumns}`}>
                 <div className="min-w-0">
-                  <span className="block font-extrabold text-white">{NAMES[a]}</span>
+                  <span className="block font-extrabold text-fg">{NAMES[a]}</span>
                   <span className="block text-xs text-muted">{DESCRIPTIONS[a]}</span>
                 </div>
                 {/* En móvil, los dos controles van en su propia línea, bajo el total */}
                 <div className="order-last col-span-3 grid grid-cols-2 gap-3 sm:order-none sm:col-span-2 sm:grid-cols-subgrid">
                   <div>
-                    <span className="mb-1 block text-center text-[11px] font-bold uppercase tracking-wide text-muted sm:hidden">{current.column}</span>
+                    <span className="mb-1 block text-center text-xs font-bold text-muted sm:hidden">{current.column}</span>
                     {usesPool ? (
                       <select
                         aria-label={`Valor de ${NAMES[a]}`}
@@ -298,8 +294,15 @@ export default function AbilityScores({
                       </div>
                     )}
                   </div>
-                  <div className={isBg ? "" : "opacity-40"}>
-                    <span className="mb-1 block text-center text-[11px] font-bold uppercase tracking-wide text-muted sm:hidden">Trasfondo</span>
+                  <div>
+                    <span className="mb-1 block text-center text-xs font-bold text-muted sm:hidden">Trasfondo</span>
+                    {/* Si el trasfondo no mejora esta característica se dice con texto legible, no con controles atenuados */}
+                    {!isBg ? (
+                      <p className="flex h-9 items-center justify-center text-muted" title="Tu trasfondo no mejora esta característica">
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">Tu trasfondo no la mejora</span>
+                      </p>
+                    ) : (
                     <div className="flex items-center justify-center gap-1.5">
                       <button type="button" className={stepBtn} aria-label={`Reducir bonificación de ${NAMES[a]}`} disabled={!isBg || bonus <= 0} onClick={() => bonusStep(a, -1)}>
                         <Minus size={14} aria-hidden="true" />
@@ -315,12 +318,13 @@ export default function AbilityScores({
                         <Plus size={14} aria-hidden="true" />
                       </button>
                     </div>
+                    )}
                   </div>
                 </div>
-                <div className={`text-center font-heading text-xl font-bold ${over ? "text-danger" : "text-white"}`}>
+                <div className={`text-center font-heading text-2xl font-extrabold ${over ? "text-danger" : "text-fg"}`}>
                   <span className="sr-only">Total: </span>
                   {total ?? "—"}
-                  {over && <span role="alert" className="block text-[10px] font-bold uppercase tracking-wide">Máximo 20</span>}
+                  {over && <span role="alert" className="block text-xs font-bold">Máximo 20</span>}
                 </div>
                 <div className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full font-heading font-bold ${mod === null ? "border border-line text-muted" : modColor(mod)}`}>
                   <span className="sr-only">Modificador: </span>
@@ -332,11 +336,44 @@ export default function AbilityScores({
         </ul>
       </div>
 
+      {/* Es una indicación de lo que falta, no un error: tono informativo */}
       {!bonusValid && backgroundAbilities.length > 0 && (
-        <p className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3 text-sm font-medium text-yellow-500">
-          Reparte los 3 puntos del trasfondo: +2 y +1, o +1 en las tres características.
+        <p className="flex gap-3 rounded-xl border border-line bg-surface/60 p-3.5 text-sm text-muted">
+          <Info size={18} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
+          <span>
+            Reparte los <strong className="text-fg">3 puntos del trasfondo</strong>: +2 y +1, o +1 en las tres características que mejora.
+          </span>
         </p>
       )}
+    </div>
+  );
+}
+
+/* Barra de puntos repartidos: verde al completarla, roja si se pasa (no debería) */
+function PointsMeter({ label, used, total }: { label: string; used: number; total: number }) {
+  const left = total - used;
+  const pct = Math.min(100, Math.max(0, (used / total) * 100));
+  return (
+    <div>
+      <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-semibold text-fg">{label}</span>
+        <span className="font-heading font-bold text-fg">
+          {used} <span className="font-sans text-xs font-normal text-muted">/ {total}</span>
+        </span>
+      </p>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={used}
+        className="h-2 overflow-hidden rounded-full bg-surface"
+      >
+        <div className={`h-full rounded-full transition-[width] duration-300 ${left === 0 ? "bg-success" : left < 0 ? "bg-danger" : "bg-brand"}`} style={{ width: `${pct}%` }} />
+      </div>
+      <p aria-live="polite" className="mt-1 text-xs text-muted">
+        {left === 0 ? "Todo repartido." : left > 0 ? `Te ${left === 1 ? "queda 1 punto" : `quedan ${left} puntos`} por repartir.` : `Te has pasado ${-left}.`}
+      </p>
     </div>
   );
 }
@@ -348,7 +385,7 @@ const dieColor = (n: number) => (n === 1 ? "border-brand-soft text-brand-soft" :
 /* Ficha de una tirada o valor por repartir. Con los dados de la tirada, al pasar el ratón o enfocarla se muestran: el
    descartado atenuado, los 1 en rojo y los 6 en verde. */
 function PoolChip({ value, used, dice }: { value: number; used: boolean; dice?: number[] }) {
-  const chip = `flex h-11 w-11 select-none items-center justify-center rounded-lg border font-heading text-xl font-extrabold transition-all ${
+  const chip = `flex h-11 w-11 select-none items-center justify-center rounded-md border font-heading text-xl font-extrabold transition-all ${
     used ? "scale-95 border-line bg-surface text-muted opacity-40" : "border-brand-soft bg-brand-soft/20 text-brand-soft"
   }`;
   if (!dice?.length) return <span className={chip}>{value}</span>;

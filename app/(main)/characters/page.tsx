@@ -3,9 +3,12 @@ import Link from "next/link";
 import { Files, SearchX } from "lucide-react";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import { listMyCharacters } from "@/lib/server/characters/queries";
-import { system as rpgSystems } from "@/lib/utils/systems";
+import { draftHref, listDrafts } from "@/lib/server/characters/drafts";
+import { system as rpgSystems, systemParam } from "@/lib/utils/systems";
+import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFilterNotice";
 import { first } from "@/lib/utils/utils";
 import CharacterCard, { type CharacterCardData } from "@/app/components/characters/CharacterCard";
+import DraftCard from "@/app/components/characters/DraftCard";
 import NewCharacterDialog from "@/app/components/characters/creator/NewCharacterDialog";
 import ListFilters from "@/app/components/ui/ListFilters";
 
@@ -37,10 +40,11 @@ export default async function CharactersPage({
   const q = (first(sp.q) ?? "").trim().slice(0, 80);
   const status = pick(first(sp.status), STATUSES, "active");
   const sort = pick(first(sp.sort), SORTS, "recent");
+  const system = systemParam(sp.system);
 
   const user = await requireUser("/characters");
   // Tarjetas con los filtros, campañas en las que se puede crear un personaje y libros del usuario
-  const data = await listMyCharacters(user.id, { q, status, sort });
+  const [data, drafts] = await Promise.all([listMyCharacters(user.id, { q, status, sort, system }), listDrafts(user.id, system)]);
   const cards: CharacterCardData[] = data.cards;
   const { counts, dialogCampaigns, books } = data;
 
@@ -49,12 +53,27 @@ export default async function CharactersPage({
   return (
     <div className="mx-auto max-w-300 px-5 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold text-white">Mis personajes</h1>
+        <h1 className="font-heading text-3xl font-extrabold text-fg">Mis personajes</h1>
         <NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} />
       </div>
 
+      {system && <SystemFilterNotice systemId={system} clearHref={withoutSystem("/characters", sp)} />}
+
+      {/* Personajes a medio crear, guardados en la cuenta (no se mezclan con los filtros de estado) */}
+      {drafts.length > 0 && !q && (
+        <section aria-labelledby="drafts-title" className="mb-8">
+          <h2 id="drafts-title" className="mb-3 flex items-baseline gap-2 font-heading text-lg font-bold text-fg">
+            Borradores <span className="text-sm font-normal text-muted">({drafts.length})</span>
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
+            {drafts.map((d) => <DraftCard key={d.id} draft={{ ...d, href: draftHref(d) }} />)}
+          </div>
+        </section>
+      )}
+
       <ListFilters
-        className="mb-6 rounded-xl border border-line bg-surface/50 p-4 shadow-sm"
+        // Sin caja alrededor: el campo y los chips ya delimitan la zona; una línea la separa de las tarjetas
+        className="mb-6 border-b border-line pb-5"
         base="/characters"
         q={q}
         searchLabel="Buscar personajes"
@@ -93,7 +112,7 @@ export default async function CharactersPage({
         ) : (
           <div className="animate-fade-up rounded-xl border border-dashed border-line bg-surface/30 p-12 text-center shadow-sm">
             <Files size={56} className="mx-auto mb-6 text-line" aria-hidden="true" />
-            <h2 className="mb-3 font-heading text-2xl font-bold text-white">Aún no tienes ningún personaje</h2>
+            <h2 className="mb-3 font-heading text-2xl font-bold text-fg">Aún no tienes ningún personaje</h2>
             <p className="mx-auto mb-8 max-w-lg text-sm text-muted">
               Crea y gestiona los personajes para tus partidas. Podrás imprimirlos en papel, llevarlos en tu móvil a la mesa o jugar con ellos en partidas online.
             </p>

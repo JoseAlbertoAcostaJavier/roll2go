@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { createCharacter } from "@/lib/server/characters/creation";
+import { deleteDraft } from "@/lib/server/characters/drafts";
 import { failureResponse } from "@/lib/server/result";
 
 // Crea un personaje: multipart/form-data con `sheet` (JSON), `system`, `name`, `pronouns` («he,they»), `status`,
-// `campaign`, `books`, `backstory`, `portrait` e `image`. Responde 201 { id } o 400 { errors } con los errores por campo.
+// `campaign`, `books`, `backstory`, `portrait`, `image` y `draft` (el borrador del que sale, que se borra). Responde 201 { id } o 400 { errors } con los errores por campo.
 export async function POST(req: NextRequest) {
   const session = await sessionOf(req);
   if (!session) return NextResponse.json({ error: "Inicia sesión." }, { status: 401 });
@@ -22,5 +23,8 @@ export async function POST(req: NextRequest) {
 
   const result = await createCharacter(session.id, form);
   if (!result.ok) return failureResponse(result);
+  // El borrador del que salía ya no hace falta (si falla, se puede descartar a mano desde «Mis personajes»)
+  const draft = form.get("draft");
+  if (draft) await deleteDraft(session.id, draft).catch(() => {});
   return NextResponse.json({ id: result.id }, { status: 201 });
 }

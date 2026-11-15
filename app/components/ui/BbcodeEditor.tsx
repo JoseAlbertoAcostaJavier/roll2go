@@ -35,12 +35,15 @@ export default function BbcodeEditor({
   onChange,
   maxLength = 100000,
   rows = 12,
+  placeholder,
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
   maxLength?: number;
   rows?: number;
+  /** Texto de ejemplo con el cuadro vacío. */
+  placeholder?: string;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
@@ -133,6 +136,7 @@ export default function BbcodeEditor({
           value={value}
           maxLength={maxLength}
           rows={rows}
+          placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           className="w-full rounded-b-md border border-t-0 border-line-strong bg-surface px-3 py-2.5 font-mono text-sm text-fg placeholder:text-muted focus:border-brand focus:outline-none"

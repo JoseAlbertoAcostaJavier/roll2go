@@ -1,0 +1,356 @@
+{
+ "species": {
+  "aasimar": {
+   "card": "Llevan en el alma una chispa de los planos celestiales que se manifiesta como luz, alas espectrales o un aura que reconforta a quien los rodea."
+  },
+  "dragonborn": {
+   "card": "Herederos de la sangre de los dragones, lucen escamas del color de su linaje y pueden exhalar la energía elemental de sus antepasados."
+  },
+  "dwarf": {
+   "card": "Gente robusta y tenaz, ligada a la piedra y a la forja, que aguanta venenos y penurias y siente bajo sus pies el pulso de la tierra."
+  },
+  "elf": {
+   "card": "Longevos y de sentidos agudos, descienden de la magia feérica; no duermen, sino que meditan, y cada linaje guarda sus propios dones."
+  },
+  "gnome": {
+   "card": "Pequeños, curiosos e inventivos, combinan una mente difícil de engañar con trucos mágicos de ilusión o de artesanía mecánica."
+  },
+  "goliath": {
+   "card": "Corpulentos y competitivos, conservan la huella de sus ancestros gigantes y pueden, por momentos, crecer hasta su talla."
+  },
+  "halfling": {
+   "card": "Menudos, ágiles y con una suerte proverbial, se escabullen entre gente más grande y encaran el peligro con sorprendente valor."
+  },
+  "human": {
+   "card": "La gente más extendida y variada de los mundos conocidos: versátiles, ambiciosos y capaces de adaptarse a casi cualquier vocación."
+  },
+  "orc": {
+   "card": "Fuertes y resistentes, con visión en la oscuridad y un aguante que les permite seguir en pie cuando cualquier otro caería."
+  },
+  "tiefling": {
+   "card": "Su sangre guarda un legado de los planos inferiores que se nota en sus cuernos y en una magia innata, infernal, abisal o ctónica."
+  },
+  "custom lineage": {
+   "card": "Un origen a medida para dar forma a un personaje que no encaja en ninguna especie conocida, con los rasgos que elijas."
+  },
+  "aarakocra": {
+   "card": "Gente alada con rasgos de ave, nacida para el cielo abierto; planea sobre el campo de batalla y ataca con sus garras."
+  },
+  "bugbear": {
+   "card": "Grandes, sigilosos y de brazos largos, se mueven sin hacer ruido y golpean a distancias que sorprenden a sus rivales."
+  },
+  "centaur": {
+   "card": "Mitad persona y mitad caballo, recorren las llanuras a gran velocidad y cargan contra sus enemigos con todo su peso."
+  },
+  "deep gnome": {
+   "card": "Gnomos de las profundidades, discretos y desconfiados, que se camuflan entre la roca y resisten la magia que nubla la mente."
+  },
+  "duergar": {
+   "card": "Enanos de la Infraoscuridad endurecidos por siglos de cautiverio, capaces de crecer o volverse invisibles a voluntad."
+  },
+  "eladrin": {
+   "card": "Elfos ligados a las estaciones de los Parajes Feéricos; su ánimo cambia con ellas y se trasladan en un destello de magia."
+  },
+  "fairy": {
+   "card": "Seres diminutos de los Parajes Feéricos que vuelan con alas de insecto y llevan en la sangre una magia caprichosa."
+  },
+  "firbolg": {
+   "card": "Gigantes amables de los bosques que hablan con plantas y animales y saben ocultarse con un leve toque de magia."
+  },
+  "genasi": {
+   "card": "Gente marcada por uno de los planos elementales, del aire, la tierra, el fuego o el agua, cuyo poder fluye por sus venas."
+  },
+  "githzerai": {
+   "card": "Monjes disciplinados que forjaron su mente en el caos del Limbo y protegen sus pensamientos con una voluntad de hierro."
+  },
+  "githyanki": {
+   "card": "Guerreros del Plano Astral, orgullosos y marciales, que combinan el entrenamiento con armas con poderes psiónicos."
+  },
+  "goblin": {
+   "card": "Pequeños, rápidos y astutos, se escabullen del peligro y aprovechan cualquier descuido de un enemigo más grande."
+  },
+  "harengon": {
+   "card": "Gente liebre de los Parajes Feéricos, de reflejos rapidísimos, que salta lejos y casi nunca pierde la iniciativa."
+  },
+  "hobgoblin": {
+   "card": "Disciplinados y estrategas, crecen con el trabajo en equipo y saben sacar fuerzas de la ayuda que prestan a sus aliados."
+  },
+  "kenku": {
+   "card": "Gente ave sin alas que imita voces y sonidos a la perfección y recuerda con exactitud lo que ha visto y oído."
+  },
+  "kobold": {
+   "card": "Pequeños parientes de los dragones, ingeniosos y tenaces, que compensan su tamaño con astucia y trabajo en grupo."
+  },
+  "minotaur": {
+   "card": "Corpulentos y con cuernos, embisten a sus enemigos y se orientan sin esfuerzo en cualquier laberinto."
+  },
+  "lizardfolk": {
+   "card": "Cazadores reptilianos, prácticos y de sangre fría, con mordisco feroz, piel escamosa y aguante bajo el agua."
+  },
+  "sea elf": {
+   "card": "Elfos que hicieron del mar su hogar; nadan con soltura, respiran bajo el agua y entienden a sus criaturas."
+  },
+  "satyr": {
+   "card": "Gente feérica con patas de cabra, amante de la música y las fiestas, que se resiste a la magia y salta con agilidad."
+  },
+  "shadar-kai": {
+   "card": "Elfos ligados al Páramo Sombrío, resistentes a la muerte y capaces de desvanecerse entre las sombras."
+  },
+  "tabaxi": {
+   "card": "Gente felina, curiosa e incansable, que trepa con facilidad y recorre distancias en arrancadas repentinas."
+  },
+  "triton": {
+   "card": "Guardianes de las profundidades marinas que respiran bajo el agua, hablan con sus criaturas y dominan su frío."
+  },
+  "tortle": {
+   "card": "Gente tortuga, tranquila y viajera, que lleva su hogar a la espalda y se refugia en su caparazón ante el peligro."
+  },
+  "yuan-ti": {
+   "card": "Gente serpiente de linaje antiguo, resistente a la magia y al veneno, con un don innato para la hechicería."
+  },
+  "changeling": {
+   "card": "Cambiaformas capaces de alterar su aspecto a voluntad, que viven entre muchas identidades sin aferrarse a ninguna."
+  },
+  "kalashtar": {
+   "card": "Personas unidas a un espíritu de los sueños, de mente serena y protegida, que perciben los pensamientos ajenos."
+  },
+  "khoravar": {
+   "card": "Gente de herencia mixta entre humanos y elfos, a caballo entre dos mundos y hábil para tender puentes entre ellos."
+  },
+  "shifter": {
+   "card": "Descendientes de licántropos que, por momentos, despiertan a la bestia interior y ganan rasgos animales."
+  },
+  "warforged": {
+   "card": "Constructos vivos creados para la guerra que, terminada esta, buscan su lugar y su propósito en el mundo."
+  },
+  "kender": {
+   "card": "Gente menuda, curiosa y sin miedo, que se hace con todo lo que le llama la atención y provoca a sus rivales con descaro."
+  },
+  "half-orc": {
+   "card": "Gente de herencia humana y orca, de fuerza notable, que se resiste a caer y golpea con especial brutalidad."
+  },
+  "bullywug": {
+   "card": "Gente rana de los pantanos que salta con potencia, se camufla en el lodo y respira tanto en el agua como fuera de ella."
+  },
+  "gnoll": {
+   "card": "Cazadores con rasgos de hiena, salvajes y voraces, que se crecen cuando abaten a una presa."
+  },
+  "gnome (deep)": {
+   "card": "Gnomos de la Infraoscuridad, de vista adaptada a la penumbra y hábiles para pasar inadvertidos entre la roca."
+  },
+  "grimlock": {
+   "card": "Habitantes ciegos de las profundidades que perciben su entorno sin ver y se mueven con soltura en la oscuridad total."
+  },
+  "kuo-toa": {
+   "card": "Gente pez de las aguas subterráneas, resbaladiza y extraña, que respira bajo el agua y caza en la oscuridad."
+  },
+  "merfolk": {
+   "card": "Gente del mar con cola de pez, ágil bajo las olas y torpe en tierra firme."
+  },
+  "skeleton": {
+   "card": "Una osamenta animada por la magia, inmune a muchas de las debilidades de los vivos."
+  },
+  "troglodyte": {
+   "card": "Reptiles de las cavernas de piel resistente que desprenden un hedor capaz de debilitar a quien se les acerca."
+  },
+  "zombie": {
+   "card": "Un cuerpo devuelto a una apariencia de vida que soporta golpes que tumbarían a cualquier otro."
+  },
+  "dragonborn (gem)": {
+   "card": "Dracónidos con herencia de los dragones gema, cuyo aliento canaliza energías psíquicas, de fuerza o de luz."
+  },
+  "loxodon": {
+   "card": "Gente elefante, serena y paciente, de piel gruesa y una trompa con la que manipula objetos y percibe olores."
+  },
+  "simic hybrid": {
+   "card": "Personas transformadas con injertos de criaturas marinas y salvajes que les dan capacidades fuera de lo común."
+  },
+  "vedalken": {
+   "card": "Gente de piel azulada, metódica y analítica, que busca la perfección en cada tarea y aprende con rapidez."
+  },
+  "leonin": {
+   "card": "Gente felina de las llanuras, orgullosa y feroz, cuyo rugido estremece a quienes se le enfrentan."
+  },
+  "astral elf": {
+   "card": "Elfos que viven en el Plano Astral, con una luz interior que los guía y un vínculo con la magia estelar."
+  },
+  "autognome": {
+   "card": "Constructos mecánicos con forma de gnomo, diseñados para una tarea y dotados de una curiosidad inesperada."
+  },
+  "giff": {
+   "card": "Gente hipopótamo, corpulenta y marcial, aficionada a la disciplina militar y a las armas de fuego."
+  },
+  "hadozee": {
+   "card": "Gente simiesca con membranas entre los brazos que planea al caer y trepa por los aparejos con destreza."
+  },
+  "plasmoid": {
+   "card": "Seres amorfos y gelatinosos que cambian de forma, se cuelan por rendijas y absorben lo que tocan."
+  },
+  "thri-kreen": {
+   "card": "Gente insectoide de cuatro brazos y caparazón cambiante que se comunica con la mente y casi no necesita dormir."
+  },
+  "owlin": {
+   "card": "Gente lechuza de vuelo silencioso y vista nocturna, sabia y discreta."
+  },
+  "boggart": {
+   "card": "Gente feérica traviesa de los pantanos de Lorwyn, a la que le encanta el enredo y vive de su ingenio."
+  },
+  "faerie": {
+   "card": "Seres feéricos diminutos de Lorwyn que revolotean con alas brillantes y una magia tan bella como caprichosa."
+  },
+  "flamekin": {
+   "card": "Gente hecha de llama viva, apasionada e intensa, cuyo cuerpo arde con un fuego que nunca se apaga."
+  },
+  "kithkin": {
+   "card": "Gente menuda de Lorwyn que comparte un vínculo mental con su comunidad y percibe lo que sienten los demás."
+  },
+  "lorwyn changeling": {
+   "card": "Cambiaformas de Lorwyn, inquietos y fluidos, cuya forma refleja sus emociones del momento."
+  },
+  "rimekin": {
+   "card": "Gente de hielo y escarcha, fría y paciente, ligada a los inviernos sin fin de su tierra."
+  },
+  "dhampir": {
+   "card": "Personas tocadas por el vampirismo, con hambre de vida ajena y capacidad para trepar por cualquier superficie."
+  },
+  "hexblood": {
+   "card": "Personas transformadas por una bruja, con un vínculo mágico que les permite ver y oír a distancia y cambiar su aspecto."
+  },
+  "lupin": {
+   "card": "Gente con rasgos de lobo, de olfato fino y espíritu leal, que se mueve con rapidez en la noche."
+  },
+  "reborn": {
+   "card": "Personas que volvieron de la muerte, con recuerdos fragmentados de una vida anterior y sin necesidad de dormir."
+  },
+  "grung": {
+   "card": "Pequeña gente rana venenosa, de colores vivos, que salta con fuerza y necesita mantenerse húmeda."
+  },
+  "dracthyr": {
+   "card": "Gente dragón creada con magia antigua, capaz de cambiar entre su forma dracónica y una apariencia humanoide."
+  },
+  "draenei": {
+   "card": "Exiliados de un mundo lejano, de gran fe y longevidad, que canalizan una luz sagrada para sanar y proteger."
+  },
+  "earthen": {
+   "card": "Seres de piedra creados por titanes, firmes y tenaces, que sienten la tierra como parte de sí mismos."
+  },
+  "forsaken": {
+   "card": "No muertos que recuperaron su voluntad, decididos a forjar su propio destino lejos de quien los esclavizó."
+  },
+  "haranir": {
+   "card": "Gente antigua de las raíces del mundo, ligada a la vida subterránea y a los secretos que crecen en la oscuridad."
+  },
+  "mechagnome": {
+   "card": "Gnomos que reemplazaron parte de su cuerpo por mecanismos, ingeniosos y orgullosos de sus mejoras."
+  },
+  "pandaren": {
+   "card": "Gente oso, serena y amante de la buena vida, que domina las artes marciales y cultiva el equilibrio interior."
+  },
+  "tauren": {
+   "card": "Gente bovina, grande y pacífica, muy unida a la naturaleza y temible cuando defiende a los suyos."
+  },
+  "troll": {
+   "card": "Gente alta y de colmillos marcados, que se regenera con rapidez y conserva tradiciones antiguas y poderosas."
+  },
+  "vulpera": {
+   "card": "Pequeña gente zorro del desierto, superviviente e ingeniosa, que se las arregla con lo que encuentra."
+  },
+  "worgen": {
+   "card": "Personas marcadas por una maldición que las convierte en lobos, con fiereza bestial y voluntad humana."
+  }
+ },
+ "classes": {
+  "barbarian": {
+   "card": "Guerreros que canalizan una furia primigenia para golpear más fuerte y resistir castigos que tumbarían a cualquiera.",
+   "intro": "El bárbaro confía en algo más antiguo que la técnica: un torrente de furia que despierta en combate y lo vuelve casi imparable. Mientras dura, sus golpes ganan fuerza y su cuerpo aguanta lo inaguantable. Fuera de la batalla suele ser alguien instintivo y cercano a la naturaleza, y cada senda que elige da a esa furia una forma distinta."
+  },
+  "bard": {
+   "card": "Artistas que tejen magia con música, palabras y gestos para inspirar a sus aliados y desconcertar a sus enemigos.",
+   "intro": "Para el bardo, la magia es una forma de arte. Con una canción, un relato o una broma bien colocada inspira a sus compañeros, sana heridas y siembra la duda en sus rivales. Aprende un poco de todo por el camino y su repertorio de conjuros crece con cada historia que vive. Su colegio define si brilla como erudito, como animador o como algo más."
+  },
+  "cleric": {
+   "card": "Servidores de un poder divino que lo canalizan para curar, proteger y castigar a quienes amenazan a los suyos.",
+   "intro": "El clérigo actúa como puente entre lo divino y el mundo. Su fe se convierte en magia capaz de cerrar heridas, alejar a los muertos vivientes o caer como un rayo sobre el enemigo. Su dominio refleja qué aspecto de lo sagrado sirve, ya sea la luz, la vida, el engaño o la guerra, y marca su papel dentro del grupo."
+  },
+  "druid": {
+   "card": "Guardianes de la naturaleza que adoptan formas animales y dominan la magia de la tierra, el clima y los seres vivos.",
+   "intro": "El druida siente el mundo natural como una extensión de sí mismo. Puede adoptar la forma de un animal, invocar tormentas o hacer brotar la vida donde no la había. Protege el equilibrio entre la civilización y lo salvaje, y su círculo indica de qué rincón de la naturaleza saca su fuerza."
+  },
+  "fighter": {
+   "card": "Especialistas en el combate que dominan armas y armaduras y convierten la técnica y la disciplina en victoria.",
+   "intro": "El guerrero ha hecho del combate su oficio. Maneja cualquier arma, viste cualquier armadura y, con la experiencia, ataca más veces y se recupera en mitad de la refriega. Puede ser un soldado, un mercenario o un campeón, y su arquetipo decide si destaca por la fuerza bruta, la táctica o un toque de magia."
+  },
+  "monk": {
+   "card": "Artistas marciales que canalizan su energía interior para moverse con rapidez imposible y golpear sin armas.",
+   "intro": "El monje entrena cuerpo y mente hasta que ambos funcionan como uno. Golpea con manos y pies, esquiva lo que parecía inevitable y recorre distancias en un abrir y cerrar de ojos gracias a una energía que nace de dentro. Su tradición marca cómo usa ese poder, ya sea con sigilo, con elementos o con una disciplina implacable."
+  },
+  "paladin": {
+   "card": "Guerreros unidos a un juramento sagrado que combinan armas pesadas con magia para proteger y castigar.",
+   "intro": "El paladín es un guerrero cuya fuerza nace de una promesa. Su juramento le da poder para sanar con las manos, proteger a quienes lo rodean y descargar golpes cargados de energía divina. Viste armadura, lucha en primera línea y su juramento concreto define qué ideales defiende y cómo lo hace."
+  },
+  "ranger": {
+   "card": "Rastreadores y cazadores de las tierras salvajes que combinan la puntería con una magia ligada a la naturaleza.",
+   "intro": "El explorador se mueve con soltura donde otros se pierden. Sigue rastros, marca a sus presas y combate tanto con arco como con espada, apoyándose en una magia cercana a la naturaleza. Suele ser la primera línea de vigilancia de su grupo, y su conclave decide si se especializa como cazador, como errante o en otras artes."
+  },
+  "rogue": {
+   "card": "Expertos en sigilo y precisión que aprovechan cualquier descuido para asestar golpes certeros donde más duelen.",
+   "intro": "El pícaro gana sus combates antes de que empiecen. Domina habilidades como el sigilo o el engaño, se escabulle de los peligros y castiga con un ataque furtivo cualquier hueco en la defensa enemiga. Puede ser ladrón, espía o asesino, y su arquetipo le da herramientas propias, desde trucos de magia hasta venenos."
+  },
+  "sorcerer": {
+   "card": "Lanzadores con la magia en la sangre que moldean sus conjuros a voluntad gracias a un poder innato.",
+   "intro": "El hechicero no estudia la magia: la lleva dentro. Ese poder heredado o adquirido se acumula en puntos de hechicería que le permiten retorcer sus conjuros, ya sea para lanzarlos más rápido, más lejos o sin que nadie lo note. Su origen, dracónico, salvaje o de otra naturaleza, deja una huella visible en él."
+  },
+  "warlock": {
+   "card": "Buscadores de poder que han sellado un pacto con un ser de otro mundo a cambio de magia y secretos prohibidos.",
+   "intro": "El brujo debe su magia a un trato. Un patrón poderoso le concede conjuros que recupera tras un breve descanso e invocaciones que amplían sus capacidades, a cambio de algo que no siempre conoce del todo. Ese patrón, sea un ente feérico, infernal o de más allá de las estrellas, tiñe todo lo que hace."
+  },
+  "wizard": {
+   "card": "Eruditos de lo arcano que estudian la magia con rigor y reúnen en su libro el mayor repertorio de conjuros.",
+   "intro": "El mago entiende la magia como una ciencia. Copia conjuros en su libro, los prepara cada día y elige el adecuado para cada problema, desde abrir una puerta hasta arrasar un campo de batalla. Su escuela de especialidad refleja la rama del saber arcano a la que más tiempo ha dedicado."
+  },
+  "artificer": {
+   "card": "Inventores que infunden magia en objetos y artilugios para crear herramientas, armas y defensas únicas.",
+   "intro": "El artífice une el ingenio y la magia. Con sus herramientas crea objetos encantados, prepara conjuros a partir de sus inventos y repara o mejora lo que otros usan. Su especialidad decide si lo suyo son las pociones, las armaduras, la artillería o algo aún más original."
+  },
+  "blood hunter": {
+   "card": "Cazadores que pagan con su propia sangre el poder de rituales oscuros para acabar con monstruos.",
+   "intro": "El cazador de sangre lucha contra las criaturas más temibles usando sus mismas armas. Marca a sus presas, imbuye su arma con maldiciones y paga cada ritual con su propia vitalidad. Su orden define el precio que acepta y el tipo de poder que obtiene a cambio."
+  },
+  "death knight": {
+   "card": "Guerreros que volvieron de la muerte y empuñan una magia de hielo, sangre y sombras.",
+   "intro": "El caballero de la muerte regresó de la tumba con poder sobre la escarcha, la sangre y la descomposición. Combate en primera línea con armas pesadas y mezcla sus golpes con una magia sombría que debilita a sus enemigos y lo mantiene en pie. Cada especialización da forma a ese poder."
+  },
+  "demon hunter": {
+   "card": "Guerreros que han absorbido poder demoníaco para combatir a los demonios con sus propias armas.",
+   "intro": "El cazador de demonios sacrificó parte de su humanidad para enfrentarse a los demonios. Ágil y agresivo, percibe a sus presas a través de la oscuridad y libera por momentos la energía infernal que lleva dentro. Su especialización decide si se centra en la ofensiva o en aguantar el castigo."
+  },
+  "evoker": {
+   "card": "Lanzadores de linaje dracónico que dominan la magia de los cinco vuelos de dragones.",
+   "intro": "El evocador canaliza la herencia de los dragones. Su magia puede devastar a sus enemigos o sanar a sus aliados, y alterna entre ambas según lo que pida el combate. Su especialización indica qué faceta del poder dracónico domina."
+  },
+  "hunter": {
+   "card": "Rastreadores que combaten a distancia junto a una mascota animal fiel.",
+   "intro": "El cazador se mueve por las tierras salvajes como en su casa. Combate desde lejos con arcos o armas de fuego, coloca trampas y lucha codo con codo con su compañero animal. Su especialización decide si destaca por la puntería, por su bestia o por la supervivencia."
+  },
+  "mage": {
+   "card": "Estudiosos de la magia arcana que dominan el fuego, la escarcha y lo arcano para arrasar a sus enemigos.",
+   "intro": "El mago dedica su vida al estudio de lo arcano. Con disciplina y voluntad lanza conjuros de fuego, de escarcha o de pura energía, y aprende a manipular el espacio y el tiempo. Su especialización decide qué elemento domina."
+  },
+  "priest": {
+   "card": "Devotos que canalizan la luz o el vacío para sanar a sus aliados o destruir a sus rivales.",
+   "intro": "El sacerdote sirve a fuerzas espirituales que pueden curar o dañar. Con su fe sostiene a los suyos en mitad del combate o, si elige el camino de las sombras, ataca la mente de sus enemigos. Su especialización marca el equilibrio entre ambas facetas."
+  },
+  "shaman": {
+   "card": "Intermediarios con los espíritus de los elementos que invocan tótems, rayos y curaciones.",
+   "intro": "El chamán habla con los espíritus de la tierra, el fuego, el aire y el agua. Invoca tótems que ayudan a su grupo, lanza rayos y llamas o cura a sus aliados con aguas restauradoras. Su especialización define qué elementos escuchan con más fuerza."
+  },
+  "warrior": {
+   "card": "Combatientes curtidos que confían en la fuerza, la armadura y el ímpetu para dominar la batalla.",
+   "intro": "El guerrero vive para el combate cuerpo a cuerpo. Se lanza a la refriega, aguanta golpes con su armadura y gana fuerzas con la propia lucha. Su especialización decide si destaca por golpes devastadores, por su furia o por proteger a los demás."
+  },
+  "apothecary": {
+   "card": "Alquimistas que mezclan ciencia y magia para crear remedios, venenos y transformaciones.",
+   "intro": "El boticario estudia las sustancias y sus efectos con un método casi científico. Prepara mezclas que curan, fortalecen o envenenan, y puede llegar a alterar su propio cuerpo con ellas. Su especialidad decide hasta dónde lleva sus experimentos."
+  }
+ }
+}

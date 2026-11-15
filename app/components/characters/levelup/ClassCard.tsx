@@ -8,61 +8,13 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ClassData, Ref } from "@/lib/rules/types";
 import { nameFromKey } from "../creator/ClassFeaturesSection";
 import { ClassIcon } from "./steps/ClassStep";
+import ClassTable from "@/app/components/catalog/ClassTable";
 
 // Al abrir la tabla, la fila del nuevo nivel queda a la vista (sin mover la página)
 function showCurrentRow(e: React.SyntheticEvent<HTMLDetailsElement>) {
   const box = e.currentTarget.querySelector<HTMLElement>("[data-class-table]");
   const row = box?.querySelector<HTMLElement>("tr[aria-current]");
   if (e.currentTarget.open && box && row) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 2);
-}
-
-const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
-const proficiencyOf = (level: number) => Math.ceil(level / 4) + 1;
-
-function ClassTable({ data, classLevel, entry }: {
-  data: ClassData;
-  classLevel: number;
-  entry: (r: Ref) => CatalogEntry | null | undefined;
-}) {
-  const featuresAt = (l: number) => data.features
-    .filter((f) => f.level === l)
-    .map((f) => {
-      const e = entry(f.ref);
-      return e ? (e.nameEs ?? e.name) : nameFromKey(f.ref.key);
-    })
-    .join(", ");
-  const columns = data.table?.columns ?? [];
-  return (
-    <div data-class-table className="max-h-96 overflow-auto rounded-md border border-line">
-      <table className="w-full text-left text-xs">
-        <thead className="sticky top-0 bg-panel text-muted">
-          <tr>
-            <th scope="col" className="px-2 py-2 font-semibold">Nivel</th>
-            <th scope="col" className="px-2 py-2 font-semibold">Comp.</th>
-            <th scope="col" className="px-2 py-2 font-semibold">Rasgos de clase</th>
-            {columns.map((c) => <th key={c.label} scope="col" className="px-2 py-2 font-semibold">{c.label}</th>)}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {LEVELS.map((l) => {
-            const current = l === classLevel;
-            return (
-              <tr
-                key={l}
-                aria-current={current ? "true" : undefined}
-                className={current ? "bg-brand/15 font-semibold text-white" : l < classLevel ? "text-muted" : ""}
-              >
-                <td className="px-2 py-1.5">{l}</td>
-                <td className="px-2 py-1.5">+{proficiencyOf(l)}</td>
-                <td className="min-w-40 px-2 py-1.5">{featuresAt(l) || "—"}</td>
-                {columns.map((c) => <td key={c.label} className="px-2 py-1.5">{c.values[l - 1] || "—"}</td>)}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 /* Tarjeta de la clase en la que sube: icono, cómo cambia el personaje, descripción, dado de golpe y la tabla de la clase
@@ -111,7 +63,14 @@ export default function ClassCard({ classEntry, classLevel, entry, stats, collap
           Rasgos de clase
         </summary>
         <div className="mt-2">
-          <ClassTable data={data} classLevel={classLevel} entry={entry} />
+          <ClassTable
+            data={data}
+            currentLevel={classLevel}
+            featureName={(r) => {
+              const e = entry(r);
+              return e ? (e.nameEs ?? e.name) : nameFromKey(r.key);
+            }}
+          />
         </div>
       </details>
     </div>

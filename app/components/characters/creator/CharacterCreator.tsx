@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft, ChevronRight, LoaderCircle, Package, TriangleAlert, Wand2,
+  Check, ChevronDown, ChevronLeft, CircleAlert, Save, ChevronRight, Coins, ListChecks, LoaderCircle, Package, TriangleAlert, Wand2,
 } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { field, labelClass, primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
@@ -34,7 +34,7 @@ import type { CreationDraft } from "@/lib/rules/dnd2024/creation/recreate";
 import { SKILLS_SOURCE } from "@/lib/rules/dnd2024/sheet/upgrade";
 import AbilityScores from "./AbilityScores";
 import CharacterSummary, { type MissingItem } from "./CharacterSummary";
-import CreatorStepper, { StepAnchor, StepSection, focusSection, type CreatorStep } from "./CreatorSteps";
+import CreatorStepper, { StepAnchor, StepBlock, StepSection, focusSection, type CreatorStep } from "./CreatorSteps";
 import OptionCards from "./OptionCards";
 import { isEdition2024 } from "@/lib/rules/dnd2024/optionFilters";
 import ClassFeaturesSection, { choicesFor, refFromKey, unfinished, type ChoiceValues } from "./ClassFeaturesSection";
@@ -42,6 +42,7 @@ import EquipmentPicks from "./EquipmentPicks";
 import LanguagesSection from "./LanguagesSection";
 import NameGeneratorButton from "./NameGeneratorButton";
 import RuleSelect from "./RuleSelect";
+import BackgroundPicker from "./BackgroundPicker";
 import FieldError from "../fields/FieldError";
 import ImageFields from "../fields/ImageFields";
 import InfoFields from "../fields/InfoFields";
@@ -54,6 +55,7 @@ import useCatalogEntries from "../hooks/useCatalogEntries";
 import useSpellLists from "../hooks/useSpellLists";
 import StatusField from "../fields/StatusField";
 import { LIMITS, STATUSES, type Status } from "../fields/constants";
+import TextSkeleton from "@/app/components/ui/TextSkeleton";
 
 type Size = "S" | "M" | "L";
 type Base = Record<Ability, number | null>;
@@ -131,6 +133,8 @@ type Props = {
    * se guarda con `PUT /api/characters/[id]/creation`. Sin campaña, imágenes, estado ni información (no cambian).
    */
   recreate?: { characterId: string; initial: CreationDraft };
+  /** Borrador de la cuenta que se sigue (`?draft=`); sin él, el personaje empieza de cero. No al rehacer. */
+  serverDraft?: { id: string; data: string; updatedAt: string } | null;
 };
 
 const emptyForm = (): FormState => ({
@@ -169,8 +173,6 @@ const S = {
   klass: "#clase", spells: "#conjuros", languages: "#idiomas", abilities: "#caracteristicas", info: "#informacion",
 } as const;
 const stepId = (href: string) => href.slice(1);
-
-const subheading = "mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white";
 
 // ---------- borrador ----------
 
@@ -294,17 +296,47 @@ const asEntry = (o: EntryOption): CatalogEntry => ({
 
 // ---------- piezas de la interfaz ----------
 
+/* Descripción de lo elegido, sin caja con scroll propio (un scroll dentro de la página): se ven las primeras líneas y
+   «Leer más» la despliega ahí mismo. Se vuelve a plegar al cambiar de elección. */
 function Description({ entry }: { entry: CatalogEntry | null | undefined }) {
-  if (entry === undefined)
-    return (
-      <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-        <LoaderCircle size={14} className="animate-spin text-brand-soft" aria-hidden="true" /> Cargando descripción…
-      </p>
-    );
+  if (entry === undefined) return <TextSkeleton label="Cargando descripción…" className="mt-4" />;
   const text = entry ? entry.descriptionEs || entry.description : "";
+  if (entry === null || !text) return <p className="mt-4 text-sm text-muted">{entry === null ? "Contenido no disponible." : "Sin descripción."}</p>;
+  return <ExpandableText key={refKey(entry.ref)} text={text} />;
+}
+
+function ExpandableText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(true);
+  // Si el texto cabe entero en las líneas visibles no hace falta el botón
+  useEffect(() => {
+    const el = box.current;
+    if (el) setLong(el.scrollHeight > el.clientHeight + 4);
+  }, [text]);
+  const id = useId();
   return (
-    <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface/60 p-4 text-sm leading-relaxed text-muted">
-      {entry === null ? "Contenido no disponible." : text ? <Bbcode source={text} /> : "Sin descripción."}
+    <div className="mt-4">
+      <div
+        ref={box}
+        id={id}
+        className={`relative text-sm leading-relaxed text-muted ${open ? "" : "max-h-32 overflow-hidden"}`}
+      >
+        <Bbcode source={text} />
+        {!open && long && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-panel to-transparent" />}
+      </div>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+          className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline"
+        >
+          {open ? "Leer menos" : "Leer más"}
+          <ChevronDown size={15} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      )}
     </div>
   );
 }
@@ -335,23 +367,51 @@ function EquipmentChoice({
   const options = letters(equipment);
   if (options.length === 0) return <p className="text-sm text-muted">Sin equipo inicial.</p>;
   return (
-    <div role="radiogroup" aria-label="Equipo inicial" className="grid gap-2.5">
-      {options.map((l) => (
-        <label
-          key={l}
-          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors ${value === l ? "border-brand bg-brand/10" : "border-line bg-surface/30 hover:border-line-strong hover:bg-surface/60"}`}
-        >
-          <input type="radio" name={name} value={l} checked={value === l} onChange={() => onChange(l)} className="mt-0.5 h-4 w-4 accent-brand" />
-          <span>
-            <span className="font-extrabold text-white">Opción {l}:</span>{" "}
-            <span className="text-muted">
-              {equipment![l]
-                .map((p, i) => packText(p, cache, value === l && p.choose ? findOption(items, picks[String(i)] ?? null) : null))
-                .filter(Boolean).join(", ") || "—"}
+    <div role="radiogroup" aria-label="Equipo inicial" className="grid gap-3 sm:grid-cols-2">
+      {options.map((l, li) => {
+        const selected = value === l;
+        // Objetos como etiquetas y el oro aparte: así se comparan las opciones de un vistazo
+        const packs = equipment![l];
+        const things = packs.flatMap((p, i) => {
+          if (!p.ref && !p.displayName) return [];
+          const text = packText({ ...p, value: undefined }, cache, selected && p.choose ? findOption(items, picks[String(i)] ?? null) : null);
+          return text ? [{ text, choose: !!p.choose && !(selected && picks[String(i)]) }] : [];
+        });
+        const gold = packs.reduce((s, p) => s + (p.value ?? 0), 0);
+        return (
+          <label
+            key={l}
+            className={`relative flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+              selected ? "border-brand bg-brand/10" : "border-line bg-surface/30 hover:border-line-strong hover:bg-surface/60"
+            }`}
+          >
+            <input id={li === 0 ? name : undefined} type="radio" name={name} value={l} checked={selected} onChange={() => onChange(l)} className="sr-only" />
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-heading font-extrabold text-fg">Opción {l}</span>
+              {selected ? (
+                <span className="flex animate-pop items-center gap-1 text-xs font-bold text-fg">
+                  <span className="flex size-5 items-center justify-center rounded-full bg-brand text-white"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
+                  Elegida
+                </span>
+              ) : <span aria-hidden="true" className="size-5 rounded-full border-2 border-line-strong" />}
             </span>
-          </span>
-        </label>
-      ))}
+            {things.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label={`Objetos de la opción ${l}`}>
+                {things.map((t, i) => (
+                  <li key={i} className={`rounded-md border px-2 py-0.5 text-xs font-medium ${t.choose ? "border-dashed border-line-strong text-muted" : "border-line bg-panel text-fg"}`}>
+                    {t.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {gold > 0 && (
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <Coins size={14} aria-hidden="true" /> {things.length > 0 ? `Y ${fmtGold(gold)}` : fmtGold(gold)}
+              </span>
+            )}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -371,23 +431,38 @@ export default function CharacterCreator(props: Props) {
         <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> Cargando…
       </p>
     );
-  // Al rehacer sin borrador propio, se empieza por la creación actual
-  const start = draft ?? (props.recreate ? JSON.stringify(props.recreate.initial) : null);
-  return <CreatorForm key={draftKey} {...props} draftKey={draftKey} draft={start} />;
+  // Al rehacer, el borrador del navegador o la creación actual; un personaje nuevo, el borrador de la cuenta que se
+  // sigue o, sin él, de cero
+  const start = props.recreate ? (draft ?? JSON.stringify(props.recreate.initial)) : (props.serverDraft?.data ?? null);
+  return <CreatorForm key={props.recreate ? draftKey : (props.serverDraft?.id ?? "nuevo")} {...props} draftKey={draftKey} draft={start} />;
 }
 
 function CreatorForm(props: Props & { draftKey: string; draft: string | null }) {
   const { campaign, draftKey, recreate } = props;
   const router = useRouter();
   const [form, setForm] = useState<FormState>(() => parseDraft(props.draft, props));
+  // Borrador de la cuenta: su id (tras guardarlo la primera vez) y el formulario tal como se guardó, para saber si hay
+  // cambios sin guardar
+  const [draftId, setDraftId] = useState<string | null>(props.serverDraft?.id ?? null);
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(form));
+  const [draftState, setDraftState] = useState<{ status: "idle" | "saving" | "saved" | "error"; message?: string }>({ status: "idle" });
+  // Dirección a la que se quería ir con cambios sin guardar (abre el aviso)
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [portrait, setPortrait] = useState<File | null>(null);
   const [image, setImage] = useState<File | null>(null);
+  // Vista previa del retrato elegido, para la ficha lateral (se libera al cambiarlo o al salir)
+  const portraitUrl = useMemo(() => (portrait ? URL.createObjectURL(portrait) : null), [portrait]);
+  useEffect(() => () => {
+    if (portraitUrl) URL.revokeObjectURL(portraitUrl);
+  }, [portraitUrl]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [scrollTick, setScrollTick] = useState(0);
   // Al rehacer, el primer envío pide confirmar que se reinicia el inventario
   const [confirming, setConfirming] = useState(false);
+  // Paso en el que se pulsó Siguiente con algo obligatorio sin hacer: muestra qué falta junto a cada campo
+  const [blockedStep, setBlockedStep] = useState<string | null>(null);
 
   // Tras crear con éxito, el borrador ya no se vuelve a escribir
   const submitted = useRef(false);
@@ -396,6 +471,16 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   const formRef = useRef<HTMLFormElement>(null);
   const [activeStep, setActiveStep] = useState(() => window.location.hash.slice(1));
   const [seenSteps, setSeenSteps] = useState<Set<string> | null>(() => (props.draft ? null : new Set([window.location.hash.slice(1)])));
+  // Si cambia el `#paso` de la dirección sin recargar (atrás o adelante, un enlace a un paso concreto), se muestra ese paso
+  useEffect(() => {
+    const onHash = () => setActiveStep(window.location.hash.slice(1));
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
+    };
+  }, []);
 
   // Estado de partida del formulario: el vacío, o la creación actual al rehacer
   const [blank] = useState<FormState>(() => (recreate ? parseDraft(JSON.stringify(recreate.initial), props) : emptyForm()));
@@ -404,15 +489,16 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   // Un formulario igual al de partida no deja borrador: se quita la clave. El formulario ya viene del borrador
   // recuperado, así que nunca se borra uno con datos antes de leerlo. Un borrador cuyas referencias se hayan
   // descartado todas puede quedar en blanco al leerlo y entonces también se quita.
+  // (solo al rehacer: un personaje nuevo se guarda en la cuenta con «Guardar borrador»)
   useEffect(() => {
-    if (submitted.current) return;
+    if (submitted.current || !recreate) return;
     try {
       if (isUntouched(form, blank)) localStorage.removeItem(draftKey);
       else localStorage.setItem(draftKey, JSON.stringify(form));
     } catch {
       // almacenamiento no disponible
     }
-  }, [form, blank, draftKey]);
+  }, [form, blank, draftKey, recreate]);
 
   // Tras un envío con errores, se lleva la vista al primero
   useEffect(() => {
@@ -613,34 +699,34 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
   // ---- falta por completar ----
   const missing: MissingItem[] = [];
-  if (!form.name.trim()) missing.push({ label: "Nombre", href: S.identity });
-  if (!form.species) missing.push({ label: "Especie", href: S.species, focusId: "species" });
-  if (hasLineages && !form.lineage) missing.push({ label: "Legado", href: S.species, focusId: "lineage" });
+  if (!form.name.trim()) missing.push({ label: "Nombre", href: S.identity, errorKey: "name", message: "Ponle un nombre para continuar." });
+  if (!form.species) missing.push({ label: "Especie", href: S.species, focusId: "species", errorKey: "species", message: "Elige una especie para continuar." });
+  if (hasLineages && !form.lineage) missing.push({ label: "Legado", href: S.species, focusId: "lineage", errorKey: "lineage", message: "Elige un legado para continuar." });
   if (speciesData?.skills.choose && form.speciesSkills.filter(Boolean).length !== speciesData.skills.choose.count)
-    missing.push({ label: "Habilidades de especie", href: S.species, focusId: "species-skills" });
-  if (speciesData && speciesData.size.length > 1 && !form.size) missing.push({ label: "Tamaño", href: S.species, focusId: "size" });
-  if (!form.klass) missing.push({ label: "Clase", href: S.klass, focusId: "class" });
-  if (!form.background) missing.push({ label: "Trasfondo", href: S.background });
-  else if (!form.bgEquipment && letters(bgData?.equipment).length) missing.push({ label: "Equipo del trasfondo", href: S.background });
+    missing.push({ label: "Habilidades de especie", href: S.species, focusId: "species-skills", errorKey: "speciesChoices.skills", message: "Elige las habilidades que faltan." });
+  if (speciesData && speciesData.size.length > 1 && !form.size) missing.push({ label: "Tamaño", href: S.species, focusId: "size", errorKey: "speciesChoices.size", message: "Elige un tamaño." });
+  if (!form.klass) missing.push({ label: "Clase", href: S.klass, focusId: "class", errorKey: "classes", message: "Elige una clase para continuar." });
+  if (!form.background) missing.push({ label: "Trasfondo", href: S.background, errorKey: "background", message: "Elige un trasfondo para continuar." });
+  else if (!form.bgEquipment && letters(bgData?.equipment).length) missing.push({ label: "Equipo del trasfondo", href: S.background, focusId: "bg-equipment", errorKey: "background.equipment", message: "Elige una de las opciones de equipo." });
   else
     for (const c of choosePacks(bgData?.equipment, form.bgEquipment))
-      if (!form.bgEquipmentPicks[c.index]) missing.push({ label: `Trasfondo: ${c.pack.choose!.label}`, href: S.background });
-  if (bgData && !bgData.feat && !form.bgFeat) missing.push({ label: "Dote de origen", href: S.background });
-  if (subclassOptions.length && !form.subclass) missing.push({ label: "Subclase", href: S.klass });
+      if (!form.bgEquipmentPicks[c.index]) missing.push({ label: `Trasfondo: ${c.pack.choose!.label}`, href: S.background, errorKey: "background.equipmentPicks", message: "Elige el objeto que falta de esta opción." });
+  if (bgData && !bgData.feat && !form.bgFeat) missing.push({ label: "Dote de origen", href: S.background, focusId: "background-feat", errorKey: "background.feat", message: "Elige una dote de origen." });
+  if (subclassOptions.length && !form.subclass) missing.push({ label: "Subclase", href: S.klass, focusId: "subclass", errorKey: "classes.0.subclass", message: "Elige una subclase." });
   for (const p of unfinished(pending, form.classChoices)) missing.push({ label: p.label, href: S.klass });
-  if (spellsMissing) missing.push({ label: "Conjuros", href: S.spells });
+  if (spellsMissing) missing.push({ label: "Conjuros", href: S.spells, ...(spellPending ? { errorKey: `levels.0.choices.${spellPending.source}`, message: "Elige los conjuros que faltan." } : {}) });
   for (const p of featPendings) {
-    if (featSpellsLeft(p)) missing.push({ label: p.label, href: p === bgFeatPending ? S.background : S.klass });
+    if (featSpellsLeft(p)) missing.push({ label: p.label, href: p === bgFeatPending ? S.background : S.klass, errorKey: `levels.0.choices.${p.source}`, message: "Elige los conjuros y la característica que faltan." });
   }
-  if (classData && !form.classEquipment && letters(classData.equipment).length) missing.push({ label: "Equipo de clase", href: S.klass });
+  if (classData && !form.classEquipment && letters(classData.equipment).length) missing.push({ label: "Equipo de clase", href: S.klass, focusId: "class-equipment", errorKey: "classes.0.equipment", message: "Elige una de las opciones de equipo." });
   else if (classData)
     for (const c of choosePacks(classData.equipment, form.classEquipment))
-      if (!form.classEquipmentPicks[c.index]) missing.push({ label: `Clase: ${c.pack.choose!.label}`, href: S.klass });
-  if (form.languageChoices.filter(Boolean).length < languageTotal(slots)) missing.push({ label: "Idiomas", href: S.languages });
+      if (!form.classEquipmentPicks[c.index]) missing.push({ label: `Clase: ${c.pack.choose!.label}`, href: S.klass, errorKey: "classes.0.equipmentPicks", message: "Elige el objeto que falta de esta opción." });
+  if (form.languageChoices.filter(Boolean).length < languageTotal(slots)) missing.push({ label: "Idiomas", href: S.languages, errorKey: "languageChoices", message: "Elige los idiomas que faltan." });
   if (Object.values(filledBase()).some((v) => v === null) || !abilitiesValid)
-    missing.push({ label: "Puntuaciones de característica", href: S.abilities });
+    missing.push({ label: "Puntuaciones de característica", href: S.abilities, errorKey: "baseAbilities", message: "Completa las puntuaciones: ninguna puede quedar vacía ni pasar de 20." });
   if (bgData && !checkBackgroundBonus(form.bonus, bgData.abilities))
-    missing.push({ label: "Bonificación del trasfondo", href: S.abilities });
+    missing.push({ label: "Bonificación del trasfondo", href: S.abilities, errorKey: "background.abilities", message: "Reparte los 3 puntos del trasfondo." });
 
   // ---- pasos ----
   // Paso de cada error del servidor (los de la dote del trasfondo y los conjuros de clase tienen su propio paso)
@@ -656,7 +742,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     if (["alignment", "age", "xp", "appearance", "backstory", "notes"].includes(k)) return S.info;
     return null;
   };
-  const steps: CreatorStep[] = [
+  const baseSteps: CreatorStep[] = [
     { href: S.identity, label: "Identidad", title: "Identidad", description: "Cómo se llama tu personaje y cómo se presenta.", icon: STEP_ICON("identity"), optional: false },
     { href: S.species, label: "Especie", title: "Especie", description: "Su origen: tamaño, velocidad y rasgos innatos.", icon: STEP_ICON("dna"), optional: false },
     { href: S.background, label: "Trasfondo", title: "Trasfondo", description: "De dónde viene: características, dote, habilidades y equipo.", icon: STEP_ICON("background"), optional: false },
@@ -671,8 +757,35 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     pending: optional ? null : missing.some((m) => m.href === href) || Object.keys(errors).some((k) => errorStep(k) === href),
     seen: !seenSteps || seenSteps.has(stepId(href)) || activeStep === stepId(href),
   }));
-  // (el paso de la dirección puede no existir: sin clase lanzadora no hay Conjuros)
-  const current = steps.find((s) => s.id === activeStep) ?? steps[0];
+  /* Avance por requisitos, no por campos vacíos: se puede volver a cualquier paso anterior, pero no saltar más allá del
+     primero al que le falta algo obligatorio (lo opcional, como Información, nunca bloquea). Si un cambio deja incompleto
+     un paso anterior, los siguientes vuelven a bloquearse hasta resolverlo. */
+  const firstBlocked = baseSteps.findIndex((s) => s.pending === true);
+  const steps: CreatorStep[] = baseSteps.map((s, i) => ({ ...s, locked: firstBlocked >= 0 && i > firstBlocked }));
+  // (el paso de la dirección puede no existir: sin clase lanzadora no hay Conjuros; o estar bloqueado: se lleva al
+  // primero que falta)
+  const requested = steps.find((s) => s.id === activeStep);
+  const current = requested && !requested.locked ? requested : requested ? steps[firstBlocked] : steps[0];
+  // Lo que falta en el paso actual y, tras pulsar Siguiente sin tenerlo, su aviso junto a cada campo (desaparece solo al
+  // completarlo, sin tocar los errores del servidor)
+  const currentMissing = missing.filter((m) => stepId(m.href) === current.id);
+  // Lo que falta en el orden de los pasos (para la ficha lateral y el botón de crear)
+  const orderedMissing = [...missing].sort((a, b) => steps.findIndex((s) => `#${s.id}` === a.href) - steps.findIndex((s) => `#${s.id}` === b.href));
+  const showBlock = blockedStep === current.id && currentMissing.length > 0;
+  const shownErrors: Record<string, string> = {
+    ...(showBlock ? Object.fromEntries(currentMissing.filter((m) => m.errorKey).map((m) => [m.errorKey!, m.message ?? `Falta: ${m.label}.`])) : {}),
+    ...errors,
+  };
+  // Siguiente: si falta algo obligatorio en este paso, se queda, lo explica y lleva al primer campo pendiente
+  function next() {
+    if (current.pending && currentMissing.length > 0) {
+      setBlockedStep(current.id);
+      goToMissing(currentMissing[0]);
+      return;
+    }
+    setBlockedStep(null);
+    goToStep(steps[steps.indexOf(current) + 1].id);
+  }
 
   function showStep(id: string) {
     setActiveStep(id);
@@ -828,6 +941,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     fd.set("sheet", JSON.stringify(sheet));
     if (portrait) fd.set("portrait", portrait);
     if (image) fd.set("image", image);
+    if (draftId) fd.set("draft", draftId);
 
     setLoading(true);
     try {
@@ -877,10 +991,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     const errorKey = `levels.0.choices.${p.source}`;
     const ready = spellStatus(pendingSpellLists(p));
     return (
-      <div key={p.source} className="mt-6 animate-fade-in rounded-xl border border-line bg-surface/30 p-5">
-        <h3 className="mb-4 flex items-center gap-2 font-heading text-lg font-bold text-white">
-          <Wand2 size={18} className="text-brand-soft" aria-hidden="true" /> {p.label}
-        </h3>
+      <StepBlock key={p.source} title={p.label} icon={Wand2} className="animate-fade-in">
         {ready !== "ready" ? <SpellListsStatus error={ready === "error"} onRetry={retrySpells} /> : <FeatSpellsStep
           id={id}
           p={p}
@@ -893,8 +1004,8 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           characterId={recreate?.characterId ?? null}
           campaignId={campaign?.id ?? null}
         />}
-        <FieldError errors={errors} keys={[errorKey]} />
-      </div>
+        <FieldError errors={shownErrors} keys={[errorKey]} />
+      </StepBlock>
     );
   };
 
@@ -916,6 +1027,80 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   const currentIndex = steps.indexOf(current);
   const isLast = currentIndex === steps.length - 1;
   const complete = missing.length === 0;
+  const summaryLine = [speciesOpt, classOpt, bgOpt].filter((o) => !!o).map((o) => nameOf(o!)).join(" · ");
+  const progress = {
+    done: steps.filter((s) => s.pending !== null && s.seen && s.pending === false).length,
+    total: steps.filter((s) => s.pending !== null).length,
+  };
+
+  /* «Guardar borrador»: el primero crea el borrador en la cuenta (y su id pasa a la dirección, para que recargar lo
+     siga); los siguientes lo sustituyen. Se guarda también lo que enseña su tarjeta en «Mis personajes». El retrato y la
+     ilustración no van en el borrador. Si el borrador ya no existe (descartado en otro sitio), se crea otro. */
+  async function saveDraft(): Promise<boolean> {
+    setDraftState({ status: "saving" });
+    const data = JSON.stringify(form);
+    const body = JSON.stringify({
+      system: props.systemId, campaign: campaign?.id ?? "", books: props.chosenBooks, data,
+      name: form.name, line: summaryLine, classIcon: classIdentifier ?? "", stepsDone: progress.done, stepsTotal: progress.total,
+    });
+    const send = (id: string | null) => fetch(id ? `/api/characters/drafts/${id}` : "/api/characters/drafts", {
+      method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body,
+    });
+    try {
+      let res = await send(draftId);
+      if (res.status === 404 && draftId) res = await send(null);
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setDraftState({ status: "error", message: json?.error ?? json?.errors?.data ?? "No se pudo guardar el borrador." });
+        return false;
+      }
+      if (json?.id) {
+        setDraftId(json.id);
+        const url = new URL(window.location.href);
+        url.searchParams.set("draft", json.id);
+        history.replaceState(null, "", url.toString());
+      }
+      setSavedJson(data);
+      setDraftState({ status: "saved" });
+      return true;
+    } catch {
+      setDraftState({ status: "error", message: "No se pudo conectar con el servidor." });
+      return false;
+    }
+  }
+
+  /* Cambios sin guardar: los que no están en el borrador (un formulario nuevo sin tocar no cuenta). Con ellos, salir
+     por un enlace abre el aviso de guardar o descartar, y recargar o cerrar la pestaña pide confirmar al navegador. */
+  const formJson = JSON.stringify(form);
+  const dirty = !recreate && !loading && formJson !== savedJson && (draftId !== null || !isUntouched(form, blank));
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (submitted.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    // En fase de captura, antes que los enlaces de Next: solo los que llevan a otra página (los pasos y la ficha de un
+    // conjuro se quedan en esta)
+    const onClick = (e: MouseEvent) => {
+      if (submitted.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
+  // «Guardado» se borra al volver a cambiar algo
+  const draftStatus = draftState.status === "saved" && dirty ? "idle" : draftState.status;
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-24 space-y-6">
@@ -923,6 +1108,23 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
+          {/* Al intentar avanzar sin lo obligatorio: qué falta exactamente en este paso, con enlace a cada campo */}
+          {showBlock && (
+            <div role="alert" className="flex animate-fade-in gap-3 rounded-xl border border-brand-soft/40 bg-brand-soft/5 p-4 text-sm">
+              <CircleAlert size={20} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-heading font-bold text-fg">{current.label}: falta completar</p>
+                <p className="mt-0.5 text-muted">Para continuar necesitas:</p>
+                <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                  {currentMissing.map((m) => (
+                    <li key={m.label}>
+                      <StepAnchor href={m.href} onGo={() => goToMissing(m)} className="font-semibold text-brand-soft hover:underline">{m.label}</StepAnchor>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
           {/* Identidad */}
           <StepSection {...stepProps(S.identity)}>
             <div className="space-y-6">
@@ -943,12 +1145,12 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     onName={(name) => update({ name }, "name")}
                   />
                 </div>
-                <FieldError errors={errors} keys={["name"]} />
+                <FieldError errors={shownErrors} keys={["name"]} />
               </div>
 
               <div>
                 <PronounsField value={form.pronouns} onChange={(pronouns) => update({ pronouns }, "pronouns")} />
-                <FieldError errors={errors} keys={["pronouns"]} />
+                <FieldError errors={shownErrors} keys={["pronouns"]} />
               </div>
 
               {!recreate && (
@@ -959,13 +1161,13 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                       <input id="campaign" className={`${field} cursor-not-allowed`} value={campaign.name} readOnly disabled />
                     </div>
                   )}
-                  <FieldError errors={errors} keys={["campaign"]} />
+                  <FieldError errors={shownErrors} keys={["campaign"]} />
 
-                  <ImageFields errors={errors} onPortrait={setPortrait} onImage={setImage} />
+                  <ImageFields errors={shownErrors} onPortrait={setPortrait} onImage={setImage} />
 
                   <div>
                     <h3 className={labelClass}>Estado</h3>
-                    <StatusField value={form.status} onChange={(status) => update({ status }, "status")} errors={errors} />
+                    <StatusField value={form.status} onChange={(status) => update({ status }, "status")} errors={shownErrors} />
                   </div>
                 </>
               )}
@@ -974,15 +1176,15 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
           {/* Especie */}
           <StepSection {...stepProps(S.species)}>
-            <div className="space-y-6">
+            <div>
               <div>
                 <OptionCards id="species" label="Especie" kind="species" options={props.species} lineages={props.lineages} value={form.species} onChange={chooseSpecies} />
-                <FieldError errors={errors} keys={["species"]} />
+                <FieldError errors={shownErrors} keys={["species"]} />
                 {form.species && <Description entry={cache[refKey(form.species)]} />}
               </div>
 
               {hasLineages && (
-                <div className="animate-fade-in">
+                <StepBlock className="animate-fade-in">
                   <RuleSelect
                     id="lineage"
                     label={form.species && isEdition2024(form.species.key) ? "Legado" : "Subespecie"}
@@ -990,13 +1192,13 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     value={form.lineage}
                     onChange={(ref) => update({ lineage: ref }, "lineage")}
                   />
-                  <FieldError errors={errors} keys={["lineage"]} />
+                  <FieldError errors={shownErrors} keys={["lineage"]} />
                   {form.lineage && <Description entry={cache[refKey(form.lineage)]} />}
-                </div>
+                </StepBlock>
               )}
 
               {speciesData?.skills.choose && (
-                <div className="rounded-xl border border-line bg-surface/30 p-5">
+                <StepBlock>
                   <SkillPicker
                     id="species-skills"
                     label="Habilidades de especie"
@@ -1008,12 +1210,12 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     onChange={chooseSpeciesSkills}
                     hint={Object.keys(fixedLocked).length ? `Ya tienes: ${lockedHint(fixedLocked)}.` : undefined}
                   />
-                  <FieldError errors={errors} keys={["speciesChoices.skills"]} />
-                </div>
+                  <FieldError errors={shownErrors} keys={["speciesChoices.skills"]} />
+                </StepBlock>
               )}
 
               {speciesData && speciesData.size.length > 1 && (
-                <div>
+                <StepBlock>
                   <label htmlFor="size" className={labelClass}>Tamaño</label>
                   <select
                     id="size"
@@ -1024,21 +1226,42 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     <option value="">Elige un tamaño…</option>
                     {speciesData.size.map((s) => <option key={s} value={s}>{sizeName(s)}</option>)}
                   </select>
-                  <FieldError errors={errors} keys={["speciesChoices.size"]} />
-                </div>
+                  <FieldError errors={shownErrors} keys={["speciesChoices.size"]} />
+                </StepBlock>
               )}
             </div>
           </StepSection>
 
           {/* Trasfondo */}
           <StepSection {...stepProps(S.background)}>
-            <RuleSelect id="background" label="Trasfondo" options={props.backgrounds} value={form.background} onChange={chooseBackground} showEdition />
-            <FieldError errors={errors} keys={["background"]} />
-            {form.background && <Description entry={cache[refKey(form.background)]} />}
+            <BackgroundPicker options={props.backgrounds} value={form.background} onChange={chooseBackground} />
+            <FieldError errors={shownErrors} keys={["background"]} />
+            {/* La descripción del trasfondo es la misma lista que «Rasgos del trasfondo» y el equipo de abajo: solo se
+                enseña mientras carga o si el trasfondo no trae datos estructurados */}
+            {form.background && !bgData && <Description entry={cache[refKey(form.background)]} />}
             {bgData && (
-              <div className="mt-6 space-y-6">
+              <>
+                <StepBlock title="Rasgos del trasfondo" icon={ListChecks}>
+                  {/* Propiedad arriba, en pequeño; su valor debajo, en el color del texto: se lee como una ficha */}
+                  <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+                    {[
+                      { label: "Características que mejora", value: bgData.abilities.map((a) => ABILITY_NAMES[a]).join(", ") },
+                      ...(bgData.feat ? [{ label: "Dote de origen", value: (() => {
+                        const feat = cache[refKey(bgData.feat)];
+                        return feat ? nameOf(feat) : bareName(bgData.feat.key);
+                      })() }] : []),
+                      { label: "Habilidades", value: bgData.skills.map(skillName).join(", ") },
+                      { label: "Herramientas", value: bgData.tools.map(toolName).join(", ") },
+                    ].map((row) => (
+                      <div key={row.label}>
+                        <dt className="text-xs font-semibold text-muted">{row.label}</dt>
+                        <dd className="mt-0.5 font-semibold text-fg">{row.value || "—"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </StepBlock>
                 {!bgData.feat && (
-                  <div>
+                  <StepBlock>
                     <RuleSelect
                       id="background-feat"
                       label="Dote de origen"
@@ -1046,34 +1269,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                       value={form.bgFeat}
                       onChange={(ref) => update({ bgFeat: ref }, "background.feat")}
                     />
-                    <FieldError errors={errors} keys={["background.feat"]} />
+                    <FieldError errors={shownErrors} keys={["background.feat"]} />
                     {form.bgFeat && <Description entry={cache[refKey(form.bgFeat)]} />}
-                  </div>
+                  </StepBlock>
                 )}
-                <div className="rounded-xl border border-line bg-surface/40 p-4">
-                  <h3 className={subheading}>Rasgos del trasfondo</h3>
-                  <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[auto_1fr]">
-                    <dt className="font-bold text-fg">Características</dt>
-                    <dd className="text-muted">{bgData.abilities.map((a) => ABILITY_NAMES[a]).join(", ") || "—"}</dd>
-                    {bgData.feat && (
-                      <>
-                        <dt className="font-bold text-fg">Dote</dt>
-                        <dd className="text-muted">{(() => {
-                          const feat = cache[refKey(bgData.feat)];
-                          return feat ? nameOf(feat) : bareName(bgData.feat.key);
-                        })()}</dd>
-                      </>
-                    )}
-                    <dt className="font-bold text-fg">Habilidades</dt>
-                    <dd className="text-muted">{bgData.skills.map(skillName).join(", ") || "—"}</dd>
-                    <dt className="font-bold text-fg">Herramientas</dt>
-                    <dd className="text-muted">{bgData.tools.map(toolName).join(", ") || "—"}</dd>
-                  </dl>
-                </div>
-                <div>
-                  <h3 className={subheading}>
-                    <Package size={16} className="text-brand-soft" aria-hidden="true" /> Equipo inicial del trasfondo
-                  </h3>
+                <StepBlock title="Equipo inicial del trasfondo" icon={Package}>
                   <EquipmentChoice
                     name="bg-equipment"
                     equipment={bgData.equipment}
@@ -1091,20 +1291,20 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     onChange={(bgEquipmentPicks) => update({ bgEquipmentPicks }, "background.equipmentPicks")}
                     items={props.choiceItems}
                   />
-                </div>
-              </div>
+                </StepBlock>
+              </>
             )}
-            <FieldError errors={errors} keys={["background.equipment", "background.equipmentPicks"]} />
+            <FieldError errors={shownErrors} keys={["background.equipment", "background.equipmentPicks"]} />
             {bgFeatPending && featSpellsSection(bgFeatPending, "creator-feat-spells")}
           </StepSection>
 
           {/* Clase */}
           <StepSection {...stepProps(S.klass)}>
             <OptionCards id="class" label="Clase inicial" kind="class" options={props.classes} value={form.klass} onChange={chooseClass} />
-            <FieldError errors={errors} keys={["classes", "classes.0", "classes.0.level", ...(subclassOptions.length ? [] : ["classes.0.subclass"])]} />
+            <FieldError errors={shownErrors} keys={["classes", "classes.0", "classes.0.level", ...(subclassOptions.length ? [] : ["classes.0.subclass"])]} />
             {form.klass && <Description entry={cache[refKey(form.klass)]} />}
             {subclassOptions.length > 0 && (
-              <div className="mt-6">
+              <StepBlock>
                 <RuleSelect
                   id="subclass"
                   label={classData?.subclassTitle || "Subclase"}
@@ -1112,12 +1312,13 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                   value={form.subclass}
                   onChange={(ref) => update({ subclass: ref, classChoices: {} }, "classes.0.subclass", "levels.0.choices", ...choiceErrorKeys())}
                 />
-                <FieldError errors={errors} keys={["classes.0.subclass"]} />
+                <FieldError errors={shownErrors} keys={["classes.0.subclass"]} />
                 {form.subclass && <Description entry={cache[refKey(form.subclass)]} />}
-              </div>
+              </StepBlock>
             )}
             {classData && (
-              <div className="mt-6 space-y-6">
+              <>
+                <StepBlock>
                 <ClassFeaturesSection
                   classData={classData}
                   pending={pending}
@@ -1128,13 +1329,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                   feats={props.feats}
                   optionalFeatures={props.optionalFeatures}
                   weapons={props.weapons}
-                  errors={errors}
+                  errors={shownErrors}
                 />
+                </StepBlock>
                 {invocationPending.map((p, i) => featSpellsSection(p, `creator-invocation-spells-${i}`))}
-                <div>
-                  <h3 className={subheading}>
-                    <Package size={16} className="text-brand-soft" aria-hidden="true" /> Equipo inicial de clase
-                  </h3>
+                <StepBlock title="Equipo inicial de clase" icon={Package}>
                   <EquipmentChoice
                     name="class-equipment"
                     equipment={classData.equipment}
@@ -1152,10 +1351,10 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     onChange={(classEquipmentPicks) => update({ classEquipmentPicks }, "classes.0.equipmentPicks")}
                     items={props.choiceItems}
                   />
-                </div>
-              </div>
+                </StepBlock>
+              </>
             )}
-            <FieldError errors={errors} keys={["classes.0.equipment", "classes.0.equipmentPicks"]} />
+            <FieldError errors={shownErrors} keys={["classes.0.equipment", "classes.0.equipmentPicks"]} />
           </StepSection>
 
           {/* Conjuros */}
@@ -1178,7 +1377,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 characterId={recreate?.characterId ?? null}
                 campaignId={campaign?.id ?? null}
               />)}
-              <FieldError errors={errors} keys={spellPending ? [`levels.0.choices.${spellPending.source}`] : []} />
+              <FieldError errors={shownErrors} keys={spellPending ? [`levels.0.choices.${spellPending.source}`] : []} />
             </StepSection>
           )}
 
@@ -1192,7 +1391,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               onChange={(languageChoices) => update({ languageChoices }, "languageChoices")}
               legacyText={form.languages}
             />
-            <FieldError errors={errors} keys={["languageChoices"]} />
+            <FieldError errors={shownErrors} keys={["languageChoices"]} />
           </StepSection>
 
           {/* Características */}
@@ -1216,13 +1415,13 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 para repartir su bonificación.
               </p>
             )}
-            <FieldError errors={errors} keys={["abilityMethod", "baseAbilities", "rolls", "background.abilities"]} />
+            <FieldError errors={shownErrors} keys={["abilityMethod", "baseAbilities", "rolls", "background.abilities"]} />
           </StepSection>
 
           {/* Información */}
           {!recreate && (
             <StepSection {...stepProps(S.info)}>
-              <InfoFields values={form} errors={errors} onChange={update} hideLanguages />
+              <InfoFields values={form} errors={shownErrors} onChange={update} hideLanguages collapsible />
             </StepSection>
           )}
 
@@ -1236,7 +1435,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 {formError && <p className="text-sm font-medium text-danger" role="alert">{formError}</p>}
                 {!abilitiesValid && <p className="text-sm font-medium text-danger">Ninguna característica puede superar 20.</p>}
                 {confirming && (
-                  <p role="alert" className="flex animate-fade-in items-center gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm font-medium text-yellow-500">
+                  <p role="alert" className="flex animate-fade-in items-center gap-2 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm font-medium text-yellow-500">
                     <TriangleAlert size={18} className="shrink-0" aria-hidden="true" />
                     Se reiniciará el inventario con el equipo inicial elegido y se vaciarán los conjuros preparados.
                   </p>
@@ -1244,19 +1443,39 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {currentIndex > 0 ? (
-                <button type="button" onClick={() => goToStep(steps[currentIndex - 1].id)} className={secondaryButton}>
-                  <ChevronLeft size={16} aria-hidden="true" /> Anterior
-                </button>
-              ) : <span />}
+              <div className="flex flex-wrap items-center gap-3">
+                {currentIndex > 0 && (
+                  <button type="button" onClick={() => goToStep(steps[currentIndex - 1].id)} className={secondaryButton}>
+                    <ChevronLeft size={16} aria-hidden="true" /> Anterior
+                  </button>
+                )}
+                {/* Guardar en la cuenta para seguir más tarde (no al rehacer una creación) */}
+                {!recreate && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void saveDraft()}
+                      disabled={draftStatus === "saving" || (!dirty && draftId !== null)}
+                      className="flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-fg disabled:opacity-50"
+                    >
+                      {draftStatus === "saving" ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
+                      Guardar borrador
+                    </button>
+                    <span aria-live="polite" className="text-xs">
+                      {draftStatus === "saved" && <span className="flex items-center gap-1 text-success"><Check size={13} strokeWidth={3} aria-hidden="true" /> Guardado</span>}
+                      {draftStatus === "error" && <span className="text-danger">{draftState.message}</span>}
+                    </span>
+                  </>
+                )}
+              </div>
               <div className="flex flex-wrap items-center justify-end gap-3">
                 {confirming && (
-                  <button type="button" onClick={() => setConfirming(false)} disabled={loading} className="text-sm font-semibold text-muted hover:text-white disabled:opacity-50">
+                  <button type="button" onClick={() => setConfirming(false)} disabled={loading} className="text-sm font-semibold text-muted hover:text-fg disabled:opacity-50">
                     Cancelar
                   </button>
                 )}
                 {!isLast && (
-                  <button type="button" onClick={() => goToStep(steps[currentIndex + 1].id)} className={complete ? secondaryButton : primaryButton}>
+                  <button type="button" onClick={next} className={complete ? secondaryButton : primaryButton}>
                     Siguiente <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 )}
@@ -1265,7 +1484,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 {(isLast || complete) && (
                   <button
                     type={complete ? "submit" : "button"}
-                    onClick={complete ? undefined : () => goToMissing(missing[0])}
+                    onClick={complete ? undefined : () => goToMissing(orderedMissing[0])}
                     disabled={loading || !abilitiesValid}
                     className={complete ? primaryButton : secondaryButton}
                   >
@@ -1288,23 +1507,97 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           </div>
         </div>
 
-        {/* Si el resumen no cabe en la altura de la ventana, la columna se desplaza por dentro */}
-        <div className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+        {/* En móvil va plegado encima de los pasos; en escritorio, pegado bajo la barra de pasos. Si no cabe en la
+            altura de la ventana, la columna se desplaza por dentro */}
+        <div className="order-first lg:order-none lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
           <CharacterSummary
             name={form.name}
             classIcon={classIdentifier}
-            line={[speciesOpt, classOpt, bgOpt].filter((o) => !!o).map((o) => nameOf(o)).join(" · ")}
+            portraitUrl={portraitUrl}
+            line={summaryLine}
             sheet={previewSheet}
             entries={entries}
             hasSpecies={!!form.species}
             hasClass={!!form.klass}
             equipmentLoading={equipmentLoading && !!(form.bgEquipment || form.classEquipment)}
-            missing={missing}
+            missing={orderedMissing}
             onMissing={goToMissing}
+            progress={progress}
           />
         </div>
       </div>
+
+      {leaveTo && (
+        <LeaveDialog
+          existing={draftId !== null}
+          saving={draftStatus === "saving"}
+          error={draftStatus === "error" ? draftState.message : undefined}
+          onSave={async () => {
+            if (await saveDraft()) {
+              const to = leaveTo;
+              setLeaveTo(null);
+              router.push(to);
+            }
+          }}
+          onDiscard={() => {
+            const to = leaveTo;
+            setSavedJson(formJson);
+            setLeaveTo(null);
+            router.push(to);
+          }}
+          onStay={() => setLeaveTo(null)}
+        />
+      )}
     </form>
+  );
+}
+
+/* Aviso al salir del creador con cambios sin guardar: guardarlos como borrador o descartarlos (en un borrador ya
+   guardado, solo los cambios: el borrador sigue como estaba). Escape o «Seguir editando» lo cierran sin salir. */
+function LeaveDialog({ existing, saving, error, onSave, onDiscard, onStay }: {
+  existing: boolean;
+  saving: boolean;
+  error?: string;
+  onSave: () => void;
+  onDiscard: () => void;
+  onStay: () => void;
+}) {
+  const id = useId();
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onStay();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStay]);
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full max-w-md animate-pop rounded-2xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+        <h2 id={`${id}-title`} className="font-heading text-xl font-extrabold text-fg">
+          {existing ? "Tienes cambios sin guardar" : "¿Guardar el personaje como borrador?"}
+        </h2>
+        <p id={`${id}-text`} className="mt-2 text-sm text-muted">
+          {existing
+            ? "Guárdalos en el borrador para no perderlos, o descártalos: el borrador seguirá como lo guardaste la última vez."
+            : "Podrás seguir creándolo desde «Mis personajes». Si lo descartas, se perderá lo que has elegido."}
+        </p>
+        {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={onStay} className="mr-auto rounded-md px-3 py-2 text-sm font-semibold text-muted hover:text-fg">
+            Seguir editando
+          </button>
+          <button type="button" onClick={onDiscard} disabled={saving} className={secondaryButton}>
+            {existing ? "Descartar cambios" : "Descartar"}
+          </button>
+          <button ref={first} type="button" onClick={onSave} disabled={saving} className={primaryButton}>
+            {saving && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />} Guardar borrador
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -12,6 +12,12 @@ describe("pickBooks", () => {
 
   const visible = ["a", "b", "c"];
 
+  it("en una campaña que restringe, chosen elige entre los permitidos (y las reglas básicas van siempre)", () => {
+    const campaign = { restrictBooks: true, allowedBooks: ["a", "b"] };
+    expect(pickBooks({ visible: ["a", "b", "core"], campaign, chosen: ["core"], core: ["core"] })).toEqual(["core"]);
+    expect(pickBooks({ visible: ["a", "b", "core"], campaign, chosen: ["b", "core"], core: ["core"] })).toEqual(["b", "core"]);
+  });
+
   it("una campaña que restringe ignora chosen aunque traiga libros ajenos", () => {
     const campaign = { restrictBooks: true, allowedBooks: ["a", "x"] };
     expect(pickBooks({ visible, campaign, chosen: ["b", "y"] })).toEqual(["a"]);
