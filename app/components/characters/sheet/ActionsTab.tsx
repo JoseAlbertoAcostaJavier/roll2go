@@ -26,8 +26,6 @@ type Props = {
   characterId: string;
   /** Solo el dueño marca los usos de los rasgos. */
   isOwner: boolean;
-  /** La pestaña está a la vista (monta la ficha de conjuro). */
-  active: boolean;
   summary: ActionsSummary;
   filter: ActionFilter;
   /** Dirección de la ficha y parámetros actuales, para el filtro. */
@@ -85,7 +83,7 @@ function DamageCell({ name, damage, healing = false, children }: { name: string;
 
 // Pestaña Combate: los ataques y, por lo que cuesta usarlos, los conjuros, rasgos y acciones. Todo sale en el documento: el
 // filtro y el buscador solo deciden qué se ve en pantalla, la hoja impresa sale completa.
-export default function ActionsTab({ characterId, isOwner, active, summary, filter, base, query, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, mastery }: Props) {
+export default function ActionsTab({ characterId, isOwner, summary, filter, base, query, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, mastery }: Props) {
   const sections = actionSections(summary, "todo");
   const features: FeatureInfo[] = sections.flatMap((s) => s.features).map((f) => {
     const e = entries.get(refKey(f.ref));
@@ -265,7 +263,7 @@ export default function ActionsTab({ characterId, isOwner, active, summary, filt
   const anyAttacksShown = filter === "todo" || filter === "ataques"
     || sections.some((s) => s.group === filter && sectionVisibility(s, filter).attacks);
   return (
-    <ActionsDialogs characterId={characterId} active={active} spells={spells} basics={basics} features={features} itemCards={itemCards} itemDescriptions={itemDescriptions}>
+    <ActionsDialogs characterId={characterId} spells={spells} basics={basics} features={features} itemCards={itemCards} itemDescriptions={itemDescriptions}>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 print:hidden">
         <PanelSearch label="Buscar en combate" />
         <ShowSelect

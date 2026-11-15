@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { spellTableHref, type SpellTableFilter, type Tri } from "@/lib/rules/dnd2024/spells/spellTableFilter";
 import { field } from "@/app/components/ui/formStyles";
@@ -37,7 +36,6 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
   /** Cuántos de los filtros de `extra` están activos (para el contador). */
   extraActive?: number;
 }) {
-  const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
   const active = (filter.concentration !== "any" ? 1 : 0) + (filter.ritual !== "any" ? 1 : 0) + extraActive;
@@ -64,9 +62,16 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
     clearTimeout(timer.current);
     setSent(q.trim());
   };
+  // El filtrado es del navegador: se cambia la dirección sin ir al servidor (`replaceState`, que Next sincroniza con
+  // `useSearchParams`), así que la tabla responde al momento
   const go = (patch: Partial<SpellTableFilter>) => {
     flush();
-    router.replace(href(patch), { scroll: false });
+    window.history.replaceState(null, "", href(patch));
+  };
+  const goLink = (e: MouseEvent<HTMLAnchorElement>, patch: Partial<SpellTableFilter>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    go(patch);
   };
 
   function onSearch(value: string) {
@@ -74,7 +79,7 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setSent(value.trim());
-      router.replace(`${base}${spellTableHref(query, { q: value })}`, { scroll: false });
+      window.history.replaceState(null, "", `${base}${spellTableHref(query, { q: value })}`);
     }, 300);
   }
 
@@ -103,7 +108,7 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
                 key={k.id}
                 href={href({ kind: k.id })}
                 scroll={false}
-                onClick={flush}
+                onClick={(e) => goLink(e, { kind: k.id })}
                 aria-current={k.id === filter.kind ? "page" : undefined}
                 className={chip(k.id === filter.kind)}
               >
@@ -120,7 +125,7 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
                     key={n}
                     href={href({ levels: toggleLevel(n) })}
                     scroll={false}
-                    onClick={flush}
+                    onClick={(e) => goLink(e, { levels: toggleLevel(n) })}
                     aria-current={on ? "page" : undefined}
                     aria-label={`Nivel ${n}`}
                     title={`Nivel ${n}`}

@@ -184,7 +184,18 @@ export default function SpellTable(props: Props) {
       {visible.size === 0 && rows.length > 0 && (
         <p className="text-sm text-muted print:hidden">
           Ningún conjuro coincide con la búsqueda.{" "}
-          <Link href={clearHref} scroll={false} className="font-semibold text-brand-soft hover:underline">Quitar filtros</Link>
+          <Link
+            href={clearHref}
+            scroll={false}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              window.history.replaceState(null, "", clearHref);
+            }}
+            className="font-semibold text-brand-soft hover:underline"
+          >
+            Quitar filtros
+          </Link>
         </p>
       )}
       {groups.map((g) => {

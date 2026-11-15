@@ -31,6 +31,8 @@ export default function UserMenu({ user }: { user: NavUser }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
+        // En móvil solo se ve el avatar: el nombre accesible no puede depender del texto oculto
+        aria-label={`Menú de ${user.displayName}`}
         className="flex h-10 items-center gap-2 rounded border border-line bg-panel px-3 transition-colors hover:bg-line"
       >
         <Avatar url={user.avatarUrl} size={28} />

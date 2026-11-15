@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { useActiveSheetTab } from "./SheetTabContext";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Ref } from "@/lib/rules/types";
@@ -35,10 +36,9 @@ function useActions(): Ctx {
 
 // Ficha de conjuro (la de la pestaña Conjuros, `?spell=`) y diálogos de las acciones básicas y de los rasgos de la
 // pestaña Acciones.
-// `active`: la pestaña está a la vista; si no, no se monta la ficha (la pestaña Conjuros tiene la suya).
-export default function ActionsDialogs({ characterId, active, spells, basics, features, itemCards, itemDescriptions, children }: {
+// La ficha de conjuro solo se monta con la pestaña Combate a la vista (la pestaña Conjuros tiene la suya).
+export default function ActionsDialogs({ characterId, spells, basics, features, itemCards, itemDescriptions, children }: {
   characterId: string;
-  active: boolean;
   spells: SpellOption[];
   basics: BasicActionInfo[];
   features: FeatureInfo[];
@@ -47,6 +47,8 @@ export default function ActionsDialogs({ characterId, active, spells, basics, fe
   itemDescriptions: Record<string, string>;
   children: ReactNode;
 }) {
+  // La pestaña se cambia en el navegador (`?tab=`), así que se mira aquí
+  const shown = useActiveSheetTab() === "acciones";
   const byKey = useMemo(() => new Map(spells.map((s) => [refKey(s.ref), s])), [spells]);
   const spellOpener = useRef<HTMLElement | null>(null);
   const [basic, setBasic] = useState<{ info: BasicActionInfo; opener: HTMLElement } | null>(null);
@@ -74,7 +76,7 @@ export default function ActionsDialogs({ characterId, active, spells, basics, fe
   return (
     <ActionsContext.Provider value={ctx}>
       {children}
-      {active && <SpellDialog characterId={characterId} spells={byKey} opener={spellOpener} />}
+      {shown && <SpellDialog characterId={characterId} spells={byKey} opener={spellOpener} />}
       {basic && (
         <StatDialog title={basic.info.name} description="" onClose={() => setBasic(null)} opener={basic.opener}>
           <div className="mb-4 flex items-center gap-3 text-muted">

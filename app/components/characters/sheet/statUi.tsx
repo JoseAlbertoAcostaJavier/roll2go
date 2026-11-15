@@ -13,8 +13,11 @@ export const statButton =
 export const hitArea = "relative after:absolute after:-inset-2 after:content-[''] print:after:hidden";
 export const sheetBox = "rounded-xl border border-line bg-panel";
 export const sheetSideBox = "rounded-xl border border-line bg-panel p-3";
-/** Título de caja: el peso lo da la tipografía, no el rojo (el rojo de la ficha es para lo que se tira). */
-export const boxTitle = "font-heading text-base font-bold text-fg";
+/** Título sin adorno: el peso lo da la tipografía (barras de sección de las pestañas, títulos plegables en móvil). */
+export const boxHeading = "font-heading text-base font-bold text-fg";
+/** Título de caja: el mismo, con un trazo rojo corto debajo, la firma de las tarjetas del catálogo (DESIGN.md). Es un
+ *  acento de marca, no un estado: no compite con el rojo brasa de lo que se tira. */
+export const boxTitle = `${boxHeading} after:mt-1.5 after:block after:h-0.5 after:w-6 after:rounded-full after:bg-brand after:content-[''] print:after:hidden`;
 export const subLabel = "mb-1 text-xs font-semibold text-muted";
 export const abbrChip = "shrink-0 rounded bg-surface px-1.5 py-0.5 text-xs font-bold text-fg";
 export const tagChip = "rounded bg-surface px-1.5 py-0.5 text-xs font-medium text-fg";
@@ -32,7 +35,7 @@ export function SectionBar({ title, lead, extra, children }: { title: string; le
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface px-3 py-1.5">
       {lead}
-      <h3 className={boxTitle}>{title}</h3>
+      <h3 className={boxHeading}>{title}</h3>
       {extra && <span className="text-xs text-muted">{extra}</span>}
       {children && <div className="ml-auto flex items-center gap-3 text-xs font-medium text-fg">{children}</div>}
     </div>

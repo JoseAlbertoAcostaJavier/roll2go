@@ -29,7 +29,7 @@ export async function sendNotificationEmail(
   const q = quote?.trim() ?? "";
   const cut = q.length > MAX_QUOTE ? `${q.slice(0, MAX_QUOTE)}…` : q;
   const quoteHtml = cut
-    ? `<div style="margin:0 0 24px;padding:14px 18px;border-left:4px solid #dc3741;background:#f6f6f7;color:#242426;white-space:pre-wrap;word-break:break-word;">${escapeHtml(cut)}</div>`
+    ? `<div style="margin:0 0 24px;padding:14px 18px;border-left:4px solid #d0303a;background:#f6f6f7;color:#242426;white-space:pre-wrap;word-break:break-word;">${escapeHtml(cut)}</div>`
     : "";
 
   const html = `<!DOCTYPE html>
@@ -44,7 +44,7 @@ export async function sendNotificationEmail(
         <p style="margin:0 0 24px;font-size:18px;color:#19191a;">${safe}</p>
         ${quoteHtml}
         <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:8px auto 24px;"><tr>
-          <td align="center" bgcolor="#dc3741" style="border-radius:6px;background:#dc3741;">
+          <td align="center" bgcolor="#d0303a" style="border-radius:6px;background:#d0303a;">
             <a href="${link}" style="display:inline-block;padding:14px 34px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">Verlo en Roll2Go</a>
           </td>
         </tr></table>

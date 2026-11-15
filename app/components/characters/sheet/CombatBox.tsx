@@ -19,8 +19,8 @@ export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armo
           {d.armorWarning && <TriangleAlert size={13} className="shrink-0 text-brand-soft" role="img" aria-label={d.armorWarning} />}
         </span>
         <span className="relative flex h-12 w-11 shrink-0 items-center justify-center">
-          <Shield size={46} strokeWidth={1.25} aria-hidden="true" className="absolute inset-0 m-auto text-line-strong" />
-          <span className="relative font-heading text-lg font-extrabold text-white">{d.ac}</span>
+          <Shield size={46} strokeWidth={1.25} aria-hidden="true" className="absolute inset-0 m-auto fill-brand/10 text-brand-soft" />
+          <span className="relative font-heading text-lg font-extrabold text-fg">{d.ac}</span>
         </span>
       </button>
       <button
@@ -31,7 +31,7 @@ export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armo
         className={`${statButton} flex flex-1 items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left`}
       >
         <span className="text-xs font-bold text-fg">Velocidad <span className="font-normal text-muted">(pies)</span></span>
-        <span className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-line-strong font-heading text-lg font-extrabold text-white">{d.speed}</span>
+        <span className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-line-strong font-heading text-lg font-extrabold text-fg">{d.speed}</span>
       </button>
     </section>
   );

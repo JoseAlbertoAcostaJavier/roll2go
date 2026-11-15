@@ -98,7 +98,7 @@ export async function sendVerificationEmail(
               <!-- Botón -->
               <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:30px auto;">
                 <tr>
-                  <td align="center" bgcolor="#dc3741" style="border-radius:6px;background:#dc3741;">
+                  <td align="center" bgcolor="#d0303a" style="border-radius:6px;background:#d0303a;">
                     <a href="${link}" style="display:inline-block;padding:14px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;">Confirmar mi email</a>
                   </td>
                 </tr>
@@ -178,7 +178,7 @@ export async function sendPasswordResetEmail(
               <p style="margin:0;">Has solicitado restablecer tu contraseña en Roll2Go. Pulsa el botón para elegir una nueva:</p>
               <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:30px auto;">
                 <tr>
-                  <td align="center" bgcolor="#dc3741" style="border-radius:6px;background:#dc3741;">
+                  <td align="center" bgcolor="#d0303a" style="border-radius:6px;background:#d0303a;">
                     <a href="${link}" style="display:inline-block;padding:14px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Cambiar mi contraseña</a>
                   </td>
                 </tr>

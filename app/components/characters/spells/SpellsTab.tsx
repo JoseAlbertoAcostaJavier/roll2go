@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { startTransition, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import type { SpellsSummary } from "@/lib/rules/dnd2024/derive";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import type { SpellOp } from "@/lib/rules/dnd2024/spells/spellOps";
+import { optimisticSpellOp } from "@/lib/rules/dnd2024/spells/optimisticSpellOp";
 import type { SpellRow } from "@/lib/rules/dnd2024/spells/spellTable";
 import { EMPTY_SPELL_TABLE_FILTER, parseSpellTableFilter, spellTableHref } from "@/lib/rules/dnd2024/spells/spellTableFilter";
 import { switchThumb, switchTrack } from "../sheet/statUi";
@@ -36,8 +37,11 @@ type Props = {
 
 // Pestaña Conjuros: la tabla por niveles con búsqueda y filtros, donde también se preparan con su interruptor. Las
 // operaciones van una a una a PATCH /spells, que responde con el estado recalculado.
-export default function SpellsTab({ characterId, isOwner, initial, lists, spells, rows, query, proficiencyBonus, custom }: Props) {
+export default function SpellsTab({ characterId, isOwner, initial, lists, spells, rows, query: serverQuery, proficiencyBonus, custom }: Props) {
   const router = useRouter();
+  // Los filtros cambian la dirección en el navegador (sin ir al servidor): se leen de ahí; `serverQuery` es la de la carga
+  const params = useSearchParams();
+  const query = useMemo(() => (params ? Object.fromEntries(params.entries()) : serverQuery), [params, serverQuery]);
   const [state, setState] = useState(initial);
   // Un descanso (cabecera) o cualquier otro cambio del servidor trae un resumen nuevo: se adopta en vez del guardado
   const [seen, setSeen] = useState(initial);
@@ -51,32 +55,48 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
   const [confirmingUnprepare, setConfirmingUnprepare] = useState(false);
   const byKey = useMemo(() => new Map(spells.map((s) => [refKey(s.ref), s])), [spells]);
 
+  // Preparar, gastar y recuperar se ven al momento (`optimisticSpellOp`) y no bloquean nada: la petición sale detrás, en
+  // cola para que el servidor las reciba en orden. Las demás operaciones (copiar al libro, elegir opción…) esperan a la
+  // respuesta con los controles desactivados. Al vaciarse la cola se adopta el resumen del servidor y se refresca la página
+  // en segundo plano (recalcula lo que depende del servidor, como la pestaña Combate), sin bloquear la interfaz.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const inFlight = useRef(0);
   async function send(op: SpellOp): Promise<boolean> {
-    setBusy(true);
+    const quick = op.op === "prepare" || op.op === "unprepare" || op.op === "slot" || op.op === "limited";
+    if (quick) setState((s) => optimisticSpellOp(s, op) ?? s);
+    else setBusy(true);
     setError("");
-    try {
-      const res = await fetch(`/api/characters/${characterId}/spells`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(op),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? `El servidor ha respondido con un error (${res.status}).`);
-        return false;
+    inFlight.current += 1;
+    const run = async (): Promise<{ ok: true; spells: SpellsSummary } | { ok: false; error: string }> => {
+      try {
+        const res = await fetch(`/api/characters/${characterId}/spells`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(op),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) return { ok: false, error: data?.error ?? `El servidor ha respondido con un error (${res.status}).` };
+        return { ok: true, spells: data.spells as SpellsSummary };
+      } catch {
+        return { ok: false, error: "No se pudo conectar con el servidor." };
       }
-      setState(data.spells as SpellsSummary);
-      // Se refresca la página tras cada operación: recalcula lo que depende del servidor (p. ej. si el descanso corto
-      // recupera algo) y, con otra tierra, trae conjuros que pueden no estar en la lista cargada (de otras clases).
-      // El estado local ya está al día, así que no hay parpadeo
-      router.refresh();
-      return true;
-    } catch {
-      setError("No se pudo conectar con el servidor.");
+    };
+    const request = queue.current.then(run, run);
+    queue.current = request;
+    const result = await request;
+    inFlight.current -= 1;
+    if (!quick) setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      // Lo adelantado no se guardó: se vuelve a lo que diga el servidor
+      startTransition(() => router.refresh());
       return false;
-    } finally {
-      setBusy(false);
     }
+    if (inFlight.current === 0) {
+      setState(result.spells);
+      startTransition(() => router.refresh());
+    }
+    return true;
   }
 
   // Abre la ficha del conjuro: cambia `?spell=` sin recargar (SpellDialog lo lee) y recuerda quién la abrió

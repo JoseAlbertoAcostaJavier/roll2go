@@ -4,8 +4,8 @@
   "title": "Design System: Roll2Go",
   "extensions": {
     "colorMeta": {
-      "brand": { "role": "primary", "displayName": "Rojo dado", "canonical": "#dc3741", "tonalRamp": ["#3a0d11", "#5e151b", "#8f1d25", "#c22d37", "#dc3741", "#e85a62", "#f27474", "#fbd3d5"] },
-      "brand-hover": { "role": "primary", "displayName": "Rojo dado presionado", "canonical": "#c22d37" },
+      "brand": { "role": "primary", "displayName": "Rojo dado", "canonical": "#d0303a", "tonalRamp": ["#3a0d11", "#5e151b", "#8f1d25", "#b8262f", "#d0303a", "#e85a62", "#f27474", "#fbd3d5"] },
+      "brand-hover": { "role": "primary", "displayName": "Rojo dado presionado", "canonical": "#b8262f" },
       "brand-dark": { "role": "primary", "displayName": "Rojo sangre seca", "canonical": "#8f1d25" },
       "brand-soft": { "role": "primary", "displayName": "Rojo brasa", "canonical": "#f27474" },
       "surface": { "role": "neutral", "displayName": "Mesa nocturna", "canonical": "#121214", "tonalRamp": ["#0a0a0b", "#121214", "#1a1a1c", "#222224", "#2e2e31", "#45454a", "#737378", "#b8b8bc"] },
@@ -48,7 +48,7 @@
       "refersTo": "button-primary",
       "description": "La acción principal de una zona; solo una en rojo.",
       "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Crear personaje</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#dc3741);color:#fff;font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;padding:10px 20px;border:0;border-radius:6px;cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:var(--color-brand-hover,#c22d37)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand-soft,#f27474);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5}"
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--color-brand,#d0303a);color:#fff;font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;padding:10px 20px;border:0;border-radius:6px;cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:var(--color-brand-hover,#b8262f)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand-soft,#f27474);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5}"
     },
     {
       "name": "Botón secundario",
@@ -64,7 +64,7 @@
       "refersTo": "input",
       "description": "Input hundido en surface con etiqueta encima.",
       "html": "<label class=\"ds-field\"><span>Nombre</span><input placeholder=\"Elara\"></label>",
-      "css": ".ds-field{display:block;font-family:'Open Sans',sans-serif;color:var(--color-fg,#f5f5f5)}.ds-field span{display:block;margin-bottom:6px;font-size:14px;font-weight:600}.ds-field input{width:100%;background:var(--color-surface,#121214);color:var(--color-fg,#f5f5f5);border:1px solid var(--color-line-strong,#737378);border-radius:6px;padding:10px 12px;font:inherit}.ds-field input::placeholder{color:var(--color-muted,#b8b8bc)}.ds-field input:focus{outline:none;border-color:var(--color-brand,#dc3741)}"
+      "css": ".ds-field{display:block;font-family:'Open Sans',sans-serif;color:var(--color-fg,#f5f5f5)}.ds-field span{display:block;margin-bottom:6px;font-size:14px;font-weight:600}.ds-field input{width:100%;background:var(--color-surface,#121214);color:var(--color-fg,#f5f5f5);border:1px solid var(--color-line-strong,#737378);border-radius:6px;padding:10px 12px;font:inherit}.ds-field input::placeholder{color:var(--color-muted,#b8b8bc)}.ds-field input:focus{outline:none;border-color:var(--color-brand,#d0303a)}"
     },
     {
       "name": "Chip de filtro",
@@ -72,7 +72,7 @@
       "refersTo": "chip",
       "description": "Filtro de estado con contador; el activo en rojo suave.",
       "html": "<span class=\"ds-chip ds-chip-active\">Activos <b>8</b></span> <span class=\"ds-chip\">Retirados <b>1</b></span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-line,#45454a);border-radius:9999px;padding:4px 12px;font-family:'Open Sans',sans-serif;font-size:14px;font-weight:600;color:var(--color-muted,#b8b8bc);cursor:pointer;transition:border-color .15s,color .15s}.ds-chip b{font-size:12px}.ds-chip:hover{border-color:var(--color-line-strong,#737378);color:var(--color-fg,#f5f5f5)}.ds-chip-active{border-color:var(--color-brand,#dc3741);background:rgba(220,55,65,.1);color:var(--color-fg,#f5f5f5)}.ds-chip-active b{color:var(--color-brand-soft,#f27474)}"
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--color-line,#45454a);border-radius:9999px;padding:4px 12px;font-family:'Open Sans',sans-serif;font-size:14px;font-weight:600;color:var(--color-muted,#b8b8bc);cursor:pointer;transition:border-color .15s,color .15s}.ds-chip b{font-size:12px}.ds-chip:hover{border-color:var(--color-line-strong,#737378);color:var(--color-fg,#f5f5f5)}.ds-chip-active{border-color:var(--color-brand,#d0303a);background:rgba(220,55,65,.1);color:var(--color-fg,#f5f5f5)}.ds-chip-active b{color:var(--color-brand-soft,#f27474)}"
     },
     {
       "name": "Tarjeta",
@@ -88,7 +88,7 @@
       "refersTo": "nav",
       "description": "Menú superior en mayúsculas con subrayado rojo en el activo.",
       "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Mis personajes</a><a>Mis campañas</a><a>Social</a></nav>",
-      "css": ".ds-nav{display:flex;gap:4px;background:var(--color-surface,#121214)}.ds-nav a{position:relative;padding:16px 12px;font-family:Montserrat,sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.025em;color:#d1d5db;cursor:pointer;transition:color .15s}.ds-nav a:hover,.ds-nav a[aria-current]{color:#fff}.ds-nav a::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--color-brand,#dc3741);transform:scaleX(0);transform-origin:left;transition:transform .3s}.ds-nav a:hover::after,.ds-nav a[aria-current]::after{transform:scaleX(1)}"
+      "css": ".ds-nav{display:flex;gap:4px;background:var(--color-surface,#121214)}.ds-nav a{position:relative;padding:16px 12px;font-family:Montserrat,sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.025em;color:#d1d5db;cursor:pointer;transition:color .15s}.ds-nav a:hover,.ds-nav a[aria-current]{color:#fff}.ds-nav a::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--color-brand,#d0303a);transform:scaleX(0);transform-origin:left;transition:transform .3s}.ds-nav a:hover::after,.ds-nav a[aria-current]::after{transform:scaleX(1)}"
     },
     {
       "name": "Tarjeta de catálogo",

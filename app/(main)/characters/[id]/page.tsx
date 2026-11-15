@@ -17,7 +17,6 @@ import { BASIC_GROUPS, deriveActions, withSpellEntries } from "@/lib/rules/dnd20
 import { ACTION_TIME_LABELS, parseActionFilter } from "@/lib/rules/dnd2024/sheet/actionFilters";
 import { actionIcon } from "@/lib/rules/dnd2024/sheet/actionIcons";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
-import { normalizeSheetTab } from "@/lib/rules/dnd2024/sheet/sheetTabs";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import {
   currentMasteries, isMasteryWeapon, masteryCount, masteryLabel, masteryMeleeOnly,
@@ -36,6 +35,7 @@ import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024
 import type { ActionData, BackgroundData, ItemData, SpeciesData } from "@/lib/rules/types";
 import type { JoinableCampaign } from "@/app/components/characters/sheet/JoinCampaignDialog";
 import SheetTabs from "@/app/components/characters/sheet/SheetTabs";
+import { SheetPanel } from "@/app/components/characters/sheet/SheetTabContext";
 import { SHEET_TABS, type SheetTab } from "@/app/components/characters/sheet/sheetTabsList";
 import SheetLayout, { type SheetData } from "@/app/components/characters/sheet/SheetLayout";
 import ActionsTab from "@/app/components/characters/sheet/ActionsTab";
@@ -92,7 +92,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     ...(d.hasSpells ? (["acciones", "conjuros", "inventario", "rasgos", "trasfondo"] as SheetTab[]) : BASE_TABS),
     ...withNotes,
   ];
-  const tab = normalizeSheetTab(query.tab, tabs);
 
   // Su campaña o, si no tiene y eres su dueño, las campañas a las que puedes unirlo («Unir a una campaña»)
   const sheetCampaign = await loadSheetCampaign(user.id, c, isOwner);
@@ -177,9 +176,9 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     return { id: refKey(r), label: w ? weaponLabel(w) : bareName(r.key) };
   });
 
-  // Conjuros: los que ya tiene el personaje (en todas las pestañas: se imprimen) y, solo con la pestaña Conjuros abierta,
-  // la lista de cada clase lanzadora, sin descripción; se filtra en el navegador. Cada pestaña es una navegación
-  // (`?tab=`), así que al abrir la de Conjuros la página vuelve con las listas
+  // Conjuros: los que ya tiene el personaje (en todas las pestañas: se imprimen) y la lista de cada clase lanzadora, sin
+  // descripción; se filtra en el navegador. Las pestañas cambian en el navegador (`SheetTabContext`), así que las listas
+  // vienen siempre
   const spellLists = Object.fromEntries(d.spells.blocks.map((b) => {
     const identifier = entries.get(refKey(b.class))?.identifier || undefined;
     return [refKey(b.class), { listId: spellListOf(b.class, identifier), iconId: identifier ?? bareName(b.class.key) }];
@@ -195,7 +194,8 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     ]),
     ...d.spells.other.map((o) => refKey(o.spell.ref)),
   ]);
-  const withLists = tab === "conjuros";
+  // Con las listas siempre: la pestaña Conjuros se abre en el navegador, sin volver al servidor
+  const withLists = true;
   const spellOptions = d.hasSpells
     ? (await listSpells(found.books))
       .filter((s) => ownSpells.has(refKey(s.ref)) || (withLists && s.data.classes.some((c) => listIds.has(c))))
@@ -244,11 +244,12 @@ export default async function CharacterPage({ params, searchParams }: Props) {
   };
 
   const base = `/characters/${id}`;
-  // Las pestañas inactivas se ocultan en pantalla, pero se imprimen todas seguidas
+  // Las pestañas inactivas se ocultan en pantalla (`SheetPanel`, según `?tab=` en el navegador), pero se imprimen todas
+  // seguidas
   const panel = (t: SheetTab) => ({
     id: `panel-${t}`,
     // Margen de desplazamiento: la barra de pestañas fija (≈ 46 px) no tapa el control que recibe el foco con el teclado
-    className: `rounded-xl border border-line bg-panel p-3 sm:p-4 print:border-0 print:p-0 [&_a]:scroll-mt-14 [&_button]:scroll-mt-14 [&_input]:scroll-mt-14 [&_select]:scroll-mt-14 [&_textarea]:scroll-mt-14 ${t === tab ? "" : "hidden print:block"}`,
+    className: "rounded-xl border border-line bg-panel p-3 sm:p-4 print:border-0 print:p-0 [&_a]:scroll-mt-14 [&_button]:scroll-mt-14 [&_input]:scroll-mt-14 [&_select]:scroll-mt-14 [&_textarea]:scroll-mt-14",
   });
   const panelTitle = (t: SheetTab) => (
     <h2 className="sr-only print:not-sr-only print:mb-4 print:mt-8 print:font-heading print:text-2xl print:font-bold">
@@ -297,14 +298,14 @@ export default async function CharacterPage({ params, searchParams }: Props) {
         status={statusOf(sheet)}
         version={new Date(c.updatedAt ?? 0).getTime()}
         // Con `key`: SheetLayout pinta este elemento junto a sus hijos y React comprueba los que le llegan de la página
-        tabs={<SheetTabs key="tabs" base={base} active={tab} tabs={tabs} />}
+        availableTabs={tabs}
+        tabs={<SheetTabs key="tabs" base={base} tabs={tabs} />}
       >
-        <section {...panel("acciones")}>
+        <SheetPanel tab="acciones" {...panel("acciones")}>
           {panelTitle("acciones")}
           <ActionsTab
             characterId={id}
             isOwner={isOwner}
-            active={tab === "acciones"}
             summary={actions}
             filter={actionFilter}
             base={base}
@@ -328,8 +329,8 @@ export default async function CharacterPage({ params, searchParams }: Props) {
               />
             )}
           />
-        </section>
-        <section {...panel("trasfondo")}>
+        </SheetPanel>
+        <SheetPanel tab="trasfondo" {...panel("trasfondo")}>
           {panelTitle("trasfondo")}
           <BackgroundTab
             characterId={id}
@@ -344,21 +345,21 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             background={background}
             feat={feat}
           />
-        </section>
+        </SheetPanel>
         {withNotes.length > 0 && (
-          <section {...panel("notas")}>
+          <SheetPanel tab="notas" {...panel("notas")}>
             {panelTitle("notas")}
             <NotesTab characterId={id} isOwner={isOwner} sheet={sheet} notes={custom.notes} />
-          </section>
+          </SheetPanel>
         )}
-        <section {...panel("rasgos")}>
+        <SheetPanel tab="rasgos" {...panel("rasgos")}>
           {panelTitle("rasgos")}
           <FeaturesTab
             groups={d.features} entries={entries} base={base} query={query}
             featureUses={d.featureUses} characterId={id} isOwner={isOwner} custom={custom}
           />
-        </section>
-        <section {...panel("inventario")}>
+        </SheetPanel>
+        <SheetPanel tab="inventario" {...panel("inventario")}>
           {panelTitle("inventario")}
           <EquipmentTab
             characterId={id}
@@ -375,10 +376,10 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             descriptions={itemDescriptions}
             custom={custom}
           />
-        </section>
+        </SheetPanel>
 
         {d.hasSpells && (
-          <section {...panel("conjuros")}>
+          <SheetPanel tab="conjuros" {...panel("conjuros")}>
             {panelTitle("conjuros")}
             {/* Al borrar un nivel desde la ficha se monta de nuevo con los conjuros recortados */}
             <SpellsTab
@@ -393,7 +394,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
               query={query}
               proficiencyBonus={d.proficiencyBonus}
             />
-          </section>
+          </SheetPanel>
         )}
       </SheetLayout>
 

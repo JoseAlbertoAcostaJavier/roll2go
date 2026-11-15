@@ -2,7 +2,7 @@
 
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { boxTitle } from "./statUi";
+import { boxHeading, boxTitle } from "./statUi";
 
 // Plegado de cada caja, compartido por todas las fichas: se recuerda por título en este navegador
 const storageKey = (title: string) => `roll2go:ficha-plegado:${title}`;
@@ -46,7 +46,7 @@ export default function MobileCollapse({ title, openWhen = false, children }: {
   return (
     <>
       <h3 className={`${boxTitle} mb-3 hidden md:block print:block`}>{title}</h3>
-      <h3 className={`${boxTitle} md:hidden print:hidden ${open ? "mb-3" : ""}`}>
+      <h3 className={`${boxHeading} md:hidden print:hidden ${open ? "mb-3" : ""}`}>
         <button
           type="button"
           aria-expanded={open}
@@ -55,7 +55,7 @@ export default function MobileCollapse({ title, openWhen = false, children }: {
           className="flex min-h-11 w-full items-center justify-between gap-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-brand-soft"
         >
           {title}
-          <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown size={18} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180 text-brand-soft" : "text-muted"}`} />
         </button>
       </h3>
       <div id={id} className={`${open ? "" : "hidden"} md:block print:block`}>{children}</div>

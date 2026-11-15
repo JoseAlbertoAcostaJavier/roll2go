@@ -1,18 +1,17 @@
 "use client";
 
-import { startTransition, useEffect, useOptimistic, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { SHEET_TABS, type SheetTab } from "./sheetTabsList";
+import { useActiveSheetTab } from "./SheetTabContext";
 
 // Pestañas de la ficha con el estilo de CampaignTabs; la activa va en `?tab=`. `tabs`: las que se muestran. Barra
 // fija (`sticky`) al desplazarse; la barra superior de la web no es fija, así que `top-0` (en móvil, bajo la barra de mesa).
-// Cada pestaña es una navegación al servidor (Conjuros trae sus listas), así que al pulsar se marca al momento la nueva
-// (`useOptimistic`) y la barra lleva `aria-busy` mientras llega: el panel actual se atenúa y una línea indica la carga.
-export default function SheetTabs({ base, active, tabs }: { base: string; active: SheetTab; tabs: SheetTab[] }) {
-  const router = useRouter();
-  const [shown, setShown] = useOptimistic(active);
-  const [pending, setPending] = useOptimistic(false);
+// Cambiar de pestaña es instantáneo: todos los paneles ya están en la página, así que solo cambia `?tab=` con
+// `history.pushState` (sin ir al servidor) y `SheetPanel` muestra el nuevo. Siguen siendo enlaces: abrir en otra pestaña,
+// atrás y adelante funcionan.
+export default function SheetTabs({ base, tabs }: { base: string; tabs: SheetTab[] }) {
+  const active = useActiveSheetTab();
   const nav = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -31,23 +30,17 @@ export default function SheetTabs({ base, active, tabs }: { base: string; active
     // Abrir en otra pestaña o ventana sigue siendo un enlace normal
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    if (id === shown) return;
-    startTransition(() => {
-      setShown(id);
-      setPending(true);
-      router.push(href, { scroll: false });
-    });
+    if (id !== active) window.history.pushState(null, "", href);
   };
 
   return (
     <nav
       ref={nav}
       aria-label="Secciones de la ficha"
-      aria-busy={pending || undefined}
       className="sticky top-14 z-30 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] md:top-0 print:hidden [&::-webkit-scrollbar]:hidden"
     >
       {SHEET_TABS.filter((t) => tabs.includes(t.id)).map(({ id, label }) => {
-        const current = id === shown;
+        const current = id === active;
         const href = id === "acciones" ? base : `${base}?tab=${id}`;
         return (
           <Link
@@ -57,7 +50,7 @@ export default function SheetTabs({ base, active, tabs }: { base: string; active
             onClick={(e) => go(e, id, href)}
             aria-current={current ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold uppercase transition-colors ${
-              current ? `border-brand text-fg ${pending ? "animate-pulse" : ""}` : "border-transparent text-muted hover:text-fg"
+              current ? "border-brand text-fg" : "border-transparent text-muted hover:text-fg"
             }`}
           >
             {label}

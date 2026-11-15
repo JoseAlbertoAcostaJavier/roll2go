@@ -21,6 +21,8 @@ import SkillsBox from "./SkillsBox";
 import StatDialog from "./StatDialog";
 import StatusBox from "./StatusBox";
 import TableBar from "./TableBar";
+import { SheetTabProvider } from "./SheetTabContext";
+import type { SheetTabId } from "@/lib/rules/dnd2024/sheet/sheetTabs";
 import { hitArea } from "./statUi";
 import type { RollKind } from "@/lib/rules/dnd2024/sheet/conditionRolls";
 import { useStatDialog } from "./useStatDialog";
@@ -40,7 +42,7 @@ const mobileFirst = "order-1 md:order-none print:order-none";
 const mobileSkills = "order-2 md:order-none print:order-none";
 const mobileLast = "order-4 md:order-none print:order-none";
 const column = "contents md:flex md:min-w-0 md:flex-col md:gap-3 print:flex print:min-w-0 print:flex-col print:gap-3";
-export default function SheetLayout({ d, header, headerKey, characterId, isOwner, version, pools, recoversOther, featureUses, customConditions, status, tabs, children }: {
+export default function SheetLayout({ d, header, headerKey, characterId, isOwner, version, pools, recoversOther, featureUses, customConditions, status, availableTabs, tabs, children }: {
   d: SheetData;
   /** Datos de la tarjeta de identidad. */
   header: SheetHeaderProps;
@@ -60,6 +62,8 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
   pools: HitDicePool[];
   /** Inspiración heroica, estados y agotamiento (`statusOf`). */
   status: StatusState;
+  /** Pestañas que tiene este personaje (la activa se lee de `?tab=` en el navegador). */
+  availableTabs: SheetTabId[];
   /** Navegación de pestañas (`SheetTabs`). */
   tabs: ReactNode;
   /** Paneles de las pestañas, pintados por la página. */
@@ -83,6 +87,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
   const roll = open ? rollOf(open.stat) : null;
 
   return (
+    <SheetTabProvider tabs={availableTabs}>
     <RollProvider conditions={status.conditions}>
     {/* En móvil, margen inferior para que el botón flotante del asistente no tape las últimas filas */}
     <div className="space-y-3 max-md:pb-16 print:pb-0">
@@ -103,7 +108,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         <HpBox d={d} characterId={characterId} isOwner={isOwner} version={version} pools={pools} recoversOther={recoversOther} />
       </div>
 
-      <div className="grid animate-fade-up items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem]" style={{ animationDelay: "50ms" }}>
+      <div className="grid animate-fade-up items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
         <AbilityStrip d={d} show={show} />
         <CombatBox d={d} show={show} />
       </div>
@@ -120,7 +125,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
 
         {/* Pestañas: en el centro desde 1280 px; de 768 a 1280 px, a todo el ancho tras las dos columnas de cajas; en móvil,
             justo después de las cajas de cada turno */}
-        <div className="order-3 min-w-0 md:order-last md:col-span-2 xl:order-none xl:col-span-1 print:order-last [&:has(>nav[aria-busy=true])>section]:opacity-50 [&>section]:transition-opacity">
+        <div className="order-3 min-w-0 md:order-last md:col-span-2 xl:order-none xl:col-span-1 print:order-last">
           {tabs}
           {children}
         </div>
@@ -154,5 +159,6 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
       )}
     </div>
     </RollProvider>
+    </SheetTabProvider>
   );
 }

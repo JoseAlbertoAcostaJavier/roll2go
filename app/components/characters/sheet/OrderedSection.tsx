@@ -2,9 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { GripVertical, Minus, Plus } from "lucide-react";
-import MaskIcon from "@/app/components/ui/MaskIcon";
-import { sheetUiSrc } from "@/lib/utils/icons";
+import { ArrowDownUp, Check, GripVertical, Minus, Plus } from "lucide-react";
 import { ordered, type SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import type { CustomItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import CustomItemForm from "./CustomItemForm";
@@ -109,12 +107,13 @@ export default function OrderedSection({ id, title, extra, columns, rows, custom
           <button
             type="button"
             aria-pressed={unlocked}
-            aria-label={unlocked ? `Bloquear ${title}` : `Desbloquear ${title} para ordenarla`}
-            title={unlocked ? "Bloquear" : "Ordenar"}
+            aria-label={unlocked ? `Terminar de ordenar ${title}` : `Ordenar ${title}`}
+            title={unlocked ? "Terminar de ordenar" : "Ordenar"}
             onClick={() => setUnlocked((u) => !u)}
             className={`${iconButton} ${unlocked ? "text-brand-soft" : ""}`}
           >
-            <MaskIcon src={sheetUiSrc(unlocked ? "padlock-open" : "padlock")} size={15} />
+            {/* Flechas de ordenar (antes un candado, que se leía como «bloqueado» o «de pago»); al ordenar, un ✓ para terminar */}
+            {unlocked ? <Check size={16} strokeWidth={2.5} aria-hidden="true" /> : <ArrowDownUp size={15} aria-hidden="true" />}
           </button>
         ) : undefined}
       >

@@ -46,7 +46,7 @@ export default function ForgotPasswordForm() {
         <p className="mb-6 text-sm text-muted">
           Si el correo existe en nuestro sistema, hemos enviado un enlace para recuperar la contraseña.
         </p>
-        <Link href="/sign_in" className="font-semibold text-brand hover:text-brand-soft">
+        <Link href="/sign_in" className="font-semibold text-brand-soft hover:underline">
           Volver a iniciar sesión
         </Link>
       </div>

@@ -2,8 +2,8 @@
 name: Roll2Go
 description: Fichas, creador de personajes y campañas de rol en español, sobre una mesa oscura con la marca en rojo.
 colors:
-  brand: "#dc3741"
-  brand-hover: "#c22d37"
+  brand: "#d0303a"
+  brand-hover: "#b8262f"
   brand-dark: "#8f1d25"
   brand-soft: "#f27474"
   surface: "#121214"
@@ -73,7 +73,7 @@ components:
     rounded: "{rounded.full}"
     padding: "4px 12px"
   chip-active:
-    backgroundColor: "#dc37411a"
+    backgroundColor: "#d0303a1a"
     textColor: "{colors.fg}"
   card:
     backgroundColor: "{colors.panel}"
@@ -164,6 +164,8 @@ Una paleta contenida de grises fríos casi neutros con un único acento rojo sat
 Es un sistema de capas por tono: surface (#121214) es el suelo y panel (#222224) es el primer escalón. Los bordes de 1px (`line`) delimitan los bloques. Las sombras son discretas y casi siempre la `shadow-sm` de las tarjetas de catálogo. Las sombras grandes quedan para lo que flota sobre la página: el menú móvil (`0 12px 30px rgba(0,0,0,.6)`), los diálogos y los desplegables. Para imprimir se eliminan todas.
 
 ### Named Rules
+**La regla del trazo de marca.** Los títulos de caja de la ficha llevan debajo un trazo rojo corto (24 × 2 px, rojo de marca), la misma firma que la línea de las tarjetas del catálogo. Es identidad, no estado: no se usa en barras de sección ni en títulos plegables. El escudo de la CA va en rojo brasa con un relleno al 10 %.
+
 **La regla del escalón.** Un bloque se eleva cambiando de surface a panel y añadiendo un borde, no con una sombra. Nunca va un panel dentro de otro panel del mismo tono.
 
 ## Shapes
