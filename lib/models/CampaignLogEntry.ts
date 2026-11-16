@@ -12,12 +12,20 @@ const CampaignLogEntrySchema = new Schema(
       enum: ["public", "private"],
       default: "private",
     },
+    // "session": resumen de una sesión jugada (se destaca en el resumen de la campaña). Las antiguas no lo tienen: "note".
+    kind: { type: String, enum: ["session", "note"], default: "note" },
+    sessionNumber: { type: Number, min: 0, max: 9999 },
+    playedAt: { type: Date }, // día en que se jugó la sesión
   },
   { timestamps: true },
 );
 // Listado de una campaña, de la más nueva a la más antigua
 CampaignLogEntrySchema.index({ campaign: 1, createdAt: -1 });
 
+// En desarrollo, la recarga en caliente conserva el modelo ya compilado: si es de antes de un cambio de esquema
+// (le falta `kind`), se descarta para que los campos nuevos no se pierdan al guardar
+const previous = mongoose.models.CampaignLogEntry;
+if (previous && !previous.schema.path("kind")) mongoose.deleteModel("CampaignLogEntry");
+
 export const CampaignLogEntry =
-  mongoose.models.CampaignLogEntry ||
-  mongoose.model("CampaignLogEntry", CampaignLogEntrySchema);
+  mongoose.models.CampaignLogEntry || mongoose.model("CampaignLogEntry", CampaignLogEntrySchema);

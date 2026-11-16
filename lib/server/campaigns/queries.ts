@@ -16,6 +16,7 @@ import { friendIdsOf } from "@/lib/server/social/friends";
 import { system as rpgSystems } from "@/lib/utils/systems";
 import { escapeRegex } from "@/lib/utils/utils";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
+import type { MyCampaignCharacter } from "@/lib/shared/campaignViews";
 
 type AccessCampaign = Awaited<ReturnType<typeof getCampaignAccess>>["campaign"];
 
@@ -42,16 +43,58 @@ export async function listMyCampaigns(userId: string, { q, owner, status, sort, 
   const sortBy: Record<string, 1 | -1> =
     sort === "name" ? { name: 1 } : sort === "new" ? { createdAt: -1 } : { updatedAt: -1 };
 
-  // Campañas e invitaciones pendientes que te han enviado, a la vez
-  const [campaigns, invites] = await Promise.all([
+  // Contadores de los chips «Todas · Dirijo · Juego»: con los demás filtros, pero sin el de rol
+  const { owner: _ignored, ...withoutOwner } = filter;
+  void _ignored;
+
+  // Campañas, invitaciones pendientes que te han enviado y contadores, a la vez
+  const [campaigns, invites, total, mineCount] = await Promise.all([
     Campaign.find(filter)
-      .select("name systemId status owner members imageId logoId shortDescription")
+      .select("name systemId status owner members imageId logoId shortDescription nextSession")
       .sort(sortBy)
       .collation({ locale: "es", strength: 2 }) // ordena por nombre sin distinguir mayúsculas ni tildes
       .limit(100)
       .lean(),
     CampaignInvite.find({ user: userId }).sort({ createdAt: -1 }).limit(20).lean(),
+    Campaign.countDocuments(withoutOwner),
+    Campaign.countDocuments({ ...withoutOwner, owner: userId }),
   ]);
+  const counts = { all: total, mine: mineCount, others: total - mineCount };
+  // Si no tienes ninguna activa, cuántas inactivas tienes (para ofrecer verlas en el estado vacío)
+  const inactiveCount = status === "active" && total === 0
+    ? await Campaign.countDocuments({ members: userId, status: "inactive" })
+    : 0;
+
+  // Tu personaje en cada campaña (el primero aprobado) y, en las que diriges, las solicitudes por aprobar
+  const ids = campaigns.map((c) => c._id);
+  const dmIds = campaigns.filter((c) => String(c.owner) === userId).map((c) => c._id);
+  const [myCharacters, pending] = await Promise.all([
+    Character.find({ owner: userId, campaign: { $in: ids } })
+      .select("name campaign campaignStatus portraitId sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
+      .sort({ createdAt: 1 })
+      .lean(),
+    dmIds.length
+      ? Character.aggregate<{ _id: unknown; n: number }>([
+          { $match: { campaign: { $in: dmIds }, campaignStatus: "pending" } },
+          { $group: { _id: "$campaign", n: { $sum: 1 } } },
+        ])
+      : Promise.resolve([]),
+  ]);
+  const characterByCampaign = new Map<string, MyCampaignCharacter>();
+  for (const ch of myCharacters ?? []) {
+    const key = String(ch.campaign);
+    const current = characterByCampaign.get(key);
+    // Un aprobado gana a una solicitud pendiente
+    if (current && !current.pending) continue;
+    characterByCampaign.set(key, {
+      id: String(ch._id),
+      name: ch.name,
+      summary: summaryOf(ch.sheet ?? {}),
+      portraitUrl: ch.portraitId ? `/api/images/${ch.portraitId}` : null,
+      pending: ch.campaignStatus === "pending",
+    });
+  }
+  const pendingByCampaign = new Map((pending ?? []).map((p) => [String(p._id), p.n] as const));
 
   // DM de cada campaña, campañas de las invitaciones y quién invita
   const [ownerCards, inviteCampaigns, inviterCards] = await Promise.all([
@@ -72,14 +115,17 @@ export async function listMyCampaigns(userId: string, { q, owner, status, sort, 
     }];
   });
 
-  return { campaigns, ownerCards, invites: inviteData };
+  return { campaigns, ownerCards, invites: inviteData, counts, inactiveCount, characterByCampaign, pendingByCampaign };
 }
+
 
 // Lo que muestra la tarjeta de una campaña de «Mis campañas» (también la portada)
 export function campaignCardOf(
   c: Awaited<ReturnType<typeof listMyCampaigns>>["campaigns"][number],
   userId: string,
+  extra?: { character?: MyCampaignCharacter | null; pending?: number },
 ) {
+  const next = c.nextSession?.at ? new Date(c.nextSession.at) : null;
   return {
     id: String(c._id),
     name: c.name,
@@ -90,11 +136,34 @@ export function campaignCardOf(
     shortDescription: c.shortDescription ?? "",
     players: Math.max(0, (c.members?.length ?? 1) - 1), // sin contar al DM
     mine: String(c.owner) === userId,
+    character: extra?.character ?? null,
+    pending: extra?.pending ?? 0,
+    // Solo si es futura: una sesión ya pasada no se anuncia
+    nextSessionAt: next && next.getTime() > Date.now() ? next.toISOString() : null,
   };
 }
 
-// Detalles de una campaña: participantes (el DM primero), libros permitidos y, solo para el DM, sus notas privadas
-export async function campaignOverview(campaign: AccessCampaign, isDm: boolean) {
+/* Lo que necesita la cabecera común de la campaña: cuántos personajes hay (aprobados), cuántos esperan al DM (solo
+   para el DM) y tu personaje aprobado, para el acceso directo «Mi ficha». */
+export async function campaignHeader(campaign: AccessCampaign, userId: string, isDm: boolean) {
+  const [approved, pending, mine] = await Promise.all([
+    Character.countDocuments({ campaign: campaign._id, campaignStatus: { $ne: "pending" } }),
+    isDm ? Character.countDocuments({ campaign: campaign._id, campaignStatus: "pending" }) : Promise.resolve(0),
+    Character.findOne({ campaign: campaign._id, owner: userId, campaignStatus: { $ne: "pending" } })
+      .select("_id name")
+      .sort({ createdAt: 1 })
+      .lean(),
+  ]);
+  return {
+    characters: approved,
+    pending,
+    myCharacter: mine ? { id: String(mine._id), name: mine.name as string } : null,
+  };
+}
+
+/* Resumen de una campaña: participantes (el DM primero), libros permitidos, la próxima sesión con las respuestas, la
+   sesión 0, el grupo de personajes y, solo para el DM, sus notas privadas. */
+export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, userId?: string) {
   // Las notas privadas solo se cargan de la base de datos si eres el DM
   const notes = isDm
     ? ((await Campaign.findById(campaign._id).select("+privateNotes").lean())?.privateNotes as string | undefined)
@@ -109,7 +178,48 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean) 
     ? (await booksByIds(campaign.allowedBooks as string[])).map((b) => b.name)
     : null;
 
-  return { notes, ownerId, people, bookNames };
+  // Próxima sesión: solo si es futura (con unas horas de margen, por si se está jugando ahora mismo)
+  const ns = campaign.nextSession as
+    | { at: Date; place?: string; note?: string; rsvp?: { user: unknown; answer: "yes" | "maybe" | "no" }[] }
+    | undefined;
+  const nextSession = ns?.at && new Date(ns.at).getTime() > Date.now() - 6 * 60 * 60 * 1000
+    ? {
+        at: new Date(ns.at).toISOString(),
+        place: ns.place ?? "",
+        note: ns.note ?? "",
+        rsvp: (ns.rsvp ?? [])
+          .filter((r) => cards.has(String(r.user)))
+          .map((r) => ({ userId: String(r.user), answer: r.answer })),
+      }
+    : null;
+  const hadSession = !!ns?.at && !nextSession; // la sesión fijada ya pasó
+
+  const safety = {
+    tone: (campaign.safety?.tone as string | undefined) ?? "",
+    lines: (campaign.safety?.lines as string | undefined) ?? "",
+    veils: (campaign.safety?.veils as string | undefined) ?? "",
+  };
+
+  // Grupo: personajes aprobados, los del que mira primero
+  const party = (
+    await Character.find({ campaign: campaign._id, campaignStatus: { $ne: "pending" } })
+      .select("name owner portraitId sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
+      .sort({ createdAt: 1 })
+      .lean()
+  ) ?? [];
+  const partyRows = party
+    .map((c) => ({
+      id: String(c._id),
+      name: c.name as string,
+      summary: summaryOf(c.sheet ?? {}),
+      level: classesOf(c.sheet ?? {}).reduce((sum, k) => sum + (k.level ?? 0), 0),
+      portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+      player: cards.get(String(c.owner))?.displayName ?? null,
+      isOwn: userId ? String(c.owner) === userId : false,
+    }))
+    .sort((a, b) => Number(b.isOwn) - Number(a.isOwn));
+
+  return { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party: partyRows };
 }
 
 // «Especie Clase N»; con multiclase, «Especie Clase N / Clase M»
@@ -199,6 +309,22 @@ export async function listMembers(campaign: AccessCampaign, userId: string, isDm
     eligibleIds = friendIds.filter((f) => !taken.has(f));
   }
 
+  // Personajes de cada participante (las solicitudes pendientes solo las ven el DM y su dueño)
+  const chars = await Character.find({
+    campaign: campaign._id,
+    ...(isDm ? {} : { $or: [{ campaignStatus: { $ne: "pending" } }, { owner: userId }] }),
+  })
+    .select("name owner campaignStatus")
+    .sort({ createdAt: 1 })
+    .lean();
+  const charactersByOwner = new Map<string, { id: string; name: string; pending: boolean }[]>();
+  for (const ch of chars ?? []) {
+    const key = String(ch.owner);
+    const list = charactersByOwner.get(key) ?? [];
+    list.push({ id: String(ch._id), name: ch.name as string, pending: ch.campaignStatus === "pending" });
+    charactersByOwner.set(key, list);
+  }
+
   const cards = await loadUserCards([...memberIds, ...bannedIds, ...pendingIds, ...eligibleIds]);
   const friends = eligibleIds
     .map((f) => cards.get(f))
@@ -214,36 +340,71 @@ export async function listMembers(campaign: AccessCampaign, userId: string, isDm
         (a.card?.displayName ?? "").localeCompare(b.card?.displayName ?? "", "es"),
     );
 
-  return { ownerId, invite, bannedIds, pendingIds, friends, people, cards };
+  return { ownerId, invite, bannedIds, pendingIds, friends, people, cards, charactersByOwner };
 }
 
 export const LOG_PAGE_SIZE = 10;
 
-/* Notas del diario, de la más reciente a la más antigua. El DM ve todas; un jugador, las públicas y las suyas (esto lo
-   decide el servidor). `visibility`: "all" o solo las públicas o las privadas. */
+export type LogView = "all" | "sessions" | "mine";
+
+// Lo que puede ver cada uno: el DM, todas; un jugador, las públicas y las suyas (esto lo decide el servidor)
+const visibleLog = (userId: string, isDm: boolean) => (isDm ? {} : { $or: [{ visibility: "public" }, { author: userId }] });
+
+/* Notas del diario. view: "all" (todas, de la más reciente a la más antigua), "sessions" (solo los resúmenes de
+   sesión, por número de sesión) o "mine" (las que has escrito tú). */
 export async function listLogEntries(
   campaign: AccessCampaign,
   userId: string,
   isDm: boolean,
-  visibility: "all" | "public" | "private",
+  view: LogView,
   page: number,
 ) {
   const filter = {
     campaign: campaign._id,
-    ...(isDm ? {} : { $or: [{ visibility: "public" }, { author: userId }] }),
-    ...(visibility !== "all" ? { visibility } : {}),
+    ...visibleLog(userId, isDm),
+    ...(view === "sessions" ? { kind: "session" } : view === "mine" ? { author: userId } : {}),
   };
+  const sort: Record<string, 1 | -1> =
+    view === "sessions" ? { sessionNumber: -1, playedAt: -1, createdAt: -1 } : { createdAt: -1 };
 
-  const total = await CampaignLogEntry.countDocuments(filter);
+  const [total, sessions] = await Promise.all([
+    CampaignLogEntry.countDocuments(filter),
+    CampaignLogEntry.countDocuments({ campaign: campaign._id, ...visibleLog(userId, isDm), kind: "session" }),
+  ]);
   const pages = Math.max(1, Math.ceil(total / LOG_PAGE_SIZE));
   const entries = await CampaignLogEntry.find(filter)
-    .sort({ createdAt: -1 })
+    .sort(sort)
     .skip((page - 1) * LOG_PAGE_SIZE)
     .limit(LOG_PAGE_SIZE)
     .lean();
 
   const authors = await loadUserCards(entries.map((e) => e.author));
-  return { pages, entries, authors };
+  return { pages, entries, authors, sessions };
+}
+
+/** El último resumen de sesión que puede ver quien mira (para «Previamente en…» del resumen de la campaña). */
+export async function latestSessionSummary(campaign: AccessCampaign, userId: string, isDm: boolean) {
+  const entry = await CampaignLogEntry.findOne({ campaign: campaign._id, kind: "session", ...visibleLog(userId, isDm) })
+    .sort({ sessionNumber: -1, playedAt: -1, createdAt: -1 })
+    .select("title content sessionNumber playedAt createdAt author")
+    .lean();
+  if (!entry) return null;
+  return {
+    id: String(entry._id),
+    title: entry.title as string,
+    content: entry.content as string,
+    sessionNumber: (entry.sessionNumber as number | undefined) ?? null,
+    playedAt: entry.playedAt ? new Date(entry.playedAt).toISOString() : new Date(entry.createdAt).toISOString(),
+  };
+}
+
+/** Número que toca a la siguiente sesión: el mayor escrito más uno (1 si no hay ninguno). */
+export async function nextSessionNumber(campaign: AccessCampaign) {
+  const last = await CampaignLogEntry.findOne({ campaign: campaign._id, kind: "session", sessionNumber: { $exists: true } })
+    .sort({ sessionNumber: -1 })
+    .select("sessionNumber")
+    .lean();
+  return typeof last?.sessionNumber === "number" ? last.sessionNumber + 1 : 1;
 }
 
 // Una nota del diario para editarla: solo la ve aquí su autor (si no, null)

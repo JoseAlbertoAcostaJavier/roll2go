@@ -33,6 +33,34 @@ const CampaignSchema = new Schema(
       external: { type: Boolean, default: true }, // creados fuera y añadidos después (pueden usar otros libros)
     },
 
+    // Próxima sesión: cuándo y dónde se juega, y quién viene. No existe hasta que el DM la fija.
+    nextSession: {
+      type: new Schema(
+        {
+          at: { type: Date, required: true },
+          place: { type: String, default: "", maxlength: 200 }, // casa de alguien, Discord, enlace del VTT…
+          note: { type: String, default: "", maxlength: 500 },
+          // Respuesta de cada participante: voy, no puedo o quizá
+          rsvp: [
+            {
+              _id: false,
+              user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+              answer: { type: String, enum: ["yes", "no", "maybe"], required: true },
+            },
+          ],
+        },
+        { _id: false },
+      ),
+      required: false,
+    },
+
+    // Sesión 0: tono y herramientas de seguridad (líneas y velos). Lo ven todos los participantes.
+    safety: {
+      tone: { type: String, default: "", maxlength: 300 },
+      lines: { type: String, default: "", maxlength: 1000 }, // temas que no aparecen nunca
+      veils: { type: String, default: "", maxlength: 1000 }, // temas que pasan «fuera de cámara»
+    },
+
     // Enlace de invitación. Cuando no hay enlace, los campos NO existen (se borran con $unset, nunca a null,
     // porque un índice único "sparse" sí indexa los null).
     inviteCode: { type: String, select: false, unique: true, sparse: true },
@@ -41,6 +69,11 @@ const CampaignSchema = new Schema(
   { timestamps: true },
 );
 CampaignSchema.index({ members: 1, status: 1, updatedAt: -1 });
+
+// En desarrollo, la recarga en caliente conserva el modelo ya compilado: si es de antes de un cambio de esquema
+// (le falta `nextSession`), se descarta para que los campos nuevos no se pierdan al guardar
+const previous = mongoose.models.Campaign;
+if (previous && !previous.schema.path("nextSession")) mongoose.deleteModel("Campaign");
 
 export const Campaign =
   mongoose.models.Campaign || mongoose.model("Campaign", CampaignSchema);

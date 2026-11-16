@@ -1,103 +1,252 @@
-import { BookOpen, UserRound } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, ScrollText, ShieldAlert, User as UserIcon, UserRound } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
+import Avatar from "@/app/components/ui/Avatar";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
-import UserLink from "@/app/components/ui/UserLink";
+import LocalDate from "@/app/components/ui/LocalDate";
+import DmNotes from "@/app/components/campaigns/DmNotes";
+import MilestoneLevelUp from "@/app/components/campaigns/MilestoneLevelUp";
+import NextSessionCard from "@/app/components/campaigns/NextSessionCard";
+import ReadMore from "@/app/components/campaigns/ReadMore";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
-import { campaignOverview } from "@/lib/server/campaigns/queries";
+import { campaignOverview, latestSessionSummary } from "@/lib/server/campaigns/queries";
 
-const heading = "mb-3 font-heading text-xl font-bold";
+const h2 = "font-heading text-lg font-bold";
+const aside = "min-w-0 border-t border-line pt-5";
 
-export default async function CampaignDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+/* Resumen de la campaña: lo que se mira cada semana arriba (próxima sesión, qué pasó la última vez y el grupo) y la
+   historia, las reglas y la sesión 0 después. */
+export default async function CampaignOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { session, campaign, isDm } = await getCampaignAccess(id);
-  // Participantes (el DM primero), libros permitidos y las notas privadas (solo el DM)
-  const { notes, ownerId, people, bookNames } = await campaignOverview(campaign, isDm);
+  const [overview, last] = await Promise.all([
+    campaignOverview(campaign, isDm, session.id),
+    latestSessionSummary(campaign, session.id, isDm),
+  ]);
+  const { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party } = overview;
+
   const ch = campaign.characters;
   const characterText = !ch?.allowed
     ? "No se pueden añadir personajes."
-    : [ch.internal && "internos (creados desde la campaña)", ch.external && "externos (creados fuera)"]
-        .filter(Boolean)
-        .join(" y ");
+    : ch.internal && ch.external
+      ? "Se pueden crear en la campaña o traer de fuera (el DM acepta los de fuera)."
+      : ch.internal
+        ? "Solo se pueden crear desde la campaña."
+        : "Solo se pueden traer de fuera (el DM los acepta).";
+  const hasSafety = !!(safety.tone || safety.lines || safety.veils);
+  const partyLevel = party.reduce((max, c) => Math.max(max, c.level), 0);
+  const peopleLite = people.map((p) => ({ id: p.id, displayName: p.displayName }));
 
   return (
-    <div className="animate-fade-in space-y-8">
-      {campaign.imageId && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/images/${campaign.imageId}`} alt="" className="h-56 w-full rounded-lg object-cover shadow-[0_10px_30px_rgba(0,0,0,0.4)] sm:h-72" />
-      )}
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* Columna principal */}
+      <div className="min-w-0 space-y-8">
+        <NextSessionCard
+          campaignId={id}
+          session={nextSession}
+          isDm={isDm}
+          userId={session.id}
+          people={peopleLite}
+          hadSession={hadSession}
+        />
 
-      {campaign.shortDescription && <p className="text-lg text-muted">{campaign.shortDescription}</p>}
-
-      {campaign.description && (
-        <section>
-          <h2 className={heading}>Descripción</h2>
-          <Bbcode source={campaign.description} />
-        </section>
-      )}
-
-      <section>
-        <h2 className={heading}>Participantes</h2>
-        <ul className="flex flex-wrap gap-2">
-          {people.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm transition-colors hover:border-muted">
-              <UserLink user={p} size={28} crown={p.id === ownerId} />
-              {p.id === ownerId && <span className="text-xs text-brand-soft">DM</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className={heading}>Reglas de la campaña</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex gap-3 rounded-lg border border-line bg-surface p-4">
-            <BookOpen size={20} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
-            <div className="text-sm">
-              <p className="font-semibold">Libros</p>
-              <p className="text-muted">
-                {bookNames === null
-                  ? "Se pueden usar todos los libros."
-                  : bookNames.length > 0
-                    ? `Solo: ${bookNames.join(", ")}.`
-                    : "No se ha permitido ningún libro."}
-              </p>
-            </div>
+        {/* Previamente en… */}
+        <section aria-labelledby="last-title">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="last-title" className={h2}>Previamente en {campaign.name}</h2>
+            {last && (
+              <Link href={`/campaigns/${id}/log?v=sessions`} className="inline-flex min-h-10 items-center text-sm font-semibold text-muted hover:text-fg hover:underline">
+                Todas las sesiones
+              </Link>
+            )}
           </div>
-          <div className="flex gap-3 rounded-lg border border-line bg-surface p-4">
-            <UserRound size={20} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
-            <div className="text-sm">
-              <p className="font-semibold">Personajes</p>
-              <p className="text-muted">
-                {ch?.allowed ? `Se admiten personajes ${characterText || "de ningún tipo"}.` : characterText}
+          {last ? (
+            <article>
+              <p className="mb-1 text-sm text-muted">
+                {last.sessionNumber !== null ? `Sesión ${last.sessionNumber}` : "Última sesión"} · <LocalDate iso={last.playedAt} withTime={false} />
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {isDm && (
-        <section className="rounded-lg border border-brand/40 bg-brand/10 p-5">
-          <h2 className="mb-3 font-heading text-lg font-bold">Notas privadas (solo tú)</h2>
-          {notes ? (
-            <p className="whitespace-pre-wrap break-words text-sm">{notes}</p>
+              <h3 className="mb-3 break-words font-heading text-lg font-bold">{last.title}</h3>
+              <ReadMore collapsedHeight={140}>
+                <Bbcode source={last.content} className="text-sm" />
+              </ReadMore>
+            </article>
           ) : (
-            <p className="text-sm text-muted">No has escrito notas.</p>
+            <div className="text-sm text-muted">
+              <p>Todavía no hay ningún resumen de sesión.</p>
+              <Link href={`/campaigns/${id}/log/new?tipo=sesion`} className="mt-2 inline-flex min-h-10 items-center font-semibold text-muted hover:text-fg hover:underline">
+                <ScrollText size={14} className="mr-1.5" aria-hidden="true" /> Escribir el resumen de la última partida
+              </Link>
+            </div>
           )}
         </section>
-      )}
 
-      {/* El DM no puede abandonar su campaña (tendría que borrarla) */}
-      {!isDm && (
-        <div className="flex justify-end border-t border-line pt-4">
-          <ConfirmAction
-            url={`/api/campaigns/${id}/members/${session.id}`}
-            label="Abandonar campaña"
-            question="¿Seguro que quieres abandonar la campaña?"
-            confirmLabel="Sí, abandonar"
-            redirectTo="/campaigns"
-          />
-        </div>
-      )}
+        {/* El grupo */}
+        <section aria-labelledby="party-title" className="border-t border-line pt-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="party-title" className={h2}>El grupo</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {isDm && party.length > 0 && <MilestoneLevelUp campaignId={id} suggested={partyLevel + 1} />}
+              <Link href={`/campaigns/${id}/characters`} className="inline-flex min-h-10 items-center px-1 text-sm font-semibold text-muted hover:text-fg hover:underline">
+                {isDm ? "Valores de mesa" : "Ver personajes"}
+              </Link>
+            </div>
+          </div>
+          {party.length === 0 ? (
+            <p className="text-sm text-muted">
+              Aún no hay personajes en la campaña.{" "}
+              <Link href={`/campaigns/${id}/characters`} className="font-semibold text-muted hover:text-fg hover:underline">
+                {isDm ? "Ver quién falta" : "Crear o traer el tuyo"}
+              </Link>
+            </p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {party.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/characters/${c.id}`}
+                    className={`flex min-h-14 items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-surface ${
+                      c.isOwn ? "bg-surface" : ""
+                    }`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-panel text-muted">
+                      {c.portraitUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.portraitUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <UserIcon size={18} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-heading font-bold text-fg">{c.name}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {c.summary || "Sin clase"} · {c.isOwn ? "tú" : (c.player ?? "cuenta eliminada")}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {(campaign.shortDescription || campaign.description) && (
+          <section aria-labelledby="about-title" className="border-t border-line pt-6">
+            <h2 id="about-title" className={`${h2} mb-3`}>Sobre la campaña</h2>
+            {campaign.shortDescription && (
+              <p className="mb-3 text-base text-muted wrap-anywhere">{campaign.shortDescription}</p>
+            )}
+            {campaign.description && (
+              <ReadMore>
+                <Bbcode source={campaign.description} />
+              </ReadMore>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* Lateral: lo que se consulta de vez en cuando */}
+      <aside className="min-w-0 space-y-6" aria-label="Datos de la campaña">
+        {isDm && <DmNotes campaignId={id} initial={notes ?? ""} />}
+
+        <section aria-labelledby="people-title" className={aside}>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 id="people-title" className="font-heading font-bold">Participantes</h2>
+            <Link href={`/campaigns/${id}/members`} className="inline-flex min-h-10 items-center text-sm text-muted hover:text-fg hover:underline">
+              Ver todos
+            </Link>
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {people.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/users/${p.username}`}
+                  title={p.id === ownerId ? `${p.displayName} (DM)` : p.displayName}
+                  className="flex min-h-10 items-center gap-2 rounded-md py-1 pl-1 pr-3 text-sm transition-colors hover:bg-surface"
+                >
+                  <Avatar url={p.avatarUrl} size={28} crown={p.id === ownerId} />
+                  <span className="max-w-32 truncate">{p.displayName}</span>
+                  {p.id === ownerId && <span className="text-xs font-semibold text-muted">DM</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="rules-title" className={aside}>
+          <h2 id="rules-title" className="mb-3 font-heading font-bold">Reglas de mesa</h2>
+          <dl className="space-y-3 text-sm">
+            <div className="flex gap-3">
+              <BookOpen size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+              <div>
+                <dt className="font-semibold">Libros</dt>
+                <dd className="text-muted">
+                  {bookNames === null
+                    ? "Todos los libros."
+                    : bookNames.length > 0
+                      ? `Reglas básicas y ${bookNames.join(", ")}.`
+                      : "Solo las reglas básicas."}
+                </dd>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <UserRound size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+              <div>
+                <dt className="font-semibold">Personajes</dt>
+                <dd className="text-muted">{characterText}</dd>
+              </div>
+            </div>
+          </dl>
+        </section>
+
+        {(hasSafety || isDm) && (
+          <section aria-labelledby="safety-title" className={aside}>
+            <h2 id="safety-title" className="mb-3 flex items-center gap-2 font-heading font-bold">
+              <ShieldAlert size={16} className="text-muted" aria-hidden="true" /> Sesión 0
+            </h2>
+            {hasSafety ? (
+              <dl className="space-y-3 text-sm">
+                {safety.tone && (
+                  <div>
+                    <dt className="font-semibold">Tono</dt>
+                    <dd className="whitespace-pre-wrap text-muted">{safety.tone}</dd>
+                  </div>
+                )}
+                {safety.lines && (
+                  <div>
+                    <dt className="font-semibold">Líneas <span className="font-normal text-muted">(no aparecen)</span></dt>
+                    <dd className="whitespace-pre-wrap text-muted">{safety.lines}</dd>
+                  </div>
+                )}
+                {safety.veils && (
+                  <div>
+                    <dt className="font-semibold">Velos <span className="font-normal text-muted">(fuera de cámara)</span></dt>
+                    <dd className="whitespace-pre-wrap text-muted">{safety.veils}</dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted">
+                Acordad el tono y los temas que no queréis en la mesa.{" "}
+                <Link href={`/campaigns/${id}/edit#sec-safety`} className="font-semibold text-muted hover:text-fg hover:underline">Añadir</Link>
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* El DM no puede abandonar su campaña (tendría que borrarla) */}
+        {!isDm && (
+          <div className="px-1 pt-2">
+            <ConfirmAction
+              url={`/api/campaigns/${id}/members/${session.id}`}
+              label="Abandonar campaña"
+              question="¿Seguro? Tus personajes se quedarán sin campaña."
+              confirmLabel="Sí, abandonar"
+              redirectTo="/campaigns"
+              tone="danger"
+            />
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

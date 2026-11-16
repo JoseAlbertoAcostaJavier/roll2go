@@ -26,7 +26,7 @@ export default async function ForumThreadPage({
 
   return (
     <section>
-      <Link href={`/campaigns/${id}/forum`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+      <Link href={`/campaigns/${id}/forum`} className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Foro
       </Link>
 
@@ -46,8 +46,8 @@ export default async function ForumThreadPage({
 
       <Pagination page={page} pages={pages} href={(n) => `${base}?page=${n}`} />
 
-      <section id="responder" className="mt-8 scroll-mt-24 rounded-lg border border-line bg-surface p-5">
-        <h3 className="mb-4 font-heading text-lg font-bold">Responder al hilo</h3>
+      <section id="responder" className="mt-8 scroll-mt-24 rounded-xl border border-line bg-surface p-5">
+        <h3 className="mb-4 font-heading text-lg font-bold">Responder</h3>
         <ForumPostForm campaignId={id} kind="reply" parent={thread.rootId} />
       </section>
     </section>

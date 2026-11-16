@@ -168,7 +168,7 @@ describe("buscador e invitaciones", () => {
   it("la búsqueda excluye a uno mismo y a los bloqueados, con la relación de cada uno", async () => {
     db.results["User.find"] = [other];
     expect(await searchUsers(ME, "lu")).toEqual({
-      ok: true, users: [{ username: "luis", displayName: "luis", avatarUrl: null, relation: "outgoing" }],
+      ok: true, users: [{ username: "luis", displayName: "luis", avatarUrl: null, relation: "outgoing", lookingForGroup: false }],
     });
     expect(db.callsOf("User", "find")[0][0]).toMatchObject({ verified: true, _id: { $nin: [ME, "bloqueado"] } });
   });

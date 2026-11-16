@@ -72,6 +72,7 @@ export async function listConversations(meId: string) {
         mine: String(r.last.from) === meId,
         preview: String(r.last.text).slice(0, 90),
         unread: r.unread as number,
+        at: new Date(r.last.createdAt).toISOString(),
       },
     ];
   });
@@ -157,4 +158,10 @@ export async function sendMessage(meId: string, username: string, text: string):
     console.error("Error al enviar el mensaje:", err);
     return fail(500, "No se pudo enviar el mensaje. Inténtalo de nuevo.");
   }
+}
+
+/** Mensajes que te han enviado y aún no has leído (el contador del icono de mensajes del Navbar). */
+export async function countUnreadMessages(meId: string): Promise<number> {
+  await connectDB();
+  return Message.countDocuments({ to: meId, readAt: null });
 }

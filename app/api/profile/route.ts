@@ -4,7 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { detectImageType } from "@/lib/server/account/images";
 import { updateProfile } from "@/lib/server/account/profile";
 import { failureResponse } from "@/lib/server/result";
-import { playingSinceOf, privacyOf } from "@/lib/shared/profile";
+import { playingSinceOf, privacyOf, bannerOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
 const MAX_AVATAR = 512 * 1024; // el navegador ya la reduce a 256x256, así que pesa muy poco
@@ -48,6 +48,7 @@ export async function PATCH(req: NextRequest) {
   const sinceRaw = text(form.get("playingSince")).trim();
   const playingSince = sinceRaw ? playingSinceOf(sinceRaw) : null;
   if (sinceRaw && playingSince === null) errors.playingSince = "Elige un año entre 1974 y el actual.";
+  const banner = bannerOf(text(form.get("banner")));
   const privacy = privacyOf({
     characters: text(form.get("privacyCharacters")),
     friends: text(form.get("privacyFriends")),
@@ -70,7 +71,7 @@ export async function PATCH(req: NextRequest) {
 
   const result = await updateProfile(
     session.id,
-    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy },
+    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy, banner },
     newAvatar,
     text(form.get("removeAvatar")) === "true",
   );

@@ -48,6 +48,7 @@ const { setInviteLink, inviteFriend, cancelInvite } = await import("@/lib/server
 const { removeMember, deleteMemberNotes, unbanMember } = await import("@/lib/server/campaigns/memberActions");
 const { updateLogEntry, deleteLogEntry, createLogEntry } = await import("@/lib/server/campaigns/logEntries");
 const { joinByInviteCode } = await import("@/lib/server/campaigns/joinCampaign");
+const { setNextSession, answerSession, milestoneLevelUp } = await import("@/lib/server/campaigns/sessions");
 
 type AccessCampaign = Parameters<typeof queries.listCampaignCharacters>[0];
 const campaign = (extra: Record<string, unknown> = {}) =>
@@ -187,10 +188,19 @@ describe("listLogEntries", () => {
 
   it("un jugador ve las públicas y las suyas; el DM, todas", async () => {
     await queries.listLogEntries(campaign(), PLAYER, false, "all", 1);
-    await queries.listLogEntries(campaign(), DM, true, "private", 1);
+    await queries.listLogEntries(campaign(), DM, true, "all", 1);
     expect(db.callsOf("CampaignLogEntry", "find").map((a) => a[0])).toEqual([
       { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }] },
-      { campaign: CAMPAIGN, visibility: "private" },
+      { campaign: CAMPAIGN },
+    ]);
+  });
+
+  it("filtra los resúmenes de sesión y las notas propias sin saltarse la visibilidad", async () => {
+    await queries.listLogEntries(campaign(), PLAYER, false, "sessions", 1);
+    await queries.listLogEntries(campaign(), PLAYER, false, "mine", 1);
+    expect(db.callsOf("CampaignLogEntry", "find").map((a) => a[0])).toEqual([
+      { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }], kind: "session" },
+      { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }], author: PLAYER },
     ]);
   });
 });
@@ -395,5 +405,53 @@ describe("joinByInviteCode", () => {
     });
     db.results["Campaign.findById"] = { members: [DM, PLAYER], banned: [] };
     expect(await joinByInviteCode(PLAYER, CODE)).toEqual({ ok: true, id: CAMPAIGN, already: true });
+  });
+});
+
+describe("sesiones e hitos", () => {
+  it("fijar una fecha nueva borra las respuestas y avisa a los demás; la misma fecha las conserva y no avisa", async () => {
+    const at = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const rsvp = [{ user: PLAYER, answer: "yes" }];
+    db.results["Campaign.findById"] = { name: "C", nextSession: { at: new Date(at.getTime() - 3600_000), rsvp } };
+    expect((await setNextSession(ctx(DM), { at: at.toISOString(), place: "Discord" })).ok).toBe(true);
+    db.results["Campaign.findById"] = { name: "C", nextSession: { at, rsvp } };
+    expect((await setNextSession(ctx(DM), { at: at.toISOString(), place: "Casa" })).ok).toBe(true);
+    // Se conservan las respuestas del documento al ejecutar la actualización, no la copia leída antes.
+    const writes = db.callsOf("Campaign", "updateOne");
+    for (const write of writes) {
+      expect(write[1]).toEqual([{ $set: { nextSession: {
+        at: { $literal: at },
+        place: { $literal: write === writes[0] ? "Discord" : "Casa" },
+        note: { $literal: "" },
+        rsvp: { $cond: [{ $eq: ["$nextSession.at", at] }, { $ifNull: ["$nextSession.rsvp", []] }, []] },
+      } } }]);
+      expect(write[2]).toMatchObject({ updatePipeline: true });
+    }
+    expect(state.notified.map((n) => [n.user, n.type])).toEqual([[PLAYER, "campaign_session"]]);
+  });
+
+  it("una fecha pasada no se guarda", async () => {
+    const r = await setNextSession(ctx(DM), { at: "2020-01-01T10:00:00Z" });
+    expect(r.ok).toBe(false);
+    expect(db.callsOf("Campaign", "updateOne")).toEqual([]);
+  });
+
+  it("responder sin sesión fijada da 409 y una respuesta rara, 400", async () => {
+    expect(await answerSession(ctx(PLAYER), "quizas")).toMatchObject({ ok: false, status: 400 });
+    db.results["Campaign.updateOne"] = { matchedCount: 0 };
+    expect(await answerSession(ctx(PLAYER), "yes")).toMatchObject({ ok: false, status: 409 });
+  });
+
+  it("los hitos avisan solo a quien tiene un personaje por debajo del nivel", async () => {
+    db.results["Character.find"] = [
+      { _id: "p1", owner: PLAYER, sheet: { levels: [{}, {}] } }, // nivel 2
+      { _id: "p2", owner: FRIEND, sheet: { classesSummary: [{ level: 3 }, { level: 1 }] } }, // nivel 4
+    ];
+    const r = await milestoneLevelUp(ctx(DM), 3);
+    expect(r).toMatchObject({ ok: true, notified: 1 });
+    expect(state.notified).toEqual([
+      { user: PLAYER, type: "campaign_level_up", actor: DM, campaign: CAMPAIGN, character: "p1", text: "3" },
+    ]);
+    expect(await milestoneLevelUp(ctx(DM), 21)).toMatchObject({ ok: false, status: 400 });
   });
 });

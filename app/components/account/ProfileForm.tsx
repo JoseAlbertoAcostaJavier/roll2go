@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, X } from "lucide-react";
+import { Check, ImageOff, LoaderCircle, Shuffle, X } from "lucide-react";
 import Avatar from "@/app/components/ui/Avatar";
 import { card, cardTitle, errorClass, field, labelClass, primaryButton, successClass } from "@/app/components/ui/formStyles";
-import { FIRST_YEAR, PRIVACY_FIELDS, VISIBILITIES, type ProfilePrivacy, type Visibility } from "@/lib/shared/profile";
+import { BANNER_NONE, BANNER_ROTATE, FIRST_YEAR, PRIVACY_FIELDS, VISIBILITIES, type ProfileBanner, type ProfilePrivacy, type Visibility } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
 const SIZE = 256;
@@ -39,6 +39,8 @@ export default function ProfileForm({
   initial: {
     displayName: string; pronouns: string; location: string; bio: string;
     lookingForGroup: boolean; favoriteSystems: string[]; playingSince: number | null; privacy: ProfilePrivacy;
+    /** Portada elegida (`ProfileBanner`) y los personajes con retrato que se pueden elegir. */
+    banner: ProfileBanner; bannerOptions: { id: string; name: string; portraitUrl: string }[];
   };
 }) {
   const router = useRouter();
@@ -50,6 +52,7 @@ export default function ProfileForm({
   const [favoriteSystems, setFavoriteSystems] = useState<string[]>(initial.favoriteSystems);
   const [playingSince, setPlayingSince] = useState(initial.playingSince ? String(initial.playingSince) : "");
   const [privacy, setPrivacy] = useState<ProfilePrivacy>(initial.privacy);
+  const [banner, setBanner] = useState<ProfileBanner>(initial.banner);
   const [avatar, setAvatar] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -113,6 +116,7 @@ export default function ProfileForm({
       fd.set("privacyCharacters", privacy.characters);
       fd.set("privacyFriends", privacy.friends);
       fd.set("privacyLocation", privacy.location);
+      fd.set("banner", banner);
       fd.set("removeAvatar", String(removeAvatar));
       if (avatar) fd.set("avatar", avatar);
 
@@ -244,6 +248,50 @@ export default function ProfileForm({
         </div>
       </fieldset>
 
+      {/* Portada: la imagen del fondo de la cabecera del perfil */}
+      <fieldset className="mb-6 border-t border-line pt-6">
+        <legend className="sr-only">Portada del perfil</legend>
+        <h3 className="mb-1 font-heading text-base font-bold text-fg">Portada del perfil</h3>
+        <p className="mb-4 text-sm text-muted">
+          El retrato que aparece al fondo de tu perfil. Un personaje elegido se ve aunque tus personajes sean privados.
+        </p>
+        <div role="radiogroup" aria-label="Portada del perfil" className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
+          {[
+            { id: BANNER_ROTATE, name: "Ir rotando", hint: "Uno de tus personajes al azar en cada visita", portraitUrl: null },
+            { id: BANNER_NONE, name: "Sin portada", hint: "Solo el fondo del panel", portraitUrl: null },
+            ...initial.bannerOptions.map((o) => ({ ...o, hint: "" })),
+          ].map((o) => {
+            const on = banner === o.id;
+            return (
+              <label
+                key={o.id}
+                className={`relative flex aspect-[4/5] cursor-pointer flex-col justify-end overflow-hidden rounded-xl border-2 bg-surface p-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+                  on ? "border-brand" : "border-line hover:border-line-strong"
+                }`}
+              >
+                <input type="radio" name="banner" checked={on} onChange={() => setBanner(o.id)} className="sr-only" />
+                {o.portraitUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={o.portraitUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
+                ) : (
+                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-muted">
+                    {o.id === BANNER_ROTATE ? <Shuffle size={26} /> : <ImageOff size={26} />}
+                  </span>
+                )}
+                <span className={`relative rounded-md px-1.5 py-1 text-xs font-bold leading-tight ${o.portraitUrl ? "bg-black/65 text-white" : "text-fg"}`}>
+                  {o.name}
+                  {o.hint && <span className="mt-0.5 block font-normal text-muted">{o.hint}</span>}
+                </span>
+                {on && <span className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-brand text-white"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>}
+              </label>
+            );
+          })}
+        </div>
+        {initial.bannerOptions.length === 0 && (
+          <p className="mt-3 text-sm text-muted">Sube un retrato a alguno de tus personajes para poder elegirlo como portada.</p>
+        )}
+      </fieldset>
+
       {/* Privacidad: quién ve cada apartado del perfil (uno mismo lo ve siempre) */}
       <fieldset id="privacidad" className="mb-6 scroll-mt-24 border-t border-line pt-6">
         <legend className="sr-only">Privacidad</legend>
@@ -274,7 +322,7 @@ export default function ProfileForm({
           Guardar cambios
         </button>
         {saved && <span className={successClass} role="status">Perfil guardado.</span>}
-        <Link href="/profile" className="text-sm text-muted hover:text-white">Ver mi perfil</Link>
+        <Link href="/profile" className="text-sm text-muted hover:text-fg">Ver mi perfil</Link>
       </div>
     </form>
   );

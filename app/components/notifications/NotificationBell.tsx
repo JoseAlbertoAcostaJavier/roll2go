@@ -82,27 +82,28 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
         onClick={toggle}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={unread > 0 ? `Notificaciones (${unread} sin leer)` : "Notificaciones"}
-        className="flex h-10 items-center gap-2 rounded px-3 text-sm font-medium text-gray-300 transition-colors hover:text-white"
+        aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : "Notificaciones"}
+        title="Notificaciones"
+        // Icono con contador, igual que Mensajes a su lado
+        className={`relative flex size-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft ${
+          open ? "bg-panel text-fg" : "text-muted hover:bg-panel hover:text-fg"
+        }`}
       >
-        <span className="relative">
-          <Bell size={20} aria-hidden="true" />
-          {unread > 0 && (
-            <span key={unread} className="absolute -right-2 -top-2 flex h-4 min-w-4 animate-pop items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-white">
-              {unread > 99 ? "99+" : unread}
-            </span>
-          )}
-        </span>
-        <span className="hidden nav:inline">Notificaciones</span>
+        <Bell size={20} aria-hidden="true" />
+        {unread > 0 && (
+          <span key={unread} aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full border-2 border-surface bg-brand px-1 text-xs font-bold leading-none text-white">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
       </button>
 
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] origin-top-right animate-pop overflow-hidden rounded-lg border border-line bg-panel shadow-[0_12px_30px_rgba(0,0,0,0.6)]">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+            <p className="flex items-center gap-2 font-heading text-sm font-bold text-fg">
               Notificaciones
               {unread > 0 && (
-                <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] text-white">
+                <span className="rounded-full bg-brand px-2 py-0.5 text-xs text-white">
                   {unread} {unread === 1 ? "nueva" : "nuevas"}
                 </span>
               )}
@@ -136,9 +137,8 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
           </div>
 
           <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm">
-            <Link href="/notifications" onClick={close} className="text-muted hover:text-white">Ver todas</Link>
-            <Link href="/messages" onClick={close} className="text-muted hover:text-white">Mensajes</Link>
-            <Link href="/social" onClick={close} className="text-muted hover:text-white">Lista de Amigos</Link>
+            <Link href="/notifications" onClick={close} className="font-semibold text-brand-soft hover:underline">Ver todas</Link>
+            <Link href="/social" onClick={close} className="text-muted hover:text-fg">Social</Link>
           </div>
         </div>
       )}

@@ -8,7 +8,9 @@ import { isValidId } from "@/lib/server/ids";
 import { notify } from "@/lib/server/notifications/notify";
 import { fail, type Result } from "@/lib/server/result";
 
-type LogValue = ReturnType<typeof parseLogBody>["value"];
+type Parsed = ReturnType<typeof parseLogBody>["value"];
+// kind, sessionNumber y playedAt son opcionales: sin ellos, es una nota normal
+type LogValue = Omit<Parsed, "kind" | "sessionNumber" | "playedAt"> & Partial<Pick<Parsed, "kind" | "sessionNumber" | "playedAt">>;
 
 const notFound = () => fail(404, "Nota no encontrada.");
 

@@ -46,4 +46,6 @@ export type ProfilePage = {
   characterCount: number | null;
   characters: ProfileCharacter[] | null;
   friends: UserCard[] | null;
+  /** Portada del perfil (ver `ProfileBanner`): un retrato de personaje, o null sin portada. */
+  bannerUrl: string | null;
 };

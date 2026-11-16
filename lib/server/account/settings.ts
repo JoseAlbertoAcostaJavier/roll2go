@@ -4,12 +4,13 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/models/mongodb";
 import { User } from "@/lib/models/User";
+import { Character } from "@/lib/models/Character";
 import { deleteUserData } from "@/lib/server/account/accountCleanup";
 import { createVerificationToken } from "@/lib/server/auth/verification";
 import { sendVerificationEmail } from "@/lib/server/notifications/mail";
 import { fail, type Result } from "@/lib/server/result";
 import { CAMPAIGN_EMAIL_PREFS, type EmailPrefs } from "@/lib/shared/notificationText";
-import { privacyOf } from "@/lib/shared/profile";
+import { privacyOf, BANNER_NONE, BANNER_ROTATE, bannerOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
@@ -34,8 +35,16 @@ export async function emailPrefsOf(userId: string) {
 export async function profileFields(userId: string) {
   await connectDB();
   const u = await User.findById(userId)
-    .select("displayName pronouns location bio lookingForGroup favoriteSystems playingSince privacy")
+    .select("displayName pronouns location bio lookingForGroup favoriteSystems playingSince privacy banner")
     .lean();
+  // Personajes con retrato que puede elegir como portada (los más recientes)
+  const withPortrait = await Character.find({ owner: userId, portraitId: { $exists: true, $ne: null } })
+    .select("name portraitId")
+    .sort({ updatedAt: -1 })
+    .limit(24)
+    .lean();
+  const bannerOptions = withPortrait.map((c) => ({ id: String(c._id), name: c.name as string, portraitUrl: `/api/images/${c.portraitId}` }));
+  const banner = bannerOf(u?.banner);
   return {
     displayName: (u?.displayName ?? "") as string,
     pronouns: (u?.pronouns ?? "") as string,
@@ -45,6 +54,9 @@ export async function profileFields(userId: string) {
     favoriteSystems: ((u?.favoriteSystems ?? []) as string[]).filter((id) => rpgSystems.some((s) => s.id === id)),
     playingSince: typeof u?.playingSince === "number" ? (u.playingSince as number) : null,
     privacy: privacyOf(u?.privacy),
+    // Si el personaje elegido ya no está (o no tiene retrato), vuelve a «rotar»
+    banner: banner === BANNER_ROTATE || banner === BANNER_NONE || bannerOptions.some((o) => o.id === banner) ? banner : BANNER_ROTATE,
+    bannerOptions,
   };
 }
 

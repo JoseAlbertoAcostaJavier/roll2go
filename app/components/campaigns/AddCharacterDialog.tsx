@@ -44,7 +44,7 @@ export default function AddCharacterDialog({ campaignId, characters, isDm, syste
           setOpener(e.currentTarget);
         }}
         aria-haspopup="dialog"
-        className="flex items-center gap-2 rounded-md border border-line px-4 py-2 text-sm font-bold transition-colors hover:border-brand hover:text-white"
+        className="flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-fg"
       >
         <UserPlus size={14} aria-hidden="true" /> Añadir personaje
       </button>
@@ -74,7 +74,7 @@ export default function AddCharacterDialog({ campaignId, characters, isDm, syste
                     disabled={!!c.reason || loading}
                     onClick={() => add(c)}
                     aria-label={`${isDm ? "Añadir" : "Solicitar"} a ${c.name}`}
-                    className="flex items-center gap-2 rounded-md bg-brand px-3 py-1.5 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-40"
+                    className="flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-3 py-1.5 text-sm font-bold text-fg transition-colors enabled:hover:border-fg disabled:opacity-40"
                   >
                     {picked === c.id && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
                     {isDm ? "Añadir" : "Solicitar"}
@@ -83,7 +83,7 @@ export default function AddCharacterDialog({ campaignId, characters, isDm, syste
               ))}
             </ul>
           )}
-          {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm text-brand-soft">{error}</p>}
           <div className="mt-5 flex justify-end">
             {/* El foco empieza aquí y no en el primer «Añadir», para no enviar nada con un Intro sin querer */}
             <button
@@ -91,7 +91,7 @@ export default function AddCharacterDialog({ campaignId, characters, isDm, syste
               data-autofocus
               onClick={() => setOpener(null)}
               disabled={loading}
-              className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50"
+              className="min-h-10 rounded-md border border-line-strong px-4 py-2 text-sm font-semibold text-fg transition-colors enabled:hover:border-fg disabled:opacity-50"
             >
               Cerrar
             </button>

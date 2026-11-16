@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Copy, LoaderCircle } from "lucide-react";
+import { Check, Copy, LoaderCircle, Share2 } from "lucide-react";
 import LocalDate from "@/app/components/ui/LocalDate";
 const OPTIONS = [
   ["never", "No caduca"],
@@ -18,8 +18,10 @@ export default function InviteLink({
   campaignId,
   initialCode,
   initialExpiresAt,
+  campaignName,
 }: {
   campaignId: string;
+  campaignName?: string;
   initialCode: string | null; // null si no hay enlace o ya caducó
   initialExpiresAt: string | null;
 }) {
@@ -32,6 +34,16 @@ export default function InviteLink({
   const [error, setError] = useState("");
 
   const link = code ? `${origin}/join/${code}` : "";
+  // En el móvil se comparte directo a WhatsApp, Discord… (si el navegador lo permite)
+  const canShare = useSyncExternalStore(noop, () => typeof navigator.share === "function", () => false);
+
+  async function share() {
+    try {
+      await navigator.share({ title: campaignName ?? "Campaña de Roll2Go", text: `Únete a ${campaignName ?? "mi campaña"} en Roll2Go`, url: link });
+    } catch {
+      // Cancelado por el usuario: no es un error
+    }
+  }
 
   async function request(method: "POST" | "DELETE") {
     setLoading(true);
@@ -86,6 +98,8 @@ export default function InviteLink({
   );
   const primary =
     "flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50";
+  const secondary =
+    "flex h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-3 text-sm font-semibold text-fg transition-colors enabled:hover:border-fg disabled:opacity-50";
 
   return (
     <div>
@@ -104,20 +118,30 @@ export default function InviteLink({
               {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               {copied ? "Copiado" : "Copiar"}
             </button>
+            {canShare && (
+              <button type="button" onClick={share} className={secondary} aria-label="Compartir el enlace">
+                <Share2 size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
+          <span role="status" className="sr-only">{copied ? "Enlace copiado" : ""}</span>
           <p className="mt-1 text-xs text-muted">
             {expiresAt ? <>Caduca el <LocalDate iso={expiresAt} />.</> : "No caduca."} Cualquiera que tenga el enlace puede unirse.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {select}
-            <button type="button" onClick={() => request("POST")} disabled={loading} className="text-sm text-brand-soft hover:underline disabled:opacity-50">
-              Generar un enlace nuevo (el anterior deja de valer)
+            <button type="button" onClick={() => request("POST")} disabled={loading} className={secondary}>
+              {loading && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
+              Generar uno nuevo
             </button>
-            <button type="button" onClick={() => request("DELETE")} disabled={loading} className="text-sm text-muted hover:text-white disabled:opacity-50">
+            <button type="button" onClick={() => request("DELETE")} disabled={loading} className="min-h-10 px-2 text-sm text-muted hover:text-fg disabled:opacity-50">
               Desactivar enlace
             </button>
           </div>
+          <p className="mt-2 text-xs text-muted">
+            Al generar uno nuevo, el anterior deja de valer. Elige antes cuánto durará.
+          </p>
         </>
       ) : (
         <>
@@ -133,7 +157,7 @@ export default function InviteLink({
           </div>
         </>
       )}
-      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-sm text-brand-soft" role="alert">{error}</p>}
     </div>
   );
 }

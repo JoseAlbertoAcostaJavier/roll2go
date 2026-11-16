@@ -50,3 +50,11 @@ export function experienceText(since: number, now = new Date()) {
   if (years <= 0) return "Empezó a jugar este año";
   return `Juega desde ${since} · ${years} ${years === 1 ? "año" : "años"}`;
 }
+
+/** Portada del perfil: un retrato de sus personajes al azar en cada visita, ninguna, o el id de un personaje concreto. */
+export type ProfileBanner = "rotate" | "none" | string;
+export const BANNER_ROTATE = "rotate";
+export const BANNER_NONE = "none";
+/** Valor de portada válido (el id de personaje se comprueba después contra los suyos); lo demás vale «rotar». */
+export const bannerOf = (raw: unknown): ProfileBanner =>
+  raw === BANNER_NONE || (typeof raw === "string" && /^[a-f0-9]{24}$/.test(raw)) ? (raw as string) : BANNER_ROTATE;

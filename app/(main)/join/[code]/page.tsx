@@ -27,13 +27,13 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   if (!campaign) {
     return (
       <div className={shell}>
-        <div className="rounded-lg border border-line bg-panel p-6 text-center">
+        <div className="rounded-xl border border-line bg-panel p-6 text-center">
           <h1 className="mb-2 font-heading text-2xl font-extrabold">Enlace no válido</h1>
           <p className="mb-5 text-sm text-muted">
             Este enlace de invitación no existe, ha caducado o el DM lo ha desactivado. Pídele uno nuevo.
           </p>
-          <Link href="/campaigns" className="font-semibold text-brand-soft hover:underline">
-            Ir a mis campañas
+          <Link href="/campaigns" className="inline-flex min-h-10 items-center font-semibold text-brand-soft hover:underline">
+            Ir a Mis campañas
           </Link>
         </div>
       </div>
@@ -45,7 +45,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
 
   return (
     <div className={shell}>
-      <div className="overflow-hidden rounded-lg border border-line bg-panel">
+      <div className="overflow-hidden rounded-xl border border-line bg-panel">
         {campaign.imageId && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/images/${campaign.imageId}`} alt="" className="h-40 w-full object-cover" />
@@ -54,11 +54,14 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           <p className="mb-1 text-sm text-muted">Te han invitado a la campaña</p>
           <h1 className="mb-1 font-heading text-2xl font-extrabold">{campaign.name}</h1>
           <p className="mb-3 text-sm text-muted">
-            {systemName} · DM: <span className="font-semibold text-[#6fd08c]">{campaign.ownerName ?? "Desconocido"}</span> ·{" "}
-            {players} {players === 1 ? "participante" : "participantes"}
+            {systemName} · DM: <span className="font-semibold text-fg">{campaign.ownerName ?? "cuenta eliminada"}</span> ·{" "}
+            {players} {players === 1 ? "jugador" : "jugadores"}
           </p>
           {campaign.shortDescription && <p className="mb-5 text-sm text-muted">{campaign.shortDescription}</p>}
           <JoinButton code={code} />
+          <p className="mt-4 text-xs text-muted">
+            Al unirte podrás crear tu personaje para la campaña o traer uno que ya tengas de {systemName}.
+          </p>
         </div>
       </div>
     </div>

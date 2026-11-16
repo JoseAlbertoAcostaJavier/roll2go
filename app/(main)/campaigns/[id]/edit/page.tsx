@@ -8,7 +8,7 @@ import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { campaignForEdit } from "@/lib/server/campaigns/queries";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
-export const metadata: Metadata = { title: "Editar campaña" };
+export const metadata: Metadata = { title: "Ajustes de la campaña" };
 
 export default async function EditCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,15 +23,10 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href={`/campaigns/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-white">
+      <Link href={`/campaigns/${id}`} className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Volver a la campaña
       </Link>
-      
-      {/* Contenedor Flex para alinear el título y el botón en la misma fila */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold">Editar campaña</h1>
-        <DeleteCampaign campaignId={id} campaignName={full.name} />
-      </div>
+      <h1 className="mb-6 font-heading text-3xl font-extrabold">Ajustes de la campaña</h1>
 
       <CampaignForm
         mode="edit"
@@ -52,8 +47,18 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
           allowExternal: full.characters?.external ?? true,
           imageUrl: full.imageId ? `/api/images/${full.imageId}` : null,
           logoUrl: full.logoId ? `/api/images/${full.logoId}` : null,
+          safety: {
+            tone: full.safety?.tone ?? "",
+            lines: full.safety?.lines ?? "",
+            veils: full.safety?.veils ?? "",
+          },
         }}
       />
+
+      {/* Lo destructivo, separado y al final: nunca junto a «Guardar» */}
+      <div className="mt-12">
+        <DeleteCampaign campaignId={id} campaignName={full.name} />
+      </div>
     </div>
   );
 }

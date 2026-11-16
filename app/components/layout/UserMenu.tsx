@@ -36,10 +36,10 @@ export default function UserMenu({ user }: { user: NavUser }) {
         className="flex h-10 items-center gap-2 rounded border border-line bg-panel px-3 transition-colors hover:bg-line"
       >
         <Avatar url={user.avatarUrl} size={28} />
-        <span className="hidden max-w-40 truncate text-sm font-medium text-gray-200 sm:block">
+        <span className="hidden max-w-40 truncate text-sm font-medium text-fg sm:block">
           Hola, {user.displayName}
         </span>
-        <ChevronDown size={14} className="hidden text-gray-400 sm:block" aria-hidden="true" />
+        <ChevronDown size={14} className="hidden text-muted sm:block" aria-hidden="true" />
       </button>
 
       {open && (

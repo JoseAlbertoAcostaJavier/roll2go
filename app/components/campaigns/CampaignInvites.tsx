@@ -50,8 +50,8 @@ export default function CampaignInvites({ invites }: { invites: InviteData[] }) 
   if (visible.length === 0) return null;
 
   return (
-    <section className="mb-6 rounded-lg border border-brand/50 bg-brand/5 p-5">
-      <h2 className="mb-3 font-heading text-lg font-bold">Invitaciones a campañas</h2>
+    <section className="mb-6 rounded-xl border border-line-strong bg-panel p-5" aria-labelledby="campaign-invites-title">
+      <h2 id="campaign-invites-title" className="mb-3 font-heading text-lg font-bold">Te han invitado</h2>
       <ul className="space-y-3">
         {visible.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center justify-between gap-3">
@@ -68,7 +68,7 @@ export default function CampaignInvites({ invites }: { invites: InviteData[] }) 
                 type="button"
                 onClick={() => answer(i.id, "accept")}
                 disabled={busy !== null}
-                className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
+                className="flex min-h-10 items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
               >
                 {busy === i.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
                 Aceptar
@@ -77,7 +77,7 @@ export default function CampaignInvites({ invites }: { invites: InviteData[] }) 
                 type="button"
                 onClick={() => answer(i.id, "decline")}
                 disabled={busy !== null}
-                className="flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50"
+                className="flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg transition-colors enabled:hover:border-fg disabled:opacity-50"
               >
                 <X size={14} aria-hidden="true" /> Rechazar
               </button>
@@ -85,7 +85,7 @@ export default function CampaignInvites({ invites }: { invites: InviteData[] }) 
           </li>
         ))}
       </ul>
-      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-sm text-brand-soft" role="alert">{error}</p>}
     </section>
   );
 }

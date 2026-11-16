@@ -37,3 +37,14 @@ describe("juego desde", () => {
     expect(experienceText(2026, now)).toBe("Empezó a jugar este año");
   });
 });
+
+describe("bannerOf", () => {
+  it("acepta rotar, ninguna o un id de personaje; lo demás vale rotar", async () => {
+    const { bannerOf } = await import("@/lib/shared/profile");
+    expect(bannerOf("none")).toBe("none");
+    expect(bannerOf("rotate")).toBe("rotate");
+    expect(bannerOf("6adb02ef2fc06b6407554d06")).toBe("6adb02ef2fc06b6407554d06");
+    expect(bannerOf("../hack")).toBe("rotate");
+    expect(bannerOf(undefined)).toBe("rotate");
+  });
+});

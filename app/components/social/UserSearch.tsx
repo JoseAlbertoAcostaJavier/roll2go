@@ -54,8 +54,8 @@ export default function UserSearch() {
 
   return (
     <div ref={ref} className="relative">
-      <label htmlFor="user-search" className="mb-4 flex items-center gap-2 font-heading text-xs font-bold uppercase tracking-widest text-muted">
-        <UserPlus size={16} aria-hidden="true" /> Añadir a mi lista de amigos
+      <label htmlFor="user-search" className="mb-2.5 flex items-center gap-2 font-heading text-sm font-bold text-fg">
+        <UserPlus size={16} className="text-brand-soft" aria-hidden="true" /> Buscar jugadores
       </label>
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -68,7 +68,7 @@ export default function UserSearch() {
           spellCheck={false}
           maxLength={20}
           value={q}
-          placeholder="Nombre de usuario o nombre visible"
+          placeholder="@usuario o nombre"
           aria-expanded={open && active}
           aria-controls="user-search-results"
           onChange={(e) => {
@@ -98,7 +98,7 @@ export default function UserSearch() {
                   <Link href={`/users/${u.username}`} className="group flex min-w-0 items-center gap-3">
                     <Avatar url={u.avatarUrl} size={40} />
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold group-hover:underline">{u.displayName}</span>
+                      <span className="block truncate font-semibold text-fg group-hover:underline">{u.displayName}</span>
                       <span className="block truncate text-xs text-muted">@{u.username}</span>
                     </span>
                   </Link>

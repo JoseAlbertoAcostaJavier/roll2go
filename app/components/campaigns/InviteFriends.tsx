@@ -49,7 +49,7 @@ export default function InviteFriends({ campaignId, friends }: { campaignId: str
     return (
       <p className="text-sm text-muted">
         No tienes amigos disponibles para invitar. Añádelos desde{" "}
-        <Link href="/social" className="font-semibold text-white hover:text-brand-soft">Social</Link> o comparte el enlace
+        <Link href="/social" className="font-semibold text-fg underline hover:text-brand-soft">Social</Link> o comparte el enlace
         de invitación.
       </p>
     );
@@ -84,7 +84,8 @@ export default function InviteFriends({ campaignId, friends }: { campaignId: str
                 type="button"
                 onClick={() => invite(f.username)}
                 disabled={busy !== null}
-                className="flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
+                aria-label={`Invitar a ${f.displayName}`}
+                className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 py-1.5 text-sm font-semibold text-fg transition-colors enabled:hover:border-fg disabled:opacity-50"
               >
                 {busy === f.username ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Send size={14} aria-hidden="true" />}
                 Invitar
@@ -93,7 +94,7 @@ export default function InviteFriends({ campaignId, friends }: { campaignId: str
           ))}
         </ul>
       )}
-      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-sm text-brand-soft" role="alert">{error}</p>}
     </div>
   );
 }

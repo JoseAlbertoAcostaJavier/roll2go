@@ -10,7 +10,8 @@ import { blockedIdsOf } from "@/lib/server/social/blocks";
 import { relationOf, relationsWith, type Relation } from "@/lib/server/social/friends";
 import { escapeRegex } from "@/lib/utils/utils";
 
-export type SocialPerson = { username: string; displayName: string; avatarUrl: string | null; relation: Relation };
+/** `lookingForGroup`: ha marcado «Buscando grupo» en su perfil (la página Social destaca a esos amigos). */
+export type SocialPerson = { username: string; displayName: string; avatarUrl: string | null; relation: Relation; lookingForGroup: boolean };
 
 /* Usuarios verificados cuyo @usuario o nombre visible empieza por `q` (nunca por correo), sin ti ni nadie con quien
    haya un bloqueo, con tu relación con cada uno. Como mucho 8. */
@@ -24,7 +25,7 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
       _id: { $nin: [meId, ...hidden] },
       $or: [{ usernameLower: prefix }, { displayNameLower: prefix }],
     })
-      .select("username displayName avatarId")
+      .select("username displayName avatarId lookingForGroup")
       .sort({ usernameLower: 1 })
       .limit(8)
       .lean();
@@ -37,6 +38,7 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
         displayName: u.displayName || u.username,
         avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
         relation: relations.get(String(u._id)) ?? "none",
+        lookingForGroup: !!u.lookingForGroup,
       })),
     };
   } catch (err) {
@@ -54,7 +56,7 @@ export async function socialOverview(meId: string) {
     .limit(300)
     .lean();
   const otherIds = rows.map((r) => (String(r.requester) === meId ? String(r.recipient) : String(r.requester)));
-  const users = await User.find({ _id: { $in: otherIds } }).select("username displayName avatarId").lean();
+  const users = await User.find({ _id: { $in: otherIds } }).select("username displayName avatarId lookingForGroup").lean();
   const byId = new Map(users.map((u) => [String(u._id), u] as const));
 
   const people: SocialPerson[] = [];
@@ -66,6 +68,7 @@ export async function socialOverview(meId: string) {
       displayName: u.displayName || u.username,
       avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
       relation: relationOf(meId, r),
+      lookingForGroup: !!u.lookingForGroup,
     });
   });
 

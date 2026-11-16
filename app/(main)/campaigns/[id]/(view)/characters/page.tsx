@@ -1,14 +1,27 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { listCampaignCharacters } from "@/lib/server/campaigns/queries";
+import { partyOf } from "@/lib/server/campaigns/party";
 import { system as rpgSystems } from "@/lib/utils/systems";
+import { first } from "@/lib/utils/utils";
+import { primaryButton } from "@/app/components/ui/formStyles";
 import CampaignCharacterCard, { type CampaignCharacterData } from "@/app/components/campaigns/CampaignCharacterCard";
 import AddCharacterDialog, { type AddableCharacter } from "@/app/components/campaigns/AddCharacterDialog";
 import { CharacterNoticeArea, CharacterNotices } from "@/app/components/campaigns/CharacterActions";
+import PartyTable from "@/app/components/campaigns/PartyTable";
 
-export default async function CampaignCharactersPage({ params }: { params: Promise<{ id: string }> }) {
+const grid = "grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3";
+
+export default async function CampaignCharactersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   const { session, campaign, isDm } = await getCampaignAccess(id);
   const system = rpgSystems.find((s) => s.id === campaign.systemId);
   const systemName = system?.name ?? campaign.systemId;
@@ -18,6 +31,15 @@ export default async function CampaignCharactersPage({ params }: { params: Promi
   const { rules, canAdd } = data;
   const characters: CampaignCharacterData[] = data.characters;
   const addable: AddableCharacter[] = data.addable;
+  const pending = characters.filter((c) => c.pending);
+  // Los tuyos primero: es lo que busca un jugador al entrar
+  const approved = characters.filter((c) => !c.pending).sort((a, b) => Number(b.isOwn) - Number(a.isOwn));
+
+  // El DM ve por defecto la vista «Grupo» (valores de mesa); puede cambiar a tarjetas
+  const view = isDm && first(sp.vista) !== "tarjetas" ? "grupo" : "tarjetas";
+  const party = isDm ? await partyOf(campaign, session.id) : null;
+  const canCreate = rules.allowed && rules.internal && !!system?.creator;
+  const hasOwn = characters.some((c) => c.isOwn);
 
   const help = !rules.allowed
     ? "Esta campaña no admite personajes."
@@ -28,36 +50,96 @@ export default async function CampaignCharactersPage({ params }: { params: Promi
         : "Añade un personaje que ya tengas: la campaña no admite crearlos desde aquí.";
   const reviewed = rules.allowed && rules.external && !isDm ? " El DM tiene que aceptar los que se añaden." : "";
 
+  const tabClass = (active: boolean) =>
+    `inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-semibold transition-colors ${
+      active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
+    }`;
+
   return (
     <CharacterNotices>
-      <section>
+      <section aria-labelledby="chars-title">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-lg font-bold uppercase tracking-wide">Personajes</h2>
+          <h2 id="chars-title" className="font-heading text-xl font-bold">Personajes</h2>
           <div className="flex flex-wrap gap-2">
             {canAdd && (
               <AddCharacterDialog campaignId={id} characters={addable} isDm={isDm} systemName={systemName} />
             )}
-            {rules.allowed && rules.internal && system?.creator && (
+            {canCreate && (
               <Link
                 href={`/characters/new?${new URLSearchParams({ system: campaign.systemId, campaign: id })}`}
-                className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+                // Rojo solo si es lo que toca hacer: un jugador sin personaje
+                className={!isDm && !hasOwn ? primaryButton : "flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-fg"}
               >
                 <Plus size={14} aria-hidden="true" /> Crear personaje
               </Link>
             )}
           </div>
         </div>
-        <p className="mb-5 text-sm text-muted">{help}{reviewed}</p>
+        {(!hasOwn || !rules.allowed) && <p className="mb-5 text-sm text-muted">{help}{reviewed}</p>}
 
         <CharacterNoticeArea />
-        {characters.length === 0 ? (
-          <div className="rounded-md bg-surface p-4 text-sm text-muted">Aún no hay personajes en esta campaña.</div>
+
+        {pending.length > 0 && (
+          <section aria-labelledby="pending-title" className="mb-8 mt-4">
+            <h3 id="pending-title" className="mb-3 flex items-center gap-2 font-heading text-base font-bold">
+              {isDm ? "Por aprobar" : "Tus solicitudes"}
+              <span className="rounded-full bg-brand px-2 text-xs font-bold leading-5 text-white">{pending.length}</span>
+            </h3>
+            <ul className={grid}>
+              {pending.map((c) => (
+                <CampaignCharacterCard key={c.id} character={c} campaignId={id} isDm={isDm} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {isDm && approved.length > 0 && (
+          <div className="mb-4 mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Vista de los personajes">
+            <Link href={`/campaigns/${id}/characters`} aria-current={view === "grupo" ? "true" : undefined} className={tabClass(view === "grupo")}>
+              Grupo
+            </Link>
+            <Link href={`/campaigns/${id}/characters?vista=tarjetas`} aria-current={view === "tarjetas" ? "true" : undefined} className={tabClass(view === "tarjetas")}>
+              Tarjetas
+            </Link>
+          </div>
+        )}
+
+        {approved.length === 0 ? (
+          pending.length === 0 && (
+            <div className="mt-4 rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+              Aún no hay personajes en esta campaña.
+              {isDm && " Comparte el enlace de invitación desde Participantes para que tus jugadores traigan los suyos."}
+            </div>
+          )
+        ) : view === "grupo" && party ? (
+          <PartyTable rows={party.rows} />
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3">
-            {characters.map((c) => (
+          <ul className={grid}>
+            {approved.map((c) => (
               <CampaignCharacterCard key={c.id} character={c} campaignId={id} isDm={isDm} />
             ))}
           </ul>
+        )}
+
+        {party && party.without.length > 0 && (
+          <section aria-labelledby="without-title" className="mt-8 border-t border-line pt-5">
+            <h3 id="without-title" className="mb-1 font-heading text-base font-bold">Sin personaje</h3>
+            <p className="mb-3 text-sm text-muted">Estos jugadores aún no han traído ni creado su personaje.</p>
+            <ul className="flex flex-wrap gap-2">
+              {party.without.map((u) => (
+                <li key={u.id} className="flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1 text-sm">
+                  {u.displayName}
+                  <Link
+                    href={`/messages/${encodeURIComponent(u.username)}`}
+                    aria-label={`Escribir a ${u.displayName}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-fg"
+                  >
+                    <MessageSquare size={14} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </section>
     </CharacterNotices>

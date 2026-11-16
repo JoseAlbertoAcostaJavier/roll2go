@@ -7,7 +7,7 @@ import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { listThreads } from "@/lib/server/forum/queries";
 
 const newButton =
-  "flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover";
+  "flex min-h-10 items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover";
 
 export default async function ForumPage({
   params,
@@ -27,32 +27,32 @@ export default async function ForumPage({
     <section>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="break-words font-heading text-lg font-bold uppercase tracking-wide">Foro de {campaign.name}</h2>
+          <h2 className="font-heading text-xl font-bold">Foro</h2>
           {total > 0 && (
             <p className="text-xs text-muted">
-              {total} {total === 1 ? "hilo" : "hilos"}
+              {total} {total === 1 ? "tema" : "temas"}
             </p>
           )}
         </div>
         {total > 0 && (
           <Link href={`/campaigns/${id}/forum/new`} className={newButton}>
-            <Plus size={16} aria-hidden="true" /> Nuevo mensaje
+            <Plus size={16} aria-hidden="true" /> Nuevo tema
           </Link>
         )}
       </div>
 
       {threads.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line bg-surface px-4 py-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line px-4 py-10 text-center">
           <MessagesSquare size={32} className="text-muted" aria-hidden="true" />
           <p className="text-sm text-muted">
-            Todavía no hay mensajes en el foro. Escribe el primero para empezar la conversación.
+            Todavía no hay temas en el foro. Abre uno para hablar entre sesiones: horarios, dudas de reglas o teorías.
           </p>
           <Link href={`/campaigns/${id}/forum/new`} className={newButton}>
-            <Plus size={16} aria-hidden="true" /> Nuevo mensaje
+            <Plus size={16} aria-hidden="true" /> Nuevo tema
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           {threads.map((t) => {
             const s = statsById.get(String(t._id));
             const n = s?.n ?? 0;
@@ -62,15 +62,16 @@ export default async function ForumPage({
               <li key={String(t._id)} className="animate-fade-in">
                 <Link
                   href={`/campaigns/${id}/forum/${t._id}`}
-                  className={`group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-panel ${
-                    t.pinned ? "border-l-2 border-brand" : ""
-                  }`}
+                  className="group flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-panel"
                 >
                   <Avatar url={author?.avatarUrl ?? null} size={36} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-heading font-bold group-hover:text-white">
+                    <span className="flex items-center gap-2 font-heading font-bold text-fg">
                       {t.pinned && (
-                        <Pin size={14} className="shrink-0 text-brand-soft" aria-label="Fijado" />
+                        <>
+                          <Pin size={14} className="shrink-0 text-brand-soft" aria-hidden="true" />
+                          <span className="sr-only">Fijado:</span>
+                        </>
                       )}
                       <span className="truncate">{t.title}</span>
                     </span>

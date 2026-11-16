@@ -32,6 +32,9 @@ const UserSchema = new mongoose.Schema(
     lookingForGroup: { type: Boolean, default: false },
     favoriteSystems: { type: [String], default: [] },
     playingSince: { type: Number, default: null },
+    // Portada del perfil (lib/shared/profile.ts): "rotate" (un retrato de sus personajes al azar en cada visita), "none"
+    // o el id de uno de sus personajes con retrato
+    banner: { type: String, default: "rotate" },
     // Quién ve cada apartado del perfil (lib/shared/profile.ts): todos, solo amigos o solo uno mismo
     privacy: {
       characters: { type: String, enum: ["everyone", "friends", "nobody"], default: "friends" },
@@ -85,4 +88,11 @@ UserSchema.index(
 );
 // En Next.js, los modelos pueden compilarse varias veces.
 // Esta línea comprueba si ya existe antes de crearlo.
+// En desarrollo, si el modelo ya compilado tiene un esquema distinto (se añadieron campos con `next dev` arrancado), se
+// descarta y se compila de nuevo: si no, Mongoose quita en silencio los campos nuevos al guardar (pasó con las
+// preferencias de jugador y la privacidad del perfil). Solo cuando difiere: Next carga este archivo una vez por cada
+// parte del servidor, y borrar siempre el modelo dejaba el de otra parte sin conexión («buffering timed out»).
+// (el compilado añade `_id`, `__v` y las fechas: se mira solo si le falta alguno de los campos de este esquema)
+const stale = !!mongoose.models.User && Object.keys(UserSchema.paths).some((p) => !mongoose.models.User.schema.path(p));
+if (process.env.NODE_ENV !== "production" && stale) mongoose.deleteModel("User");
 export const User = mongoose.models.User || mongoose.model("User", UserSchema);

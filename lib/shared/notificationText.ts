@@ -9,6 +9,8 @@ export const NOTIFICATION_TYPES = [
   "campaign_invite",
   "campaign_note",
   "campaign_post",
+  "campaign_session",
+  "campaign_level_up",
   "character_created",
   "character_import_request",
   "character_level_up",
@@ -55,12 +57,14 @@ export function emailPrefFor(type: NotificationType): EmailPref | null {
     case "message":
       return "messages";
     case "campaign_note":
+    case "campaign_session":
       return "notes";
     case "campaign_post":
     case "forum_reply":
       return "forum";
     case "campaign_invite":
     case "character_approved":
+    case "campaign_level_up":
       return "invites";
     case "campaign_removed":
     case "character_rejected":
@@ -178,6 +182,18 @@ export function describeNotification(
       return {
         text: `${who} ha subido a ${n.text ?? "un personaje"}`,
         href: n.character ? `/characters/${n.character}` : `${campaignHref}/characters`,
+      };
+    // `text` es la fecha ya escrita («sáb, 22 nov, 18:00»)
+    case "campaign_session":
+      return {
+        text: `${who} ha fijado la próxima sesión de ${where}${n.text ? `: ${n.text}` : ""}`,
+        href: campaignHref,
+      };
+    // `text` es el nivel; `character`, el personaje que debe subir
+    case "campaign_level_up":
+      return {
+        text: `${who} sube al grupo de ${where} a nivel ${n.text ?? "siguiente"}`,
+        href: n.character ? `/characters/${n.character}/level-up` : `${campaignHref}/characters`,
       };
     case "book_like":
       return {

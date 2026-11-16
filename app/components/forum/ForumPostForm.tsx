@@ -109,7 +109,7 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={loading} className={primaryButton}>
           {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
-          {editing ? "Guardar cambios" : kind === "post" ? "Publicar mensaje" : "Responder"}
+          {editing ? "Guardar cambios" : kind === "post" ? "Publicar tema" : "Responder"}
         </button>
         {onDone && (
           <button type="button" onClick={onDone} disabled={loading} className="text-sm text-muted hover:text-white disabled:opacity-50">

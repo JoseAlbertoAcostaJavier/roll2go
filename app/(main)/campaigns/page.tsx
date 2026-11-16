@@ -7,6 +7,7 @@ import { COOKIE_NAME, verifySession } from "@/lib/server/auth/auth";
 import { campaignCardOf, listMyCampaigns } from "@/lib/server/campaigns/queries";
 import CampaignCard from "@/app/components/campaigns/CampaignCard";
 import CampaignInvites, { type InviteData } from "@/app/components/campaigns/CampaignInvites";
+import JoinByCode from "@/app/components/campaigns/JoinByCode";
 import { first } from "@/lib/utils/utils";
 import ListFilters from "@/app/components/ui/ListFilters";
 import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFilterNotice";
@@ -36,22 +37,26 @@ export default async function CampaignsPage({
   const status = pick(first(sp.status), STATUSES, "active");
   const sort = pick(first(sp.sort), SORTS, "recent");
   const system = systemParam(sp.system);
-  const hasFilters = q !== "" || owner !== "all" || status !== "active" || sort !== "recent";
+  const hasFilters = q !== "" || owner !== "all" || status !== "active" || sort !== "recent" || !!system;
 
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   const session = token ? await verifySession(token) : null;
   if (!session) redirect("/sign_in?next=/campaigns");
 
-  const { campaigns, ownerCards, invites } = await listMyCampaigns(session.id, { q, owner, status, sort, system });
+  const { campaigns, ownerCards, invites, counts, inactiveCount, characterByCampaign, pendingByCampaign } =
+    await listMyCampaigns(session.id, { q, owner, status, sort, system });
   const inviteData: InviteData[] = invites;
 
   return (
     <div className="mx-auto max-w-280 px-5 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold text-white">Mis campañas</h1>
-        <Link href="/campaigns/new" className={primaryButton}>
-          <Plus size={16} aria-hidden="true" /> Crear campaña
-        </Link>
+        <h1 className="font-heading text-3xl font-extrabold text-fg">Mis campañas</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          {campaigns.length > 0 && <JoinByCode />}
+          <Link href="/campaigns/new" className={primaryButton}>
+            <Plus size={16} aria-hidden="true" /> Crear campaña
+          </Link>
+        </div>
       </div>
 
       <CampaignInvites invites={inviteData} />
@@ -59,19 +64,19 @@ export default async function CampaignsPage({
       {system && <SystemFilterNotice systemId={system} clearHref={withoutSystem("/campaigns", sp)} />}
 
       <ListFilters
-        className="mb-8 rounded-xl border border-line bg-surface/50 p-5 shadow-sm"
+        // Sin caja alrededor, como «Mis personajes»: el campo y los chips ya delimitan la zona
+        className="mb-6 border-b border-line pb-5"
         base="/campaigns"
-        title="Filtros de búsqueda"
         q={q}
-        searchLabel="Buscar por nombre"
+        searchLabel="Buscar campañas por nombre"
         placeholder="Buscar por nombre"
         selects={[
           {
-            name: "owner", label: "Creadas por", value: owner, defaultValue: "all",
+            name: "owner", label: "Tu papel", value: owner, defaultValue: "all", tabs: true,
             options: [
-              { value: "all", label: "Todas" },
-              { value: "mine", label: "Creadas por mí" },
-              { value: "others", label: "Creadas por otros" },
+              { value: "all", label: "Todas", count: counts.all },
+              { value: "mine", label: "Dirijo", count: counts.mine },
+              { value: "others", label: "Juego", count: counts.others },
             ],
           },
           {
@@ -79,15 +84,15 @@ export default async function CampaignsPage({
             options: [
               { value: "active", label: "Activas" },
               { value: "inactive", label: "Inactivas" },
-              { value: "all", label: "Todas" },
+              { value: "all", label: "Activas e inactivas" },
             ],
           },
           {
             name: "sort", label: "Ordenar por", value: sort, defaultValue: "recent",
             options: [
-              { value: "recent", label: "Recientes primero" },
-              { value: "new", label: "Nuevas primero" },
-              { value: "name", label: "Ordenar por nombre" },
+              { value: "recent", label: "Con actividad reciente" },
+              { value: "new", label: "Creadas hace menos" },
+              { value: "name", label: "Por nombre" },
             ],
           },
         ]}
@@ -95,20 +100,29 @@ export default async function CampaignsPage({
 
       {campaigns.length === 0 ? (
         hasFilters ? (
-          <div className="rounded-xl border border-dashed border-line p-12 text-center text-muted">
-            <p className="font-medium">No se han encontrado campañas con esos filtros.</p>
+          <div className="rounded-xl border border-dashed border-line p-10 text-center text-muted">
+            <p className="font-medium">No hay campañas con esos filtros.</p>
+            <Link href="/campaigns" className="mt-3 inline-block text-sm font-semibold text-brand-soft hover:underline">
+              Limpiar filtros
+            </Link>
           </div>
         ) : (
-          <div className="animate-fade-up rounded-xl border border-dashed border-line bg-surface/30 p-12 text-center shadow-sm">
-            <MapIcon size={56} className="mx-auto mb-6 text-line" aria-hidden="true" />
-            <h2 className="mb-3 font-heading text-2xl font-bold text-white">No tienes campañas activas</h2>
-            <p className="mx-auto mb-8 max-w-lg text-sm text-muted">
-              Crea una campaña para reunir a tu grupo, o pide a tu DM un enlace de invitación para unirte a la suya.
+          <div className="animate-fade-up rounded-xl border border-dashed border-line p-10 text-center">
+            <MapIcon size={48} className="mx-auto mb-5 text-line-strong" aria-hidden="true" />
+            <h2 className="mb-3 font-heading text-2xl font-bold text-fg">No tienes campañas activas</h2>
+            <p className="mx-auto mb-6 max-w-lg text-sm text-muted">
+              Crea una campaña para reunir a tu grupo o, si tu DM te ha enviado una invitación, pégala aquí.
             </p>
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-5">
               <Link href="/campaigns/new" className={primaryButton}>
                 <Plus size={16} aria-hidden="true" /> Crear campaña
               </Link>
+              <JoinByCode startOpen />
+              {inactiveCount > 0 && (
+                <Link href="/campaigns?status=inactive" className="text-sm font-semibold text-brand-soft hover:underline">
+                  Ver tus campañas inactivas ({inactiveCount})
+                </Link>
+              )}
             </div>
           </div>
         )
@@ -116,13 +130,16 @@ export default async function CampaignsPage({
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
           {campaigns.map((c, i) => {
             const owner = ownerCards.get(String(c.owner));
+            const id = String(c._id);
             return (
               <CampaignCard
-                key={String(c._id)}
+                key={id}
                 index={i}
-                userId={session.id}
                 owner={owner ? { username: owner.username, displayName: owner.displayName, avatarUrl: owner.avatarUrl } : null}
-                campaign={campaignCardOf(c, session.id)}
+                campaign={campaignCardOf(c, session.id, {
+                  character: characterByCampaign.get(id) ?? null,
+                  pending: pendingByCampaign.get(id) ?? 0,
+                })}
               />
             );
           })}

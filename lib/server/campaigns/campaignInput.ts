@@ -50,6 +50,12 @@ export async function parseCampaignForm(
   const allowCharacters = flag(form.get("allowCharacters"));
   const allowInternal = flag(form.get("allowInternal"));
   const allowExternal = flag(form.get("allowExternal"));
+  // Sesión 0: tono y herramientas de seguridad
+  const safety = {
+    tone: text(form.get("safetyTone")).trim(),
+    lines: text(form.get("safetyLines")).trim(),
+    veils: text(form.get("safetyVeils")).trim(),
+  };
 
   let allowedBooks: string[] = [];
   try {
@@ -73,6 +79,9 @@ export async function parseCampaignForm(
     errors.description = "La descripción es demasiado larga.";
   if (privateNotes.length > 20000)
     errors.privateNotes = "Las notas son demasiado largas.";
+  if (safety.tone.length > 300) errors.safetyTone = "Máximo 300 caracteres.";
+  if (safety.lines.length > 1000) errors.safetyLines = "Máximo 1000 caracteres.";
+  if (safety.veils.length > 1000) errors.safetyVeils = "Máximo 1000 caracteres.";
   if (allowCharacters && !allowInternal && !allowExternal) {
     errors.characters =
       "Elige si se admiten personajes internos, externos o ambos.";
@@ -109,6 +118,7 @@ export async function parseCampaignForm(
       characters: allowCharacters
         ? { allowed: true, internal: allowInternal, external: allowExternal }
         : { allowed: false, internal: false, external: false },
+      safety,
     },
     image: image.image,
     logo: logo.image,

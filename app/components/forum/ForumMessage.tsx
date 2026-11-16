@@ -12,7 +12,7 @@ import UserLink from "@/app/components/ui/UserLink";
 import type { ForumMessageData } from "@/lib/shared/forum";
 
 const action =
-  "flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted transition-colors hover:bg-panel hover:text-white disabled:opacity-50";
+  "flex min-h-10 items-center gap-1 rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-panel hover:text-fg disabled:opacity-50";
 
 export default function ForumMessage({ campaignId, data }: { campaignId: string; data: ForumMessageData }) {
   const router = useRouter();
@@ -52,7 +52,10 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
       <header className="mb-3">
         {data.isRoot && (
           <h2 className="mb-2 flex items-start gap-2 break-words font-heading text-xl font-bold">
-            {data.pinned && <Pin size={16} className="mt-1.5 shrink-0 text-brand-soft" aria-label="Mensaje fijado" />}
+            {data.pinned && <>
+                <Pin size={16} className="mt-1.5 shrink-0 text-brand-soft" aria-hidden="true" />
+                <span className="sr-only">Fijado:</span>
+              </>}
             {data.title}
           </h2>
         )}
@@ -64,7 +67,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
               <span>Participante eliminado</span>
             )}
             {data.authorIsDm && (
-              <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-soft">
+              <span className="rounded-full border border-line-strong px-2 py-px text-xs font-semibold text-fg">
                 DM
               </span>
             )}
@@ -141,8 +144,9 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
                 <ConfirmAction
                   url={`/api/campaigns/${campaignId}/forum/${data.id}`}
                   label="Borrar"
-                  question={data.isRoot ? "¿Borrar el mensaje y todas sus respuestas?" : "¿Borrar esta respuesta?"}
+                  question={data.isRoot ? "¿Borrar el tema y todas sus respuestas?" : "¿Borrar esta respuesta?"}
                   confirmLabel="Sí, borrar"
+                  tone="danger"
                   redirectTo={data.isRoot ? `/campaigns/${campaignId}/forum` : undefined}
                 />
               )}

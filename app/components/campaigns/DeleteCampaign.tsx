@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
+import Dialog, { dialogDanger, dialogSecondary, WarningIcon } from "@/app/components/ui/Dialog";
+import { field } from "@/app/components/ui/formStyles";
 
-/* Zona de peligro: borrar la campaña exige escribir su nombre exacto en un cuadro de confirmación. */
+/* Zona de peligro al final de los ajustes: borrar la campaña exige escribir su nombre exacto. */
 export default function DeleteCampaign({
   campaignId,
   campaignName,
@@ -13,35 +15,19 @@ export default function DeleteCampaign({
   campaignName: string;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
   const [typed, setTyped] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const matches = typed.trim() === campaignName.trim();
 
   function close() {
     if (loading) return;
-    setOpen(false);
+    setOpener(null);
     setTyped("");
     setError("");
   }
-
-  // Con el cuadro abierto: foco en el campo y la tecla Escape lo cierra
-  useEffect(() => {
-    if (!open) return;
-    inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !loading) {
-        setOpen(false);
-        setTyped("");
-        setError("");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, loading]);
 
   async function confirmDelete() {
     if (!matches || loading) return;
@@ -68,88 +54,69 @@ export default function DeleteCampaign({
   }
 
   return (
-    <>
+    <section aria-labelledby="danger-zone" className="rounded-xl border border-brand-soft/40 p-5 sm:p-6">
+      <h2 id="danger-zone" className="mb-1 font-heading text-xl font-bold">Zona de peligro</h2>
+      <p className="mb-4 text-sm text-muted">
+        Borrar la campaña elimina también su diario, su foro y sus imágenes. Los personajes no se borran: se quedan sin campaña.
+      </p>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="flex w-max items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-hover"
+        onClick={(e) => setOpener(e.currentTarget)}
+        aria-haspopup="dialog"
+        className="flex min-h-10 items-center gap-2 rounded-md border border-brand-soft/60 px-4 py-2 text-sm font-bold text-brand-soft transition-colors hover:bg-brand/10"
       >
         <Trash2 size={14} aria-hidden="true" /> Borrar campaña
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) close();
-          }}
+      {opener && (
+        <Dialog
+          title="¿Borrar la campaña?"
+          opener={opener}
+          onClose={close}
+          size="md"
+          icon={<WarningIcon><TriangleAlert size={20} aria-hidden="true" /></WarningIcon>}
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            className="w-full max-w-md animate-pop rounded-xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
-          >
-            <div className="mb-4 flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
-                <TriangleAlert size={20} aria-hidden="true" />
-              </span>
-              <h3 id="delete-title" className="font-heading text-xl font-bold">
-                ¿Borrar la campaña?
-              </h3>
-            </div>
+          <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-muted">
+            <li>Se borrarán la campaña, su diario, su foro, su imagen, su icono y el contenido propio de la campaña.</li>
+            <li>Los personajes no se borran: seguirán existiendo, pero sin campaña asignada.</li>
+            <li>
+              <strong className="text-fg">Esta acción no se puede deshacer.</strong>
+            </li>
+          </ul>
 
-            <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-muted">
-              <li>Se borrarán la campaña, su imagen, su logo y todo su homebrew.</li>
-              <li>Los personajes no se borran: seguirán existiendo, pero sin campaña asignada.</li>
-              <li>
-                <strong className="text-white">Esta acción no se puede deshacer.</strong>
-              </li>
-            </ul>
+          <label htmlFor="confirm-name" className="mb-1.5 block text-sm">
+            Para confirmar, escribe el nombre de la campaña:{" "}
+            <strong className="break-all font-semibold text-fg">{campaignName}</strong>
+          </label>
+          <input
+            id="confirm-name"
+            data-autofocus
+            type="text"
+            value={typed}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && confirmDelete()}
+            aria-describedby={error ? "confirm-name-error" : undefined}
+            className={field}
+          />
+          {error && (
+            <p id="confirm-name-error" className="mt-2 text-sm text-brand-soft" role="alert">
+              {error}
+            </p>
+          )}
 
-            <label htmlFor="confirm-name" className="mb-1.5 block text-sm">
-              Para confirmar, escribe el nombre de la campaña:{" "}
-              <strong className="break-all font-semibold text-white">{campaignName}</strong>
-            </label>
-            <input
-              id="confirm-name"
-              ref={inputRef}
-              type="text"
-              value={typed}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && confirmDelete()}
-              className="w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg focus:border-brand focus:outline-none"
-            />
-            {error && (
-              <p className="mt-2 text-sm text-danger" role="alert">
-                {error}
-              </p>
-            )}
-
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={close}
-                disabled={loading}
-                className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={!matches || loading}
-                className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
-              >
-                {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-                Borrar definitivamente
-              </button>
-            </div>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <button type="button" onClick={close} disabled={loading} className={dialogSecondary}>
+              Cancelar
+            </button>
+            <button type="button" onClick={confirmDelete} disabled={!matches || loading} className={dialogDanger}>
+              {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
+              Borrar definitivamente
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
-    </>
+    </section>
   );
 }

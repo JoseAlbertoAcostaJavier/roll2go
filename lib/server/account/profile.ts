@@ -7,7 +7,8 @@ import { storeImage, type NewImage } from "@/lib/server/campaigns/campaignInput"
 import { officialBookIds } from "@/lib/server/catalog/books";
 import { fail, type Result } from "@/lib/server/result";
 
-import type { ProfilePrivacy } from "@/lib/shared/profile";
+import { BANNER_NONE, BANNER_ROTATE, type ProfilePrivacy } from "@/lib/shared/profile";
+import { Character } from "@/lib/models/Character";
 
 /** Lo que se edita del perfil (ya validado). Las preferencias y la privacidad, si vienen, también se guardan. */
 export type ProfileInput = {
@@ -19,6 +20,8 @@ export type ProfileInput = {
   favoriteSystems?: string[];
   playingSince?: number | null;
   privacy?: ProfilePrivacy;
+  /** Portada (`bannerOf`): un id de personaje solo vale si es suyo y tiene retrato. */
+  banner?: string;
 };
 
 /* Guarda el perfil (ya validado). Con `newAvatar` sustituye la foto; con `removeAvatar`, la quita. La foto antigua se
@@ -45,6 +48,13 @@ export async function updateProfile(
   if (fields.favoriteSystems !== undefined) set.favoriteSystems = fields.favoriteSystems;
   if (fields.playingSince !== undefined) set.playingSince = fields.playingSince;
   if (fields.privacy !== undefined) set.privacy = fields.privacy;
+  if (fields.banner !== undefined) {
+    if (fields.banner !== BANNER_ROTATE && fields.banner !== BANNER_NONE) {
+      const own = await Character.exists({ _id: fields.banner, owner: userId, portraitId: { $exists: true, $ne: null } });
+      if (!own) return fail(400, "Elige como portada uno de tus personajes con retrato.");
+    }
+    set.banner = fields.banner;
+  }
   const unset: Record<string, ""> = {};
   let createdId: unknown;
   let oldAvatar: unknown;

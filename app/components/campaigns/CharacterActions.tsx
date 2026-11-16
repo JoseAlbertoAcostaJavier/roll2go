@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, EllipsisVertical, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import useDismiss from "@/app/components/ui/useDismiss";
+import Dialog, { dialogDanger, dialogSecondary, WarningIcon } from "@/app/components/ui/Dialog";
 
 /* Acciones sobre los personajes de la campaña (spec §8.1): menú «⋮», botones Aceptar/Denegar del DM y el aviso de
    resultado. El aviso vive en la sección y no en la tarjeta, porque al quitar un personaje su tarjeta desaparece. */
@@ -76,85 +76,11 @@ export function useCampaignRequest({ inlineErrors = false } = {}) {
   return { send, loading, error, clearError: () => setError("") };
 }
 
-/**
- * Ventana modal de la sección, con el comportamiento de StatDialog: foco dentro al abrir, atrapado con Tab, Escape
- * cierra y el foco vuelve a `opener`. Se pinta en <body>: dentro de un ancestro animado (p. ej. la cabecera de la
- * ficha, con transform) `fixed` quedaría encerrado en él.
- */
-export function CampaignDialog({ title, icon, onClose, opener, children }: {
-  title: string;
-  icon?: React.ReactNode;
-  onClose: () => void;
-  /** Botón que abrió la ventana; recibe el foco al cerrar. */
-  opener: HTMLElement | null;
-  children: React.ReactNode;
-}) {
-  const uid = useId();
-  const box = useRef<HTMLDivElement>(null);
+/** Ventana modal de la sección: es la común de la app (`ui/Dialog`). */
+export const CampaignDialog = Dialog;
 
-  useEffect(() => {
-    // El marcado con data-autofocus o, si no hay, el primer botón
-    const first = box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? box.current?.querySelector<HTMLElement>("button:not(:disabled)");
-    first?.focus();
-    return () => {
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [opener]);
-
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === "Tab" && box.current) {
-      const items = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]")];
-      // Sin nada enfocable (p. ej. todos los botones desactivados mientras se envía), el foco no sale de la ventana
-      if (items.length === 0) {
-        e.preventDefault();
-        return;
-      }
-      const [first, last] = [items[0], items[items.length - 1]];
-      if (document.activeElement === box.current) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  }
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm print:hidden"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${uid}-title`}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-lg animate-pop overflow-y-auto rounded-xl border border-line bg-panel p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] outline-none sm:p-6"
-      >
-        <div className="mb-4 flex items-center gap-3">
-          {icon}
-          <h3 id={`${uid}-title`} className="min-w-0 flex-1 break-words font-heading text-xl font-bold">{title}</h3>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-const secondary =
-  "rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50";
-const primary =
-  "flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50";
+const secondary = dialogSecondary;
+const primary = dialogDanger;
 
 type Action = { label: string; question: string; detail: string; confirm: string; url: string; done: string };
 
@@ -232,7 +158,7 @@ export function CharacterMenu({ campaignId, characterId, name, isDm, isOwn, pend
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Opciones de ${name}`}
-        className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
+        className="flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel hover:text-fg"
       >
         <EllipsisVertical size={18} aria-hidden="true" />
       </button>
@@ -252,7 +178,7 @@ export function CharacterMenu({ campaignId, characterId, name, isDm, isOwn, pend
               setOpen(false);
               setAsking({ ...action, opener: button.current });
             }}
-            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-200 transition-colors hover:bg-line hover:text-white focus-visible:bg-line focus-visible:outline-none"
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-fg transition-colors hover:bg-line focus-visible:bg-line focus-visible:outline-none"
           >
             {action.label}
           </button>
@@ -264,11 +190,7 @@ export function CharacterMenu({ campaignId, characterId, name, isDm, isOwn, pend
           title={asking.question}
           opener={asking.opener}
           onClose={() => !loading && setAsking(null)}
-          icon={
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
-              <TriangleAlert size={20} aria-hidden="true" />
-            </span>
-          }
+          icon={<WarningIcon><TriangleAlert size={20} aria-hidden="true" /></WarningIcon>}
         >
           <p className="mb-5 text-sm text-muted">{asking.detail}</p>
           <div className="flex flex-wrap justify-end gap-3">
@@ -291,7 +213,7 @@ export function ReviewButtons({ campaignId, characterId, name }: { campaignId: s
   const { send, loading } = useCampaignRequest();
   const base = `/api/campaigns/${campaignId}/characters/${characterId}`;
   const round =
-    "flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50";
+    "flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50";
 
   return (
     <div className="flex items-center gap-2">

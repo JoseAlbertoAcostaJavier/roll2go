@@ -9,10 +9,10 @@ export default async function NewForumPostPage({ params }: { params: Promise<{ i
 
   return (
     <section>
-      <Link href={`/campaigns/${id}/forum`} className="mb-4 flex items-center gap-1 text-sm text-muted hover:text-white">
+      <Link href={`/campaigns/${id}/forum`} className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Foro
       </Link>
-      <h2 className="mb-5 font-heading text-lg font-bold uppercase tracking-wide">Nuevo mensaje</h2>
+      <h2 className="mb-5 font-heading text-xl font-bold">Nuevo tema</h2>
       <ForumPostForm campaignId={id} kind="post" />
     </section>
   );

@@ -11,8 +11,18 @@ import type { BookOption } from "@/lib/rules/catalog/types";
 
 type Option = { id: string; name: string };
 type Errors = Partial<
-  Record<"name" | "systemId" | "shortDescription" | "description" | "privateNotes" | "books" | "characters" | "image" | "logo", string>
+  Record<
+    | "name" | "systemId" | "status" | "shortDescription" | "description" | "privateNotes" | "books" | "characters" | "image" | "logo"
+    | "safetyTone" | "safetyLines" | "safetyVeils",
+    string
+  >
 >;
+// Orden de los campos en la página: el primer error de esta lista recibe el foco
+const FIELD_ORDER: (keyof Errors)[] = [
+  "systemId", "name", "status", "image", "logo", "shortDescription", "description", "books", "characters",
+  "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
+];
+const FIELD_ID: Partial<Record<keyof Errors, string>> = { books: "restrictBooks", characters: "allowCharacters" };
 
 // Valores de partida al editar una campaña que ya existe
 export type CampaignInitial = {
@@ -29,14 +39,16 @@ export type CampaignInitial = {
   allowExternal: boolean;
   imageUrl: string | null;
   logoUrl: string | null;
+  safety: { tone: string; lines: string; veils: string };
 };
 
 const field =
   "w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg placeholder:text-muted focus:border-brand focus:outline-none";
 const labelClass = "mb-1.5 block text-sm font-semibold";
-const sectionClass = "rounded-lg border border-line bg-panel p-5 sm:p-6";
+const sectionClass = "rounded-xl border border-line bg-panel p-5 sm:p-6";
 const sectionTitle = "mb-4 font-heading text-xl font-bold";
-const errorClass = "mt-1 text-xs text-danger";
+// Rojo brasa: el rojo legible como texto pequeño sobre el panel (DESIGN.md)
+const errorClass = "mt-1 text-xs font-semibold text-brand-soft";
 const linkButton = "mt-2 flex items-center gap-1 text-sm text-brand-soft hover:underline";
 
 /* Selector de imagen con vista previa y validación de tipo y tamaño.
@@ -147,8 +159,8 @@ export function ImagePicker({
           }}
         />
       )}
-      <label htmlFor={id} className={labelClass}>{label}</label>
-      <div className="flex items-start gap-4">
+      <p className={labelClass} id={`${id}-label`}>{label}</p>
+      <div className="flex items-start gap-4" role="group" aria-labelledby={`${id}-label`}>
         {/* La vista previa abre el selector al pulsarla y admite soltar un archivo encima */}
         <label
           htmlFor={id}
@@ -159,6 +171,7 @@ export function ImagePicker({
           onDragLeave={() => setDragging(false)}
           onDrop={drop}
           title="Pulsa o suelta aquí una imagen"
+          aria-hidden="true"
           className={`flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border-2 border-dashed text-muted transition-colors hover:border-line-strong hover:text-fg ${
             dragging ? "border-brand-soft bg-brand-soft/10 text-fg" : "border-line bg-surface"
           } ${previewClass}`}
@@ -174,15 +187,24 @@ export function ImagePicker({
           )}
         </label>
         <div className="min-w-0">
+          {/* El campo nativo queda oculto: lo sustituyen la vista previa y este botón, que muestran el foco */}
           <input
             ref={inputRef}
             id={id}
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={pick}
-            className="block w-full text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-line"
+            aria-describedby={`${id}-hint${localError || error ? ` ${id}-error` : ""}`}
+            aria-invalid={!!(localError || error)}
+            className="peer sr-only"
           />
-          <p className="mt-1 text-xs text-muted">{hint}</p>
+          <label
+            htmlFor={id}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 py-1.5 text-sm font-semibold text-fg transition-colors hover:border-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-soft"
+          >
+            <ImagePlus size={14} aria-hidden="true" /> {shown ? "Cambiar imagen" : "Elegir imagen"}
+          </label>
+          <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">{hint}</p>
           {url && (
             <button type="button" onClick={clearFile} className={linkButton}>
               <X size={14} aria-hidden="true" /> {currentUrl ? "Descartar la imagen nueva" : "Quitar imagen"}
@@ -198,11 +220,19 @@ export function ImagePicker({
               Restaurar la imagen actual
             </button>
           )}
-          {(localError || error) && <p className={errorClass} role="alert">{localError || error}</p>}
+          {(localError || error) && <p id={`${id}-error`} className={errorClass} role="alert">{localError || error}</p>}
         </div>
       </div>
     </div>
   );
+}
+
+/* Ayuda y error de un campo, enlazados con aria-describedby (los lee el lector de pantalla al llegar al campo). */
+function describedBy(id: string, hint: boolean, error?: string) {
+  return [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+}
+function FieldError({ id, text }: { id: string; text?: string }) {
+  return text ? <p id={`${id}-error`} className={errorClass}>{text}</p> : null;
 }
 
 export default function CampaignForm({
@@ -229,9 +259,26 @@ export default function CampaignForm({
   const [allowCharacters, setAllowCharacters] = useState(initial?.allowCharacters ?? true);
   const [allowInternal, setAllowInternal] = useState(initial?.allowInternal ?? true);
   const [allowExternal, setAllowExternal] = useState(initial?.allowExternal ?? true);
+  const [tone, setTone] = useState(initial?.safety.tone ?? "");
+  const [lines, setLines] = useState(initial?.safety.lines ?? "");
+  const [veils, setVeils] = useState(initial?.safety.veils ?? "");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Hay cambios sin guardar: se avisa antes de salir. `saved` evita el aviso al irse tras guardar.
+  const [dirty, setDirty] = useState(false);
+  const saved = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      if (saved.current) return;
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   // Libros del sistema elegido que el usuario puede ver (oficiales y propios)
   const available = books.filter((b) => b.systemId === systemId);
@@ -253,12 +300,21 @@ export default function CampaignForm({
     return e;
   }
 
+  // Lleva el foco (y la vista) al primer campo con error, en el orden de la página
+  function focusFirstError(found: Errors) {
+    const key = FIELD_ORDER.find((k) => found[k]);
+    if (!key) return;
+    const el = formRef.current?.querySelector<HTMLElement>(`#${FIELD_ID[key] ?? key}`);
+    el?.focus();
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
   async function handleSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     setFormError("");
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) return focusFirstError(found);
 
     const fd = new FormData();
     fd.set("name", name.trim());
@@ -272,6 +328,9 @@ export default function CampaignForm({
     fd.set("allowCharacters", String(allowCharacters));
     fd.set("allowInternal", String(allowInternal));
     fd.set("allowExternal", String(allowExternal));
+    fd.set("safetyTone", tone);
+    fd.set("safetyLines", lines);
+    fd.set("safetyVeils", veils);
     fd.set("removeImage", String(removeImage));
     fd.set("removeLogo", String(removeLogo));
     if (image) fd.set("image", image);
@@ -287,10 +346,13 @@ export default function CampaignForm({
       // Si el servidor responde con algo que no es JSON (una página de error), no se rompe
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (data?.errors) setErrors(data.errors);
-        else setFormError(data?.error ?? `El servidor ha respondido con un error (${res.status}).`);
+        if (data?.errors) {
+          setErrors(data.errors);
+          focusFirstError(data.errors);
+        } else setFormError(data?.error ?? `El servidor ha respondido con un error (${res.status}).`);
         return;
       }
+      saved.current = true;
       router.push(`/campaigns/${editing ? campaignId : data.id}`);
       router.refresh();
     } catch {
@@ -300,11 +362,20 @@ export default function CampaignForm({
     }
   }
 
+  const cancelHref = editing ? `/campaigns/${campaignId}` : "/campaigns";
+  const errorCount = Object.values(errors).filter(Boolean).length;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {/* Datos básicos */}
-      <section className={sectionClass}>
-        <h2 className={sectionTitle}>Datos básicos</h2>
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setDirty(true)} noValidate className="space-y-6">
+      {errorCount > 1 && (
+        <p role="alert" className="rounded-md border border-brand-soft/40 bg-brand/10 px-4 py-3 text-sm">
+          Revisa {errorCount} campos marcados antes de guardar.
+        </p>
+      )}
+
+      {/* Lo básico */}
+      <section className={sectionClass} aria-labelledby="sec-basic">
+        <h2 id="sec-basic" className={sectionTitle}>Lo básico</h2>
 
         <div className="mb-4">
           <label htmlFor="systemId" className={labelClass}>Sistema de rol</label>
@@ -313,23 +384,37 @@ export default function CampaignForm({
             value={systemId}
             disabled={editing}
             onChange={(e) => changeSystem(e.target.value)}
+            aria-invalid={!!errors.systemId}
+            aria-describedby={describedBy("systemId", editing, errors.systemId)}
             className={`${field} disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            <option value="">Elige un sistema...</option>
+            <option value="">Elige un sistema…</option>
             {systems.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
           {editing && (
-            <p className="mt-1 text-xs text-muted">El sistema no se puede cambiar una vez creada la campaña.</p>
+            <p id="systemId-hint" className="mt-1 text-xs text-muted">El sistema no se puede cambiar una vez creada la campaña.</p>
           )}
-          {errors.systemId && <p className={errorClass} role="alert">{errors.systemId}</p>}
+          <FieldError id="systemId" text={errors.systemId} />
         </div>
 
         <div className="mb-4">
-          <label htmlFor="name" className={labelClass}>Nombre de la campaña</label>
-          <input id="name" type="text" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} />
-          {errors.name && <p className={errorClass} role="alert">{errors.name}</p>}
+          <label htmlFor="name" className={labelClass}>
+            Nombre de la campaña <span className="font-normal text-muted">(obligatorio)</span>
+          </label>
+          <input
+            id="name"
+            type="text"
+            maxLength={80}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={!!errors.name}
+            aria-describedby={describedBy("name", false, errors.name)}
+            className={field}
+          />
+          <FieldError id="name" text={errors.name} />
         </div>
 
         <fieldset>
@@ -337,16 +422,17 @@ export default function CampaignForm({
           <div className="grid gap-3 sm:grid-cols-2">
             {([
               ["active", "Activa", "Se muestra en el listado principal de campañas."],
-              ["inactive", "Inactiva", "Solo se muestra cuando filtras por campañas inactivas."],
+              ["inactive", "Inactiva", "En pausa o terminada: solo aparece al filtrar por inactivas."],
             ] as const).map(([value, title, desc]) => (
               <label
                 key={value}
-                className={`flex cursor-pointer gap-3 rounded-md border p-3 ${
-                  status === value ? "border-brand bg-brand/10" : "border-line"
+                className={`flex cursor-pointer gap-3 rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+                  status === value ? "border-brand bg-brand/10" : "border-line hover:border-line-strong"
                 }`}
               >
                 <input
                   type="radio"
+                  id={value === "active" ? "status" : undefined}
                   name="status"
                   value={value}
                   checked={status === value}
@@ -363,88 +449,77 @@ export default function CampaignForm({
         </fieldset>
       </section>
 
-      {/* Imágenes */}
-      <section className={sectionClass}>
-        <h2 className={sectionTitle}>Imágenes</h2>
-        <div className="grid gap-6 sm:grid-cols-2">
+      {/* Presentación: lo que ven los jugadores */}
+      <section className={sectionClass} aria-labelledby="sec-presentation">
+        <h2 id="sec-presentation" className={sectionTitle}>Presentación</h2>
+        <div className="mb-6 grid gap-6 sm:grid-cols-2">
           <ImagePicker
             id="image"
             label="Banner"
-            hint="PNG, JPG o WebP, máximo 2 MB. Se usa como portada."
+            hint="PNG, JPG o WebP, máximo 2 MB. Se muestra en la cabecera de la campaña."
             maxMB={2}
             previewClass="h-24 w-36"
             currentUrl={initial?.imageUrl}
-            onFile={setImage}
-            onRemove={setRemoveImage}
+            onFile={(f) => { setImage(f); setDirty(true); }}
+            onRemove={(r) => { setRemoveImage(r); setDirty(true); }}
             error={errors.image}
           />
           <ImagePicker
             id="logo"
             label="Icono"
-            hint="PNG, JPG o WebP, máximo 1 MB. Mejor Cuadrado, se usa como icono de la campaña."
+            hint="PNG, JPG o WebP, máximo 1 MB. Mejor cuadrado: se usa como icono de la campaña."
             maxMB={1}
             previewClass="h-24 w-24"
             currentUrl={initial?.logoUrl}
-            onFile={setLogo}
-            onRemove={setRemoveLogo}
+            onFile={(f) => { setLogo(f); setDirty(true); }}
+            onRemove={(r) => { setRemoveLogo(r); setDirty(true); }}
             error={errors.logo}
           />
         </div>
-      </section>
-
-      {/* Detalles */}
-      <section className={sectionClass}>
-        <h2 className={sectionTitle}>Detalles</h2>
 
         <div className="mb-5">
           <label htmlFor="shortDescription" className={labelClass}>Descripción corta</label>
           <textarea
             id="shortDescription"
-            rows={3}
+            rows={2}
             maxLength={300}
             value={shortDescription}
             onChange={(e) => setShortDescription(e.target.value)}
+            aria-invalid={!!errors.shortDescription}
+            aria-describedby={describedBy("shortDescription", true, errors.shortDescription)}
             className={field}
           />
-          <p className="mt-1 text-right text-xs text-muted">{shortDescription.length}/300</p>
-        </div>
-
-        <div className="mb-5">
-          <label htmlFor="description" className={labelClass}>Descripción</label>
-          <BbcodeEditor id="description" value={description} onChange={setDescription} />
-          {errors.description && <p className={errorClass} role="alert">{errors.description}</p>}
+          <p id="shortDescription-hint" className="mt-1 flex justify-between gap-3 text-xs text-muted">
+            <span>Una o dos frases: salen en la tarjeta del listado y en la invitación.</span>
+            <span aria-hidden="true">{shortDescription.length}/300</span>
+          </p>
+          <FieldError id="shortDescription" text={errors.shortDescription} />
         </div>
 
         <div>
-          <label htmlFor="privateNotes" className={labelClass}>Notas privadas</label>
-          <textarea
-            id="privateNotes"
-            rows={5}
-            maxLength={20000}
-            value={privateNotes}
-            onChange={(e) => setPrivateNotes(e.target.value)}
-            className={field}
-          />
-          <p className="mt-1 text-xs text-muted">Solo las verás tú, como DM. Los jugadores no tendrán acceso.</p>
-          {errors.privateNotes && <p className={errorClass} role="alert">{errors.privateNotes}</p>}
+          <label htmlFor="description" className={labelClass}>Sobre la campaña</label>
+          <BbcodeEditor id="description" value={description} onChange={(v) => { setDescription(v); setDirty(true); }} />
+          <FieldError id="description" text={errors.description} />
         </div>
       </section>
 
-      {/* Libros de reglas */}
-      <section className={sectionClass}>
-        <h2 className={sectionTitle}>Libros de reglas</h2>
+      {/* Reglas de mesa */}
+      <section className={sectionClass} aria-labelledby="sec-rules">
+        <h2 id="sec-rules" className={sectionTitle}>Reglas de mesa</h2>
         <label className="flex cursor-pointer items-start gap-3">
           <input
+            id="restrictBooks"
             type="checkbox"
             checked={restrictBooks}
             onChange={(e) => setRestrictBooks(e.target.checked)}
+            aria-describedby={describedBy("restrictBooks", true, errors.books)}
             className="mt-1 h-4 w-4 accent-brand"
           />
           <span>
-            <span className="block font-semibold">Limitar los libros de reglas disponibles</span>
-            <span className="block text-sm text-muted">
-              Al crear un personaje en la campaña, los jugadores solo verán los libros que apruebes. Sin límite,
-              tus jugadores podrán usar cualquier libro que deseen.
+            <span className="block font-semibold">Limitar los libros de reglas</span>
+            <span id="restrictBooks-hint" className="block text-sm text-muted">
+              Al crear un personaje en la campaña, los jugadores solo verán los libros que apruebes. Sin límite, pueden
+              usar cualquier libro.
             </span>
           </span>
         </label>
@@ -454,17 +529,15 @@ export default function CampaignForm({
             {!systemId ? (
               <p className="text-sm text-muted">Elige primero un sistema de rol.</p>
             ) : available.length === 0 ? (
-              <p className="text-sm text-muted">
-                No hay libros disponibles de este sistema.
-              </p>
+              <p className="text-sm text-muted">No hay libros disponibles de este sistema.</p>
             ) : (
               <fieldset>
-                <legend className="mb-2 text-sm text-muted">Libros de este sistema:</legend>
-                <div className="space-y-2">
+                <legend className="mb-2 text-sm text-muted">Libros de este sistema</legend>
+                <div className="space-y-1">
                   {available.map((b) => {
                     const core = b.key === CORE_BOOK_KEY;
                     return (
-                      <label key={b.id} className={`flex items-center gap-2 text-sm ${core ? "" : "cursor-pointer"}`}>
+                      <label key={b.id} className={`flex min-h-9 items-center gap-2 text-sm ${core ? "" : "cursor-pointer"}`}>
                         <input
                           type="checkbox"
                           checked={core || selectedBooks.includes(b.id)}
@@ -480,68 +553,121 @@ export default function CampaignForm({
                 </div>
               </fieldset>
             )}
-            {errors.books && <p className={errorClass} role="alert">{errors.books}</p>}
           </div>
         )}
+        <FieldError id="restrictBooks" text={errors.books} />
+
+        <div className="mt-6 border-t border-line pt-5">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              id="allowCharacters"
+              type="checkbox"
+              checked={allowCharacters}
+              onChange={(e) => setAllowCharacters(e.target.checked)}
+              aria-describedby={describedBy("allowCharacters", true, errors.characters)}
+              className="mt-1 h-4 w-4 accent-brand"
+            />
+            <span>
+              <span className="block font-semibold">Permitir añadir personajes</span>
+              <span id="allowCharacters-hint" className="block text-sm text-muted">Elige de dónde pueden venir los personajes.</span>
+            </span>
+          </label>
+
+          {allowCharacters && (
+            <div className="mt-4 space-y-3 rounded-md border border-line bg-surface p-4">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input type="checkbox" checked={allowInternal} onChange={(e) => setAllowInternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
+                <span>
+                  <span className="block text-sm font-semibold">Creados en la campaña</span>
+                  <span className="block text-sm text-muted">Se crean desde la campaña, con los libros que hayas aprobado.</span>
+                </span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-3">
+                <input type="checkbox" checked={allowExternal} onChange={(e) => setAllowExternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
+                <span>
+                  <span className="block text-sm font-semibold">Traídos de fuera</span>
+                  <span className="block text-sm text-muted">
+                    Personajes que el jugador ya tenía; pueden usar libros que no hayas aprobado. Tendrás que aceptarlos.
+                  </span>
+                </span>
+              </label>
+            </div>
+          )}
+          <FieldError id="allowCharacters" text={errors.characters} />
+        </div>
       </section>
 
-      {/* Personajes */}
-      <section className={sectionClass}>
-        <h2 className={sectionTitle}>Personajes</h2>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            checked={allowCharacters}
-            onChange={(e) => setAllowCharacters(e.target.checked)}
-            className="mt-1 h-4 w-4 accent-brand"
-          />
-          <span>
-            <span className="block font-semibold">Permitir añadir personajes</span>
-            <span className="block text-sm text-muted">Elige qué tipos de personaje pueden unirse a la campaña.</span>
-          </span>
-        </label>
-
-        {allowCharacters && (
-          <div className="mt-4 space-y-3 rounded-md border border-line bg-surface p-4">
-            <label className="flex cursor-pointer items-start gap-3">
-              <input type="checkbox" checked={allowInternal} onChange={(e) => setAllowInternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
-              <span>
-                <span className="block text-sm font-semibold">Internos</span>
-                <span className="block text-sm text-muted">
-                  Permite personajes creados desde la propia campaña, usando los libros de reglas restringidos.
-                </span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3">
-              <input type="checkbox" checked={allowExternal} onChange={(e) => setAllowExternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
-              <span>
-                <span className="block text-sm font-semibold">Externos</span>
-                <span className="block text-sm text-muted">
-                  Permite añadir personajes creados de manera independiente, fuera de la campaña. 
-                  <br></br>
-                  Pueden no usar los libros de reglas establecidos
-                </span>
-              </span>
-            </label>
-            {errors.characters && <p className={errorClass} role="alert">{errors.characters}</p>}
+      {/* Sesión 0 */}
+      <section className={sectionClass} aria-labelledby="sec-safety">
+        <h2 id="sec-safety" className="mb-1 font-heading text-xl font-bold">Sesión 0</h2>
+        <p className="mb-4 text-sm text-muted">
+          Lo que se acuerda antes de empezar a jugar. Lo ven todos los participantes en el resumen de la campaña. Todo es opcional.
+        </p>
+        {([
+          ["safetyTone", "Tono", "Por ejemplo: terror gótico, poco humor, combates duros.", tone, setTone, 300, 2],
+          ["safetyLines", "Líneas", "Temas que no aparecerán nunca en la partida.", lines, setLines, 1000, 3],
+          ["safetyVeils", "Velos", "Temas que pueden existir, pero pasan «fuera de cámara», sin describirse.", veils, setVeils, 1000, 3],
+        ] as const).map(([id, label, hint, value, set, max, rows]) => (
+          <div key={id} className="mb-4 last:mb-0">
+            <label htmlFor={id} className={labelClass}>{label}</label>
+            <textarea
+              id={id}
+              rows={rows}
+              maxLength={max}
+              value={value}
+              onChange={(e) => set(e.target.value)}
+              aria-invalid={!!errors[id]}
+              aria-describedby={describedBy(id, true, errors[id])}
+              className={field}
+            />
+            <p id={`${id}-hint`} className="mt-1 text-xs text-muted">{hint}</p>
+            <FieldError id={id} text={errors[id]} />
           </div>
-        )}
+        ))}
       </section>
 
-      {formError && <p className="text-sm text-danger" role="alert">{formError}</p>}
+      {/* Notas del DM */}
+      <section className={sectionClass} aria-labelledby="sec-notes">
+        <h2 id="sec-notes" className="mb-1 font-heading text-xl font-bold">Notas del DM</h2>
+        <p id="privateNotes-hint" className="mb-3 text-sm text-muted">
+          Solo las ves tú. También puedes editarlas desde el resumen de la campaña.
+        </p>
+        <textarea
+          id="privateNotes"
+          rows={6}
+          maxLength={20000}
+          value={privateNotes}
+          onChange={(e) => setPrivateNotes(e.target.value)}
+          aria-labelledby="sec-notes"
+          aria-invalid={!!errors.privateNotes}
+          aria-describedby={describedBy("privateNotes", true, errors.privateNotes)}
+          className={field}
+        />
+        <FieldError id="privateNotes" text={errors.privateNotes} />
+      </section>
 
-      <div className="flex flex-wrap items-center gap-4">
+      {formError && <p className="text-sm text-brand-soft" role="alert">{formError}</p>}
+
+      {/* Barra de acciones fija abajo: con seis secciones, «Guardar» siempre a mano */}
+      <div className="sticky bottom-0 z-20 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-xl sm:border sm:px-4">
         <button
           type="submit"
           disabled={loading}
-          className="flex items-center gap-2 rounded-md bg-brand px-6 py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
+          className="flex min-h-11 items-center gap-2 rounded-md bg-brand px-6 py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
         >
           {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
-          {editing ? (loading ? "Guardando..." : "Guardar cambios") : loading ? "Creando..." : "Crear campaña"}
+          {editing ? (loading ? "Guardando…" : "Guardar cambios") : loading ? "Creando…" : "Crear campaña"}
         </button>
-        <Link href={editing ? `/campaigns/${campaignId}` : "/campaigns"} className="text-sm text-muted hover:text-white">
+        <Link
+          href={cancelHref}
+          onClick={(e) => {
+            if (dirty && !window.confirm("Tienes cambios sin guardar. ¿Salir sin guardarlos?")) e.preventDefault();
+          }}
+          className="inline-flex min-h-11 items-center text-sm text-muted hover:text-fg"
+        >
           Cancelar
         </Link>
+        {dirty && !loading && <span className="ml-auto text-xs text-muted">Cambios sin guardar</span>}
       </div>
     </form>
   );
