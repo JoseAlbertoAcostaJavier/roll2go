@@ -16,17 +16,16 @@ import {
 import type { ReactNode } from "react";
 
 import Avatar from "@/app/components/ui/Avatar";
-import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import MaskIcon from "@/app/components/ui/MaskIcon";
-import FriendActions from "@/app/components/social/FriendActions";
-import PersonMenu from "@/app/components/social/PersonMenu";
+import ProfileActions from "@/app/components/social/ProfileActions";
 import { StatusIcon } from "@/app/components/characters/sheet/StatusBadge";
 
 import { classGlyphSrc } from "@/lib/utils/icons";
 import { initialsOf } from "@/lib/utils/initials";
 import {
   VISIBILITIES,
-  experienceText,
+  experienceOf,
+  type ProfilePreview,
   type Visibility,
 } from "@/lib/shared/profile";
 import type {
@@ -90,29 +89,38 @@ export default function ProfileView({
   const self = p.viewer === "self";
   const name = p.displayName;
 
-  const href = (target: ProfileTab) =>
-    target === "resumen" ? base : `${base}?tab=${target}`;
+  // En «Ver como visitante», las pestañas conservan el visitante simulado
+  const href = (target: ProfileTab) => {
+    const q = new URLSearchParams();
+    if (target !== "resumen") q.set("tab", target);
+    if (p.preview) q.set("as", p.preview);
+    const qs = q.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
 
   const hasPlayerInfo =
-    p.lookingForGroup ||
     p.favoriteSystems.length > 0 ||
     p.playingSince !== null;
+  // Con poca información, la cabecera se encoge
+  const compact = !p.bio && !hasPlayerInfo;
 
   return (
-    <main className="mx-auto w-full max-w-275 px-4 py-6 sm:px-5 sm:py-10">
+    <div className="mx-auto w-full max-w-275 px-4 py-6 sm:px-5 sm:py-10">
+      {p.preview && <PreviewBar preview={p.preview} tab={tab} />}
+
       {/* ------------------------------------------------------------------ */}
       {/* Cabecera del perfil                                                */}
       {/* ------------------------------------------------------------------ */}
 
       <section
         aria-labelledby="profile-name"
-        className="relative isolate overflow-hidden rounded-2xl border border-line bg-panel shadow-sm animate-fade-up"
+        className="relative isolate overflow-hidden rounded-xl border border-line bg-panel shadow-sm animate-fade-up"
       >
       {/* Portada decorativa: conserva el fundido original */}
       {p.bannerUrl && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-0 w-3/5 sm:w-1/2"
+          className="pointer-events-none absolute inset-y-0 right-0 z-0 w-3/5 sm:w-[55%]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -120,27 +128,28 @@ export default function ProfileView({
             alt=""
             className="
               h-full w-full object-cover object-[center_20%]
-              opacity-60
+              opacity-40 sm:opacity-80
               [mask-composite:intersect]
-              [mask-image:linear-gradient(to_right,transparent,black_55%),linear-gradient(to_top,transparent,black_45%)]
+              [mask-image:linear-gradient(to_right,transparent,black_45%),linear-gradient(to_top,transparent,black_35%)]
             "
           />
         </div>
       )}
 
-        <div className="relative z-10 p-5 sm:p-7 lg:p-8">
+        <div className={`relative z-10 ${compact ? "p-5 sm:p-6" : "p-5 sm:p-7 lg:p-8"}`}>
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
             {/* Avatar */}
-            <div className="shrink-0">
-              {self ? (
+            <div className="w-fit shrink-0">
+              {self && !p.preview ? (
                 <Link
                   href="/settings/profile"
-                  className="group relative block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 focus-visible:ring-offset-panel"
+                  className="group relative block w-fit rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 focus-visible:ring-offset-panel"
                   aria-label="Cambiar foto de perfil"
                 >
                   <AvatarRing
                     lfg={p.lookingForGroup}
                     url={p.avatarUrl}
+                    compact={compact}
                   />
 
                   <span
@@ -154,6 +163,7 @@ export default function ProfileView({
                 <AvatarRing
                   lfg={p.lookingForGroup}
                   url={p.avatarUrl}
+                  compact={compact}
                 />
               )}
             </div>
@@ -167,8 +177,14 @@ export default function ProfileView({
                 {name}
               </h1>
 
-              <p className="mt-1 text-sm font-medium text-muted">
-                @{p.username}
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm font-medium text-muted">
+                <span>@{p.username}</span>
+                {p.lookingForGroup && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-brand/10 px-2.5 py-0.5 text-xs font-bold text-fg">
+                    <Swords size={13} className="text-brand-soft" aria-hidden="true" />
+                    Buscando grupo
+                  </span>
+                )}
               </p>
 
               <span
@@ -197,45 +213,32 @@ export default function ProfileView({
             </div>
 
             {/* Acciones */}
-            <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-              {self ? (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+              {p.preview ? null : self ? (
+                <>
+                <Link
+                  href="/profile?as=public"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2.5 font-heading text-sm font-bold text-fg transition-colors hover:border-fg"
+                >
+                  <Eye size={15} aria-hidden="true" />
+                  Ver como visitante
+                </Link>
                 <Link
                   href="/settings/profile"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 font-heading text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 font-heading text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
                 >
                   <Pencil size={15} aria-hidden="true" />
                   Editar perfil
                 </Link>
-              ) : p.blockedByMe ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-sm text-muted">
-                    Has bloqueado a {p.username}.
-                  </p>
-
-                  <ConfirmAction
-                    url={`/api/blocks/${p.username}`}
-                    method="DELETE"
-                    label="Desbloquear"
-                    question="¿Desbloquear a este usuario?"
-                    confirmLabel="Sí, desbloquear"
-                  />
-                </div>
-              ) : p.blockedByThem ? null : (
-                <div className="flex items-center gap-1.5 rounded-lg border border-line bg-panel/80 p-1.5 backdrop-blur-sm">
-                  <FriendActions
-                    username={p.username}
-                    initialRelation={p.relation}
-                    showStatus
-                    align="start"
-                    hideRemove
-                  />
-
-                  <PersonMenu
-                    username={p.username}
-                    displayName={name}
-                    isFriend={p.relation === "friend"}
-                  />
-                </div>
+                </>
+              ) : (
+                <ProfileActions
+                  username={p.username}
+                  displayName={name}
+                  relation={p.relation}
+                  blockedByMe={p.blockedByMe}
+                  blockedByThem={p.blockedByThem}
+                />
               )}
             </div>
           </div>
@@ -252,7 +255,7 @@ export default function ProfileView({
           {/* Información del jugador */}
           {hasPlayerInfo ? (
             <PlayerInfo profile={p} />
-          ) : self ? (
+          ) : self && !p.preview && !p.lookingForGroup ? (
             <div className="mt-6 flex flex-col gap-2 border-t border-line/80 pt-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-muted">
                 Cuenta a otros jugadores a qué te gusta jugar y si buscas grupo.
@@ -307,12 +310,7 @@ export default function ProfileView({
 
                 {count !== null && (
                   <span
-                    className={[
-                      "min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums",
-                      current
-                        ? "bg-brand/15 text-brand-soft"
-                        : "bg-surface text-muted",
-                    ].join(" ")}
+                    className="min-w-5 rounded-full bg-surface px-1.5 py-0.5 text-center text-xs tabular-nums text-muted"
                   >
                     {count}
                   </span>
@@ -411,7 +409,7 @@ export default function ProfileView({
           </Section>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -420,30 +418,12 @@ export default function ProfileView({
 // -----------------------------------------------------------------------------
 
 function PlayerInfo({ profile: p }: { profile: ProfilePage }) {
+  const experience = p.playingSince !== null ? experienceOf(p.playingSince) : null;
   return (
-    <dl className="mt-6 grid gap-3 border-t border-line/80 pt-5 sm:grid-cols-2 lg:grid-cols-3">
-      {p.lookingForGroup && (
-        <div className="rounded-xl border border-brand/30 bg-brand/5 p-3.5">
-          <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
-            <Swords size={14} aria-hidden="true" />
-            Partidas
-          </dt>
-
-          <dd className="mt-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-white"
-              />
-              Buscando grupo
-            </span>
-          </dd>
-        </div>
-      )}
-
+    <dl className="mt-6 grid gap-3 border-t border-line/80 pt-5 sm:grid-cols-2">
       {p.favoriteSystems.length > 0 && (
         <div className="rounded-xl border border-line bg-surface/50 p-3.5">
-          <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+          <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
             <Sparkles size={14} aria-hidden="true" />
             Juegos favoritos
           </dt>
@@ -462,15 +442,16 @@ function PlayerInfo({ profile: p }: { profile: ProfilePage }) {
         </div>
       )}
 
-      {p.playingSince !== null && (
+      {experience && (
         <div className="rounded-xl border border-line bg-surface/50 p-3.5">
-          <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+          <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
             <Dices size={14} aria-hidden="true" />
             Experiencia
           </dt>
 
-          <dd className="mt-2 font-semibold text-fg">
-            {experienceText(p.playingSince)}
+          <dd className="mt-2">
+            <span className="block font-semibold text-fg">{experience.main}</span>
+            <span className="block text-xs text-muted">{experience.detail}</span>
           </dd>
         </div>
       )}
@@ -485,14 +466,16 @@ function PlayerInfo({ profile: p }: { profile: ProfilePage }) {
 function AvatarRing({
   url,
   lfg,
+  compact = false,
 }: {
   url: string | null;
   lfg: boolean;
+  compact?: boolean;
 }) {
   return (
     <span
       className={[
-        "block rounded-full p-1 shadow-lg",
+        "block w-fit rounded-full p-1 shadow-lg",
         lfg ? "bg-brand" : "bg-line-strong",
       ].join(" ")}
       title={lfg ? "Buscando grupo" : undefined}
@@ -500,7 +483,7 @@ function AvatarRing({
       <span className="block rounded-full border-4 border-panel">
         <Avatar
           url={url}
-          size={112}
+          size={compact ? 88 : 112}
           className="max-sm:!h-20 max-sm:!w-20"
         />
       </span>
@@ -648,11 +631,11 @@ function Summary({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      {/* Personajes destacados */}
+      {/* Personajes recientes (los últimos que ha tocado) */}
       <section aria-labelledby="featured-title" className="min-w-0">
         <SectionHeading
           id="featured-title"
-          title="Personajes destacados"
+          title="Personajes recientes"
           action={
             featured && featured.length > 0
               ? {
@@ -982,5 +965,54 @@ function FriendGrid({ list }: { list: UserCard[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Ver como visitante
+// -----------------------------------------------------------------------------
+
+const PREVIEWS: { id: ProfilePreview | null; label: string }[] = [
+  { id: "public", label: "Alguien que no es tu amigo" },
+  { id: "friend", label: "Un amigo" },
+  { id: null, label: "Tú" },
+];
+
+function PreviewBar({ preview, tab }: { preview: ProfilePreview; tab: ProfileTab }) {
+  const link = (as: ProfilePreview | null) => {
+    const q = new URLSearchParams();
+    if (tab !== "resumen") q.set("tab", tab);
+    if (as) q.set("as", as);
+    const qs = q.toString();
+    return qs ? `/profile?${qs}` : "/profile";
+  };
+  return (
+    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line-strong bg-panel p-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="flex items-start gap-2 text-sm text-fg">
+        <Eye size={16} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
+        <span>
+          Vista previa: así ve tu perfil {preview === "friend" ? "un amigo" : "alguien que no es tu amigo"}.
+          <span className="block text-muted">Con lo que tienes guardado. Las acciones están desactivadas.</span>
+        </span>
+      </p>
+      <nav aria-label="Ver el perfil como" className="flex flex-wrap gap-1.5">
+        {PREVIEWS.map((o) => {
+          const on = o.id === preview;
+          return (
+            <Link
+              key={o.label}
+              href={link(o.id)}
+              scroll={false}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                on ? "border-brand bg-brand/10 text-fg" : "border-line-strong text-muted hover:text-fg"
+              }`}
+            >
+              {o.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Lock } from "lucide-react";
+import type { multiclassRequirementRows } from "@/lib/rules/dnd2024/levels/pendingChoices";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import RoundIcon from "@/app/components/ui/RoundIcon";
@@ -12,6 +13,8 @@ export type ClassChoice = {
   nextLevel: number;
   /** Motivo por el que no puede entrar (requisito de multiclase); null si puede. */
   blocked: string | null;
+  /** Requisito de multiclase de la clase frente a las puntuaciones actuales (solo en las clases nuevas). */
+  requirements?: ReturnType<typeof multiclassRequirementRows>;
 };
 
 export function ClassIcon({ entry, size = 28 }: { entry: CatalogEntry | undefined; size?: number }) {
@@ -28,10 +31,11 @@ export default function ClassStep({ options, value, onChange }: {
 }) {
   const owned = options.filter((o) => o.nextLevel > 1);
   const others = options.filter((o) => o.nextLevel === 1);
-  const group = (title: string, list: ClassChoice[]) => list.length > 0 && (
+  const group = (title: string, list: ClassChoice[], hint?: string) => list.length > 0 && (
     <fieldset className="min-w-0">
-      <legend className="mb-3 text-xs font-bold uppercase tracking-wider text-white">{title}</legend>
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <legend className="font-heading text-base font-bold text-fg">{title}</legend>
+      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
       {list.map((o) => {
         const selected = o.key === value;
         return (
@@ -55,13 +59,23 @@ export default function ClassStep({ options, value, onChange }: {
             />
             <ClassIcon entry={o.entry} size={44} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-heading text-sm font-bold text-white">{o.entry.nameEs ?? o.entry.name}</span>
-              <span className="block text-xs text-muted">
-                {o.nextLevel > 1 ? `Nivel ${o.nextLevel - 1} → ${o.nextLevel}` : "Nueva clase (multiclase)"}
+              <span className="block truncate font-heading text-sm font-bold text-fg">{o.entry.nameEs ?? o.entry.name}</span>
+              <span className="block text-meta text-muted">
+                {o.nextLevel > 1 ? `Nivel ${o.nextLevel - 1} → ${o.nextLevel}` : "Nivel 1"}
               </span>
+              {o.requirements && (
+                <span className="mt-0.5 block text-meta text-muted">
+                  {o.requirements.items.map((r, i) => (
+                    <span key={r.ability}>
+                      {i > 0 && (o.requirements!.any ? " o " : " y ")}
+                      <span className={r.ok ? "text-fg" : undefined}>{r.label} {r.score}/{r.need}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
               {o.blocked && (
-                <span id={`blocked-${o.entry.ref.key.replace(/[^a-z0-9]+/gi, "-")}`} className="mt-0.5 flex items-center gap-1 text-xs text-brand-soft">
-                  <Lock size={12} aria-hidden="true" /> {o.blocked}
+                <span id={`blocked-${o.entry.ref.key.replace(/[^a-z0-9]+/gi, "-")}`} className="mt-0.5 flex items-center gap-1 text-meta text-muted">
+                  <Lock size={12} aria-hidden="true" className="shrink-0" /> {o.blocked}
                 </span>
               )}
             </span>
@@ -75,12 +89,12 @@ export default function ClassStep({ options, value, onChange }: {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">
-        Sube en una de tus clases o empieza otra. Para entrar en una clase nueva necesitas 13 o más en la característica
-        principal de cada una de tus clases y de la nueva.
-      </p>
-      {group("Tus clases", owned)}
-      {group("Otras clases", others)}
+      {group("Continuar con tu clase actual", owned)}
+      {group(
+        "Añadir una nueva clase (multiclase)",
+        others,
+        "Empiezas la nueva clase en su nivel 1 y conservas lo que ya tienes. Necesitas 13 o más en la característica principal de cada una de tus clases y de la nueva.",
+      )}
     </div>
   );
 }

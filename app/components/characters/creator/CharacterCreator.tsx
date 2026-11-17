@@ -7,7 +7,8 @@ import {
   Check, ChevronDown, ChevronLeft, CircleAlert, Save, ChevronRight, Coins, ListChecks, LoaderCircle, Package, TriangleAlert, Wand2,
 } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
-import { field, labelClass, primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
+import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
+import { field, labelClass, primaryButton, secondaryButton, secondaryButtonSm } from "@/app/components/ui/formStyles";
 import type { CatalogEntry, EntryOption } from "@/lib/rules/catalog/types";
 import {
   ABILITIES, type Ability, type BackgroundData, type ClassData, type Equipment, type FeatData, type FeatureData,
@@ -56,6 +57,7 @@ import useSpellLists from "../hooks/useSpellLists";
 import StatusField from "../fields/StatusField";
 import { LIMITS, STATUSES, type Status } from "../fields/constants";
 import TextSkeleton from "@/app/components/ui/TextSkeleton";
+import NativeSelect from "@/app/components/ui/NativeSelect";
 
 type Size = "S" | "M" | "L";
 type Base = Record<Ability, number | null>;
@@ -805,6 +807,17 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     focusSection(item.href, item.focusId);
   }
 
+  /* Tras elegir el trasfondo, el foco va a lo que queda pendiente en ese paso (equipo, dote de origen…), una vez pintado:
+     después de que el combo devuelva el foco a su campo */
+  const focusPendingOf = useRef<string | null>(null);
+  useEffect(() => {
+    const step = focusPendingOf.current;
+    if (!step) return;
+    focusPendingOf.current = null;
+    const item = missing.find((m) => stepId(m.href) === step && m.focusId);
+    if (item) focusSection(item.href, item.focusId);
+  });
+
   // ---- cambios con efectos en cadena ----
   // Errores de las elecciones de clase (se borran juntos al cambiar algo que les afecta)
   const choiceErrorKeys = () => Object.keys(errors).filter((k) => k.startsWith("levels.0.choices"));
@@ -824,6 +837,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   }
   function chooseBackground(ref: Ref | null) {
     if (sameRef(ref, form.background)) return;
+    if (ref) focusPendingOf.current = stepId(S.background);
     const data = findOption(props.backgrounds, ref)?.data as BackgroundData | undefined;
     // Las habilidades de especie y de clase no pueden repetir las del nuevo trasfondo
     const skills = data?.skills ?? [];
@@ -1027,6 +1041,8 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   const currentIndex = steps.indexOf(current);
   const isLast = currentIndex === steps.length - 1;
   const complete = missing.length === 0;
+  // Lo que queda tras este paso es solo opcional (Información): se puede crear ya o añadir la biografía
+  const onlyBioLeft = complete && !isLast && steps.slice(currentIndex + 1).every((s) => s.pending === null);
   const summaryLine = [speciesOpt, classOpt, bgOpt].filter((o) => !!o).map((o) => nameOf(o!)).join(" · ");
   const progress = {
     done: steps.filter((s) => s.pending !== null && s.seen && s.pending === false).length,
@@ -1167,7 +1183,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
                   <div>
                     <h3 className={labelClass}>Estado</h3>
-                    <StatusField value={form.status} onChange={(status) => update({ status }, "status")} errors={shownErrors} />
+                    <StatusField value={form.status} onChange={(status) => update({ status }, "status")} errors={shownErrors} compact />
                   </div>
                 </>
               )}
@@ -1180,7 +1196,6 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               <div>
                 <OptionCards id="species" label="Especie" kind="species" options={props.species} lineages={props.lineages} value={form.species} onChange={chooseSpecies} />
                 <FieldError errors={shownErrors} keys={["species"]} />
-                {form.species && <Description entry={cache[refKey(form.species)]} />}
               </div>
 
               {hasLineages && (
@@ -1217,16 +1232,24 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               {speciesData && speciesData.size.length > 1 && (
                 <StepBlock>
                   <label htmlFor="size" className={labelClass}>Tamaño</label>
-                  <select
+                  <NativeSelect
                     id="size"
-                    className={field}
+                    className="max-w-xs"
+                    filled={!!form.size}
                     value={form.size ?? ""}
                     onChange={(e) => update({ size: (e.target.value || null) as Size | null }, "speciesChoices.size")}
                   >
                     <option value="">Elige un tamaño…</option>
                     {speciesData.size.map((s) => <option key={s} value={s}>{sizeName(s)}</option>)}
-                  </select>
+                  </NativeSelect>
                   <FieldError errors={shownErrors} keys={["speciesChoices.size"]} />
+                </StepBlock>
+              )}
+
+              {/* Las elecciones obligatorias van antes; la descripción larga, al final y plegada */}
+              {form.species && (
+                <StepBlock title={`Sobre ${speciesOpt ? nameOf(speciesOpt) : "la especie"}`}>
+                  <Description entry={cache[refKey(form.species)]} />
                 </StepBlock>
               )}
             </div>
@@ -1252,6 +1275,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                       })() }] : []),
                       { label: "Habilidades", value: bgData.skills.map(skillName).join(", ") },
                       { label: "Herramientas", value: bgData.tools.map(toolName).join(", ") },
+                      ...(bgOpt?.bookName ? [{ label: "Libro", value: bgOpt.bookName }] : []),
                     ].map((row) => (
                       <div key={row.label}>
                         <dt className="text-xs font-semibold text-muted">{row.label}</dt>
@@ -1302,7 +1326,6 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           <StepSection {...stepProps(S.klass)}>
             <OptionCards id="class" label="Clase inicial" kind="class" options={props.classes} value={form.klass} onChange={chooseClass} />
             <FieldError errors={shownErrors} keys={["classes", "classes.0", "classes.0.level", ...(subclassOptions.length ? [] : ["classes.0.subclass"])]} />
-            {form.klass && <Description entry={cache[refKey(form.klass)]} />}
             {subclassOptions.length > 0 && (
               <StepBlock>
                 <RuleSelect
@@ -1355,6 +1378,12 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               </>
             )}
             <FieldError errors={shownErrors} keys={["classes.0.equipment", "classes.0.equipmentPicks"]} />
+            {/* Las decisiones de nivel 1 y el equipo, siempre a la vista; la descripción larga, al final y plegada */}
+            {form.klass && (
+              <StepBlock title={`Sobre ${classOpt ? nameOf(classOpt) : "la clase"}`}>
+                <Description entry={cache[refKey(form.klass)]} />
+              </StepBlock>
+            )}
           </StepSection>
 
           {/* Conjuros */}
@@ -1452,17 +1481,21 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 {/* Guardar en la cuenta para seguir más tarde (no al rehacer una creación) */}
                 {!recreate && (
                   <>
+                    {/* Con borde, como acción secundaria de verdad; al lado, si lo de ahora está guardado o no */}
                     <button
                       type="button"
                       onClick={() => void saveDraft()}
                       disabled={draftStatus === "saving" || (!dirty && draftId !== null)}
-                      className="flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-fg disabled:opacity-50"
+                      className={`${secondaryButtonSm} min-h-11 px-4`}
                     >
                       {draftStatus === "saving" ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
                       Guardar borrador
                     </button>
                     <span aria-live="polite" className="text-xs">
-                      {draftStatus === "saved" && <span className="flex items-center gap-1 text-success"><Check size={13} strokeWidth={3} aria-hidden="true" /> Guardado</span>}
+                      {(draftStatus === "saved" || (draftId !== null && !dirty && draftStatus !== "error")) && (
+                        <span className="flex items-center gap-1 font-semibold text-success"><Check size={13} strokeWidth={3} aria-hidden="true" /> Cambios guardados</span>
+                      )}
+                      {draftId !== null && dirty && draftStatus === "idle" && <span className="text-muted">Cambios sin guardar</span>}
                       {draftStatus === "error" && <span className="text-danger">{draftState.message}</span>}
                     </span>
                   </>
@@ -1474,9 +1507,10 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     Cancelar
                   </button>
                 )}
+                {/* Con todo lo obligatorio hecho y solo la biografía (opcional) por delante: añadirla o crear sin ella */}
                 {!isLast && (
                   <button type="button" onClick={next} className={complete ? secondaryButton : primaryButton}>
-                    Siguiente <ChevronRight size={16} aria-hidden="true" />
+                    {onlyBioLeft ? "Añadir biografía" : "Siguiente"} <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 )}
                 {/* Con cosas pendientes, el botón lleva a la primera en vez de enviar. No puede ser un envío que cambie de
@@ -1489,7 +1523,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     className={complete ? primaryButton : secondaryButton}
                   >
                     {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-                    {!recreate ? "Crear personaje" : confirming ? "Sí, rehacer" : "Rehacer creación"}
+                    {recreate ? (confirming ? "Sí, rehacer" : "Rehacer creación") : onlyBioLeft ? "Crear sin biografía" : "Crear personaje"}
                     {!complete && (
                       <span className="rounded-full bg-line px-2 py-0.5 text-xs font-extrabold text-fg">
                         {missing.length} {missing.length === 1 ? "pendiente" : "pendientes"}
@@ -1564,6 +1598,8 @@ function LeaveDialog({ existing, saving, error, onSave, onDiscard, onStay }: {
 }) {
   const id = useId();
   const first = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box);
   useEffect(() => {
     first.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -1573,8 +1609,8 @@ function LeaveDialog({ existing, saving, error, onSave, onDiscard, onStay }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [onStay]);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full max-w-md animate-pop rounded-2xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4">
+      <div ref={box} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full max-w-md animate-pop rounded-xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
         <h2 id={`${id}-title`} className="font-heading text-xl font-extrabold text-fg">
           {existing ? "Tienes cambios sin guardar" : "¿Guardar el personaje como borrador?"}
         </h2>

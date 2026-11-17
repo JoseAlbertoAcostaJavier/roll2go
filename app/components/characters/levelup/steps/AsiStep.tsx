@@ -135,7 +135,7 @@ export default function AsiStep({ value, onChange, scores, feats, entry }: {
             onChange={(r) => onChange({ ...value, feat: r ? refKey(r) : "", ability: "", resist: [] })}
             placeholder="Busca una dote"
           />
-          <p className="text-xs text-muted">Solo aparecen las dotes generales cuyos requisitos cumples y que aún no tienes.</p>
+          <p className="text-sm text-muted">Solo aparecen las dotes generales cuyos requisitos cumples y que aún no tienes.</p>
           {value.feat && (
             <div className="rounded-md border border-line bg-surface p-3" key={value.feat}>
               <div className="max-h-64 overflow-y-auto">

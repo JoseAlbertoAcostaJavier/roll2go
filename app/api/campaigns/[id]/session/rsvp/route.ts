@@ -6,7 +6,7 @@ import { failureResponse } from "@/lib/server/result";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// RESPONDER a la próxima sesión ({ answer: "yes" | "maybe" | "no" }). Cualquier participante.
+// RESPONDER a la próxima sesión ({ answer: "yes" | "maybe" | "no" }). Solo los jugadores: el DM recibe 403.
 export async function PUT(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const ctx = await requireMember(req, id);

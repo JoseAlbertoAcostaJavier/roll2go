@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const link = "flex items-center gap-1 rounded-md px-2 py-1 text-muted transition-colors hover:bg-surface hover:text-white";
+const link = "flex items-center gap-1 rounded-md px-2 py-1 text-muted transition-colors hover:bg-surface hover:text-fg";
 
 // Enlaces de página anterior / siguiente. href(n) devuelve la dirección de la página n.
 export default function Pagination({

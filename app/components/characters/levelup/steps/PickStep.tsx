@@ -60,7 +60,7 @@ export default function PickStep({
             <option value="">No sustituir</option>
             {held.map((h) => <option key={refKey(h.ref)} value={refKey(h.ref)}>{h.name}</option>)}
           </select>
-          {replaced && <p className="mt-1 text-xs text-muted">Elige abajo la {kind} que la sustituye.</p>}
+          {replaced && <p className="mt-1 text-sm text-muted">Elige abajo la {kind} que la sustituye.</p>}
         </div>
       )}
       {slots > 0 && (

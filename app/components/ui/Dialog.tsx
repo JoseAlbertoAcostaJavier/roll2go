@@ -58,7 +58,7 @@ export default function Dialog({ title, icon, onClose, opener, children, size = 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm print:hidden"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 print:hidden"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

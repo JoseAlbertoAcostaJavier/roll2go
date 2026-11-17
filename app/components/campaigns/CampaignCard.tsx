@@ -4,10 +4,12 @@ import { initialsOf } from "@/lib/utils/initials";
 import Avatar from "@/app/components/ui/Avatar";
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import type { MyCampaignCharacter } from "@/lib/shared/campaignViews";
+import { systemById } from "@/lib/utils/systems";
 
 export type CampaignCardData = {
   id: string;
   name: string;
+  systemId: string;
   systemName: string;
   status: string;
   imageId: string | null;
@@ -26,17 +28,28 @@ export type CampaignCardData = {
 type Owner = { username: string; displayName: string; avatarUrl: string | null };
 
 /* Tarjeta de «Mis campañas». Entera abre la campaña (enlace estirado del título); los enlaces del pie (ficha, DM)
-   quedan por encima. Responde a lo que se mira antes de entrar: cuándo se juega, con quién y qué está pendiente. */
+   quedan por encima. Responde a lo que se mira antes de entrar: cuándo se juega, con quién y qué está pendiente.
+   En Inicio (`variant="home"`), sin portada propia lleva la ilustración de su sistema atenuada en vez de las iniciales,
+   y el rol (Director o Jugador) y el estado van siempre arriba, en la misma posición en todas las tarjetas. */
 export default function CampaignCard({
   campaign: c,
   owner,
   index,
+  headingLevel = 2,
+  variant = "list",
 }: {
   campaign: CampaignCardData;
   owner: Owner | null;
   index: number;
+  /** 3 cuando la tarjeta va dentro de una sección con su propio h2 (Inicio). */
+  headingLevel?: 2 | 3;
+  variant?: "list" | "home";
 }) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const base = `/campaigns/${c.id}`;
+  const home = variant === "home";
+  const systemCover = home && !c.imageId ? (systemById(c.systemId)?.image ?? null) : null;
+  const chip = "rounded-full border border-line-strong bg-surface/90 px-2.5 py-0.5 text-meta font-semibold text-fg";
   return (
     <article
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
@@ -46,6 +59,10 @@ export default function CampaignCard({
         {c.imageId ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/images/${c.imageId}`} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100" />
+        ) : systemCover ? (
+          // Portada por defecto: la ilustración del sistema, atenuada para que se note que no es la de la campaña
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={systemCover} alt="" loading="lazy" className="h-full w-full object-cover object-right opacity-40 saturate-75 transition-opacity group-hover:opacity-55" />
         ) : !c.logoId && (
           <span aria-hidden="true" className="flex h-full items-center justify-center text-4xl font-bold text-muted">
             {initialsOf(c.name)}
@@ -55,7 +72,12 @@ export default function CampaignCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/images/${c.logoId}`} alt="" loading="lazy" className="absolute bottom-2 left-2 h-14 w-14 rounded-lg bg-surface object-cover shadow-md" />
         )}
-        {c.status === "inactive" && (
+        {home ? (
+          <span className="absolute right-2 top-2 flex gap-1.5">
+            <span className={chip}>{c.mine ? "Director" : "Jugador"}</span>
+            <span className={chip}>{c.status === "inactive" ? "Inactiva" : "Activa"}</span>
+          </span>
+        ) : c.status === "inactive" && (
           <span className="absolute right-2 top-2 rounded-full border border-line-strong bg-surface/90 px-2.5 py-0.5 text-xs font-semibold text-fg">
             Inactiva
           </span>
@@ -63,12 +85,12 @@ export default function CampaignCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <h2 className="line-clamp-2 font-heading text-xl font-extrabold leading-tight text-fg wrap-anywhere">
+        <Heading className="line-clamp-2 font-heading text-xl font-extrabold leading-tight text-fg wrap-anywhere">
           <Link href={base} className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand-soft">
             {c.name}
           </Link>
-        </h2>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+        </Heading>
+        <p className={`mt-1 flex flex-wrap items-center gap-x-1.5 text-muted ${home ? "text-meta" : "text-xs"}`}>
           <span>{c.systemName}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1">
@@ -124,7 +146,8 @@ export default function CampaignCard({
 
           <div className="flex items-center justify-between gap-3 text-sm">
             {c.mine ? (
-              <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg">Diriges</span>
+              // En Inicio el rol ya va arriba
+              !home && <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg">Diriges</span>
             ) : owner ? (
               <Link href={`/users/${owner.username}`} className="group/dm flex min-w-0 items-center gap-2 text-muted">
                 <Avatar url={owner.avatarUrl} size={24} crown />

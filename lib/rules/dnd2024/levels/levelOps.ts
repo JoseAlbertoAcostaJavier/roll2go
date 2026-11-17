@@ -26,6 +26,15 @@ export function checkExpectedLevel(
 }
 
 /**
+ * PG actuales tras subir de nivel: si estaban al máximo (o sin anotar), pasan al nuevo máximo; si no, se quedan como
+ * estaban. El asistente lo explica con este mismo cálculo.
+ */
+export function currentHpAfter(current: number | null | undefined, maxHpBefore: number, maxHpAfter: number): number {
+  const now = current ?? maxHpBefore;
+  return now >= maxHpBefore ? maxHpAfter : now;
+}
+
+/**
  * Hoja con el nivel nuevo. Los PG actuales suben con el máximo si estaban al máximo; las maestrías que elige el nivel
  * se añaden a las de la hoja (que parten de las del historial si todavía no las guardaba).
  */
@@ -33,12 +42,11 @@ export function applyLevel(
   sheet: Dnd2024SheetV2, entry: LevelEntry, maxHpBefore: number, maxHpAfter: number,
 ): Dnd2024SheetV2 {
   const levels = [...sheet.levels, entry];
-  const current = sheet.hp.current ?? maxHpBefore;
   const next: Dnd2024SheetV2 = {
     ...sheet,
     levels,
     classesSummary: summarizeClasses(levels),
-    hp: { ...sheet.hp, current: current >= maxHpBefore ? maxHpAfter : current },
+    hp: { ...sheet.hp, current: currentHpAfter(sheet.hp.current, maxHpBefore, maxHpAfter) },
   };
   const added = masteriesOf(entry);
   if (added.length) {

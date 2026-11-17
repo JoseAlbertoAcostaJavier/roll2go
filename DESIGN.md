@@ -14,6 +14,7 @@ colors:
   muted: "#b8b8bc"
   danger: "#ef4444"
   success: "#6fd08c"
+  warning: "#e0a33a"
 typography:
   display:
     fontFamily: "Lilita One, Montserrat, sans-serif"
@@ -35,6 +36,11 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.6
+  meta:
+    fontFamily: "Montserrat, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 700
+    lineHeight: 1.4
   label:
     fontFamily: "Montserrat, sans-serif"
     fontSize: "0.75rem"
@@ -122,6 +128,7 @@ Una paleta contenida de grises fríos casi neutros con un único acento rojo sat
 ### Semantic
 - **Peligro** (danger): errores de formulario y acciones destructivas.
 - **Éxito** (success): confirmaciones.
+- **Aviso** (warning): estados que piden atención sin ser un error (cuenta suspendida, concentración, PV por debajo de la mitad).
 
 ### Named Rules
 **La regla del dado único.** El rojo de marca rellena como mucho una acción por zona: la principal. Las acciones secundarias van en panel con borde, nunca en rojo.
@@ -130,7 +137,7 @@ Una paleta contenida de grises fríos casi neutros con un único acento rojo sat
 
 **La regla del rojo legible.** El rojo de marca no se usa como color de texto pequeño sobre surface o panel (no llega a 4,5:1). Para texto e iconos, usa el rojo brasa.
 
-**La regla del token.** El texto principal es `fg`, no `white` ni los grises de Tailwind. Hoy hay unos 350 `text-white` y una docena de `text-gray-*` que hay que migrar. La impresión ya redefine `--color-white` para cubrirlos mientras tanto.
+**La regla del token.** El texto principal es `fg`, no `white` ni los grises de Tailwind. Migrado el 2026-11-17: `text-white` solo queda sobre fondos de color pleno (rojo de marca, peligro, velos negros), donde el blanco es correcto; no quedan `text-gray-*` ni hex sueltos (`#6fd08c` → `success`, `#e0a33a` → `warning`).
 
 ## Typography
 
@@ -148,7 +155,7 @@ Una paleta contenida de grises fríos casi neutros con un único acento rojo sat
 - **Label** (700, 0.75rem): etiquetas de botones del catálogo, metadatos y contadores. La navegación usa Montserrat 700 de 13px en mayúsculas.
 
 ### Named Rules
-**La regla de la voz única.** Las mayúsculas con tracking son de la navegación y de los botones compactos. Los títulos de sección no se escriben en mayúsculas, y no se pone una etiqueta («FILTROS DE BÚSQUEDA») encima de un título o de un grupo de controles. Hoy hay unos 75 `uppercase`; se revisan con `typeset`.
+**La regla de la voz única.** Las mayúsculas con tracking son de la navegación y de los botones compactos. Los títulos de sección no se escriben en mayúsculas, y no se pone una etiqueta («FILTROS DE BÚSQUEDA») encima de un título o de un grupo de controles. Desde el 2026-11-17 los títulos y etiquetas ya no van en mayúsculas; quedan la navegación, las pestañas de la ficha y los botones compactos.
 
 ## Layout
 
@@ -175,7 +182,7 @@ Las esquinas se asignan por tamaño:
 - **Tarjetas, paneles, diálogos y la ficha**: 12px.
 - **Chips, avatares, contadores y el botón flotante del asistente**: redondos.
 
-Hoy las tarjetas genéricas (`card` en formStyles) usan 8px y algunos controles usan 4px (`rounded`). Al tocarlos, se migran a esta regla.
+`card` en formStyles ya usa 12px y los controles de 4px pasaron a 6px (2026-11-17). Quedan tarjetas con `rounded-lg` (8px): al tocarlas, se migran a esta regla.
 
 Los retratos de clase y especie se funden con el panel mediante una máscara de degradado, sin borde visible: es el gesto distintivo del catálogo.
 
@@ -188,7 +195,7 @@ Los retratos de clase y especie se funden con el panel mediante una máscara de 
 - **Primary:** fondo rojo dado, texto blanco y Montserrat 700, con 10 × 20px de relleno e icono opcional a la izquierda. Es una por zona.
 - **Hover / Focus:** pasa a rojo dado presionado en 150ms. El foco es un contorno de 2px en rojo brasa con 2px de separación (global en `:focus-visible`).
 - **Secondary:** panel con borde marcado y texto pergamino; en hover, el borde pasa a pergamino. Hay una variante compacta de 6 × 12px y texto de 14px para las acciones en línea.
-- **Catalog:** el botón «Ver detalles» es rojo, pequeño y en mayúsculas con tracking.
+- **Catalog:** el botón «Ver detalles» es secundario (borde marcado, texto pergamino, 14px y sin mayúsculas): en el catálogo hay una docena por pantalla y ninguna es la acción principal.
 - **Disabled:** al 50 % de opacidad, sin hover.
 
 ### Chips (filtros)
@@ -223,7 +230,8 @@ Los retratos de clase y especie se funden con el panel mediante una máscara de 
 - **Do** usar el rojo brasa cuando el rojo tenga que ser texto o icono.
 - **Do** elevar cambiando de surface a panel y con un borde de 1px.
 - **Do** usar 6px en los controles, 12px en las tarjetas y redondo en los chips y avatares.
-- **Do** mantener las transiciones en 150–300ms y las animaciones de entrada (fade-up de 0,35s, fade-in de 0,2s y pop de 0,16s) solo al aparecer contenido.
+- **Do** mantener las transiciones en 150–300ms y las animaciones de entrada (fade-up de 0,35s, fade-in de 0,2s y pop de 0,16s) solo al aparecer contenido. Con movimiento reducido, las entradas pasan a un fundido corto y solo se animan color y opacidad (`globals.css`).
+- **Do** usar las piezas de `formStyles` (`primaryButton`, `secondaryButton`, `ghostButton`, `iconButton` de 44px, `chip`, `badge`, `pageTitle`) antes que escribir las clases a mano.
 - **Do** comprobar cada pantalla de la ficha también al imprimir.
 
 ### Don't:

@@ -26,7 +26,7 @@ function Field({ label, value }: { label: string; value: string }) {
   if (!value) return null;
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
       <dd className="text-sm">{value}</dd>
     </div>
   );
@@ -117,7 +117,7 @@ export default function SpellDialog({ characterId, campaignId = null, spells, op
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4"
       onClick={(e) => e.target === e.currentTarget && closeSpell()}
     >
       <div
@@ -147,7 +147,7 @@ export default function SpellDialog({ characterId, campaignId = null, spells, op
             type="button"
             onClick={closeSpell}
             aria-label="Cerrar"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
+            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg"
           >
             <X size={20} aria-hidden="true" />
           </button>

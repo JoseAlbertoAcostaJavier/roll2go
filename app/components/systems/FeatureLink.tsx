@@ -33,7 +33,7 @@ export default function FeatureLink({ feature }: { feature: FeatureInfo }) {
       )}
       {opener && createPortal(
         <StatDialog title={feature.name} description="" onClose={() => setOpener(null)} opener={opener}>
-          <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted">
+          <p className="mb-4 text-sm font-semibold text-muted">
             Nivel {feature.level} {!feature.translated && <UntranslatedTag className="ml-2" />}
           </p>
           {feature.description ? <Bbcode source={feature.description} className="text-sm" /> : <p className="text-sm text-muted">Sin descripción.</p>}

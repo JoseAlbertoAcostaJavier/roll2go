@@ -10,8 +10,7 @@ import type { Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { EMPTY_SPELL_FILTER, matchesSpellFilter, type SpellFilter } from "@/lib/rules/dnd2024/spells/spellFilters";
 import type { SpellPick } from "@/lib/rules/dnd2024/spells/spellPicks";
 import type { Ref } from "@/lib/rules/types";
-import { field, labelClass } from "@/app/components/ui/formStyles";
-import RuleSelect from "../../creator/RuleSelect";
+import SpellSwap from "../../spells/SpellSwap";
 import SpellDialog from "../../spells/SpellDialog";
 import SpellFilters from "../../spells/SpellFilters";
 import SpellList, { type SpellOpener, type SpellRowItem } from "../../spells/SpellList";
@@ -125,8 +124,8 @@ export default function BonusSpellsStep({ id, p, spells, held, spellbook, taken,
     <div className="min-w-0 space-y-5">
       {p.count > 0 ? (
         <ul className="flex flex-wrap gap-2" aria-label="Lo que eliges">
-          <li className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm ${picked.length === p.count ? "border-brand bg-brand/10" : "border-line"}`}>
-            {picked.length === p.count && <Check size={14} aria-hidden="true" className="text-brand-soft" />}
+          <li className="flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm">
+            {picked.length === p.count && <Check size={14} strokeWidth={3} aria-hidden="true" className="text-success" />}
             <span className="font-semibold">Elige {plural(p.count, noun[0], noun[1])} {what}</span>
             <span className="text-muted">{picked.length}/{p.count}</span>
           </li>
@@ -136,54 +135,43 @@ export default function BonusSpellsStep({ id, p, spells, held, spellbook, taken,
           Este nivel no da conjuros nuevos de {p.label}{held.length > 0 ? ", pero puedes sustituir uno de los que tienes" : ""}.
         </p>
       )}
-      <p className="text-xs text-muted">
+      <p className="text-sm text-muted">
         {p.arcanum ? "Lo lanzas una vez sin gastar espacio y lo recuperas con un descanso largo."
           : "Siempre preparados: no cuentan para tu límite de conjuros."}
       </p>
 
       {chosen.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">Elegidos</h3>
+          <h3 className="text-sm font-semibold text-fg">Elegidos</h3>
           <SpellList items={chosen} empty="" onOpen={open} href={spellUrl} />
         </div>
       )}
 
       {p.optionalReplace && held.length > 0 && (
-        <fieldset className="space-y-3 rounded-md border border-line p-3">
-          <legend className="px-1 text-sm font-semibold">
-            Puedes sustituir uno de los que tienes <span className="font-normal text-muted">· opcional</span>
-          </legend>
-          <div>
-            <label htmlFor={`${id}-out`} className={labelClass}>Sale</label>
-            <select id={`${id}-out`} className={field} value={swap.out} onChange={(e) => setSwap(e.target.value, "")}>
-              <option value="">No sustituir</option>
-              {held.map((h) => {
-                const k = refKey(h.ref);
-                const s = byKey.get(k);
-                return <option key={k} value={k}>{s ? nameOf(s) : h.name || bareName(h.ref.key)}</option>;
-              })}
-            </select>
-          </div>
-          {swap.out && (
-            <div className="animate-fade-in">
-              <RuleSelect
-                id={`${id}-in`}
-                label="Entra"
-                options={swapOptions}
-                value={swap.in ? (byKey.get(swap.in)?.ref ?? null) : null}
-                onChange={(r) => setSwap(swap.out, r ? refKey(r) : "")}
-                placeholder="Busca un conjuro del mismo nivel"
-              />
-            </div>
-          )}
-        </fieldset>
+        <SpellSwap
+          id={`${id}-swap`}
+          what="conjuro"
+          note={p.arcanum ? "del mismo nivel" : undefined}
+          from={held.map((h) => {
+            const k = refKey(h.ref);
+            const s = byKey.get(k);
+            return { key: k, name: s ? nameOf(s) : h.name || bareName(h.ref.key) };
+          })}
+          options={swapOptions}
+          value={swap}
+          onChange={(v) => setSwap(v.out, v.in)}
+          onOpen={open}
+          href={spellUrl}
+          minLevel={outSpell?.data.level ?? 1}
+          maxLevel={outSpell?.data.level ?? 9}
+        />
       )}
 
       {p.count > 0 && (
         <div>
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Conjuros que puedes elegir</h3>
+          <h3 className="mb-3 text-sm font-semibold text-fg">Conjuros que puedes elegir</h3>
           <SpellFilters id={`${id}-filters`} value={filter} onChange={setFilter} tags={tags} />
-          <p className="mb-1 text-xs text-muted" aria-live="polite">{filtered.length} conjuros</p>
+          <p className="mb-1 text-sm text-muted" aria-live="polite">{filtered.length} conjuros</p>
           <SpellList
             items={filtered}
             empty={list.length === 0 ? "No hay conjuros para elegir en los libros del personaje." : "Ningún conjuro coincide con los filtros."}

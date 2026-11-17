@@ -10,7 +10,7 @@ import useDismiss from "@/app/components/ui/useDismiss";
 export type NavUser = { id: string; username: string; displayName: string; role?: "user" | "admin"; avatarUrl: string | null };
 
 const item =
-  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-200 transition-colors hover:bg-line hover:text-white";
+  "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-fg transition-colors hover:bg-line hover:text-fg";
 
 export default function UserMenu({ user }: { user: NavUser }) {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function UserMenu({ user }: { user: NavUser }) {
         aria-expanded={open}
         // En móvil solo se ve el avatar: el nombre accesible no puede depender del texto oculto
         aria-label={`Menú de ${user.displayName}`}
-        className="flex h-10 items-center gap-2 rounded border border-line bg-panel px-3 transition-colors hover:bg-line"
+        className="flex h-10 items-center gap-2 rounded-md border border-line bg-panel px-3 transition-colors hover:bg-line"
       >
         <Avatar url={user.avatarUrl} size={28} />
         <span className="hidden max-w-40 truncate text-sm font-medium text-fg sm:block">

@@ -10,8 +10,17 @@ import type { Relation } from "@/lib/shared/users";
 
 type Result = { username: string; displayName: string; avatarUrl: string | null; relation: Relation };
 
+// Estado de la relación junto al @usuario (sin relación, nada)
+const RELATION_LABEL: Record<Relation, string> = {
+  none: "",
+  friend: "Amigo",
+  outgoing: "Solicitud enviada",
+  incoming: "Te ha enviado una solicitud",
+};
+
 /* Buscador con sugerencias: a medida que se escribe, aparecen los usuarios cuyo usuario o nombre visible
-   empieza por lo escrito (mínimo 2 letras). Pasados 250 ms sin teclear, se consulta al servidor. */
+   empieza por lo escrito (mínimo 2 letras; sin texto no se lista a nadie). Pasados 250 ms sin teclear, se consulta al
+   servidor. Cada resultado dice su relación contigo. */
 export default function UserSearch() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -99,10 +108,13 @@ export default function UserSearch() {
                     <Avatar url={u.avatarUrl} size={40} />
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-fg group-hover:underline">{u.displayName}</span>
-                      <span className="block truncate text-xs text-muted">@{u.username}</span>
+                      <span className="block truncate text-xs text-muted">
+                        @{u.username}
+                        {RELATION_LABEL[u.relation] && <> · {RELATION_LABEL[u.relation]}</>}
+                      </span>
                     </span>
                   </Link>
-                  <FriendActions username={u.username} initialRelation={u.relation} showStatus />
+                  <FriendActions username={u.username} initialRelation={u.relation} align="start" />
                 </li>
               ))}
             </ul>

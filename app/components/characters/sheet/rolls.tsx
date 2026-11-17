@@ -159,7 +159,7 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
         <label
           key={m.id}
           title={overridden && attack.mode === m.id ? `Así saldrán los ataques: ${attack.reasons.join(", ")}` : undefined}
-          className={`flex cursor-pointer items-center rounded font-heading text-xs font-bold uppercase transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
+          className={`flex cursor-pointer items-center rounded-md font-heading text-xs font-bold uppercase transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
             compact ? "h-10 px-1.5" : "px-2.5 py-1"
           } ${
             // «Normal» activo es neutro; ventaja o desventaja se marcan en rojo porque cambian todas las tiradas
@@ -205,7 +205,7 @@ export function RollButton({ label, expr, d20 = false, kind, className = "", chi
       aria-label={`Tirar ${label}: ${expr}${usedText}`}
       onClick={() => api.roll(label, expr, d20, kind)}
       // La zona pulsable crece con un pseudoelemento invisible (unos 40 px de alto) sin mover el texto: en la mesa se tira con el dedo
-      className={`relative cursor-pointer rounded text-left underline-offset-2 after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${className}`}
+      className={`relative cursor-pointer rounded-md text-left underline-offset-2 after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${className}`}
     >
       {children}
       {used !== "normal" && <span aria-hidden="true" className="ml-0.5 align-super text-xs print:hidden">{used === "advantage" ? "V" : "D"}</span>}

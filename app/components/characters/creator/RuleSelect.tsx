@@ -248,12 +248,12 @@ export default function RuleSelect({
                 {o.bookName && <span className="block truncate text-xs text-muted">{o.bookName}</span>}
               </span>
               {showEdition && isEdition2024(o.ref.key) && (
-                <span className="rounded bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="De las reglas de 2024">
+                <span className="rounded-md bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="De las reglas de 2024">
                   2024
                 </span>
               )}
               {o.srd52 && (
-                <span className="rounded bg-line/50 px-1.5 py-0.5 text-xs font-bold leading-none text-muted" title="Incluido en el SRD 5.2">
+                <span className="rounded-md bg-line/50 px-1.5 py-0.5 text-xs font-bold leading-none text-muted" title="Incluido en el SRD 5.2">
                   SRD
                 </span>
               )}

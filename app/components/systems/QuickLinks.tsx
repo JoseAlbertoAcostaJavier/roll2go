@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Award, BookOpen, HeartPulse, Map as MapIcon, ScrollText, Skull, Sparkles, Swords, User, UserPlus, Users, type LucideIcon } from "lucide-react";
 import type { QuickLink } from "@/lib/utils/systems";
+import { badge } from "@/app/components/ui/formStyles";
 
 const ICONS: Record<string, LucideIcon> = { Award, BookOpen, HeartPulse, Map: MapIcon, ScrollText, Skull, Sparkles, Swords, User, UserPlus, Users };
 
@@ -8,7 +9,7 @@ const ICONS: Record<string, LucideIcon> = { Award, BookOpen, HeartPulse, Map: Ma
 export default function QuickLinks({ links }: { links: QuickLink[] }) {
   return (
     <nav aria-labelledby="quick-links-title" className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <h2 id="quick-links-title" className="px-5 pb-3 pt-5 font-heading text-sm font-bold uppercase tracking-wide text-white">Accesos rápidos</h2>
+      <h2 id="quick-links-title" className="px-5 pb-3 pt-5 font-heading text-sm font-bold text-fg">Accesos rápidos</h2>
       <ul className="divide-y divide-line border-t border-line">
         {links.map((l) => {
           const Icon = ICONS[l.icon] ?? BookOpen;
@@ -16,7 +17,7 @@ export default function QuickLinks({ links }: { links: QuickLink[] }) {
             <>
               <Icon size={16} aria-hidden="true" className={l.href ? "text-brand-soft" : "text-muted"} />
               <span className="flex-1">{l.label}</span>
-              {!l.href && <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">Próximamente</span>}
+              {!l.href && <span className={badge}>Próximamente</span>}
             </>
           );
           return (

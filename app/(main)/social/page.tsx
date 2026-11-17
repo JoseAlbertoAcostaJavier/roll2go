@@ -5,6 +5,7 @@ import Avatar from "@/app/components/ui/Avatar";
 import FriendActions from "@/app/components/social/FriendActions";
 import PersonMenu from "@/app/components/social/PersonMenu";
 import UserSearch from "@/app/components/social/UserSearch";
+import LfgToggle from "@/app/components/social/LfgToggle";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import type { Relation } from "@/lib/shared/users";
@@ -64,11 +65,14 @@ function PeopleList({ id, title, people, hint, accent = false }: {
 }
 
 /* Página Social: el círculo de juego del jugador. A la izquierda, el buscador y sus listas (solicitudes recibidas primero,
-   destacadas; amigos; enviadas). A la derecha, quién de sus amigos busca grupo (para invitarlo a una campaña) y los
-   usuarios bloqueados, plegados. */
+   destacadas, porque en móvil son lo primero que hay que ver; amigos; enviadas). A la derecha, según el contexto: tu propio
+   «Buscando grupo», qué amigos buscan grupo (si tienes amigos), consejos para encontrar a tu grupo (si aún no tienes) y
+   los usuarios bloqueados, plegados.
+   Alcance de «Buscando grupo»: se ve en tu perfil (quien pueda visitarlo) y en la página Social de tus amigos. No sirve
+   para descubrir a desconocidos: no hay lista pública y el buscador no lo indica salvo de tus amigos. */
 export default async function SocialPage() {
   const me = await requireUser("/social");
-  const { people, blockedUsers } = await socialOverview(me.id);
+  const { people, blockedUsers, lookingForGroup } = await socialOverview(me.id);
   const pick = (rel: Relation) => people.filter((p) => p.relation === rel);
   const friends = pick("friend");
   const lfg = friends.filter((f) => f.lookingForGroup);
@@ -103,50 +107,65 @@ export default async function SocialPage() {
         </div>
 
         <aside className="space-y-6">
-          <section aria-labelledby="lfg-title" className="rounded-xl border border-line bg-panel p-5">
-            <h2 id="lfg-title" className="flex items-center gap-2 font-heading text-base font-bold text-fg">
-              <Swords size={16} className="text-brand-soft" aria-hidden="true" /> Buscando grupo
+          <section aria-labelledby="me-lfg-title" className="rounded-xl border border-line bg-panel p-5">
+            <h2 id="me-lfg-title" className="mb-3 flex items-center gap-2 font-heading text-base font-bold text-fg">
+              <Swords size={16} className="text-brand-soft" aria-hidden="true" /> Tu estado
             </h2>
-            <span aria-hidden="true" className="mt-1.5 block h-0.5 w-6 rounded-full bg-brand" />
-            {lfg.length > 0 ? (
-              <>
-                <p className="mt-3 text-sm text-muted">
-                  {lfg.length === 1 ? "Este amigo busca partida." : "Estos amigos buscan partida."} Invítalos a una campaña.
-                </p>
-                <ul className="mt-3 space-y-1">
-                  {lfg.map((f) => (
-                    <li key={f.username}>
-                      <Link href={`/users/${f.username}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-surface">
-                        <Avatar url={f.avatarUrl} size={36} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-fg">{f.displayName}</span>
-                          <span className="block truncate text-xs text-muted">@{f.username}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/campaigns" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline">
-                  <UserPlus size={15} aria-hidden="true" /> Ir a mis campañas
-                </Link>
-              </>
-            ) : (
-              <p className="mt-3 text-sm text-muted">
-                Ningún amigo busca grupo ahora mismo. Si tú buscas partida,{" "}
-                <Link href="/settings/profile" className="font-semibold text-brand-soft hover:underline">márcalo en tu perfil</Link>.
+            <LfgToggle initial={lookingForGroup} />
+            <details className="group mt-3 text-sm text-muted">
+              <summary className="cursor-pointer list-none font-semibold text-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden">
+                ¿Quién lo ve?
+              </summary>
+              <p className="mt-2">
+                Tus amigos, en esta página, y quien visite tu perfil. No apareces en ninguna lista de desconocidos y el buscador
+                no lo muestra a quien no es tu amigo.
               </p>
-            )}
+            </details>
           </section>
 
-          <section aria-labelledby="find-title" className="rounded-xl border border-line bg-panel p-5">
-            <h2 id="find-title" className="flex items-center gap-2 font-heading text-base font-bold text-fg">
-              <Search size={16} className="text-brand-soft" aria-hidden="true" /> Cómo encontrar a tu grupo
-            </h2>
-            <p className="mt-3 text-sm text-muted">
-              Busca por su nombre de usuario o su nombre visible. Al aceptar la solicitud, veréis vuestros personajes según vuestra
-              privacidad.
-            </p>
-          </section>
+          {friends.length > 0 && (
+            <section aria-labelledby="lfg-title" className="rounded-xl border border-line bg-panel p-5">
+              <h2 id="lfg-title" className="font-heading text-base font-bold text-fg">Amigos buscando grupo</h2>
+              {lfg.length > 0 ? (
+                <>
+                  <p className="mt-2 text-sm text-muted">
+                    {lfg.length === 1 ? "Este amigo busca partida." : "Estos amigos buscan partida."} Invítalos a una campaña.
+                  </p>
+                  <ul className="mt-3 space-y-1">
+                    {lfg.map((f) => (
+                      <li key={f.username}>
+                        <Link href={`/users/${f.username}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-surface">
+                          <Avatar url={f.avatarUrl} size={36} />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-fg">{f.displayName}</span>
+                            <span className="block truncate text-xs text-muted">@{f.username}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/campaigns" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline">
+                    <UserPlus size={15} aria-hidden="true" /> Ir a mis campañas
+                  </Link>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-muted">Ningún amigo busca grupo ahora mismo.</p>
+              )}
+            </section>
+          )}
+
+          {friends.length === 0 && (
+            <section aria-labelledby="find-title" className="rounded-xl border border-line bg-panel p-5">
+              <h2 id="find-title" className="flex items-center gap-2 font-heading text-base font-bold text-fg">
+                <Search size={16} className="text-brand-soft" aria-hidden="true" /> Cómo encontrar a tu grupo
+              </h2>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">
+                <li>Pídeles su nombre de usuario y búscalo arriba (o su nombre visible).</li>
+                <li>Comparte tu usuario, <strong className="text-fg">@{me.username}</strong>, para que te encuentren.</li>
+                <li>Al aceptar la solicitud podréis escribiros y ver vuestros personajes según vuestra privacidad.</li>
+              </ul>
+            </section>
+          )}
 
           {blockedUsers.length > 0 && (
             <details className="group rounded-xl border border-line bg-panel">

@@ -86,7 +86,7 @@ export default function CampaignTabs({ base, counts }: { base: string; counts: {
               <span className={`text-xs font-bold ${active ? "text-brand-soft" : "text-muted"}`}>{count}</span>
             )}
             {pending > 0 && (
-              <span className="rounded-full bg-brand px-1.5 py-px text-[11px] font-bold leading-4 text-white">
+              <span className="rounded-full bg-brand px-1.5 py-px text-xs font-bold leading-4 text-white">
                 {pending}
                 <span className="sr-only"> {pending === 1 ? "por aprobar" : "por aprobar"}</span>
               </span>

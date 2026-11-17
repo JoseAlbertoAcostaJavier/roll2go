@@ -12,7 +12,7 @@ const href = (id: string) => `/systems/${encodeURIComponent(id)}`;
 function SystemLabel({ s }: { s: (typeof system)[number] }) {
   return (
     <span className="min-w-0">
-      <span className="block truncate text-sm font-bold normal-case tracking-normal text-white">{s.name}</span>
+      <span className="block truncate text-sm font-bold normal-case tracking-normal text-fg">{s.name}</span>
       <span className="block text-xs font-normal normal-case tracking-normal text-muted">
         {isSystemAvailable(s) ? s.edition : "En desarrollo"}
       </span>
@@ -62,11 +62,11 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
     return (
       <details className="group/sys" open={active || undefined}>
         <summary
-          className={`flex cursor-pointer list-none items-center gap-3 border-l-4 px-5 py-3 text-sm font-bold uppercase tracking-wide transition-colors ${
-            active ? "border-brand bg-panel text-white" : "border-transparent text-gray-300 hover:bg-panel hover:text-white"
+          className={`flex min-h-12 cursor-pointer list-none items-center gap-3 border-l-4 px-5 py-3 text-sm font-bold uppercase tracking-wide transition-colors ${
+            active ? "border-brand bg-panel text-fg" : "border-transparent text-muted hover:bg-panel hover:text-fg"
           }`}
         >
-          <Library size={18} className={active ? "text-white" : "text-gray-400"} aria-hidden="true" />
+          <Library size={18} className={active ? "text-brand-soft" : "text-muted"} aria-hidden="true" />
           Sistemas
           <ChevronDown size={16} aria-hidden="true" className="ml-auto transition-transform group-open/sys:rotate-180" />
         </summary>
@@ -100,14 +100,16 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); }
         }}
-        className="group relative flex items-center whitespace-nowrap"
+        className={`group relative flex items-center whitespace-nowrap transition-colors ${active ? "bg-panel/60" : "hover:bg-panel/40"}`}
       >
+        {/* Mismos colores que los enlaces del menú: `muted` inactivo, `fg` activo o abierto (antes iba en gris claro y
+            parecía activo en todas las páginas) */}
         <span
-          className={`flex items-center gap-1.5 px-3 py-4 text-[13px] font-bold uppercase tracking-wide transition-colors 2xl:px-4.5 ${
-            active || open ? "text-white" : "text-gray-300 group-hover:text-white"
+          className={`flex items-center gap-1.5 px-3 py-4 text-meta font-bold uppercase tracking-wide transition-colors 2xl:px-4.5 ${
+            active || open ? "text-fg" : "text-muted group-hover:text-fg"
           }`}
         >
-          <Library size={16} className={`hidden transition-colors 2xl:block ${active ? "text-white" : "text-gray-400 group-hover:text-white"}`} aria-hidden="true" />
+          <Library size={16} className={`hidden transition-colors 2xl:block ${active ? "text-brand-soft" : "text-muted group-hover:text-fg"}`} aria-hidden="true" />
           Sistemas
           <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
         </span>

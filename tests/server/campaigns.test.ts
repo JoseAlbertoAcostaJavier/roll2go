@@ -442,6 +442,11 @@ describe("sesiones e hitos", () => {
     expect(await answerSession(ctx(PLAYER), "yes")).toMatchObject({ ok: false, status: 409 });
   });
 
+  it("el DM no responde a la asistencia", async () => {
+    expect(await answerSession(ctx(DM), "yes")).toMatchObject({ ok: false, status: 403 });
+    expect(db.callsOf("Campaign", "updateOne")).toEqual([]);
+  });
+
   it("los hitos avisan solo a quien tiene un personaje por debajo del nivel", async () => {
     db.results["Character.find"] = [
       { _id: "p1", owner: PLAYER, sheet: { levels: [{}, {}] } }, // nivel 2

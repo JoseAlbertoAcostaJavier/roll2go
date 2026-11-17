@@ -92,13 +92,13 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
   const hasFilters = urlQ !== "" || selects.some((s) => s.value !== s.defaultValue);
   const tabs = selects.filter((s) => s.tabs);
   const clear = hasFilters && (
-    <Link href={base} onClick={onClear} className="ml-auto text-sm font-medium text-muted hover:text-white">
+    <Link href={base} onClick={onClear} className="ml-auto text-sm font-medium text-muted hover:text-fg">
       Limpiar
     </Link>
   );
   return (
     <div role="search" aria-label={title ? undefined : searchLabel} aria-busy={pending} className={className}>
-      {title && <h2 className="mb-4 font-heading text-xs font-bold uppercase tracking-widest text-muted">{title}</h2>}
+      {title && <h2 className="mb-4 font-heading text-sm font-bold text-muted">{title}</h2>}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-[2_1_14rem]">
           {pending ? (
@@ -142,7 +142,7 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
                 <label
                   key={o.value}
                   className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
-                    active ? "border-brand bg-brand/10 text-white" : "border-line text-muted hover:border-line-strong hover:text-white"
+                    active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
                   }`}
                 >
                   <input type="radio" name={s.name} className="sr-only" checked={active} onChange={() => onSelect(s, o.value)} />

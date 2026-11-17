@@ -33,7 +33,7 @@ export default function BookGroups({ groups, searchLabel, empty }: { groups: Cat
       <div className="space-y-6">
         {shown.map((g, i) => (
           <details key={`${g.bookId}-${needle ? "q" : "all"}`} open={needle ? true : i === 0} className="group/book">
-            <summary className="mb-4 flex cursor-pointer list-none items-center gap-2 font-heading text-xl font-bold text-white">
+            <summary className="mb-4 flex cursor-pointer list-none items-center gap-2 font-heading text-xl font-bold text-fg">
               {g.bookName}
               <span className="text-sm font-normal text-muted">({g.items.length})</span>
               <ChevronDown size={18} aria-hidden="true" className="text-muted transition-transform group-open/book:rotate-180" />

@@ -26,7 +26,7 @@ export default function CatalogCard({ title, book, blurb, portrait, icon, childr
         <div className="flex items-center gap-3">
           {icon}
           <div className="min-w-0">
-            <h3 className="font-heading text-xl font-extrabold text-white">{title}</h3>
+            <h3 className="font-heading text-xl font-extrabold text-fg">{title}</h3>
             <p className="text-xs italic text-muted">{book}</p>
           </div>
         </div>

@@ -251,7 +251,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
           aria-label="Gestionar estados"
           title="Gestionar estados"
           onClick={(e) => setManaging(e.currentTarget)}
-          className="absolute right-9 top-[22px] z-10 rounded p-1 text-muted after:absolute after:-inset-1.5 after:content-[''] md:top-2 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-brand md:right-2 print:hidden"
+          className="absolute right-9 top-[22px] z-10 rounded-md p-1 text-muted after:absolute after:-inset-1.5 after:content-[''] md:top-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand md:right-2 print:hidden"
         >
           <Settings size={16} aria-hidden="true" />
         </button>
@@ -267,7 +267,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
                   aria-haspopup="dialog"
                   data-print="text"
                   onClick={show({ kind: "condition", key: k })}
-                  className={`${statButton} flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-left font-semibold`}
+                  className={`${statButton} flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left font-semibold`}
                 >
                   <MaskIcon src={iconSrc("condition", k)} size={16} className="text-brand-soft print:hidden" />
                   {CONDITION_NAMES[k] ?? k}
@@ -304,7 +304,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
               aria-expanded={adding}
               disabled={busy}
               onClick={() => setAdding((a) => !a)}
-              className="flex w-full items-center justify-between border-b border-line-strong py-1 text-left text-sm font-semibold text-muted transition-colors hover:text-white disabled:opacity-50"
+              className="flex w-full items-center justify-between border-b border-line-strong py-1 text-left text-sm font-semibold text-muted transition-colors hover:text-fg disabled:opacity-50"
             >
               Añadir estado
               <ChevronDown size={16} aria-hidden="true" className={adding ? "rotate-180" : ""} />
@@ -354,7 +354,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
         <CampaignDialog title="¿Quitar el estado?" opener={removing.opener} onClose={() => setRemoving(null)}>
           <p className="mb-5 text-sm text-muted">Se quitará {removing.name} de este personaje.</p>
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" data-autofocus onClick={() => setRemoving(null)} className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:text-white">
+            <button type="button" data-autofocus onClick={() => setRemoving(null)} className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors hover:text-fg">
               Cancelar
             </button>
             <button

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { DICE_EXAMPLES, idleDiceMessage } from "@/lib/shared/dice";
 /*
   Roll define la estructura de un lanzamiento de dados. 
   Quick es un array de expresiones de dados predefinidas para lanzamientos rápidos.
   DiceRoller es un componente que permite a los usuarios lanzar dados, manteniendo un historial de dichos
   lanzamientos. Su funcionamiento esta basado en /roll/route.ts, que es la API que procesa la expresión de dados 
-  y devuelve el resultado.
+  y devuelve el resultado. Antes de la primera tirada, el panel de resultado dice qué se va a lanzar (o si lo escrito no
+  es válido) y, debajo del campo, unos ejemplos enseñan la sintaxis con modificador.
 */
 type Roll = { id: string; dice: string; sides: number; rolls: number[]; modifier: number; total: number };
 const QUICK = ["1d4", "1d6", "1d8", "1d10", "1d12", "1d20", "1d100"];
@@ -35,21 +37,22 @@ export default function DiceRoller() {
   // Colores del cuadro de resultado: verde en 20 natural, rojo en 1, gris en el resto
   const tone =
     crit === "crit"
-      ? { box: "border-[#6fd08c]", num: "text-[#6fd08c]" }
+      ? { box: "border-success", num: "text-success" }
       : crit === "fail"
         ? { box: "border-brand", num: "text-brand" }
         : { box: "border-line", num: "text-fg" };
 
   return (
-    <section className="rounded-lg border border-line bg-panel p-5">
-      <h2 className="mb-3.5 font-heading text-[1.15rem] font-bold">Tirar dados</h2>
+    <section aria-labelledby="dice-title" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+      <h2 id="dice-title" className="mb-3.5 font-heading text-lg font-bold">Tirar dados</h2>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {QUICK.map((d) => (
           <button
             key={d}
+            type="button"
             onClick={() => { setExpr(d); roll(d); }}
-            className="rounded-md border border-line bg-surface px-3 py-1.5 font-heading text-[.85rem] font-semibold text-fg transition-colors hover:border-brand hover:text-brand-soft focus-visible:border-brand focus-visible:text-brand-soft"
+            className="rounded-md border border-line bg-surface px-3 py-1.5 font-heading text-sm font-semibold text-fg transition-colors hover:border-brand hover:text-brand-soft focus-visible:border-brand focus-visible:text-brand-soft"
           >
             {d}
           </button>
@@ -66,12 +69,28 @@ export default function DiceRoller() {
           className="min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 py-2.5 text-base text-fg"
         />
         <button
+          type="button"
           onClick={() => roll()}
-          className="rounded-md bg-brand px-5 py-2.5 font-heading text-[.95rem] font-bold text-white transition-colors hover:bg-brand-hover"
+          className="rounded-md bg-brand px-5 py-2.5 font-heading text-base font-bold text-white transition-colors hover:bg-brand-hover"
         >
           Tirar
         </button>
       </div>
+
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted">
+        <span>Ejemplos:</span>
+        {DICE_EXAMPLES.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => { setExpr(d); setError(""); }}
+            aria-label={`Escribir ${d}`}
+            className="min-h-8 rounded-md px-1.5 font-mono text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg"
+          >
+            {d}
+          </button>
+        ))}
+      </p>
 
       {error && <p className="mt-2.5 text-sm text-brand-soft" role="alert">{error}</p>}
 
@@ -81,16 +100,16 @@ export default function DiceRoller() {
       >
         {last ? (
           <>
-            <strong className={`font-heading text-[3.4rem] font-extrabold leading-none ${tone.num}`}>
+            <strong className={`font-heading text-5xl font-extrabold leading-none ${tone.num}`}>
               {last.total}
             </strong>
-            <span>
+            <span className="text-sm">
               {last.dice} → [{last.rolls.join(", ")}]
               {last.modifier ? ` ${last.modifier > 0 ? "+" : ""}${last.modifier}` : ""}
             </span>
           </>
         ) : (
-          <span>Selecciona una de las opciones.</span>
+          <span className="px-2 text-sm">{idleDiceMessage(expr)}</span>
         )}
       </div>
 

@@ -23,9 +23,9 @@ export type ItemOwnerControls = {
 };
 
 const stepButton =
-  "flex h-8 w-8 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-white disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "flex h-8 w-8 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-fg disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const smallButton =
-  "rounded-md border border-line px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted transition-colors hover:border-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md border border-line px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 // Ficha de un objeto del inventario, como en D&D Beyond: icono y nombre, tipo y ubicación en cursiva, datos con la
 // etiqueta en negrita, descripción y maestría. Mismo comportamiento que StatDialog (foco atrapado, Escape cierra, el

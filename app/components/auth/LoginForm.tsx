@@ -1,146 +1,199 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Lock, User } from "lucide-react";
+import { LoaderCircle, Lock, User } from "lucide-react";
+import { AuthHeading, Field, FormNotice, PasswordInput, fieldClass, type FieldMessage } from "@/app/components/auth/AuthField";
+import { SIGN_IN_FAILED } from "@/lib/shared/authRules";
+
+type Notice =
+  | { kind: "credentials" | "server"; text: string }
+  | { kind: "network" }
+  | null;
 
 // redirectTo: a dónde ir tras entrar (por defecto la portada)
 export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  
-  // Comprobamos si la URL tiene el parámetro ?reset=success
+  // ?reset=success: viene de cambiar la contraseña
   const resetSuccess = searchParams?.get("reset") === "success";
 
   // "identifier" puede ser el correo o el nombre de usuario
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [empty, setEmpty] = useState<{ identifier?: boolean; password?: boolean }>({});
+  const [notice, setNotice] = useState<Notice>(null);
+  const [phase, setPhase] = useState<"idle" | "sending" | "done">("idle");
+  // Evita un segundo envío si se pulsa dos veces antes de que React desactive el botón
+  const inFlight = useRef(false);
+  const identifierRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError("");
-    if (!identifier.trim() || !password) {
-      setError("Rellena tu correo o usuario y la contraseña.");
+    if (inFlight.current) return;
+
+    const missing = { identifier: !identifier.trim(), password: !password };
+    setEmpty(missing);
+    if (missing.identifier || missing.password) {
+      (missing.identifier ? identifierRef : passwordRef).current?.focus();
       return;
     }
-    setLoading(true);
+
+    inFlight.current = true;
+    setNotice(null);
+    setPhase("sending");
     try {
       const res = await fetch("/api/auth/sign_in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: identifier.trim(), password, remember }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         // Contraseña correcta pero cuenta sin verificar: se lleva al usuario a pedir otro enlace
         if (data.code === "unverified") {
+          setPhase("done");
           router.push(`/verify?email=${encodeURIComponent(data.email)}`);
           return;
         }
-        setError(data.error ?? "No se pudo iniciar sesión.");
+        if (res.status === 401) {
+          // Se conserva lo escrito en el usuario; la contraseña se vacía para volver a escribirla
+          setNotice({ kind: "credentials", text: data.error ?? SIGN_IN_FAILED });
+          setPassword("");
+          passwordRef.current?.focus();
+        } else {
+          setNotice({ kind: "server", text: data.error ?? "No se pudo iniciar sesión. Inténtalo de nuevo." });
+        }
+        setPhase("idle");
         return;
       }
+      setPhase("done");
       router.push(redirectTo);
       router.refresh();
     } catch {
-      setError("No se pudo conectar con el servidor.");
+      // Sin conexión: no se borra nada, basta con volver a pulsar
+      setNotice({ kind: "network" });
+      setPhase("idle");
     } finally {
-      setLoading(false);
+      inFlight.current = false;
     }
   }
 
+  const busy = phase !== "idle";
+  const identifierMsg: FieldMessage = empty.identifier ? { tone: "error", text: "Escribe tu correo o tu nombre de usuario." } : null;
+  const passwordMsg: FieldMessage = empty.password ? { tone: "error", text: "Escribe tu contraseña." } : null;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full">
-      <h1 className="mb-1 font-heading text-3xl font-extrabold">Bienvenido</h1>
-      <p className="mb-6 text-sm text-muted">Entra en tu cuenta para ver tus personajes y campañas.</p>
+    <form onSubmit={handleSubmit} noValidate aria-busy={busy} className="w-full">
+      <AuthHeading title="Bienvenido de nuevo" description="Inicia sesión para ver tus personajes y campañas." />
 
-      {/* Mensaje de éxito al cambiar la contraseña */}
-      {resetSuccess && (
-        <div className="mb-6 rounded-md bg-[#6fd08c]/15 p-3 text-sm font-semibold text-[#6fd08c]" role="status">
-          ¡Contraseña actualizada! Ya puedes iniciar sesión con tu nueva clave.
-        </div>
+      {resetSuccess && !notice && (
+        <FormNotice tone="ok">Contraseña actualizada. Ya puedes iniciar sesión con la nueva.</FormNotice>
+      )}
+      {notice?.kind === "credentials" && (
+        <FormNotice tone="error">
+          {notice.text}{" "}
+          <Link href="/forgot_password" className="font-semibold text-brand-soft underline-offset-2 hover:underline">
+            Recuperar la contraseña
+          </Link>
+        </FormNotice>
+      )}
+      {notice?.kind === "server" && <FormNotice tone="error">{notice.text}</FormNotice>}
+      {notice?.kind === "network" && (
+        <FormNotice tone="error">
+          No hemos podido conectar con el servidor. Comprueba tu conexión y vuelve a pulsar «Iniciar sesión»: no hace
+          falta escribir nada de nuevo.
+        </FormNotice>
       )}
 
-      {/* Correo o nombre de usuario */}
-      <label htmlFor="identifier" className="mb-1.5 block text-sm font-semibold">
-        Correo o nombre de usuario
-      </label>
-      <div className="relative mb-4">
-        <User size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
-          id="identifier"
-          type="text"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={identifier}
-          onChange={(e) => setIdentifier(e.target.value)}
-          className="w-full rounded-md border border-line-strong bg-surface py-2.5 pl-10 pr-3 text-fg placeholder:text-muted focus:border-brand focus:outline-none"
-        />
-      </div>
+      <div className="space-y-3">
+        <Field id="identifier" label="Correo o nombre de usuario" icon={User} message={identifierMsg}>
+          {(aria) => (
+            <input
+              ref={identifierRef}
+              id="identifier"
+              name="username"
+              type="text"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={identifier}
+              onChange={(e) => {
+                setIdentifier(e.target.value);
+                if (empty.identifier) setEmpty((s) => ({ ...s, identifier: false }));
+              }}
+              className={fieldClass(aria["aria-invalid"])}
+              {...aria}
+            />
+          )}
+        </Field>
 
-      {/* Contraseña */}
-      <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-        Contraseña
-      </label>
-      <div className="relative mb-3">
-        <Lock size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
+        <Field
           id="password"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-md border border-line-strong bg-surface py-2.5 pl-10 pr-11 text-fg placeholder:text-muted focus:border-brand focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((s) => !s)}
-          aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted transition-colors hover:text-white"
+          label="Contraseña"
+          icon={Lock}
+          message={passwordMsg}
+          aside={
+            <Link href="/forgot_password" className="text-sm text-muted transition-colors hover:text-brand-soft">
+              ¿Has olvidado tu contraseña?
+            </Link>
+          }
         >
-          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
+          {(aria) => (
+            <PasswordInput
+              ref={passwordRef}
+              id="password"
+              name="password"
+              what="contraseña"
+              required
+              autoComplete="current-password"
+              invalid={aria["aria-invalid"]}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (empty.password) setEmpty((s) => ({ ...s, password: false }));
+              }}
+              {...aria}
+            />
+          )}
+        </Field>
       </div>
 
-      {/* Recuérdame + contraseña olvidada */}
-      <div className="mb-5 flex items-center justify-between gap-3 text-sm">
-        <label className="flex cursor-pointer items-center gap-2 text-muted">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-            className="h-4 w-4 accent-brand"
-          />
-          Recuérdame
-        </label>
-        <Link href="/forgot_password" className="text-muted transition-colors hover:text-brand-soft">
-          ¿Olvidaste tu contraseña?
-        </Link>
-      </div>
-
-      {error && (
-        <p className="mb-4 text-sm text-danger" role="alert">
-          {error}
-        </p>
-      )}
+      {/* «Recuérdame»: con la casilla la sesión dura 30 días aunque se cierre el navegador; sin ella, se cierra con
+          el navegador (y como mucho dura un día). La etiqueta entera es el área táctil. */}
+      <label htmlFor="remember" className="-mx-1 mb-5 mt-1 flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-1 py-2">
+        <input
+          id="remember"
+          type="checkbox"
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+          aria-describedby="remember-hint"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+        />
+        <span className="text-sm leading-snug">
+          <span className="text-fg">Mantener la sesión iniciada en este dispositivo</span>
+          <span id="remember-hint" className="mt-0.5 block text-xs text-muted">
+            Durante 30 días. Mejor no en ordenadores compartidos.
+          </span>
+        </span>
+      </label>
 
       <button
         type="submit"
-        disabled={loading}
-        className="w-full rounded-md bg-brand py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
+        disabled={busy}
+        className="flex w-full items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-60"
       >
-        {loading ? "Entrando..." : "Entrar"}
+        {busy && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
+        {phase === "sending" ? "Iniciando sesión…" : phase === "done" ? "Entrando…" : "Iniciar sesión"}
       </button>
 
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         ¿No tienes cuenta?{" "}
-        <Link href="/sign_up" className="font-semibold text-white hover:text-brand-soft">
+        <Link href="/sign_up" className="font-semibold text-fg hover:text-brand-soft">
           Crear cuenta
         </Link>
       </p>

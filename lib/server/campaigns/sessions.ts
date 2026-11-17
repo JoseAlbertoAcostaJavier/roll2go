@@ -58,8 +58,9 @@ export async function clearNextSession(ctx: MemberContext): Promise<Result> {
   }
 }
 
-/** Respuesta de un participante a la próxima sesión: voy, quizá o no puedo. */
+/** Respuesta de un jugador a la próxima sesión: asistiré, quizá o no puedo. El DM no responde: la convoca él. */
 export async function answerSession(ctx: MemberContext, answer: unknown, sessionAt?: unknown): Promise<Result> {
+  if (ctx.isDm) return fail(403, "Diriges esta campaña: la asistencia solo la responden los jugadores.");
   const value = parseRsvp(answer);
   if (!value) return fail(400, "Respuesta no válida.");
   try {
@@ -69,7 +70,8 @@ export async function answerSession(ctx: MemberContext, answer: unknown, session
     // Una sola operación: dos pestañas no pueden duplicar la respuesta. La fecha evita
     // contestar accidentalmente a otra convocatoria si el DM la cambia mientras se responde.
     const pulled = await Campaign.updateOne(
-      { _id: ctx.campaign._id, members: me, "nextSession.at": at ?? { $exists: true } },
+      // owner ≠ yo también en la escritura, por si la campaña cambió de DM entre la lectura y esta respuesta
+      { _id: ctx.campaign._id, members: me, owner: { $ne: me }, "nextSession.at": at ?? { $exists: true } },
       [{ $set: { "nextSession.rsvp": { $concatArrays: [
         { $filter: { input: { $ifNull: ["$nextSession.rsvp", []] }, as: "r", cond: { $ne: ["$$r.user", me] } } },
         [{ user: me, answer: value }],

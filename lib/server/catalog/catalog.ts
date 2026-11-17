@@ -35,9 +35,10 @@ const CACHE_SECONDS = 3600;
 const KINDS_WITH_DATA: readonly EntryKind[] = ["species", "lineage", "class", "background", "feat", "optionalFeature", "language"];
 
 /* Libros que el usuario puede usar para crear un personaje:
-   visibles (oficiales públicos del sistema + propios) ∩ campaña ∩ elegidos. */
+   visibles (oficiales públicos del sistema + propios) ∩ campaña ∩ elegidos.
+   Sin usuario (el catálogo público de Sistemas), los oficiales; una campaña exige usuario. */
 export async function usableBooks(opts: {
-  userId: string;
+  userId: string | null;
   systemId: string;
   campaignId?: string;
   chosenBooks?: string[];
@@ -48,7 +49,7 @@ export async function usableBooks(opts: {
 
   let campaign: { restrictBooks: boolean; allowedBooks: string[] } | null = null;
   if (opts.campaignId) {
-    if (!mongoose.isValidObjectId(opts.campaignId)) throw new NotFoundError();
+    if (!opts.userId || !mongoose.isValidObjectId(opts.campaignId)) throw new NotFoundError();
     await connectDB();
     const doc = await Campaign.findOne({ _id: opts.campaignId, members: opts.userId })
       .select("restrictBooks allowedBooks")

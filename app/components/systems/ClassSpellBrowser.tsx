@@ -43,7 +43,7 @@ export default function ClassSpellBrowser({ spells, query }: { spells: SpellOpti
       <div className="space-y-6">
         {levels.map((l) => (
           <section key={l} aria-labelledby={`${id}-level-${l}`}>
-            <h3 id={`${id}-level-${l}`} className="mb-1 border-b border-line pb-1 font-heading font-bold text-white">{l === 0 ? "Trucos" : spellLevelLabel(l)}</h3>
+            <h3 id={`${id}-level-${l}`} className="mb-1 border-b border-line pb-1 font-heading font-bold text-fg">{l === 0 ? "Trucos" : spellLevelLabel(l)}</h3>
             <SpellList
               items={shown.filter((s) => s.data.level === l).map((s) => ({ ref: s.ref, name: s.nameEs ?? s.name, spell: s }))}
               empty=""

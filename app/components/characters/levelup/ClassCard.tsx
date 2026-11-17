@@ -1,94 +1,155 @@
 "use client";
 
-import MaskIcon from "@/app/components/ui/MaskIcon";
-import { ChevronDown, type LucideIcon } from "lucide-react";
-import Bbcode from "@/app/components/ui/Bbcode";
+import { Check, ChevronDown, Circle, ExternalLink, Lock, Minus } from "lucide-react";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
+import { requirementsText } from "@/lib/rules/dnd2024/creation/progress";
+import type { Ref } from "@/lib/rules/types";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import type { ClassData, Ref } from "@/lib/rules/types";
+import { StepAnchor } from "../creator/CreatorSteps";
 import { nameFromKey } from "../creator/ClassFeaturesSection";
 import { ClassIcon } from "./steps/ClassStep";
-import ClassTable from "@/app/components/catalog/ClassTable";
 
-// Al abrir la tabla, la fila del nuevo nivel queda a la vista (sin mover la página)
-function showCurrentRow(e: React.SyntheticEvent<HTMLDetailsElement>) {
-  const box = e.currentTarget.querySelector<HTMLElement>("[data-class-table]");
-  const row = box?.querySelector<HTMLElement>("tr[aria-current]");
-  if (e.currentTarget.open && box && row) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 2);
+/** Estado de una elección en el resumen: hecha, por hacer, opcional o bloqueada hasta completar las anteriores. */
+export type ChoiceState = "done" | "pending" | "optional" | "locked";
+
+export type SummaryChoice = { id: string; label: string; state: ChoiceState; /** «1/2» en las que se cuentan. */ detail?: string };
+
+const STATE_TEXT: Record<ChoiceState, string> = {
+  done: "completa", pending: "pendiente", optional: "opcional", locked: "bloqueada hasta completar las anteriores",
+};
+
+function StateIcon({ state }: { state: ChoiceState }) {
+  if (state === "done") return <Check size={14} strokeWidth={3} aria-hidden="true" className="shrink-0 text-success" />;
+  if (state === "locked") return <Lock size={13} aria-hidden="true" className="shrink-0 text-muted" />;
+  if (state === "optional") return <Minus size={14} aria-hidden="true" className="shrink-0 text-muted" />;
+  return <Circle size={12} aria-hidden="true" className="shrink-0 text-muted" />;
 }
 
-/* Tarjeta de la clase en la que sube: icono, cómo cambia el personaje, descripción, dado de golpe y la tabla de la clase
-   con la fila del nuevo nivel resaltada. En móvil va arriba y plegada. */
-export default function ClassCard({ classEntry, classLevel, entry, stats, collapsible = false }: {
+/* Resumen vivo de la subida: clase y nivel, PG máximos, rasgos que gana, elecciones con su estado (cada una lleva a su
+   paso) y el avance. La información completa de la clase queda en su página del catálogo. En escritorio es una columna
+   fija; en móvil, un panel plegable encima de los pasos (como el resumen del creador). */
+export default function ClassCard(props: {
   classEntry: CatalogEntry;
   classLevel: number;
-  /** Entradas cargadas (nombres de los rasgos). */
+  /** Nivel total que alcanza. */
+  level: number;
+  hp: { before: number; after: number | null };
+  features: Ref[];
   entry: (r: Ref) => CatalogEntry | null | undefined;
-  stats: { label: string; value: string; icon: LucideIcon | string; color: string }[];
+  choices: SummaryChoice[];
+  progress: { done: number; total: number };
+  onGo: (id: string) => void;
+  /** Página de la clase en el catálogo. */
+  classHref: string;
   collapsible?: boolean;
 }) {
-  const data = classEntry.data as ClassData;
+  const { classEntry, classLevel, level, hp, choices, progress } = props;
   const name = classEntry.nameEs ?? classEntry.name;
-  const description = classEntry.descriptionEs || classEntry.description;
+  const missing = choices.filter((c) => c.state === "pending" || c.state === "locked").length + (hp.after === null ? 1 : 0);
+  const classLine = classLevel > 1 ? `${name} ${classLevel - 1} → ${classLevel}` : `${name} 1 (nueva clase)`;
+
   const heading = (
-    <span className="flex items-center gap-3">
-      <ClassIcon entry={classEntry} size={48} />
+    <span className="flex min-w-0 items-center gap-3">
+      <ClassIcon entry={classEntry} size={44} />
       <span className="min-w-0">
-        <span className="block text-xs font-semibold uppercase tracking-wide text-muted">Nuevo nivel</span>
-        <span className="block font-heading text-lg font-extrabold text-white">{name} {classLevel}</span>
+        <span className="block truncate font-heading text-lg font-extrabold text-fg">{classLine}</span>
+        <span className="block truncate text-sm text-muted">Nivel de personaje {level - 1} → {level}</span>
       </span>
     </span>
   );
+
   const body = (
-    <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-3">
-        {stats.map((s) => (
-          <div key={s.label} className="flex flex-col-reverse items-center rounded-lg border border-line bg-surface px-1 py-3 text-center">
-            <dt className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
-              {typeof s.icon === "string" ? <MaskIcon src={s.icon} size={14} className={s.color} /> : <s.icon size={14} className={s.color} aria-hidden="true" />} {s.label}
-            </dt>
-            <dd className="font-heading text-xl font-extrabold text-white">{s.value}</dd>
-          </div>
-        ))}
+    <div className="space-y-5">
+      <dl className="flex items-baseline justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2.5">
+        <dt className="text-sm text-muted">PG máximos</dt>
+        <dd className="font-heading text-lg font-extrabold text-fg">
+          {hp.after === null ? (
+            <>{hp.before} <span className="font-sans text-sm font-normal text-muted">· aumento por elegir</span></>
+          ) : (
+            <>{hp.before} → {hp.after} <span className="font-sans text-sm font-semibold text-muted">(+{hp.after - hp.before})</span></>
+          )}
+        </dd>
       </dl>
-      {description && (
-        <div className="max-h-48 overflow-y-auto pr-1">
-          <Bbcode source={description} className="text-sm" />
+
+      <div>
+        <h3 className="mb-1.5 text-sm font-semibold text-fg">Qué ganas en este nivel</h3>
+        {props.features.length ? (
+          <ul className="space-y-1 text-sm text-muted">
+            {props.features.map((r) => {
+              const e = props.entry(r);
+              return <li key={refKey(r)} className="truncate">{e ? (e.nameEs ?? e.name) : nameFromKey(r.key)}</li>;
+            })}
+          </ul>
+        ) : <p className="text-sm text-muted">Ningún rasgo de clase nuevo.</p>}
+      </div>
+
+      {choices.length > 0 && (
+        <div>
+          <h3 className="mb-1.5 text-sm font-semibold text-fg">Elecciones</h3>
+          <ul className="space-y-0.5">
+            {choices.map((c) => {
+              const inner = (
+                <>
+                  <StateIcon state={c.state} />
+                  <span className={`min-w-0 flex-1 truncate ${c.state === "done" ? "text-fg" : "text-muted"}`}>{c.label}</span>
+                  {c.state === "optional" ? <span className="text-meta text-muted">Opcional</span>
+                    : c.detail && <span className={`text-meta font-semibold ${c.state === "done" ? "text-success" : "text-muted"}`}>{c.detail}</span>}
+                  <span className="sr-only">({STATE_TEXT[c.state]})</span>
+                </>
+              );
+              const shape = "flex items-center gap-2 rounded-md px-1.5 py-1 text-sm";
+              return (
+                <li key={c.id}>
+                  {c.state === "locked" ? (
+                    <span className={`${shape} opacity-70`} title="Completa antes los pasos anteriores">{inner}</span>
+                  ) : (
+                    <StepAnchor href={`#${c.id}`} onGo={() => props.onGo(c.id)} className={`${shape} hover:bg-surface`}>{inner}</StepAnchor>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
-      <p className="text-sm"><span className="font-semibold">Dado de golpe.</span> 1d{data.hitDie}</p>
-      <details className="group/table" key={refKey(classEntry.ref)} onToggle={showCurrentRow}>
-        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-brand-soft hover:text-white">
-          <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open/table:rotate-180" />
-          Rasgos de clase
-        </summary>
-        <div className="mt-2">
-          <ClassTable
-            data={data}
-            currentLevel={classLevel}
-            featureName={(r) => {
-              const e = entry(r);
-              return e ? (e.nameEs ?? e.name) : nameFromKey(r.key);
-            }}
+
+      <div>
+        <p className="mb-1.5 text-sm text-muted">{requirementsText(progress, missing)}</p>
+        <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-surface">
+          <span
+            className={`block h-full rounded-full transition-[width] duration-300 ${missing === 0 ? "bg-success" : "bg-line-strong"}`}
+            style={{ width: `${progress.total ? (Math.min(progress.done, progress.total) / progress.total) * 100 : 100}%` }}
           />
-        </div>
-      </details>
+        </span>
+      </div>
+
+      <a
+        href={props.classHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline"
+      >
+        Información de la clase <ExternalLink size={14} aria-hidden="true" />
+        <span className="sr-only">(se abre en otra pestaña)</span>
+      </a>
     </div>
   );
 
-  if (collapsible) {
+  if (props.collapsible) {
     return (
-      <details className="group/card rounded-xl border border-line bg-panel p-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-          {heading}
+      <details className="group/card rounded-xl border border-line bg-panel">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            {heading}
+            <span className="mt-1 block truncate pl-14 text-meta text-muted">{requirementsText(progress, missing)}</span>
+          </span>
           <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/card:rotate-180" />
         </summary>
-        <div className="mt-4">{body}</div>
+        <div className="border-t border-line p-4">{body}</div>
       </details>
     );
   }
   return (
-    <section aria-label={`Nuevo nivel: ${name}`} className="animate-fade-up rounded-xl border border-line bg-panel">
+    <section aria-label={`Resumen de la subida: ${classLine}`} className="animate-fade-up rounded-xl border border-line bg-panel">
       <div className="border-b border-line p-5">{heading}</div>
       <div className="p-5">{body}</div>
     </section>

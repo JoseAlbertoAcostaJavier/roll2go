@@ -9,7 +9,8 @@ import {
   Star, Swords, TrendingUp, type LucideIcon,
 } from "lucide-react";
 import { primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
-import { sheetUiSrc } from "@/lib/utils/icons";
+import Dialog from "@/app/components/ui/Dialog";
+import { classIdOf } from "@/lib/rules/catalog/catalogPages";
 import type { CatalogEntry, EntryOption } from "@/lib/rules/catalog/types";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { characterFeats } from "@/lib/rules/dnd2024/derive/features";
@@ -21,8 +22,9 @@ import { FEATURE_OPTION_LABELS } from "@/lib/rules/dnd2024/levels/featureChoices
 import { ABILITY_NAMES, skillName } from "@/lib/rules/dnd2024/sheet/labels";
 import { heldArcana, heldBonusSpells, heldOptionalFeatures, heldPicks } from "@/lib/rules/dnd2024/levels/held";
 import {
-  meetsFeatPrerequisite, meetsMulticlass, pendingChoices, withBonusCantrips, type PendingChoice,
+  meetsFeatPrerequisite, meetsMulticlass, multiclassRequirementRows, pendingChoices, withBonusCantrips, type PendingChoice,
 } from "@/lib/rules/dnd2024/levels/pendingChoices";
+import { featureChoiceOf, hpCurrentChange, stepShortLabel, stepTitle } from "@/lib/rules/dnd2024/levels/levelUpSteps";
 import { crossSourceGranted, type GrantedSpell } from "@/lib/rules/dnd2024/spells/grantedSpells";
 import { spellsSource } from "@/lib/rules/dnd2024/levels/spellPending";
 import { LEVEL_CHANGED } from "@/lib/rules/dnd2024/levels/levelOps";
@@ -37,7 +39,8 @@ import {
 import { nameFromKey, refFromKey, type ChoiceCtx } from "../creator/ClassFeaturesSection";
 import CreatorStepper, { StepSection, type CreatorStep } from "../creator/CreatorSteps";
 import useCatalogEntries from "../hooks/useCatalogEntries";
-import ClassCard from "./ClassCard";
+import ClassCard, { type SummaryChoice } from "./ClassCard";
+import type { FeatureRow } from "./FeatureRows";
 import DeleteLevel from "./DeleteLevel";
 import {
   buildChoices, draftKeyOf, emptyAsi, featAbilityKey, missingChoice, parseDraft, slotsFor,
@@ -61,6 +64,8 @@ type Props = {
   characterId: string;
   characterName: string;
   campaignId: string | null;
+  /** Sistema del personaje (enlace a la página de la clase en el catálogo). */
+  systemId: string;
   sheet: Dnd2024SheetV2;
   /** Entradas de la hoja y de lo que puede ganar en este nivel (clases, rasgos nuevos, opciones, subclases). */
   entries: CatalogEntry[];
@@ -74,7 +79,8 @@ type Props = {
   languages: EntryOption[];
 };
 
-type Step = { id: string; title: string; p?: PendingChoice };
+/** `label`: etiqueta corta de la barra de pasos (una línea); `title`: el título completo del paso. */
+type Step = { id: string; label: string; title: string; p?: PendingChoice };
 
 // Id fijo de la sección del paso visible (los de las elecciones llevan su `source`, que puede tener espacios)
 const STEP_ID = "level-up-step";
@@ -151,8 +157,11 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     if (!e) return [];
     const owned = summary.find((s) => refKey(s.class.ref) === refKey(r));
     const ok = meetsMulticlass(sheet, derived, e, entries);
-    return [{ key: refKey(r), entry: e, nextLevel: (owned?.level ?? 0) + 1, blocked: ok.ok ? null : ok.reason }];
-  }), [props.classes, entries, summary, sheet, derived]);
+    return [{
+      key: refKey(r), entry: e, nextLevel: (owned?.level ?? 0) + 1, blocked: ok.ok ? null : ok.reason,
+      requirements: owned ? null : multiclassRequirementRows(e.data as ClassData, scores),
+    }];
+  }), [props.classes, entries, summary, sheet, derived, scores]);
   const lastClass = refKey(sheet.levels[sheet.levels.length - 1].class.ref);
   const defaultClass = (classChoices.find((c) => c.key === lastClass && !c.blocked) ?? classChoices.find((c) => !c.blocked))?.key ?? "";
 
@@ -163,6 +172,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [conflict, setConflict] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<HTMLElement | null>(null);
 
   // Borrador: se guarda en cada cambio (si el navegador no deja, se sigue sin borrador)
   useEffect(() => {
@@ -295,12 +305,16 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
 
   // ---- pasos ----
   const steps: Step[] = [
-    { id: "class", title: "Clase" },
-    { id: "features", title: "Rasgos de clase" },
-    ...pending.map((p) => ({ id: p.type === "subclass" ? "subclass" : `choice:${p.type}:${p.source}`, title: p.label, p })),
-    { id: "hp", title: "Puntos de golpe" },
-    { id: "confirm", title: "Confirmar" },
+    { id: "class", label: "Clase", title: "Clase" },
+    { id: "features", label: "Rasgos", title: "Rasgos de clase" },
+    ...pending.map((p) => ({
+      id: p.type === "subclass" ? "subclass" : `choice:${p.type}:${p.source}`, label: stepShortLabel(p), title: stepTitle(p), p,
+    })),
+    { id: "hp", label: "PG", title: "Puntos de golpe máximos" },
+    { id: "confirm", label: "Confirmar", title: `Revisa la subida a nivel ${n}` },
   ];
+  // Las elecciones que no piden nada nuevo (solo permiten sustituir algo) son opcionales
+  const optionalOf = (s: Step) => !!s.p && s.p.count === 0;
   const missingOf = (s: Step): string | null => {
     if (s.id === "class") return choice ? null : "elegir una clase";
     if (s.id === "hp") return hp ? null : "elegir cómo ganar los puntos de golpe";
@@ -337,15 +351,15 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     if (s.id === "class") return { icon: "/assets/icons/creator-steps/class.svg", description: "Elige en qué clase ganas el nivel." };
     if (s.id === "features") return { icon: "/assets/icons/creator-steps/features.svg" };
     if (s.id === "hp") return { icon: "/assets/icons/creator-steps/HP.svg", description: "Cuánto aumentan tus puntos de golpe máximos." };
-    if (s.id === "confirm") return { icon: "/assets/icons/creator-steps/confirm.svg", description: `Revisa lo que ganas en el nivel ${n}. Al confirmar se guarda en la ficha.` };
+    if (s.id === "confirm") return { icon: "/assets/icons/creator-steps/confirm.svg", description: `Revisa todo lo que ganas en el nivel ${n}. Al confirmar se guarda en la ficha.` };
     return s.p ? choiceLook(s.p.type) : { icon: Star };
   };
   const barSteps: CreatorStep[] = steps.map((s, i) => ({
     ...stepLook(s),
     id: s.id,
-    label: s.title,
+    label: s.label,
     title: s.title,
-    pending: !!missingOf(s),
+    pending: optionalOf(s) && !missingOf(s) ? null : !!missingOf(s),
     seen: i < index,
     locked: firstMissing >= 0 && i > firstMissing,
   }));
@@ -406,10 +420,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     return listed ? nameOf(listed) : nameFromKey(refFromKey(k).key);
   };
   const summaryRows = (): { label: string; value: string }[] => {
-    const rows = [{
-      label: "Clase",
-      value: classEntry ? `${nameOf(classEntry)} ${classLevel}${classLevel === 1 ? " (nueva clase)" : ""} · nivel ${n}` : "",
-    }];
+    const rows: { label: string; value: string }[] = [];
     for (const p of pending) {
       let value = "";
       if (p.type === "subclass") value = chosenSub ? nameOf(chosenSub) : "";
@@ -435,29 +446,64 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
           ...(v?.replace ? [`${keyLabel(refKey(v.replace.in.ref))} sustituye a ${keyLabel(refKey(v.replace.out.ref))}`] : []),
         ].join(", ") || "Sin cambios";
       } else if (p.type === "spells") {
+        // Aprendidos y sustituidos, en filas aparte
         const c = buildChoices({ ...env, pending: [p] })[0];
         const v = c?.type === "spells" ? c.value : null;
         const swaps = [v?.replaceCantrip, v?.replace].filter((x) => !!x)
-          .map((x) => `${keyLabel(refKey(x.in.ref))} sustituye a ${keyLabel(refKey(x.out.ref))}`);
+          .map((x) => `${keyLabel(refKey(x.in.ref))} en lugar de ${keyLabel(refKey(x.out.ref))}`);
         const free = (v?.free ?? []).map((x) => `${keyLabel(refKey(x.ref))} (gratis)`);
-        value = [...(v ? [...v.cantrips, ...v.spells].map((x) => keyLabel(refKey(x.ref))) : []), ...free, ...swaps].join(", ")
-          || "Sin cambios";
+        const learned = [...(v ? [...v.cantrips, ...v.spells].map((x) => keyLabel(refKey(x.ref))) : []), ...free];
+        if (learned.length || !swaps.length) rows.push({ label: `${p.label} aprendidos`, value: learned.join(", ") || "Ninguno" });
+        if (swaps.length) rows.push({ label: `${p.label} sustituidos`, value: swaps.join(", ") });
+        continue;
       } else {
         const picked = (state.values[p.source] ?? []).slice(0, slotsFor(p, effective)).filter(Boolean);
         value = picked.map((k) => (p.type === "skills" || p.type === "expertise" ? skillName(k) : keyLabel(k))).join(", ");
         if (p.optionalReplace && state.replaced[p.source]) value += ` (sustituye a ${keyLabel(state.replaced[p.source])})`;
         if (!picked.length && p.count === 0) value = "Sin cambios";
       }
-      rows.push({ label: p.label, value });
-    }
-    if (hp && preview) {
-      rows.push({
-        label: "Puntos de golpe",
-        value: `+${preview.after - preview.before} (${hp.method === "roll" ? "tirada" : "media"} ${hp.value}) → ${preview.after} PG`,
-      });
+      rows.push({ label: stepTitle(p), value });
     }
     return rows;
   };
+
+  // ---- rasgos nuevos (de la clase y de la subclase), con la elección que piden ----
+  const featureRow = (r: Ref): FeatureRow => {
+    const p = featureChoiceOf(r.key, pending);
+    return { ref: r, ...(p ? { choice: stepShortLabel(p) } : {}) };
+  };
+  const classFeatures = (classData?.features ?? []).filter((f) => f.level === classLevel).map((f) => featureRow(f.ref));
+  const subclassFeatures = subclassEntry
+    ? (subclassEntry.data as SubclassData).features.filter((f) => f.level === classLevel).map((f) => featureRow(f.ref))
+    : [];
+  const gainedFeatures = [...classFeatures, ...subclassFeatures];
+
+  // ---- resumen lateral: estado de cada elección y avance ----
+  const countDetail = (p: PendingChoice): string | undefined => {
+    if (p.count === 0) return undefined;
+    if (p.type === "spells" || p.type === "featSpells") {
+      const v = state.spells[p.source];
+      const need = (p.spells?.cantrips ?? 0) + (p.spells?.spells ?? 0);
+      if (!need) return undefined;
+      const have = Math.min(v?.cantrips.length ?? 0, p.spells?.cantrips ?? 0) + Math.min(v?.spells.length ?? 0, p.spells?.spells ?? 0);
+      return `${have}/${need}`;
+    }
+    if (["skills", "expertise", "weaponMastery", "languages", "feat", "optionalFeature"].includes(p.type) && p.count > 1) {
+      return `${Math.min((state.values[p.source] ?? []).filter(Boolean).length, p.count)}/${p.count}`;
+    }
+    return undefined;
+  };
+  const summaryChoices: SummaryChoice[] = steps.flatMap((s, i) => {
+    if (!s.p) return [];
+    const bar = barSteps[i];
+    const look: SummaryChoice["state"] = bar.locked ? "locked" : bar.pending === null ? "optional" : bar.pending ? "pending" : "done";
+    return [{ id: s.id, label: s.label, state: look, detail: countDetail(s.p) }];
+  });
+  const required = steps.filter((s) => s.id !== "features" && s.id !== "confirm" && !optionalOf(s));
+  const progress = { done: required.filter((s) => !missingOf(s)).length, total: required.length };
+  // Ha empezado si ya ha pasado del primer paso o ha elegido los PG: al salir se le explica qué pasa con eso
+  const started = index > 0 || !!state.hp;
+  const rolledHp = state.hp?.method === "roll" ? state.hp : null;
 
   async function confirm() {
     if (!classEntry || !hp || firstMissing >= 0) return;
@@ -509,16 +555,13 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     if (!classEntry || !classData) return null;
     const className = nameOf(classEntry);
     if (step.id === "features") {
-      const subFeatures = subclassEntry
-        ? (subclassEntry.data as SubclassData).features.filter((f) => f.level === classLevel).map((f) => f.ref)
-        : [];
       return (
         <FeaturesStep
           level={n}
           classLevel={classLevel}
           className={className}
-          features={classData.features.filter((f) => f.level === classLevel).map((f) => f.ref)}
-          subclass={subclassEntry && !chosenSub ? { name: nameOf(subclassEntry), features: subFeatures } : null}
+          features={classFeatures}
+          subclass={subclassEntry && !chosenSub ? { name: nameOf(subclassEntry), features: subclassFeatures } : null}
           entry={entry}
         />
       );
@@ -545,11 +588,30 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
           onChange={(v) => update({ hp: v })}
           conMod={preview?.conMod ?? derived.abilities.con.mod}
           preview={preview}
+          currentHp={sheet.hp.current}
         />
       );
     }
     if (step.id === "confirm") {
-      return <ConfirmStep rows={summaryRows()} errors={errors} conflict={conflict} />;
+      const conMod = preview?.conMod ?? derived.abilities.con.mod;
+      const extra = hp && preview ? preview.after - preview.before - hp.value - conMod : 0;
+      const sign = (m: number) => (m >= 0 ? `+ ${m}` : `− ${-m}`);
+      return (
+        <ConfirmStep
+          level={{ from: n - 1, to: n }}
+          classLine={classLevel > 1 ? `${className} ${classLevel - 1} → ${classLevel}` : `${className} 1 (nueva clase)`}
+          hp={hp && preview ? {
+            before: preview.before,
+            after: preview.after,
+            origin: `${hp.method === "roll" ? "tirada" : "media"} de ${hp.value} ${sign(conMod)} de Constitución${extra ? ` ${sign(extra)} de otros rasgos` : ""}`,
+            current: hpCurrentChange(sheet.hp.current, preview.before, preview.after).text,
+          } : null}
+          features={{ rows: gainedFeatures, entry }}
+          rows={summaryRows()}
+          errors={errors}
+          conflict={conflict}
+        />
+      );
     }
     const p = step.p;
     if (!p) return null;
@@ -643,21 +705,43 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     );
   }
 
-  const stats = [
-    { label: "Nivel", value: `${n - 1} → ${n}`, icon: sheetUiSrc("level-up"), color: "text-brand-soft" },
-    { label: "Puntos de golpe", value: preview ? `${preview.before} → ${preview.after}` : String(derived.hp.max), icon: "/assets/icons/creator-steps/HP.svg", color: "text-brand-soft" },
-  ];
+  const classHref = classEntry
+    ? `/systems/${encodeURIComponent(props.systemId)}/classes/${encodeURIComponent(classIdOf(classEntry.ref.key))}?book=${encodeURIComponent(classEntry.ref.book)}`
+    : "";
+  const panel = (collapsible: boolean) => classEntry && (
+    <ClassCard
+      classEntry={classEntry}
+      classLevel={classLevel}
+      level={n}
+      hp={{ before: derived.hp.max, after: preview?.after ?? null }}
+      features={gainedFeatures.map((f) => f.ref)}
+      entry={entry}
+      choices={summaryChoices}
+      progress={progress}
+      onGo={(id) => go(steps.findIndex((s) => s.id === id))}
+      classHref={classHref}
+      collapsible={collapsible}
+    />
+  );
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-extrabold text-white">Subir de nivel</h1>
+          <h1 className="font-heading text-3xl font-extrabold text-fg">Subir de nivel</h1>
           <p className="text-muted">{props.characterName} · Nivel {n - 1} → {n}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {n - 1 >= 2 && <DeleteLevel characterId={characterId} level={n - 1} />}
-          <Link href={`/characters/${characterId}`} className="flex items-center gap-1 text-sm text-muted hover:text-white">
+          <Link
+            href={`/characters/${characterId}`}
+            onClick={(e) => {
+              if (!started || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              setLeaving(e.currentTarget);
+            }}
+            className="flex items-center gap-1 text-sm text-muted hover:text-fg"
+          >
             <ChevronLeft size={16} aria-hidden="true" /> Volver
           </Link>
         </div>
@@ -668,11 +752,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {classEntry && (
-          <div className="lg:hidden">
-            <ClassCard classEntry={classEntry} classLevel={classLevel} entry={entry} stats={stats} collapsible />
-          </div>
-        )}
+        <div className="lg:hidden">{panel(true)}</div>
 
         <div className="min-w-0 space-y-6">
           <StepSection key={step.id} step={{ ...barSteps[index], id: STEP_ID }} number={index + 1} total={steps.length} active>
@@ -690,7 +770,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
               {isLast ? (
                 <button type="button" onClick={confirm} disabled={saving || firstMissing >= 0 || !!conflict} className={primaryButton}>
                   {saving && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-                  Confirmar nivel
+                  Confirmar subida a nivel {n}
                 </button>
               ) : (
                 <button type="button" onClick={() => go(index + 1)} disabled={!!missing} className={primaryButton}>
@@ -703,10 +783,36 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
 
         {classEntry && (
           <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
-            <ClassCard classEntry={classEntry} classLevel={classLevel} entry={entry} stats={stats} />
+            {panel(false)}
           </aside>
         )}
       </div>
+
+      {leaving && (
+        <Dialog title="¿Salir sin subir de nivel?" opener={leaving} onClose={() => setLeaving(null)}>
+          <div className="mb-5 space-y-2 text-sm text-muted">
+            <p>No se ha guardado nada en la ficha: la subida solo se aplica al confirmar.</p>
+            <p>
+              Lo que has elegido se queda como borrador en este navegador y lo recuperarás al volver. En otro navegador o
+              dispositivo empezarás de cero.
+            </p>
+            {rolledHp && (
+              <p className="text-fg">
+                Tu tirada de PG ({rolledHp.value}) queda fijada: si vuelves, aunque sea desde otro dispositivo, el dado dará el
+                mismo resultado.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button type="button" data-autofocus onClick={() => setLeaving(null)} className={secondaryButton}>
+              Seguir subiendo de nivel
+            </button>
+            <Link href={`/characters/${characterId}`} className={primaryButton}>
+              Salir a la ficha
+            </Link>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

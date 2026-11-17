@@ -6,7 +6,7 @@ export default function TextSkeleton({ label, lines = 3, className = "" }: { lab
     <div role="status" className={`space-y-2 ${className}`}>
       <span className="sr-only">{label}</span>
       {Array.from({ length: lines }, (_, i) => (
-        <span key={i} aria-hidden="true" className={`block h-3 animate-pulse rounded bg-line/70 ${i === lines - 1 ? "w-1/2" : widths[i % widths.length]}`} />
+        <span key={i} aria-hidden="true" className={`block h-3 animate-pulse rounded-md bg-line/70 ${i === lines - 1 ? "w-1/2" : widths[i % widths.length]}`} />
       ))}
     </div>
   );

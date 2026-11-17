@@ -20,11 +20,11 @@ const SUGGESTIONS = [
 ];
 
 // Estilos de las burbujas de mensaje (usuario a la derecha en rojo, asistente a la izquierda en gris)
-const bubble = "max-w-[88%] whitespace-pre-wrap rounded-lg px-3.5 py-2.5 text-[.93rem]";
-const userBubble = `${bubble} self-end bg-brand text-white`;
+const bubble = "max-w-[88%] whitespace-pre-wrap rounded-lg px-3.5 py-2.5 text-base";
+const userBubble = `${bubble} self-end bg-line text-fg`;
 const modelBubble = `${bubble} self-start border border-line bg-surface`;
 const chip =
-  "rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-[.85rem] text-muted transition-colors hover:border-brand hover:text-brand-soft";
+  "rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm text-muted transition-colors hover:border-brand hover:text-brand-soft";
 
 export default function ChatAssistant() {
   const [open, setOpen] = useState(false);
@@ -136,10 +136,10 @@ export default function ChatAssistant() {
           role="dialog"
           aria-label="Asistente de rol"
         >
-          <header className="flex items-center justify-between bg-[linear-gradient(90deg,var(--color-brand-dark),var(--color-brand))] px-3.5 py-3 font-heading">
+          <header className="flex items-center justify-between border-b border-line bg-surface px-3.5 py-3 font-heading">
             <strong>Asistente de rol</strong>
             <button
-              className="flex rounded-md p-1 text-white transition-colors hover:bg-white/20"
+              className="flex rounded-md p-1 text-fg transition-colors hover:bg-white/20"
               onClick={() => setOpen(false)}
               aria-label="Cerrar asistente"
             >
@@ -151,7 +151,7 @@ export default function ChatAssistant() {
           {current && (
             <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-3.5 py-2 text-sm">
               <span className="min-w-0 truncate text-muted">
-                Sistema: <strong className="font-semibold text-white">{current.name}</strong>
+                Sistema: <strong className="font-semibold text-fg">{current.name}</strong>
               </span>
               <button onClick={changeSystem} className="shrink-0 text-brand-soft hover:underline">
                 Cambiar
@@ -216,7 +216,7 @@ export default function ChatAssistant() {
               onKeyDown={(e) => e.key === "Enter" && send(input)}
               aria-label="Tu pregunta"
               placeholder={current ? "Escribe tu pregunta..." : "Elige primero un sistema de rol"}
-              className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-[.95rem] text-fg disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-base text-fg disabled:cursor-not-allowed disabled:opacity-50"
             />
             <button
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"

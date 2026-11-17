@@ -109,7 +109,7 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
               )}
             </p>
             {unread > 0 && (
-              <button type="button" onClick={markAll} className="text-xs text-brand-soft hover:underline">
+              <button type="button" onClick={markAll} className="text-xs text-muted hover:text-fg hover:underline">
                 Marcar todas como leídas
               </button>
             )}

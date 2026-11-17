@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Construction } from "lucide-react";
 import { SYSTEM_QUICK_LINKS, systemById } from "@/lib/utils/systems";
 import QuickLinks from "@/app/components/systems/QuickLinks";
+import { pageTitle } from "@/app/components/ui/formStyles";
 
 type Props = { params: Promise<{ system: string }> };
 
@@ -19,7 +20,7 @@ export default async function SystemPage({ params }: Props) {
   const pending = links.filter((l) => !l.href).map((l) => l.label);
   return (
     <div className="mx-auto max-w-300 px-5 py-10">
-      <h1 className="mb-6 font-heading text-3xl font-extrabold text-white">{system.name}</h1>
+      <h1 className={`mb-6 ${pageTitle}`}>{system.name}</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="animate-fade-up overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
           <div className="relative aspect-[16/8]">
@@ -33,7 +34,7 @@ export default async function SystemPage({ params }: Props) {
           <div className="space-y-4 p-5 sm:p-6">
             {(system.about ?? []).map((p) => <p key={p.slice(0, 24)} className="leading-relaxed text-fg">{p}</p>)}
             <aside className="rounded-lg border border-line bg-surface p-4" aria-labelledby="in-progress-title">
-              <h2 id="in-progress-title" className="flex items-center gap-2 font-heading text-sm font-bold text-white">
+              <h2 id="in-progress-title" className="flex items-center gap-2 font-heading text-sm font-bold text-fg">
                 <Construction size={16} className="text-brand-soft" aria-hidden="true" /> Contenido en desarrollo
               </h2>
               <p className="mt-2 text-sm text-muted">Todavía faltan algunas secciones de esta edición. Estamos preparando:</p>

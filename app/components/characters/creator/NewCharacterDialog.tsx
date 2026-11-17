@@ -3,10 +3,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { BookOpen, Library, Map as MapIcon, Plus } from "lucide-react";
+import { BookOpen, ChevronDown, Library, Map as MapIcon, Plus, Search, SearchX, X } from "lucide-react";
 import { CORE_BOOK_KEY } from "@/lib/rules/catalog/pickBooks";
 import type { BookOption } from "@/lib/rules/catalog/types";
+import { BOOK_ORIGIN_LABEL, bookEdition, bookOrigin, groupBooks } from "@/lib/rules/catalog/bookGroups";
 import { field, labelClass, primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
+import NativeSelect from "@/app/components/ui/NativeSelect";
+import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
 
 type Props = {
   systems: { id: string; name: string; creator: boolean }[];
@@ -25,7 +28,11 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
   const [campaignId, setCampaignId] = useState("");
   const [filter, setFilter] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Antes del foco inicial: guarda el botón «Crear personaje» para devolverle el foco al cerrar
+  useFocusTrap(formRef, open);
 
   const systemCampaigns = useMemo(() => campaigns.filter((c) => c.systemId === systemId), [campaigns, systemId]);
   const systemBooks = useMemo(() => books.filter((b) => b.systemId === systemId), [books, systemId]);
@@ -34,6 +41,8 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
   const coreBook = systemBooks.find((b) => b.key === CORE_BOOK_KEY);
   // Los que se pueden añadir a las reglas básicas: los del sistema o, si la campaña filtra, solo los que permite
   const extraBooks = systemBooks.filter((b) => b.key !== CORE_BOOK_KEY && (!campaignRestricts || campaign!.allowedBooks.includes(b.id)));
+  // Los marcados arriba y el resto por procedencia (oficiales, de terceros, SRD, los tuyos)
+  const listed = groupBooks(extraBooks, picked, query);
 
   // Foco inicial en el título (el lector lo anuncia y ningún campo aparece «activo» sin tocarlo) y cierre con Escape
   useEffect(() => {
@@ -84,13 +93,14 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
 
       {/* En el cuerpo de la página: dentro de un contenedor animado (el estado vacío), `position: fixed` queda atrapado en él */}
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4">
           <form
+            ref={formRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`${uid}-title`}
             onSubmit={submit}
-            className="flex max-h-full w-full max-w-lg animate-pop flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+            className="flex max-h-full w-full max-w-xl animate-pop flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
           >
             <div className="border-b border-line bg-surface/50 p-6">
               <h3 id={`${uid}-title`} ref={titleRef} tabIndex={-1} className="font-heading text-2xl font-extrabold text-fg outline-none">
@@ -105,35 +115,33 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                 <label htmlFor={`${uid}-system`} className={`${labelClass} flex items-center gap-2`}>
                   <BookOpen size={14} className="text-brand-soft" aria-hidden="true" /> Sistema de juego
                 </label>
-                <select
+                <NativeSelect
                   id={`${uid}-system`}
                   value={systemId}
                   onChange={(e) => changeSystem(e.target.value)}
-                  className={field}
                 >
                   {systems.map((s) => (
                     <option key={s.id} value={s.id} disabled={!s.creator}>
                       {s.name}{s.creator ? "" : " (Próximamente)"}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <label htmlFor={`${uid}-campaign`} className={`${labelClass} flex items-center gap-2`}>
                   <MapIcon size={14} className="text-brand-soft" aria-hidden="true" /> Campaña <span className="font-normal text-muted">(opcional)</span>
                 </label>
-                <select
+                <NativeSelect
                   id={`${uid}-campaign`}
                   value={campaignId}
                   onChange={(e) => changeCampaign(e.target.value)}
-                  className={field}
                 >
                   <option value="">Sin campaña</option>
                   {systemCampaigns.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -148,7 +156,10 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                     <span className="block font-semibold text-fg">{coreBook?.name ?? "Reglas básicas"}</span>
                     <span className="block text-muted">Reglas básicas: se usan siempre.</span>
                   </span>
-                  <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">Incluido</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {coreBook && <BookTags book={coreBook} />}
+                    <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">Incluido</span>
+                  </span>
                 </div>
 
                 <label className="flex cursor-pointer items-center gap-3 p-4 text-sm transition-colors hover:bg-surface/60 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-transparent">
@@ -173,18 +184,56 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                 </label>
 
                 {filter && extraBooks.length > 0 && (
-                  <div className="animate-fade-in max-h-52 space-y-1 overflow-y-auto p-3" role="group" aria-label="Libros adicionales">
-                    {extraBooks.map((b) => (
-                      <label key={b.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-surface/60">
+                  <div className="animate-fade-in space-y-3 p-3" role="group" aria-label="Libros adicionales">
+                    {extraBooks.length > 6 && (
+                      <div className="relative">
+                        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                         <input
-                          type="checkbox"
-                          checked={picked.includes(b.id)}
-                          onChange={() => toggleBook(b.id)}
-                          className="h-4 w-4 shrink-0 accent-brand"
+                          type="search"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+                          placeholder="Buscar libro por nombre o sigla"
+                          aria-label="Buscar libro"
+                          className={`${field} pl-9`}
                         />
-                        {b.name}
-                      </label>
+                      </div>
+                    )}
+                    {/* Lo marcado, siempre arriba: se ve y se quita sin buscarlo en su grupo */}
+                    {listed.selected.length > 0 && (
+                      <div>
+                        <p className="px-1 text-xs font-semibold text-muted">Seleccionados ({listed.selected.length})</p>
+                        <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Libros seleccionados">
+                          {listed.selected.map((b) => (
+                            <li key={b.id}>
+                              <button
+                                type="button"
+                                onClick={() => toggleBook(b.id)}
+                                aria-label={`Quitar ${b.name}`}
+                                className="flex min-h-8 items-center gap-1.5 rounded-full border border-brand/60 bg-brand/10 py-1 pl-3 pr-2 text-xs font-semibold text-fg transition-colors hover:border-brand"
+                              >
+                                {b.name} <X size={12} aria-hidden="true" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {listed.groups.map((g) => (
+                      <BookGroup
+                        key={g.origin}
+                        title={g.label}
+                        books={g.books}
+                        pickedCount={g.picked}
+                        picked={picked}
+                        onToggle={toggleBook}
+                        // Con pocos libros o al buscar, todo a la vista; si no, los grupos plegados para no hacer una lista larga
+                        open={!!query.trim() || extraBooks.length <= 8 || listed.groups.length === 1}
+                      />
                     ))}
+                    {query.trim() && listed.matches === 0 && (
+                      <p className="flex items-center gap-2 px-1 text-sm text-muted"><SearchX size={16} aria-hidden="true" /> Ningún libro coincide.</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -206,5 +255,54 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
         document.body,
       )}
     </>
+  );
+}
+
+// Edición (2024 o 2014) de un libro, como etiqueta discreta (la procedencia ya la dice su grupo)
+function BookTags({ book }: { book: BookOption }) {
+  const edition = bookEdition(book);
+  return (
+    <>
+      {edition && (
+        <span
+          title={edition === "2024" ? "Pensado para las reglas de 2024" : "De las reglas de 2014"}
+          className={`rounded-md px-1.5 py-0.5 text-xs font-bold leading-none ${edition === "2024" ? "bg-brand text-white" : "border border-line-strong text-muted"}`}
+        >
+          {edition}
+        </span>
+      )}
+      <span className="sr-only">{BOOK_ORIGIN_LABEL[bookOrigin(book)]}</span>
+    </>
+  );
+}
+
+// Un grupo de libros con casillas, plegable; en su cabecera, cuántos tiene y cuántos hay marcados
+function BookGroup({ title, books, pickedCount, picked, onToggle, open }: {
+  title: string;
+  books: BookOption[];
+  pickedCount: number;
+  picked: string[];
+  onToggle: (id: string) => void;
+  open: boolean;
+}) {
+  return (
+    // `key` con el estado inicial: al buscar se vuelven a abrir
+    <details key={String(open)} open={open} className="group/books">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md px-1 text-xs font-semibold text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+        <ChevronDown size={14} aria-hidden="true" className="shrink-0 -rotate-90 transition-transform group-open/books:rotate-0" />
+        {title} <span className="font-normal">({books.length}{pickedCount > 0 ? ` · ${pickedCount} ${pickedCount === 1 ? "marcado" : "marcados"}` : ""})</span>
+      </summary>
+      <ul className="mt-1 space-y-0.5">
+        {books.map((b) => (
+          <li key={b.id}>
+            <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-surface/60">
+              <input type="checkbox" checked={picked.includes(b.id)} onChange={() => onToggle(b.id)} className="size-4 shrink-0 accent-brand" />
+              <span className="min-w-0 flex-1 text-fg">{b.name}</span>
+              <span className="flex shrink-0 items-center gap-1.5"><BookTags book={b} /></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

@@ -54,6 +54,18 @@ describe("permisos de las funciones nuevas de campaña", () => {
     expect(Array.isArray(writes[0][1])).toBe(true);
     expect(writes[0][2]).toMatchObject({ updatePipeline: true });
   });
+  it("el DM no responde a la asistencia de su propia sesión", async () => {
+    auth.user = { id: DM, username: "dm" };
+    db.results["Campaign.updateOne"] = { matchedCount: 1 };
+    expect((await call(rsvp.PUT, { answer: "yes", at: "2026-11-22T17:00:00Z" })).status).toBe(403);
+    expect(db.callsOf("Campaign", "updateOne")).toEqual([]);
+  });
+  it("la escritura excluye al DM aunque la campaña cambie de dueño entre medias", async () => {
+    db.results["Campaign.updateOne"] = { matchedCount: 1 };
+    await call(rsvp.PUT, { answer: "maybe", at: "2026-11-22T17:00:00Z" });
+    const filter = db.callsOf("Campaign", "updateOne")[0][0] as { owner: { $ne: unknown } };
+    expect(String(filter.owner.$ne)).toBe(PLAYER);
+  });
   it("si la convocatoria cambió, devuelve conflicto sin escribir en otra sesión", async () => {
     db.results["Campaign.updateOne"] = { matchedCount: 0 };
     expect((await call(rsvp.PUT, { answer: "yes", at: "2026-11-22T17:00:00Z" })).status).toBe(409);

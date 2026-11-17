@@ -51,7 +51,7 @@ export default function InspirationBox({ characterId, initial, isOwner, classNam
   };
 
   const frame = `flex h-10 w-full items-center justify-center gap-2 rounded-md border px-3 font-heading text-sm font-bold uppercase transition-colors print:hidden ${
-    on ? "border-brand bg-brand/15 text-white" : "border-line-strong text-fg"
+    on ? "border-brand bg-brand/15 text-fg" : "border-line-strong text-fg"
   }`;
   const content = (
     <>

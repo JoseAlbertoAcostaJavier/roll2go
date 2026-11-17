@@ -649,7 +649,7 @@ export default function CampaignForm({
       {formError && <p className="text-sm text-brand-soft" role="alert">{formError}</p>}
 
       {/* Barra de acciones fija abajo: con seis secciones, «Guardar» siempre a mano */}
-      <div className="sticky bottom-0 z-20 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+      <div className="sticky bottom-0 z-20 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-3 sm:mx-0 sm:rounded-xl sm:border sm:px-4">
         <button
           type="submit"
           disabled={loading}

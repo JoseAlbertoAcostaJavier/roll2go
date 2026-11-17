@@ -12,7 +12,7 @@ export default function PartyTable({ rows }: { rows: PartyRow[] }) {
       {/* Escritorio: tabla */}
       <div className="hidden overflow-x-auto rounded-xl border border-line md:block">
         <table className="w-full text-sm">
-          <caption className="sr-only">Valores de mesa de los personajes del grupo</caption>
+          <caption className="sr-only">Pantalla del DM: valores de los personajes del grupo</caption>
           <thead className="bg-surface">
             <tr>
               <th scope="col" className={th}>Personaje</th>

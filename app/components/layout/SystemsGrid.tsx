@@ -3,82 +3,95 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { isSystemAvailable, system, systemHref, type System } from "@/lib/utils/systems";
 
-function SystemCardBody({ s, available }: { s: System; available: boolean }) {
+/* Tarjeta grande de un sistema que ya se puede usar: la ilustración a la derecha y el texto a la izquierda. */
+function PlayableCard({ s, href }: { s: System; href: string }) {
   return (
-    <>
+    <Link
+      href={href}
+      className="group relative flex min-h-80 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-lg transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0 lg:min-h-96"
+    >
       <Image
         src={s.image}
         alt=""
         fill
-        sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-        className={`object-cover object-right transition duration-500 ease-out motion-reduce:transition-none ${
-          available ? "group-hover:scale-105 group-focus-visible:scale-105" : "opacity-70 brightness-75 saturate-[.45] group-hover:scale-[1.015]"
-        }`}
+        sizes="(min-width: 1280px) 1240px, 100vw"
+        className="object-cover object-right transition duration-500 ease-out group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none"
       />
-      {/* La tarjeta es menos apaisada que la imagen y recorta parte de su degradado: este asegura que el texto se lea */}
-      <span aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-[#17171b] from-20% via-[#17171b]/60 via-40% to-transparent to-60% max-sm:via-[#17171b]/85 max-sm:to-[#17171b]/30 xl:via-[#17171b]/70 xl:via-42% xl:to-72%" />
+      {/* La tarjeta recorta parte del degradado de la imagen: este asegura que el texto se lea */}
+      <span aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-surface from-25% via-surface/70 via-45% to-transparent to-70% max-sm:via-surface/85 max-sm:to-surface/40" />
 
-      <div className="relative flex max-w-[min(100%,24rem)] flex-col items-start p-6 sm:max-w-[58%] lg:p-8 xl:max-w-[70%] xl:p-4">
-        <span className={`flex items-center gap-2 rounded-full border px-3 py-1 font-heading text-[.68rem] font-bold xl:px-2 xl:py-0.5 xl:text-[.58rem] uppercase tracking-[.14em] ${
-          available ? "border-brand/50 bg-brand/15 text-brand-soft" : "border-line-strong bg-black/30 text-muted"
-        }`}>
-          {available && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-soft" />}
-          {available ? "Disponible" : "Próximamente"}
-        </span>
-
-        <h3 className="mt-5 xl:mt-2.5">
+      <div className="relative flex max-w-[min(100%,28rem)] flex-col items-start p-6 sm:max-w-[55%] lg:p-10">
+        <h3>
           <span className="sr-only">{s.name}</span>
           <span aria-hidden="true" className="block">
             {s.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.logo} alt="" className={`h-14 w-auto max-w-full lg:h-16 xl:h-9 ${available ? "" : "opacity-80 saturate-50"}`} />
+              <img src={s.logo} alt="" className="h-14 w-auto max-w-full lg:h-18" />
             ) : (
-              <span className={`block font-display text-3xl leading-tight lg:text-4xl xl:text-xl ${available ? "text-white" : "text-fg"}`}>{s.title}</span>
+              <span className="block font-display text-3xl leading-tight text-fg lg:text-4xl">{s.title}</span>
             )}
-            <span className={`mt-2 block font-display text-2xl leading-none lg:text-3xl xl:mt-1 xl:text-base ${available ? "text-fg" : "text-muted"}`}>{s.edition}</span>
+            <span className="mt-2 block font-display text-2xl leading-none text-fg lg:text-3xl">{s.edition}</span>
           </span>
         </h3>
-
-        <span aria-hidden="true" className={`mt-4 h-0.5 w-14 shrink-0 xl:hidden ${available ? "bg-brand" : "bg-line-strong"}`} />
-        <p className={`mt-4 text-sm leading-relaxed xl:mt-1.5 xl:text-xs xl:leading-snug ${available ? "text-fg" : "text-muted"}`}>{s.text}</p>
-
-        {available && (
-          <span className="mt-auto flex items-center gap-2 pt-5 font-heading text-sm font-bold xl:pt-2 xl:text-[.7rem] uppercase tracking-wider text-brand-soft">
-            <span className="border-b-2 border-brand pb-0.5">Explorar sistema</span>
-            <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1.5 motion-reduce:transition-none" />
-          </span>
-        )}
+        <span aria-hidden="true" className="mt-4 h-0.5 w-14 shrink-0 bg-brand" />
+        <p className="mt-4 text-sm leading-relaxed text-fg sm:text-base">{s.text}</p>
+        <span className="mt-auto flex items-center gap-2 pt-6 font-heading text-sm font-bold text-brand-soft">
+          <span className="border-b-2 border-brand pb-0.5">Explorar sistema</span>
+          <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1.5 motion-reduce:transition-none" />
+        </span>
       </div>
-    </>
+    </Link>
   );
 }
 
-const card = "group relative flex min-h-88 overflow-hidden rounded-xl border bg-[#17171b] xl:aspect-16/10 xl:min-h-0";
-
-export default function SystemsGrid() {
-  // Primero los que se pueden usar, sin cambiar el orden del resto
-  const ordered = [...system].sort((a, b) => Number(isSystemAvailable(b)) - Number(isSystemAvailable(a)));
+/* Tarjeta compacta de un sistema que llegará más adelante: la ilustración atenuada (se reconoce, pero no compite con
+   los que ya se pueden usar) y el logotipo o el nombre con su edición. No enlaza a nada. */
+function UpcomingCard({ s }: { s: System }) {
   return (
-    <section id="sistemas">
-      <h2 className="mb-5 font-heading text-2xl font-bold">Sistemas</h2>
-      <div className="grid gap-5 pb-16 md:grid-cols-2 xl:grid-cols-3">
-        {ordered.map((s) => {
+    <li className="relative flex h-36 overflow-hidden rounded-xl border border-line bg-surface sm:h-40">
+      <Image src={s.image} alt="" fill sizes="(min-width: 1024px) 20vw, 50vw" className="object-cover object-right opacity-60 saturate-75" />
+      <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-surface from-15% via-surface/60 via-50% to-transparent" />
+      <div className="relative mt-auto p-3 sm:p-4">
+        <h3>
+          <span className="sr-only">{s.name}</span>
+          <span aria-hidden="true" className="block">
+            {s.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={s.logo} alt="" className="h-7 w-auto max-w-full opacity-90 sm:h-8" />
+            ) : (
+              <span className="block font-display text-lg leading-tight text-fg sm:text-xl">{s.title}</span>
+            )}
+            <span className="mt-1 block text-meta text-muted">{s.edition}</span>
+          </span>
+        </h3>
+      </div>
+    </li>
+  );
+}
+
+/* Sistemas: «Juega ahora» con los que ya tienen creador (destacados) y «Próximos sistemas», más compactos. */
+export default function SystemsGrid() {
+  const playable = system.filter(isSystemAvailable);
+  const upcoming = system.filter((s) => !isSystemAvailable(s));
+  return (
+    <section id="sistemas" aria-labelledby="systems-title" className="scroll-mt-6 pb-16">
+      <h2 id="systems-title" className="mb-5 font-heading text-2xl font-bold">Juega ahora</h2>
+      <div className="grid gap-5">
+        {playable.map((s) => {
           const href = systemHref(s);
-          return href ? (
-            <Link
-              key={s.id}
-              href={href}
-              className={`${card} border-line-strong shadow-lg transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
-            >
-              <SystemCardBody s={s} available />
-            </Link>
-          ) : (
-            <div key={s.id} className={`${card} border-line`}>
-              <SystemCardBody s={s} available={false} />
-            </div>
-          );
+          return href ? <PlayableCard key={s.id} s={s} href={href} /> : null;
         })}
       </div>
+
+      {upcoming.length > 0 && (
+        <>
+          <h2 className="mb-1 mt-10 font-heading text-xl font-bold">Próximos sistemas</h2>
+          <p className="mb-4 text-sm text-muted">Llegarán más adelante a Roll2Go.</p>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+            {upcoming.map((s) => <UpcomingCard key={s.id} s={s} />)}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

@@ -47,7 +47,7 @@ export default function ClassTable({ data, featureName, renderFeature, currentLe
               <tr
                 key={r.level}
                 aria-current={current ? "true" : undefined}
-                className={current ? "bg-brand/15 font-semibold text-white" : currentLevel && r.level < currentLevel ? "text-muted" : "even:bg-surface/40"}
+                className={current ? "bg-brand/15 font-semibold text-fg" : currentLevel && r.level < currentLevel ? "text-muted" : "even:bg-surface/40"}
               >
                 <td className="px-2 py-1.5">{r.level}</td>
                 <td className="px-2 py-1.5">+{r.proficiency}</td>

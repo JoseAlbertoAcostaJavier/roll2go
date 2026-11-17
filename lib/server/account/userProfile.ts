@@ -6,12 +6,14 @@ import { User } from "@/lib/models/User";
 import { Friendship } from "@/lib/models/Friendship";
 import { Character } from "@/lib/models/Character";
 import { relationBetween } from "@/lib/server/social/friends";
-import { blockStatus } from "@/lib/server/social/blocks";
+import { blockStatus, blockedIdsOf } from "@/lib/server/social/blocks";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
-import { BANNER_NONE, BANNER_ROTATE, bannerOf, canSee, privacyOf, type Viewer } from "@/lib/shared/profile";
-import type { ProfileCharacter, ProfilePage, UserCard } from "@/lib/shared/users";
+import {
+  BANNER_NONE, BANNER_ROTATE, bannerOf, bannerSeed, canSee, privacyOf, stablePick, type ProfilePreview, type Viewer,
+} from "@/lib/shared/profile";
+import type { ProfileCharacter, ProfilePage, Relation, UserCard } from "@/lib/shared/users";
 import { system as rpgSystems } from "@/lib/utils/systems";
 export type { ProfilePage } from "@/lib/shared/users";
 
@@ -26,9 +28,18 @@ type UserDoc = {
 
 const avatarOf = (id: unknown) => (id ? `/api/images/${id}` : null);
 
+/** Amistades que se revisan como mucho para contar y listar los amigos de un perfil. */
+const FRIEND_SCAN_LIMIT = 1000;
+
 /* Perfil de `username` visto por `viewerId`, con la relación entre ambos y los bloqueos. Un bloqueo en cualquier
-   sentido cuenta como «otro» aunque fueran amigos. null si no existe o no está verificado. */
-export async function loadProfilePage(viewerId: string, username: string): Promise<ProfilePage | null> {
+   sentido cuenta como «otro» aunque fueran amigos. null si no existe o no está verificado.
+   Con `preview` («Ver como visitante»), el dueño ve su propio perfil como un desconocido o como un amigo: se simula el
+   visitante y se aplica la misma privacidad. Solo vale para el propio perfil; en uno ajeno se ignora. */
+export async function loadProfilePage(
+  viewerId: string,
+  username: string,
+  opts: { preview?: ProfilePreview | null; now?: Date } = {},
+): Promise<ProfilePage | null> {
   await connectDB();
   const u = await User.findOne({ usernameLower: username.toLowerCase(), verified: true })
     .select("username displayName pronouns location bio avatarId lookingForGroup favoriteSystems playingSince privacy createdAt banner")
@@ -37,26 +48,34 @@ export async function loadProfilePage(viewerId: string, username: string): Promi
   const ownerId = String(u._id);
 
   const self = ownerId === viewerId;
-  const [relation, block] = self
-    ? (["none", { byMe: false, byThem: false, any: false }] as const)
-    : await Promise.all([relationBetween(viewerId, ownerId), blockStatus(viewerId, ownerId)]);
-  const viewer: Viewer = self ? "self" : relation === "friend" && !block.any ? "friend" : "other";
+  const preview = self ? (opts.preview ?? null) : null;
+  const noBlock = { byMe: false, byThem: false, any: false };
+  let relation: Relation;
+  let block: { byMe: boolean; byThem: boolean; any: boolean };
+  if (preview) [relation, block] = [preview === "friend" ? "friend" : "none", noBlock];
+  else if (self) [relation, block] = ["none", noBlock];
+  else [relation, block] = await Promise.all([relationBetween(viewerId, ownerId), blockStatus(viewerId, ownerId)]);
+  const viewer: Viewer = preview
+    ? (preview === "friend" ? "friend" : "other")
+    : self ? "self" : relation === "friend" && !block.any ? "friend" : "other";
 
   const privacy = privacyOf(u.privacy);
   const seeCharacters = canSee(privacy.characters, viewer);
   const seeFriends = canSee(privacy.friends, viewer);
-  const friendFilter = { status: "accepted", $or: [{ requester: u._id }, { recipient: u._id }] };
   const characterFilter = { owner: u._id, ...(viewer === "self" ? {} : { status: { $ne: "npc" } }) };
+  // Un visitante real no ve en la lista de amigos a nadie con quien tenga un bloqueo (en cualquier sentido)
+  const hiddenFriends = seeFriends && !self ? new Set(await blockedIdsOf(viewerId)) : new Set<string>();
 
-  const [friendCount, characterCount, characters, friends] = await Promise.all([
-    seeFriends ? Friendship.countDocuments(friendFilter) : null,
+  // Los contadores salen de lo mismo que se lista: el visitante cuenta solo lo que puede ver
+  const [characterCount, characters, friendList] = await Promise.all([
     seeCharacters ? Character.countDocuments(characterFilter) : null,
     seeCharacters ? characterCards(characterFilter) : null,
-    seeFriends ? friendCards(ownerId, friendFilter) : null,
+    seeFriends ? friendCards(ownerId, hiddenFriends) : null,
   ]);
 
-  // Portada: el personaje que eligió (es una elección pública, así que se ve aunque sus personajes sean privados) o, con
-  // «rotar», un retrato al azar de los personajes que el visitante puede ver; cambia en cada visita
+  // Portada: el personaje que eligió (es una elección pública, así que se ve aunque sus personajes sean privados; el
+  // formulario lo avisa al elegirlo) o, con «rotar», un retrato de los personajes que el visitante puede ver, el mismo
+  // durante todo el día (`bannerSeed`)
   const banner = bannerOf(u.banner);
   let bannerUrl: string | null = null;
   if (banner !== BANNER_NONE && banner !== BANNER_ROTATE) {
@@ -64,8 +83,10 @@ export async function loadProfilePage(viewerId: string, username: string): Promi
     bannerUrl = chosen?.portraitId ? avatarOf(chosen.portraitId) : null;
   }
   if (banner === BANNER_ROTATE || (banner !== BANNER_NONE && !bannerUrl)) {
-    const pool = (characters ?? []).filter((c) => c.portraitUrl && c.status !== "npc");
-    bannerUrl = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)].portraitUrl : null;
+    const pool = (characters ?? [])
+      .filter((c) => c.portraitUrl && c.status !== "npc")
+      .sort((a, b) => a.id.localeCompare(b.id));
+    bannerUrl = stablePick(pool, bannerSeed(ownerId, preview ? `preview-${preview}` : viewerId, opts.now))?.portraitUrl ?? null;
   }
 
   return {
@@ -88,11 +109,12 @@ export async function loadProfilePage(viewerId: string, username: string): Promi
     blockedByMe: block.byMe,
     blockedByThem: block.byThem,
     privacy: viewer === "self" ? privacy : null,
-    friendCount,
+    friendCount: friendList ? friendList.length : null,
     characterCount,
     characters,
-    friends,
+    friends: friendList ? friendList.slice(0, PROFILE_LIST_LIMIT) : null,
     bannerUrl,
+    preview,
   };
 }
 
@@ -119,10 +141,17 @@ async function characterCards(filter: Record<string, unknown>): Promise<ProfileC
   });
 }
 
-// Amigos del perfil (los de las amistades aceptadas más recientes; las cuentas borradas no salen)
-async function friendCards(ownerId: string, filter: Record<string, unknown>): Promise<UserCard[]> {
-  const rows = await Friendship.find(filter).select("requester recipient").sort({ updatedAt: -1 }).limit(PROFILE_LIST_LIMIT).lean();
-  const ids = rows.map((r) => (String(r.requester) === ownerId ? String(r.recipient) : String(r.requester)));
+/* Amigos del perfil (los de las amistades aceptadas más recientes), sin cuentas borradas ni las personas de `hidden`.
+   Devuelve la lista entera revisada: el contador es su longitud y se muestran los primeros PROFILE_LIST_LIMIT. */
+async function friendCards(ownerId: string, hidden: Set<string>): Promise<UserCard[]> {
+  const rows = await Friendship.find({ status: "accepted", $or: [{ requester: ownerId }, { recipient: ownerId }] })
+    .select("requester recipient")
+    .sort({ updatedAt: -1 })
+    .limit(FRIEND_SCAN_LIMIT)
+    .lean();
+  const ids = rows
+    .map((r) => (String(r.requester) === ownerId ? String(r.recipient) : String(r.requester)))
+    .filter((id) => !hidden.has(id));
   const users = await User.find({ _id: { $in: ids } }).select("username displayName avatarId").lean<UserDoc[]>();
   const byId = new Map(users.map((x) => [String(x._id), x]));
   return ids.flatMap((id) => {

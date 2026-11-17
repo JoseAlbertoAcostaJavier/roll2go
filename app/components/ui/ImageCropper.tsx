@@ -16,8 +16,8 @@ const CORNERS: { id: CropCorner; label: string; place: string }[] = [
 type Drag = { mode: "move" | CropCorner; px: number; py: number; crop: SquareCrop; scale: number };
 
 /* Ventana para elegir la parte cuadrada de una imagen; con las flechas mueve la selección y con + y - cambia su tamaño. */
-export default function ImageCropper({ src, fileName, opener, onCancel, onDone }: {
-  src: string; fileName: string; opener: HTMLElement | null; onCancel: () => void; onDone: (file: File) => void;
+export default function ImageCropper({ src, fileName, opener, onCancel, onDone, title = "Recortar retrato" }: {
+  src: string; fileName: string; opener: HTMLElement | null; onCancel: () => void; onDone: (file: File) => void; title?: string;
 }) {
   const image = useRef<HTMLImageElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -93,7 +93,7 @@ export default function ImageCropper({ src, fileName, opener, onCancel, onDone }
   const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 
   return (
-    <CampaignDialog title="Recortar retrato" opener={opener} onClose={onCancel}>
+    <CampaignDialog title={title} opener={opener} onClose={onCancel}>
       <div className="flex justify-center">
         <div className="relative overflow-hidden leading-none">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { requireUser } from "@/lib/server/auth/currentUser";
+import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
@@ -14,6 +14,7 @@ import RoundIcon from "@/app/components/ui/RoundIcon";
 import BookGroups, { type CatalogGroup } from "@/app/components/systems/BookGroups";
 import CatalogCard from "@/app/components/systems/CatalogCard";
 import { catalogButton } from "@/app/components/systems/catalogStyles";
+import { pageTitle } from "@/app/components/ui/formStyles";
 
 export const metadata: Metadata = { title: "Clases" };
 
@@ -22,8 +23,8 @@ const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.
 // Clases de los libros del usuario, agrupadas por libro (las reglas básicas primero); cada tarjeta lleva a su detalle
 export default async function ClassesPage({ params }: { params: Promise<{ system: string }> }) {
   const { system: id } = await params;
-  const user = await requireUser(`/systems/${encodeURIComponent(id)}/classes`);
-  const books = await usableBooks({ userId: user.id, systemId: id });
+  const user = await getCurrentUser();
+  const books = await usableBooks({ userId: user?.id ?? null, systemId: id });
   const [entries, core] = await Promise.all([listFullEntries(books, "class"), coreBookIds()]);
   const base = `/systems/${encodeURIComponent(id)}`;
 
@@ -63,7 +64,7 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
       <Link href={base} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
         <ChevronLeft size={16} aria-hidden="true" /> {systemById(id)?.name}
       </Link>
-      <h1 className="mb-6 font-heading text-3xl font-extrabold text-white">Clases</h1>
+      <h1 className={`mb-6 ${pageTitle}`}>Clases</h1>
       <BookGroups groups={groups} searchLabel="Buscar clases" empty="No hay clases en tus libros." />
     </div>
   );

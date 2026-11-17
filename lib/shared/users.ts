@@ -1,5 +1,5 @@
 // Tipos de usuario compartidos entre servidor y componentes (sin código de servidor)
-import type { ProfilePrivacy, Viewer } from "./profile";
+import type { ProfilePreview, ProfilePrivacy, Viewer } from "./profile";
 
 export type UserCard = {
   id: string;
@@ -48,4 +48,6 @@ export type ProfilePage = {
   friends: UserCard[] | null;
   /** Portada del perfil (ver `ProfileBanner`): un retrato de personaje, o null sin portada. */
   bannerUrl: string | null;
+  /** El dueño viendo su perfil como lo vería un visitante (`viewer` y `relation` son los simulados). */
+  preview: ProfilePreview | null;
 };

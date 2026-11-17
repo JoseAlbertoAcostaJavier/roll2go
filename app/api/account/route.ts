@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE_NAME } from "@/lib/server/auth/auth";
+import { COOKIE_NAME, rememberedSession, sessionCookieOptions, signSession } from "@/lib/server/auth/auth";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { deleteAccount, updateAccount } from "@/lib/server/account/settings";
 import { failureResponse } from "@/lib/server/result";
@@ -43,6 +43,13 @@ export async function PATCH(req: NextRequest) {
   if (!result.ok) return failureResponse(result);
   if (result.username !== undefined) return NextResponse.json({ username: result.username });
   if (result.pendingEmail !== undefined) return NextResponse.json({ pendingEmail: result.pendingEmail });
+  if (result.sessionsClosed) {
+    // Las demás sesiones se han cerrado; esta sigue abierta con un token nuevo (con la misma duración que tenía)
+    const remember = rememberedSession(req.cookies.get(COOKIE_NAME)?.value ?? "");
+    const res = NextResponse.json({ ok: true, sessionsClosed: true });
+    res.cookies.set(COOKIE_NAME, await signSession(session, remember), sessionCookieOptions(remember));
+    return res;
+  }
   return NextResponse.json({ ok: true });
 }
 

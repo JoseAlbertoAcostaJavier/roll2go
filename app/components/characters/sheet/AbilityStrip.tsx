@@ -18,11 +18,11 @@ export default function AbilityStrip({ d, show }: { d: SheetData; show: ShowStat
           return (
             <li key={a} className="min-w-0 sm:px-2">
               <div className="mb-2 flex items-center justify-center gap-2">
-                <span title={ABILITY_NAMES[a]} className="font-heading text-sm font-extrabold text-white">
+                <span title={ABILITY_NAMES[a]} className="font-heading text-sm font-extrabold text-fg">
                   <span aria-hidden="true">{ABILITY_ABBR[a]}</span>
                   <span className="sr-only">{ABILITY_NAMES[a]}</span>
                 </span>
-                <span className="rounded border border-line bg-surface px-1.5 text-xs font-bold text-fg">
+                <span className="rounded-md border border-line bg-surface px-1.5 text-xs font-bold text-fg">
                   <span className="sr-only">Puntuación: </span>{d.abilities[a].score}
                 </span>
               </div>

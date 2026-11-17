@@ -2,7 +2,10 @@
 
 export const RSVP_ANSWERS = ["yes", "maybe", "no"] as const;
 export type RsvpAnswer = (typeof RSVP_ANSWERS)[number];
-export const RSVP_LABELS: Record<RsvpAnswer, string> = { yes: "Voy", maybe: "Quizá", no: "No puedo" };
+/** Los botones de «¿Asistirás a la sesión?» y tu propia respuesta, en primera persona. */
+export const RSVP_LABELS: Record<RsvpAnswer, string> = { yes: "Asistiré", maybe: "Quizá", no: "No puedo" };
+/** El recuento del grupo («Asistirán (3): Ana, Leo…»). */
+export const RSVP_GROUP_LABELS: Record<RsvpAnswer, string> = { yes: "Asistirán", maybe: "Quizá", no: "No pueden" };
 
 export const MAX_PLACE = 200;
 export const MAX_SESSION_NOTE = 500;

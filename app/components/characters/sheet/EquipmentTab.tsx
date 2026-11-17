@@ -262,7 +262,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
                     <span aria-hidden="true" className={switchThumb} />
                   </label>
                 )}
-                <span className="font-semibold text-white">{l.name}</span>
+                <span className="font-semibold text-fg">{l.name}</span>
                 {info[l.id]?.rarity && <span className={tagChip}>{rarityName(info[l.id]!.rarity!)}</span>}
               </li>
             ))}

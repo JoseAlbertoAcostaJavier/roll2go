@@ -35,6 +35,8 @@ export type EmailPref = "messages" | "social" | CampaignEmailPref;
 export type EmailPrefs = {
   campaigns?: boolean; // interruptor antiguo: se usa para los tipos de campaña que no se han tocado
   messages?: boolean;
+  /** Si el correo de un mensaje incluye el texto (sin valor = sí). */
+  messagePreview?: boolean;
   social?: boolean;
   campaignTypes?: Partial<Record<CampaignEmailPref, boolean>>;
 };
@@ -47,6 +49,9 @@ export function wantsEmail(prefs: EmailPrefs | undefined, pref: EmailPref): bool
   if (pref === "messages" || pref === "social") return prefs?.[pref] ?? DEFAULTS[pref];
   return prefs?.campaignTypes?.[pref] ?? prefs?.campaigns ?? DEFAULTS.campaigns;
 }
+
+// ¿El correo de un mensaje directo incluye lo que te han escrito?
+export const wantsMessagePreview = (prefs: EmailPrefs | undefined) => prefs?.messagePreview !== false;
 
 // A qué opción de correo (Ajustes → Notificaciones) pertenece cada tipo. null = nunca se envía correo.
 export function emailPrefFor(type: NotificationType): EmailPref | null {

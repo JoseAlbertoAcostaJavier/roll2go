@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   notified: [] as Record<string, unknown>[],
   target: null as null | Record<string, unknown>,
   relation: "friend",
+  searchRelation: "outgoing",
   block: { byMe: false, byThem: false, any: false },
 }));
 
@@ -26,7 +27,7 @@ vi.mock("@/lib/server/social/friends", () => ({
   findUserByUsername: async () => state.target,
   relationBetween: async () => state.relation,
   relationOf: () => "friend",
-  relationsWith: async () => new Map([[OTHER, "outgoing"]]),
+  relationsWith: async () => new Map([[OTHER, state.searchRelation]]),
 }));
 vi.mock("@/lib/server/social/blocks", () => ({
   blockStatus: async () => state.block,
@@ -46,6 +47,7 @@ beforeEach(() => {
   db.reset();
   state.notified = [];
   state.target = other;
+  state.searchRelation = "outgoing";
   state.relation = "friend";
   state.block = { byMe: false, byThem: false, any: false };
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -171,6 +173,14 @@ describe("buscador e invitaciones", () => {
       ok: true, users: [{ username: "luis", displayName: "luis", avatarUrl: null, relation: "outgoing", lookingForGroup: false }],
     });
     expect(db.callsOf("User", "find")[0][0]).toMatchObject({ verified: true, _id: { $nin: [ME, "bloqueado"] } });
+  });
+
+  it("«Buscando grupo» solo se indica de los amigos: la búsqueda no sirve para descubrir a desconocidos", async () => {
+    db.results["User.find"] = [{ ...other, lookingForGroup: true }];
+    state.searchRelation = "none";
+    expect((await searchUsers(ME, "lu")) as unknown).toMatchObject({ users: [{ relation: "none", lookingForGroup: false }] });
+    state.searchRelation = "friend";
+    expect((await searchUsers(ME, "lu")) as unknown).toMatchObject({ users: [{ relation: "friend", lookingForGroup: true }] });
   });
 
   it("responder a una invitación que no es tuya: 404; rechazarla borra la invitación y su aviso", async () => {

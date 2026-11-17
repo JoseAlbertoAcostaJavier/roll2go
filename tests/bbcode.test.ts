@@ -35,3 +35,11 @@ describe("vídeos incrustados", () => {
     expect(embedForHost(embed, "roll2go.es")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
   });
 });
+
+describe("bbcode [img]", () => {
+  it("[img=descripción] guarda la descripción (el texto alternativo) y la URL como contenido", () => {
+    const [n] = parseBbcode("[img=Un dragón rojo sobre la torre]https://ejemplo.es/dragon.png[/img]");
+    expect(n).toMatchObject({ type: "el", tag: "img", arg: "Un dragón rojo sobre la torre" });
+    expect(plainText(n.type === "el" ? n.children : [])).toBe("https://ejemplo.es/dragon.png");
+  });
+});

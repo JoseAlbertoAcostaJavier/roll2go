@@ -78,7 +78,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
             )}
           </div>
           {data.number !== null && (
-            <a href={`#msg-${data.id}`} className="text-xs text-muted hover:text-white" aria-label={`Enlace a la respuesta ${data.number}`}>
+            <a href={`#msg-${data.id}`} className="text-xs text-muted hover:text-fg" aria-label={`Enlace a la respuesta ${data.number}`}>
               #{data.number}
             </a>
           )}

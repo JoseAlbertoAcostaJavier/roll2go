@@ -47,6 +47,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
           isDm={isDm}
           userId={session.id}
           people={peopleLite}
+          dmId={ownerId}
           hadSession={hadSession}
         />
 
@@ -87,7 +88,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
             <div className="flex flex-wrap items-center gap-2">
               {isDm && party.length > 0 && <MilestoneLevelUp campaignId={id} suggested={partyLevel + 1} />}
               <Link href={`/campaigns/${id}/characters`} className="inline-flex min-h-10 items-center px-1 text-sm font-semibold text-muted hover:text-fg hover:underline">
-                {isDm ? "Valores de mesa" : "Ver personajes"}
+                {isDm ? "Pantalla del DM" : "Ver personajes"}
               </Link>
             </div>
           </div>

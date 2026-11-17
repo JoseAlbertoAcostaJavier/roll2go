@@ -44,17 +44,46 @@ export function playingSinceOf(raw: unknown, now = new Date()): number | null {
   return typeof n === "number" && Number.isInteger(n) && n >= FIRST_YEAR && n <= now.getFullYear() ? n : null;
 }
 
-/** «Juega desde 2015 · 11 años» o «Empezó este año». */
+/** Experiencia en dos partes: el dato principal («11 años jugando al rol») y el año como dato secundario («Desde 2015»). */
+export function experienceOf(since: number, now = new Date()): { main: string; detail: string } {
+  const years = now.getFullYear() - since;
+  if (years <= 0) return { main: "Empezó a jugar este año", detail: `Desde ${since}` };
+  return { main: `${years} ${years === 1 ? "año" : "años"} jugando al rol`, detail: `Desde ${since}` };
+}
+
+/** «Juega desde 2015 · 11 años» o «Empezó este año» (texto en una línea). */
 export function experienceText(since: number, now = new Date()) {
   const years = now.getFullYear() - since;
   if (years <= 0) return "Empezó a jugar este año";
   return `Juega desde ${since} · ${years} ${years === 1 ? "año" : "años"}`;
 }
 
-/** Portada del perfil: un retrato de sus personajes al azar en cada visita, ninguna, o el id de un personaje concreto. */
+/** Portada del perfil: un retrato de sus personajes que va rotando, ninguna, o el id de un personaje concreto. */
 export type ProfileBanner = "rotate" | "none" | string;
 export const BANNER_ROTATE = "rotate";
 export const BANNER_NONE = "none";
 /** Valor de portada válido (el id de personaje se comprueba después contra los suyos); lo demás vale «rotar». */
 export const bannerOf = (raw: unknown): ProfileBanner =>
   raw === BANNER_NONE || (typeof raw === "string" && /^[a-f0-9]{24}$/.test(raw)) ? (raw as string) : BANNER_ROTATE;
+
+/* «Ir rotando»: el retrato se elige con una semilla por dueño, visitante y día, así que no cambia al pasar de una
+   pestaña del perfil a otra ni al recargar; cambia al día siguiente. Solo se elige entre lo que el visitante ya puede
+   ver (lo decide el servidor). */
+export function bannerSeed(ownerId: string, viewerId: string, now = new Date()) {
+  return `${ownerId}:${viewerId}:${now.toISOString().slice(0, 10)}`;
+}
+
+/** Elemento estable para una semilla (FNV-1a): la misma semilla y la misma lista dan siempre el mismo. */
+export function stablePick<T>(items: T[], seed: string): T | null {
+  if (items.length === 0) return null;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return items[h % items.length];
+}
+
+/** «Ver como visitante» en el propio perfil: como alguien que no es tu amigo o como un amigo. */
+export type ProfilePreview = "public" | "friend";
+export const previewOf = (raw: unknown): ProfilePreview | null => (raw === "public" || raw === "friend" ? raw : null);

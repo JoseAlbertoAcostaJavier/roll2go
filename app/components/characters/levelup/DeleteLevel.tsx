@@ -6,7 +6,7 @@ import { LoaderCircle, Trash2 } from "lucide-react";
 import { CampaignDialog } from "@/app/components/campaigns/CharacterActions";
 
 const secondaryButton =
-  "flex items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-semibold transition-colors hover:border-brand hover:text-white disabled:opacity-50";
+  "flex items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-semibold transition-colors hover:border-brand hover:text-fg disabled:opacity-50";
 
 /* Borra el último nivel del personaje tras confirmarlo (`DELETE /api/characters/[id]/levels/last`). */
 export default function DeleteLevel({ characterId, level, redirectTo, buttonClass }: {
@@ -53,7 +53,7 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
           <p className="mb-5 text-sm text-muted">Se perderán los PG, rasgos y elecciones del nivel {level}.</p>
           {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
           <div className="flex flex-wrap justify-end gap-3">
-            <button type="button" data-autofocus onClick={() => setAsking(null)} disabled={loading} className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50">
+            <button type="button" data-autofocus onClick={() => setAsking(null)} disabled={loading} className="rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-fg disabled:opacity-50">
               Cancelar
             </button>
             <button type="button" onClick={run} disabled={loading} className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50">

@@ -179,8 +179,8 @@ export default function ChatThread({
                   <div
                     className={`max-w-[80%] whitespace-pre-wrap wrap-break-word px-3.5 py-2 text-sm leading-relaxed ${
                       m.mine
-                        ? `self-end bg-brand text-white ${groupedWithPrev ? "rounded-2xl rounded-tr-md" : "rounded-2xl"} ${lastOfGroup ? "rounded-br-md" : ""}`
-                        : `self-start bg-surface text-fg ${groupedWithPrev ? "rounded-2xl rounded-tl-md" : "rounded-2xl"} ${lastOfGroup ? "rounded-bl-md" : ""}`
+                        ? `self-end bg-line text-fg ${groupedWithPrev ? "rounded-xl rounded-tr-md" : "rounded-xl"} ${lastOfGroup ? "rounded-br-md" : ""}`
+                        : `self-start bg-surface text-fg ${groupedWithPrev ? "rounded-xl rounded-tl-md" : "rounded-xl"} ${lastOfGroup ? "rounded-bl-md" : ""}`
                     }`}
                   >
                     {m.text}

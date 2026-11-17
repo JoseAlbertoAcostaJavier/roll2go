@@ -129,6 +129,7 @@ export function campaignCardOf(
   return {
     id: String(c._id),
     name: c.name,
+    systemId: c.systemId as string,
     systemName: rpgSystems.find((r) => r.id === c.systemId)?.name ?? c.systemId,
     status: c.status as string,
     imageId: c.imageId ? String(c.imageId) : null,

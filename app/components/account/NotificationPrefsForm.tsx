@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
-import { card, cardTitle, primaryButton, successClass } from "@/app/components/ui/formStyles";
+import { BellRing } from "lucide-react";
+import SaveBar from "@/app/components/account/SaveBar";
+import useUnsavedChanges from "@/app/components/account/useUnsavedChanges";
+import { cardTitle } from "@/app/components/ui/formStyles";
 import { CAMPAIGN_EMAIL_PREFS, type CampaignEmailPref } from "@/lib/shared/notificationText";
 
 export type Prefs = {
   messages: boolean;
+  /** El correo de un mensaje incluye lo que te han escrito. */
+  messagePreview: boolean;
   social: boolean;
   campaignTypes: Record<CampaignEmailPref, boolean>;
 };
@@ -20,16 +24,18 @@ function Option({
   title,
   desc,
   inputRef,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   title: string;
   desc: string;
   inputRef?: React.Ref<HTMLInputElement>;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-md p-2 transition-colors hover:bg-surface">
-      <input ref={inputRef} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={checkbox} />
+    <label className={`flex items-start gap-3 rounded-md p-2 transition-colors ${disabled ? "opacity-60" : "cursor-pointer hover:bg-surface"}`}>
+      <input ref={inputRef} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className={checkbox} />
       <span>
         <span className="block font-semibold">{title}</span>
         <span className="block text-sm text-muted">{desc}</span>
@@ -41,6 +47,9 @@ function Option({
 export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
   const router = useRouter();
   const [prefs, setPrefs] = useState<Prefs>(initial);
+  const [baseline, setBaseline] = useState<Prefs>(initial);
+  const dirty = JSON.stringify(prefs) !== JSON.stringify(baseline);
+  useUnsavedChanges(dirty);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -63,7 +72,7 @@ export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
     setSaved(false);
   }
 
-  function set<K extends "messages" | "social">(key: K, v: boolean) {
+  function set<K extends "messages" | "messagePreview" | "social">(key: K, v: boolean) {
     setPrefs((p) => ({ ...p, [key]: v }));
     setSaved(false);
   }
@@ -81,6 +90,7 @@ export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) return setError(data?.error ?? `El servidor ha respondido con un error (${res.status}).`);
+      setBaseline(prefs);
       setSaved(true);
       router.refresh();
     } catch {
@@ -91,9 +101,13 @@ export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
   }
 
   return (
-    <form onSubmit={save} className={card}>
+    <form onSubmit={save} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
       <h2 className={cardTitle}>Notificaciones por correo</h2>
-      <p className="mb-5 text-sm text-muted">Elige qué notificaciones quieres recibir por correo.</p>
+      <p className="mb-3 text-sm text-muted">Elige qué avisos quieres recibir también por correo.</p>
+      <p className="mb-5 flex gap-2 rounded-lg border border-line bg-surface p-3 text-sm text-fg">
+        <BellRing size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+        Desactivar un correo no quita el aviso: lo seguirás viendo en la campana de notificaciones de Roll2Go.
+      </p>
 
       <div className="space-y-1">
         <fieldset>
@@ -124,18 +138,21 @@ export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
           checked={prefs.messages}
           onChange={(v) => set("messages", v)}
           title="Mensajes"
-          desc="Cuando alguien te escribe un mensaje directo. El correo incluye lo que te ha dicho."
+          desc="Cuando un amigo te escribe un mensaje directo."
         />
+        <div className="ml-4 border-l-2 border-line pl-4">
+          <Option
+            checked={prefs.messages && prefs.messagePreview}
+            disabled={!prefs.messages}
+            onChange={(v) => set("messagePreview", v)}
+            title="Incluir el texto del mensaje"
+            desc="Si lo desactivas, el correo solo dice quién te ha escrito, sin lo que te ha dicho."
+          />
+        </div>
         <Option checked={prefs.social} onChange={(v) => set("social", v)} title="Social" desc="Solicitudes de amistad y aceptaciones." />
       </div>
 
-      {error && <p className="mt-4 text-sm text-danger" role="alert">{error}</p>}
-      <div className="mt-6 flex items-center gap-4">
-        <button type="submit" disabled={loading} className={primaryButton}>
-          {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />} Guardar preferencias
-        </button>
-        {saved && <span className={`${successClass} animate-fade-in`} role="status">Preferencias guardadas.</span>}
-      </div>
+      <SaveBar dirty={dirty} loading={loading} saved={saved && !dirty} error={error} label="Guardar preferencias" onDiscard={() => setPrefs(baseline)} />
     </form>
   );
 }

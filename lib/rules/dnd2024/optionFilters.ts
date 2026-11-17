@@ -81,6 +81,14 @@ export function classFacets(option: EntryOption): Facets {
   };
 }
 
+/** Resumen de una clase para su tarjeta: «d12 · Fuerza», «d8 · Destreza o Sabiduría». */
+export function classSummary(option: EntryOption): string {
+  const f = classFacets(option);
+  const primary = f.primary.map((a) => ABILITY_NAMES[a as keyof typeof ABILITY_NAMES] ?? a);
+  const abilities = primary.length > 1 ? `${primary.slice(0, -1).join(", ")} o ${primary.at(-1)}` : (primary[0] ?? "");
+  return [`d${f.hitDie[0]}`, abilities].filter(Boolean).join(" · ");
+}
+
 /** Grupos con los valores que existen de verdad en las opciones; un grupo sin nada que distinguir no se ofrece. */
 export function filterGroups(kind: "species" | "class" | "background", facets: Facets[]): FilterGroup[] {
   return (kind === "species" ? SPECIES_GROUPS : kind === "class" ? CLASS_GROUPS : BACKGROUND_GROUPS).flatMap((group) => {
@@ -109,6 +117,9 @@ const BOOKS_2024 = [
   "bloodhunter2024",
 ];
 const EDITION_2024 = new RegExp(`\\|(${BOOKS_2024.join("|")})$`);
+
+/** Si un libro (por su sigla: «XPHB», «EFA») es de las reglas de 2024. */
+export const isBook2024 = (key: string) => BOOKS_2024.includes(key.toLowerCase());
 
 /** Si la entrada es de un libro con las reglas de 2024 (va en su clave: «class:artificer|efa»). */
 export const isEdition2024 = (key: string) => EDITION_2024.test(key);

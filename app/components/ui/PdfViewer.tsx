@@ -9,7 +9,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.25;
 
-const toolButton = "flex size-9 items-center justify-center rounded-md border border-line-strong text-fg transition-colors enabled:hover:border-brand enabled:hover:text-white disabled:opacity-40";
+const toolButton = "flex size-9 items-center justify-center rounded-md border border-line-strong text-fg transition-colors enabled:hover:border-brand enabled:hover:text-fg disabled:opacity-40";
 
 /* Una página: se dibuja al ancho pedido y se redibuja al cambiar el zoom, con la densidad de la pantalla. */
 function PdfPage({ doc, number, scale, onVisible }: { doc: PDFDocumentProxy; number: number; scale: number; onVisible: (n: number) => void }) {
@@ -133,7 +133,7 @@ export default function PdfViewer({ url, filename, backHref }: { url: string; fi
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-96 flex-col">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-2">
-        <Link href={backHref} className="flex items-center gap-1 text-sm text-muted transition-colors hover:text-white">
+        <Link href={backHref} className="flex items-center gap-1 text-sm text-muted transition-colors hover:text-fg">
           <ChevronLeft size={16} aria-hidden="true" /> Volver a la ficha
         </Link>
         <div className="ml-auto flex flex-wrap items-center gap-2">

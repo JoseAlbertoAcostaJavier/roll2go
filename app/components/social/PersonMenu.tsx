@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { Ban, EllipsisVertical, LoaderCircle, UserMinus } from "lucide-react";
 
 const item =
-  "flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-surface focus-visible:bg-surface";
+  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-surface focus-visible:bg-surface";
 
-type Pending = { kind: "unfriend" | "block"; question: string; confirm: string };
+type Pending = { kind: "unfriend" | "cancel" | "block"; question: string; confirm: string };
 
 // Acciones poco frecuentes o destructivas sobre otro jugador (dejar de ser amigos, bloquear), fuera de la vista principal:
 // un botón «⋯» abre el menú y cada acción pide confirmación dentro del propio menú. Escape y pulsar fuera lo cierran.
-export default function PersonMenu({ username, displayName, isFriend, canBlock = true, className = "" }: {
+export default function PersonMenu({ username, displayName, isFriend, sentRequest = false, canBlock = true, className = "" }: {
   username: string;
   displayName: string;
   isFriend: boolean;
+  /** Le has enviado una solicitud: el menú permite cancelarla. */
+  sentRequest?: boolean;
   canBlock?: boolean;
   className?: string;
 }) {
@@ -46,7 +48,7 @@ export default function PersonMenu({ username, displayName, isFriend, canBlock =
     setLoading(true);
     setError("");
     try {
-      const res = kind === "unfriend"
+      const res = kind !== "block"
         ? await fetch(`/api/friends/${username}`, { method: "DELETE" })
         : await fetch(`/api/blocks/${username}`, { method: "PUT" });
       const data = await res.json().catch(() => null);
@@ -121,6 +123,16 @@ export default function PersonMenu({ username, displayName, isFriend, canBlock =
                   onClick={() => setPending({ kind: "unfriend", question: `¿Eliminar a ${displayName} de tus amigos?`, confirm: "Eliminar" })}
                 >
                   <UserMinus size={16} aria-hidden="true" className="text-muted" /> Eliminar de amigos
+                </button>
+              )}
+              {sentRequest && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={item}
+                  onClick={() => setPending({ kind: "cancel", question: `¿Cancelar la solicitud a ${displayName}?`, confirm: "Cancelar solicitud" })}
+                >
+                  <UserMinus size={16} aria-hidden="true" className="text-muted" /> Cancelar solicitud
                 </button>
               )}
               {canBlock && (

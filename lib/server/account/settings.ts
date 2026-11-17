@@ -5,11 +5,16 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/models/mongodb";
 import { User } from "@/lib/models/User";
 import { Character } from "@/lib/models/Character";
+import { Campaign } from "@/lib/models/Campaign";
+import { Book } from "@/lib/models/Book";
+import { Friendship } from "@/lib/models/Friendship";
+import { forgetBan } from "@/lib/server/auth/ban";
 import { deleteUserData } from "@/lib/server/account/accountCleanup";
 import { createVerificationToken } from "@/lib/server/auth/verification";
 import { sendVerificationEmail } from "@/lib/server/notifications/mail";
 import { fail, type Result } from "@/lib/server/result";
 import { CAMPAIGN_EMAIL_PREFS, type EmailPrefs } from "@/lib/shared/notificationText";
+import { USERNAME_RULE, type DeletionImpact, type UsernameCheck } from "@/lib/shared/account";
 import { privacyOf, BANNER_NONE, BANNER_ROTATE, bannerOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
@@ -60,13 +65,51 @@ export async function profileFields(userId: string) {
   };
 }
 
+/* ¿Puede usar este nombre de usuario? Para comprobarlo en vivo mientras se escribe (el cambio lo vuelve a comprobar).
+   Si es el suyo, `current`. */
+export async function usernameAvailability(userId: string, raw: string): Promise<UsernameCheck> {
+  const username = raw.trim();
+  if (!USERNAME_REGEX.test(username)) return { status: "invalid", message: USERNAME_RULE };
+  await connectDB();
+  const taken = await User.findOne({ usernameLower: username.toLowerCase() }).select("_id").lean<{ _id: unknown }>();
+  if (!taken) return { status: "available", message: "Disponible." };
+  if (String(taken._id) === userId) return { status: "current", message: "Es tu nombre de usuario actual." };
+  return { status: "taken", message: "Ese nombre de usuario ya está en uso." };
+}
+
+/* Lo que se borraría con la cuenta, para enseñarlo antes de confirmar: sus personajes, las campañas que dirige (con
+   cuántos jugadores tiene cada una, que se quedan sin ella), aquellas en las que juega, sus libros y sus amistades. */
+export async function deletionImpact(userId: string): Promise<DeletionImpact> {
+  await connectDB();
+  const [characters, owned, memberOf, books, friends] = await Promise.all([
+    Character.countDocuments({ owner: userId }),
+    Campaign.find({ owner: userId }).select("name members").sort({ updatedAt: -1 }).limit(50).lean(),
+    Campaign.countDocuments({ members: userId, owner: { $ne: userId } }),
+    Book.countDocuments({ owner: userId }),
+    Friendship.countDocuments({ status: "accepted", $or: [{ requester: userId }, { recipient: userId }] }),
+  ]);
+  return {
+    characters,
+    ownedCampaigns: (owned as { _id: unknown; name: string; members?: unknown[] }[]).map((c) => ({
+      id: String(c._id),
+      name: c.name,
+      // Los jugadores son los miembros que no son el DM
+      players: (c.members ?? []).filter((m) => String(m) !== userId).length,
+    })),
+    memberCampaigns: memberOf,
+    books,
+    friends,
+  };
+}
+
 /* Un cambio de PATCH /api/account según `kind` (notifications, username, password o email). Devuelve lo que se
-   responde: { username } al cambiar el nombre, { pendingEmail } al pedir el cambio de correo; si no, nada. */
+   responde: { username } al cambiar el nombre, { pendingEmail } al pedir el cambio de correo, { sessionsClosed } al
+   cambiar la contraseña (se cierran las demás sesiones); si no, nada. */
 export async function updateAccount(
   userId: string,
   kind: string,
   body: Record<string, unknown>,
-): Promise<Result<{ username?: string; pendingEmail?: string }>> {
+): Promise<Result<{ username?: string; pendingEmail?: string; sessionsClosed?: boolean }>> {
   await connectDB();
   try {
     if (kind === "notifications") {
@@ -80,6 +123,8 @@ export async function updateAccount(
             emailPrefs: {
               campaigns: Object.values(campaignTypes).some(Boolean),
               messages: flag(body.messages),
+              // Sin el campo, como hasta ahora: el correo incluye el mensaje
+              messagePreview: body.messagePreview !== false,
               social: flag(body.social),
               campaignTypes,
             },
@@ -92,7 +137,7 @@ export async function updateAccount(
     if (kind === "username") {
       const username = str(body.username).trim();
       if (!USERNAME_REGEX.test(username)) {
-        return fail(400, "Entre 3 y 20 caracteres: letras, números y guion bajo (sin @ ni espacios).");
+        return fail(400, USERNAME_RULE);
       }
       const usernameLower = username.toLowerCase();
       if (await User.exists({ usernameLower, _id: { $ne: userId } })) {
@@ -111,8 +156,12 @@ export async function updateAccount(
     if (kind === "password") {
       const next = str(body.newPassword);
       if (next.length < 8 || next.length > 72) return fail(400, "La contraseña nueva debe tener entre 8 y 72 caracteres.");
-      await User.updateOne({ _id: user._id }, { $set: { passwordHash: await bcrypt.hash(next, 10) } });
-      return { ok: true };
+      if (await bcrypt.compare(next, user.passwordHash)) return fail(400, "La contraseña nueva es igual que la actual.");
+      // Cierra las demás sesiones: los tokens anteriores a este segundo dejan de valer (la ruta renueva el de esta)
+      const sessionsValidFrom = new Date(Math.floor(Date.now() / 1000) * 1000);
+      await User.updateOne({ _id: user._id }, { $set: { passwordHash: await bcrypt.hash(next, 10), sessionsValidFrom } });
+      forgetBan(userId);
+      return { ok: true, sessionsClosed: true };
     }
 
     if (kind === "email") {

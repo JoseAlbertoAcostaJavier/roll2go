@@ -19,8 +19,8 @@ export const boxHeading = "font-heading text-base font-bold text-fg";
  *  acento de marca, no un estado: no compite con el rojo brasa de lo que se tira. */
 export const boxTitle = `${boxHeading} after:mt-1.5 after:block after:h-0.5 after:w-6 after:rounded-full after:bg-brand after:content-[''] print:after:hidden`;
 export const subLabel = "mb-1 text-xs font-semibold text-muted";
-export const abbrChip = "shrink-0 rounded bg-surface px-1.5 py-0.5 text-xs font-bold text-fg";
-export const tagChip = "rounded bg-surface px-1.5 py-0.5 text-xs font-medium text-fg";
+export const abbrChip = "shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-xs font-bold text-fg";
+export const tagChip = "rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-fg";
 export const fieldBox = "flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-line p-1";
 // Interruptor (casilla nativa con forma de palanca): para equipar objetos
 export const switchTrack = "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-line transition-colors has-checked:bg-fg/80 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";

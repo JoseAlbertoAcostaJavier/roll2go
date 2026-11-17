@@ -73,7 +73,7 @@ export default function BasicActionsManager({ characterId, title, options }: { c
         aria-label={`Gestionar ${title}`}
         title="Gestionar acciones"
         onClick={(e) => setOpener(e.currentTarget)}
-        className="relative rounded p-0.5 text-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-white focus-visible:outline-2 focus-visible:outline-brand print:hidden"
+        className="relative rounded-md p-0.5 text-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand print:hidden"
       >
         <Settings size={16} aria-hidden="true" />
       </button>
@@ -94,7 +94,7 @@ export default function BasicActionsManager({ characterId, title, options }: { c
                         {o.edited && <span className="shrink-0 text-xs text-muted">(editada)</span>}
                       </label>
                       {o.editable && (
-                        <button type="button" aria-label={`Editar ${o.name}`} title="Editar" aria-expanded={editing === o.key} onClick={() => (editing === o.key ? setEditing(null) : startEdit(o))} className="shrink-0 text-muted transition-colors hover:text-white">
+                        <button type="button" aria-label={`Editar ${o.name}`} title="Editar" aria-expanded={editing === o.key} onClick={() => (editing === o.key ? setEditing(null) : startEdit(o))} className="shrink-0 text-muted transition-colors hover:text-fg">
                           <Pencil size={15} aria-hidden="true" />
                         </button>
                       )}
@@ -108,8 +108,8 @@ export default function BasicActionsManager({ characterId, title, options }: { c
                           <textarea rows={5} maxLength={CUSTOM_LIMITS.text} value={text} onChange={(e) => setText(e.target.value)} className={`${field} mt-1 py-1.5! text-sm`} />
                         </label>
                         <div className="flex justify-end gap-3">
-                          {o.edited && <button type="button" disabled={busy} onClick={() => void clearEdit(o.key)} className="mr-auto text-sm font-semibold text-muted hover:text-white">Restablecer</button>}
-                          <button type="button" onClick={() => setEditing(null)} className="text-sm font-semibold text-muted hover:text-white">Cancelar</button>
+                          {o.edited && <button type="button" disabled={busy} onClick={() => void clearEdit(o.key)} className="mr-auto text-sm font-semibold text-muted hover:text-fg">Restablecer</button>}
+                          <button type="button" onClick={() => setEditing(null)} className="text-sm font-semibold text-muted hover:text-fg">Cancelar</button>
                           <button type="submit" disabled={busy} className="rounded-md bg-brand px-3 py-1.5 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50">Guardar</button>
                         </div>
                       </form>

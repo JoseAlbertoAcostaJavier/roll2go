@@ -33,9 +33,9 @@ export function HpBar({ current, max, temp }: Hp & { max: number }) {
 }
 
 const numberField =
-  "h-12 w-14 rounded-md border border-line-strong bg-surface px-1 text-center font-heading text-lg font-bold text-white focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+  "h-12 w-14 rounded-md border border-line-strong bg-surface px-1 text-center font-heading text-lg font-bold text-fg focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 const bigField =
-  "h-9 min-w-8 rounded border border-transparent bg-transparent px-1 text-center font-heading text-xl font-bold text-white hover:border-line focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+  "h-9 min-w-8 rounded-md border border-transparent bg-transparent px-1 text-center font-heading text-xl font-bold text-fg hover:border-line focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 const actionButton =
   "flex h-12 w-11 shrink-0 items-center justify-center bg-line/60 transition-colors enabled:hover:bg-line disabled:opacity-40";
 const caption = "mt-1 text-center text-xs font-medium text-fg";
@@ -209,7 +209,7 @@ export default function HpEditor({ characterId, max, current, temp, version, res
           <div className="relative flex h-12 items-center justify-center gap-3 overflow-hidden rounded-md border border-line-strong bg-surface pb-1">
             <Stepper big label="PG actuales" value={hp.current} max={max} onChange={(v) => update({ current: v })} />
             <span aria-hidden="true" className="text-muted">/</span>
-            <span className="min-w-8 text-center font-heading text-xl font-bold text-white"><span className="sr-only">máximos: </span>{max}</span>
+            <span className="min-w-8 text-center font-heading text-xl font-bold text-fg"><span className="sr-only">máximos: </span>{max}</span>
             <div className="absolute inset-x-0 bottom-0"><HpBar current={hp.current} max={max} temp={hp.temp} /></div>
           </div>
           <Stepper label="PG temporales" value={hp.temp} max={MAX_TEMP_HP} onChange={(v) => update({ temp: v })} />

@@ -403,7 +403,7 @@ function PoolChip({ value, used, dice }: { value: number; used: boolean; dice?: 
         {dice.map((n, i) => (
           <span
             key={i}
-            className={`flex h-7 w-7 items-center justify-center rounded border font-heading text-sm font-bold ${dieColor(n)} ${
+            className={`flex h-7 w-7 items-center justify-center rounded-md border font-heading text-sm font-bold ${dieColor(n)} ${
               i === dropped ? "opacity-35 line-through" : ""
             }`}
           >

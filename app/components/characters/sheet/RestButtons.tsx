@@ -14,7 +14,7 @@ type Rest = "short" | "long";
 const button =
   "flex h-8 items-center justify-center gap-1.5 rounded-md bg-line/60 px-3 text-xs font-semibold text-fg transition-colors hover:bg-line";
 const secondary =
-  "rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-white disabled:opacity-50";
+  "rounded-md border border-line px-4 py-2 text-sm font-semibold text-muted transition-colors enabled:hover:text-fg disabled:opacity-50";
 const primary =
   "flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50";
 const die = (on: boolean) =>
@@ -139,7 +139,7 @@ export default function RestButtons({ characterId, pools, conMod, recoversOther,
               {/* PG actuales y lo que se recupera */}
               <div className="mb-4">
                 <div className="overflow-hidden rounded-md border border-line-strong">
-                  <p className="flex justify-around py-1.5 font-heading text-lg font-bold text-white">
+                  <p className="flex justify-around py-1.5 font-heading text-lg font-bold text-fg">
                     <span>{Math.min(current, max)}</span><span aria-hidden="true" className="text-muted">/</span><span>{max}</span>
                   </p>
                   <HpBar current={Math.min(current, max)} max={max} temp={0} />
@@ -174,7 +174,7 @@ export default function RestButtons({ characterId, pools, conMod, recoversOther,
                         return (
                           <li key={p.classKey} className="flex flex-wrap items-start justify-between gap-3">
                             <span>
-                              <span className="block font-semibold text-white">{p.name}</span>
+                              <span className="block font-semibold text-fg">{p.name}</span>
                               <span className="text-muted">{free}d{p.die}{conMod !== 0 ? (conMod > 0 ? `+${conMod}` : conMod) : ""}</span>
                             </span>
                             <span role="group" aria-label={`Dados de ${p.name} para gastar`} className="flex max-w-60 flex-wrap justify-end gap-1.5">

@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CalendarPlus, ExternalLink, LoaderCircle, MapPin } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, ExternalLink, LoaderCircle, MapPin, Settings2 } from "lucide-react";
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import { errorClass, field, labelClass, primaryButton, secondaryButtonSm } from "@/app/components/ui/formStyles";
-import { MAX_PLACE, MAX_SESSION_NOTE, placeUrl, RSVP_ANSWERS, RSVP_LABELS, type RsvpAnswer } from "@/lib/shared/campaignSession";
+import { MAX_PLACE, MAX_SESSION_NOTE, placeUrl, RSVP_ANSWERS, RSVP_GROUP_LABELS, RSVP_LABELS, type RsvpAnswer } from "@/lib/shared/campaignSession";
 
 type Person = { id: string; displayName: string };
 type Session = { at: string; place: string; note: string; rsvp: { userId: string; answer: RsvpAnswer }[] };
@@ -18,7 +19,10 @@ const toLocalInput = (iso: string) => {
 };
 
 /* «Próxima sesión»: la pregunta número uno de cualquier grupo. El DM la fija (día, hora, lugar o enlace y una nota);
-   cada participante responde Voy / Quizá / No puedo y todos ven quién viene. */
+   cada jugador responde a «¿Asistirás a la sesión?» (Asistiré / Quizá / No puedo) y todos ven quién viene. Al DM no
+   se le pregunta (la convoca él) ni cuenta como «Sin responder»: ve el recuento de su grupo.
+   En la campaña, el DM edita o quita la sesión desde la tarjeta; en Inicio solo tiene un acceso a gestionarla en la
+   campaña, para que nada de la portada cambie la sesión de todo el grupo por un toque. */
 export default function NextSessionCard({
   campaignId,
   session,
@@ -26,6 +30,8 @@ export default function NextSessionCard({
   userId,
   people,
   hadSession,
+  campaign,
+  dmId,
 }: {
   campaignId: string;
   session: Session | null;
@@ -33,6 +39,10 @@ export default function NextSessionCard({
   userId: string;
   people: Person[];
   hadSession: boolean;
+  /** En Inicio: de qué campaña es la sesión (en la propia campaña no hace falta). */
+  campaign?: { id: string; name: string };
+  /** El DM de la campaña: queda fuera de la asistencia. */
+  dmId?: string;
 }) {
   const router = useRouter();
   const uid = useId();
@@ -44,10 +54,17 @@ export default function NextSessionCard({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
+  // La respuesta pulsada se marca al momento; la del servidor llega con el refresco
+  const [picked, setPicked] = useState<{ at: string; answer: RsvpAnswer } | null>(null);
 
-  const mine = session?.rsvp.find((r) => r.userId === userId)?.answer ?? null;
+  const saved = session?.rsvp.find((r) => r.userId === userId)?.answer ?? null;
+  const mine = picked && session && picked.at === session.at ? picked.answer : saved;
   const nameOf = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Alguien";
-  const pending = session ? people.filter((p) => !session.rsvp.some((r) => r.userId === p.id)) : [];
+  // La asistencia es de los jugadores: el DM no aparece (ni una respuesta suya de antes)
+  const players = people.filter((p) => p.id !== dmId);
+  const rsvp = session ? session.rsvp.filter((r) => r.userId !== dmId) : [];
+  const pending = session ? players.filter((p) => !rsvp.some((r) => r.userId === p.id)) : [];
 
   function editSession() {
     setAt(session ? toLocalInput(session.at) : "");
@@ -75,7 +92,7 @@ export default function NextSessionCard({
         return false;
       }
       router.refresh();
-      if (RSVP_ANSWERS.includes(key as RsvpAnswer)) setNotice(`Respuesta guardada: ${RSVP_LABELS[key as RsvpAnswer]}.`);
+      if (RSVP_ANSWERS.includes(key as RsvpAnswer)) setNotice("Respuesta guardada.");
       return true;
     } catch {
       setError("No se pudo conectar con el servidor.");
@@ -83,6 +100,14 @@ export default function NextSessionCard({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function answer(a: RsvpAnswer) {
+    if (!session) return;
+    const before = picked;
+    setPicked({ at: session.at, answer: a });
+    const ok = await call(`/api/campaigns/${campaignId}/session/rsvp`, "PUT", { answer: a, at: session.at }, a);
+    if (!ok) setPicked(before);
   }
 
   async function save(e: React.FormEvent) {
@@ -98,15 +123,29 @@ export default function NextSessionCard({
   }
 
   const heading = (
-    <h2 id={`${uid}-title`} className="flex items-center gap-2 font-heading text-lg font-bold">
-      <CalendarClock size={18} className="text-muted" aria-hidden="true" /> Próxima sesión
-    </h2>
+    <div>
+      <h2 id={`${uid}-title`} className="flex items-center gap-2 font-heading text-lg font-bold">
+        <CalendarClock size={18} className="text-muted" aria-hidden="true" /> Próxima sesión
+      </h2>
+      {campaign && (
+        <p className="mt-0.5 text-sm text-muted">
+          en{" "}
+          <Link href={`/campaigns/${campaign.id}`} className="font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">
+            {campaign.name}
+          </Link>
+          {isDm && " · la diriges"}
+        </p>
+      )}
+    </div>
   );
+
+  // En la campaña, «Gestionar sesión» de Inicio lleva hasta aquí
+  const anchor = campaign ? undefined : "proxima-sesion";
 
   // Formulario del DM (fijar o cambiar)
   if (isDm && editing) {
     return (
-      <section aria-labelledby={`${uid}-title`} className="rounded-xl border border-line-strong bg-surface p-5">
+      <section id={anchor} aria-labelledby={`${uid}-title`} className="rounded-xl border border-line-strong bg-surface p-5">
         <div className="mb-4">{heading}</div>
         <form onSubmit={save} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -171,7 +210,7 @@ export default function NextSessionCard({
   // Sin sesión fijada
   if (!session) {
     return (
-      <section aria-labelledby={`${uid}-title`} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+      <section id={anchor} aria-labelledby={`${uid}-title`} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
         {heading}
         <p className="mt-2 text-sm text-muted">
           {isDm
@@ -191,23 +230,47 @@ export default function NextSessionCard({
 
   const url = placeUrl(session.place);
   return (
-    <section aria-labelledby={`${uid}-title`} className="rounded-xl border border-line-strong bg-surface p-5">
+    <section id={anchor} aria-labelledby={`${uid}-title`} className="rounded-xl border border-line-strong bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         {heading}
-        {isDm && (
+        {isDm && campaign && (
+          <Link
+            href={`/campaigns/${campaign.id}#proxima-sesion`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+          >
+            <Settings2 size={14} aria-hidden="true" /> Gestionar sesión
+          </Link>
+        )}
+        {isDm && !campaign && !confirmClear && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={editSession} className={`${secondaryButtonSm} min-h-11`}>Cambiar</button>
+            <button type="button" onClick={editSession} className={`${secondaryButtonSm} min-h-11`}>Editar sesión</button>
             <button
               type="button"
-              onClick={() => call(`/api/campaigns/${campaignId}/session`, "DELETE", undefined, "clear")}
+              onClick={() => setConfirmClear(true)}
               disabled={busy !== null}
               className="min-h-11 px-2 text-sm text-muted hover:text-fg disabled:opacity-50"
             >
-              {busy === "clear" ? "Quitando…" : "Quitar"}
+              Quitar sesión
             </button>
           </div>
         )}
       </div>
+      {isDm && !campaign && confirmClear && (
+        <div role="group" aria-label="Quitar la sesión" className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel p-3 text-sm">
+          <span className="mr-auto text-fg">¿Quitar esta sesión de la campaña? El grupo dejará de verla y se borran sus respuestas.</span>
+          <button type="button" onClick={() => setConfirmClear(false)} disabled={busy !== null} className="min-h-10 px-2 font-semibold text-muted hover:text-fg">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={async () => { if (await call(`/api/campaigns/${campaignId}/session`, "DELETE", undefined, "clear")) setConfirmClear(false); }}
+            disabled={busy !== null}
+            className={`${secondaryButtonSm} min-h-10`}
+          >
+            {busy === "clear" && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />} Sí, quitar
+          </button>
+        </div>
+      )}
 
       <p className="mt-3 font-heading text-2xl font-extrabold first-letter:uppercase">
         <SessionDate iso={session.at} long />
@@ -228,7 +291,26 @@ export default function NextSessionCard({
 
       {/* Asistencia */}
       <div className="mt-4 border-t border-line pt-4">
-        <p id={`${uid}-rsvp`} className="mb-2 text-sm font-semibold">¿Vienes?</p>
+        {isDm ? (
+          <>
+            <p className="text-base font-semibold text-fg">Asistencia del grupo</p>
+            {players.length === 0 && <p className="mt-1 text-sm text-muted">Aún no hay jugadores en la campaña.</p>}
+          </>
+        ) : (
+        <>
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p id={`${uid}-rsvp`} className="text-base font-semibold text-fg">¿Asistirás a la sesión?</p>
+          {/* Sin respuesta, se destaca: es lo que el grupo espera de ti */}
+          {mine === null ? (
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft">
+              <span aria-hidden="true" className="size-2 rounded-full bg-brand-soft" /> Aún no has respondido
+            </span>
+          ) : (
+            <span className="text-sm text-muted">
+              Tu respuesta: <strong className="font-semibold text-fg">{RSVP_LABELS[mine]}</strong> · puedes cambiarla
+            </span>
+          )}
+        </div>
         <div role="group" aria-labelledby={`${uid}-rsvp`} className="flex flex-wrap gap-2">
           {RSVP_ANSWERS.map((a) => (
             <button
@@ -236,24 +318,30 @@ export default function NextSessionCard({
               type="button"
               aria-pressed={mine === a}
               disabled={busy !== null}
-              onClick={() => call(`/api/campaigns/${campaignId}/session/rsvp`, "PUT", { answer: a, at: session.at }, a)}
+              onClick={() => answer(a)}
               className={`flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60 ${
                 mine === a ? "border-brand bg-brand/10 text-fg" : "border-line-strong text-muted hover:border-fg hover:text-fg"
               }`}
             >
-              {busy === a && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
+              {busy === a ? (
+                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+              ) : (
+                mine === a && <Check size={14} className="text-brand-soft" aria-hidden="true" />
+              )}
               {RSVP_LABELS[a]}
             </button>
           ))}
         </div>
-        <p role="status" className="mt-2 text-sm text-muted">{notice}</p>
+        <p role="status" className="mt-2 min-h-5 text-sm text-muted">{notice}</p>
+        </>
+        )}
         <dl className="mt-3 grid gap-1 text-sm">
           {RSVP_ANSWERS.map((a) => {
-            const who = session.rsvp.filter((r) => r.answer === a);
+            const who = rsvp.filter((r) => r.answer === a);
             if (who.length === 0) return null;
             return (
               <div key={a} className="flex flex-wrap gap-x-2">
-                <dt className="font-semibold">{RSVP_LABELS[a]} ({who.length}):</dt>
+                <dt className="font-semibold">{RSVP_GROUP_LABELS[a]} ({who.length}):</dt>
                 <dd className="text-muted">{who.map((r) => nameOf(r.userId)).join(", ")}</dd>
               </div>
             );

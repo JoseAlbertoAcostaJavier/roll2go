@@ -96,7 +96,7 @@ export default async function CampaignCharactersPage({
         {isDm && approved.length > 0 && (
           <div className="mb-4 mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Vista de los personajes">
             <Link href={`/campaigns/${id}/characters`} aria-current={view === "grupo" ? "true" : undefined} className={tabClass(view === "grupo")}>
-              Grupo
+              Pantalla del DM
             </Link>
             <Link href={`/campaigns/${id}/characters?vista=tarjetas`} aria-current={view === "tarjetas" ? "true" : undefined} className={tabClass(view === "tarjetas")}>
               Tarjetas

@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Funnel, Search, X } from "lucide-react";
 import { toggleFilter, type FilterGroup, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import useDismiss from "../../ui/useDismiss";
 
 /* Buscador con panel de filtros del creador (especie, clase y trasfondo): dentro de un grupo basta un valor marcado y entre
    grupos se cumplen todos. Los filtros activos salen como chips que se quitan al pulsarlos. Sin `onQuery` (el trasfondo, que
-   ya busca en su desplegable) solo queda el botón de filtros. */
-export default function OptionFilterBar({ placeholder, query, onQuery, groups, filters, onFilters, shown, total }: {
+   ya busca en su desplegable) solo queda el botón de filtros; con `field`, el botón va en la misma fila que ese campo y el
+   panel se abre dentro de la página (empuja lo de debajo en vez de taparlo, como la navegación entre pasos). */
+export default function OptionFilterBar({ placeholder, query, onQuery, groups, filters, onFilters, shown, total, field }: {
   placeholder: string;
   query?: string;
   onQuery?: (q: string) => void;
@@ -17,6 +18,8 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
   onFilters: (f: FilterState) => void;
   shown: number;
   total: number;
+  /** Campo junto al que va el botón de filtros (el desplegable del trasfondo). */
+  field?: ReactNode;
 }) {
   const [panel, setPanel] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -25,8 +28,9 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
   const active = groups.flatMap((g) => g.options.filter((o) => filters[g.id]?.includes(o.id)).map((o) => ({ group: g.id, ...o })));
 
   return (
-    <div ref={box} className="relative mb-3">
-      <div className={onQuery ? "flex items-center gap-2 rounded-md border border-line-strong bg-surface pl-3 pr-1.5 transition-colors focus-within:border-brand" : "flex items-center gap-2"}>
+    <div ref={box} className={field ? "relative" : "relative mb-3"}>
+      <div className={onQuery ? "flex items-center gap-2 rounded-md border border-line-strong bg-surface pl-3 pr-1.5 transition-colors focus-within:border-brand" : field ? "flex items-end gap-2" : "flex items-center gap-2"}>
+        {field && <div className="min-w-0 flex-1">{field}</div>}
         {onQuery && <>
         <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <input
@@ -47,7 +51,7 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
             aria-label={`${onQuery ? "Filtros" : placeholder}${active.length ? ` (${active.length} activos)` : ""}`}
             title={onQuery ? "Filtros" : undefined}
             onClick={() => setPanel((p) => !p)}
-            className={`relative my-1 flex shrink-0 items-center justify-center gap-1.5 rounded-md transition-colors hover:bg-line ${onQuery ? "size-8" : "border border-line-strong px-3 py-1.5 text-sm font-semibold"} ${active.length || panel ? "text-brand-soft" : "text-fg"}`}
+            className={`relative flex shrink-0 items-center justify-center gap-1.5 rounded-md transition-colors hover:bg-line ${onQuery ? "my-1 size-8" : field ? "h-11.5 border border-line-strong px-3 text-sm font-semibold" : "my-1 border border-line-strong px-3 py-1.5 text-sm font-semibold"} ${active.length || panel ? "text-brand-soft" : "text-fg"}`}
           >
             <Funnel size={16} aria-hidden="true" className={active.length ? "fill-current" : ""} />
             {!onQuery && placeholder}
@@ -59,7 +63,7 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
       </div>
 
       {panel && (
-        <div className={`absolute top-full z-30 ${onQuery ? "right-0" : "left-0"} mt-1 max-h-[26rem] w-full max-w-xs animate-pop overflow-y-auto rounded-xl border border-brand/60 bg-panel p-3 shadow-[0_10px_40px_rgba(0,0,0,0.5)]`}>
+        <div className={`${field ? "relative ml-auto" : `absolute top-full z-30 ${onQuery ? "right-0" : "left-0"}`} mt-1 max-h-[26rem] w-full max-w-xs animate-pop overflow-y-auto rounded-xl border border-brand/60 bg-panel p-3 shadow-[0_10px_40px_rgba(0,0,0,0.5)]`}>
           <div className="mb-3 flex items-center gap-2">
             <button
               type="button"
@@ -91,7 +95,7 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
                   {open && (
                     <div className="space-y-0.5 px-3 pb-2">
                       {g.options.map((o) => (
-                        <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded py-1 text-sm text-fg">
+                        <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-sm text-fg">
                           <input
                             type="checkbox"
                             checked={!!filters[g.id]?.includes(o.id)}
@@ -126,7 +130,8 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
           ))}
         </ul>
       )}
-      <p aria-live="polite" className="mt-2 text-xs text-muted">{shown} de {total}</p>
+      {/* Junto a un campo, el recuento solo si hay filtros (si no, son todos) */}
+      {(!field || active.length > 0) && <p aria-live="polite" className="mt-2 text-xs text-muted">{shown} de {total}</p>}
     </div>
   );
 }

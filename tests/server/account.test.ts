@@ -7,10 +7,10 @@ const NEW_IMG = "d00000000000000000000002";
 const HASH = bcrypt.hashSync("secreto123", 4);
 
 const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb());
-const state = vi.hoisted(() => ({ mailFails: false, deleted: [] as string[] }));
+const state = vi.hoisted(() => ({ mailFails: false, deleted: [] as string[], forgotten: [] as string[] }));
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
-for (const name of ["User", "CampaignImage"]) {
+for (const name of ["User", "CampaignImage", "Character", "Campaign", "Book", "Friendship"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 vi.mock("@/lib/server/notifications/mail", () => ({
@@ -18,18 +18,22 @@ vi.mock("@/lib/server/notifications/mail", () => ({
     if (state.mailFails) throw new Error("smtp");
   },
 }));
+vi.mock("@/lib/server/auth/ban", () => ({ forgetBan: (id: string) => void state.forgotten.push(id) }));
 vi.mock("@/lib/server/account/accountCleanup", () => ({ deleteUserData: async (id: string) => void state.deleted.push(id) }));
 vi.mock("@/lib/server/campaigns/campaignInput", () => ({ storeImage: async () => NEW_IMG }));
 vi.mock("@/lib/server/catalog/books", () => ({ officialBookIds: async (ids: string[]) => ids.filter((id) => id !== "ajeno") }));
 
-const { updateAccount, deleteAccount, accountEmails } = await import("@/lib/server/account/settings");
-const { updateProfile, setOwnedBooks } = await import("@/lib/server/account/profile");
+const { updateAccount, deleteAccount, accountEmails, usernameAvailability, deletionImpact } = await import(
+  "@/lib/server/account/settings"
+);
+const { updateProfile, setOwnedBooks, setLookingForGroup } = await import("@/lib/server/account/profile");
 const { loadImage } = await import("@/lib/server/account/images");
 
 beforeEach(() => {
   db.reset();
   state.mailFails = false;
   state.deleted = [];
+  state.forgotten = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -47,7 +51,13 @@ describe("cuenta", () => {
   it("las preferencias de correo se guardan solo con true", async () => {
     expect(await updateAccount(USER, "notifications", { messages: true, social: "sí" })).toEqual({ ok: true });
     const set = (db.callsOf("User", "updateOne")[0][1] as { $set: { emailPrefs: Record<string, unknown> } }).$set;
-    expect(set.emailPrefs).toMatchObject({ campaigns: false, messages: true, social: false });
+    expect(set.emailPrefs).toMatchObject({ campaigns: false, messages: true, social: false, messagePreview: true });
+  });
+
+  it("el correo de mensajes puede no incluir el texto (solo si se desactiva explícitamente)", async () => {
+    await updateAccount(USER, "notifications", { messages: true, messagePreview: false });
+    const set = (db.callsOf("User", "updateOne")[0][1] as { $set: { emailPrefs: Record<string, unknown> } }).$set;
+    expect(set.emailPrefs.messagePreview).toBe(false);
   });
 
   it("contraseña y correo exigen la contraseña actual", async () => {
@@ -55,7 +65,51 @@ describe("cuenta", () => {
     expect(await updateAccount(USER, "password", { currentPassword: "mal", newPassword: "nueva1234" })).toEqual({
       ok: false, status: 403, error: "La contraseña actual no es correcta.",
     });
-    expect(await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "nueva1234" })).toEqual({ ok: true });
+    expect(await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "nueva1234" })).toEqual({
+      ok: true, sessionsClosed: true,
+    });
+  });
+
+  it("cambiar la contraseña cierra las demás sesiones: guarda desde cuándo valen y olvida la caché", async () => {
+    db.results["User.findById"] = { _id: USER, username: "Ana", email: "ana@x.es", passwordHash: HASH };
+    const before = Date.now();
+    await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "nueva1234" });
+    const set = (db.callsOf("User", "updateOne")[0][1] as { $set: { sessionsValidFrom: Date; passwordHash: string } }).$set;
+    expect(set.sessionsValidFrom.getTime()).toBeLessThanOrEqual(before);
+    expect(set.sessionsValidFrom.getTime()).toBeGreaterThan(before - 1000);
+    expect(set.sessionsValidFrom.getMilliseconds()).toBe(0); // un segundo exacto, como el `iat` de los tokens
+    expect(state.forgotten).toEqual([USER]);
+  });
+
+  it("la contraseña nueva no puede ser la actual", async () => {
+    db.results["User.findById"] = { _id: USER, username: "Ana", email: "ana@x.es", passwordHash: HASH };
+    expect(await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "secreto123" })).toEqual({
+      ok: false, status: 400, error: "La contraseña nueva es igual que la actual.",
+    });
+    expect(db.callsOf("User", "updateOne")).toHaveLength(0);
+  });
+
+  it("nombre de usuario en vivo: no válido, libre, el tuyo o de otro", async () => {
+    expect(await usernameAvailability(USER, "a b")).toMatchObject({ status: "invalid" });
+    db.results["User.findOne"] = null;
+    expect(await usernameAvailability(USER, "Nuevo_1")).toEqual({ status: "available", message: "Disponible." });
+    db.results["User.findOne"] = { _id: USER };
+    expect(await usernameAvailability(USER, "ANA")).toMatchObject({ status: "current" });
+    db.results["User.findOne"] = { _id: "otro" };
+    expect(await usernameAvailability(USER, "luis")).toEqual({ status: "taken", message: "Ese nombre de usuario ya está en uso." });
+    expect(db.callsOf("User", "findOne").at(-1)?.[0]).toEqual({ usernameLower: "luis" });
+  });
+
+  it("impacto del borrado: personajes, campañas que dirige con sus jugadores, campañas en las que juega, libros y amigos", async () => {
+    db.results["Character.countDocuments"] = 3;
+    db.results["Campaign.find"] = [{ _id: "k1", name: "La Marca", members: [USER, "j1", "j2"] }];
+    db.results["Campaign.countDocuments"] = 2;
+    db.results["Book.countDocuments"] = 1;
+    db.results["Friendship.countDocuments"] = 4;
+    expect(await deletionImpact(USER)).toEqual({
+      characters: 3, ownedCampaigns: [{ id: "k1", name: "La Marca", players: 2 }], memberCampaigns: 2, books: 1, friends: 4,
+    });
+    expect(db.callsOf("Campaign", "countDocuments")[0][0]).toEqual({ members: USER, owner: { $ne: USER } });
   });
 
   it("cambiar el correo lo deja pendiente; si el correo no sale, se deshace (502)", async () => {
@@ -118,6 +172,11 @@ describe("perfil", () => {
       status: 500,
     });
     expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: NEW_IMG }]]);
+  });
+
+  it("«Buscando grupo» desde Social solo cambia ese dato", async () => {
+    await setLookingForGroup(USER, true);
+    expect(db.callsOf("User", "updateOne")[0]).toEqual([{ _id: USER }, { $set: { lookingForGroup: true } }]);
   });
 
   it("solo se guardan libros oficiales", async () => {

@@ -82,7 +82,7 @@ export default function NotesTab({ characterId, isOwner, sheet, notes }: {
         <form onSubmit={addCategory} className="flex flex-wrap items-center gap-2 print:hidden">
           <input autoFocus required aria-label="Título de la categoría" maxLength={CUSTOM_LIMITS.name} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la categoría" className={`${field} min-w-0 flex-1 py-1.5! text-sm`} />
           <button type="submit" className="rounded-md border border-line-strong px-3 py-1.5 text-sm font-semibold text-fg hover:border-fg">Añadir</button>
-          <button type="button" onClick={() => setAdding(false)} className="text-sm font-semibold text-muted hover:text-white">Cancelar</button>
+          <button type="button" onClick={() => setAdding(false)} className="text-sm font-semibold text-muted hover:text-fg">Cancelar</button>
         </form>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-2 rounded-md bg-surface px-3 py-1.5 font-heading text-sm font-bold text-muted transition-colors hover:text-fg print:hidden">

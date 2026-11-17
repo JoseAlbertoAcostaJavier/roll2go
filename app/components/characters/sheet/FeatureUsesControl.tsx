@@ -68,7 +68,7 @@ export default function FeatureUsesControl({ characterId, use, isOwner, classNam
               <Minus size={16} aria-hidden="true" />
             </button>
           )}
-          <span className="flex-1 text-center font-heading font-bold text-white" aria-live="polite">
+          <span className="flex-1 text-center font-heading font-bold text-fg" aria-live="polite">
             {use.max - spent}<span className="text-muted">/{use.max}</span>
           </span>
           {isOwner && (

@@ -35,6 +35,8 @@ type NavLinkItem = {
   label: string;
   icon: LucideIcon;
   href: string;
+  /** Solo con sesión: sin ella, el enlace llevaría al formulario de acceso. */
+  private?: true;
 };
 
 type NavSystemsItem = {
@@ -62,18 +64,21 @@ const NAV_ITEMS: NavItem[] = [
     label: "Mis personajes",
     icon: User,
     href: "/characters",
+    private: true,
   },
   {
     type: "link",
     label: "Mis campañas",
     icon: Swords,
     href: "/campaigns",
+    private: true,
   },
   {
     type: "link",
     label: "Social",
     icon: Users,
     href: "/social",
+    private: true,
   },
 ];
 
@@ -154,7 +159,8 @@ export default function Navbar({
   // --------------------------------------------------
 
   const renderNavigation = (mobile = false) =>
-    NAV_ITEMS.map((item) => {
+    // Sin sesión, solo lo público (Inicio y Sistemas): el resto llevaría al formulario de acceso
+    NAV_ITEMS.filter((item) => user || item.type !== "link" || !item.private).map((item) => {
       // Menú especial de sistemas
       if (item.type === "systems") {
         return mobile ? (
@@ -233,7 +239,7 @@ export default function Navbar({
             }
           `}
         >
-          <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide">
+          <span className="flex items-center gap-2 text-meta font-bold uppercase tracking-wide">
             <Icon
               size={16}
               className={
@@ -383,12 +389,12 @@ export default function Navbar({
               className="
                 flex h-10 items-center justify-center
                 whitespace-nowrap rounded-md
-                bg-brand px-3 sm:px-4
+                border border-line-strong bg-panel px-3 sm:px-4
                 text-xs font-bold uppercase tracking-wider
-                text-white transition-colors duration-200
-                hover:bg-brand-hover
+                text-fg transition-colors duration-200
+                hover:border-fg
                 focus-visible:outline-none
-                focus-visible:ring-2 focus-visible:ring-white
+                focus-visible:ring-2 focus-visible:ring-brand-soft
                 focus-visible:ring-offset-2
                 focus-visible:ring-offset-surface
               "
@@ -412,7 +418,7 @@ export default function Navbar({
           className="
             fixed inset-x-0 bottom-0 top-16
             z-40 cursor-default
-            bg-black/55 backdrop-blur-[1px]
+            bg-black/55
             nav:hidden
           "
         />

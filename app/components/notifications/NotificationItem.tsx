@@ -68,7 +68,7 @@ export default function NotificationItem({
   return (
     <li
       className={`group flex items-center gap-2 px-4 py-3 transition-[opacity,transform,background-color] duration-200 ${
-        item.read ? "hover:bg-surface/60" : "bg-brand/10 hover:bg-brand/15"
+        item.read ? "hover:bg-surface/60" : "bg-surface/40 font-semibold hover:bg-surface/60"
       } ${leaving ? "pointer-events-none translate-x-4 opacity-0" : "animate-fade-in"}`}
     >
       <button
@@ -79,7 +79,7 @@ export default function NotificationItem({
         {item.actor ? (
           <Avatar url={item.actor.avatarUrl} size={40} />
         ) : (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
             <Megaphone size={18} aria-hidden="true" />
           </span>
         )}
@@ -98,7 +98,7 @@ export default function NotificationItem({
             disabled={busy}
             aria-label="Aceptar solicitud"
             title="Aceptar"
-            className="flex h-8 w-8 items-center justify-center rounded border border-[#6fd08c] text-[#6fd08c] transition-colors hover:bg-[#6fd08c] hover:text-black disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-md border border-success text-success transition-colors hover:bg-success hover:text-black disabled:opacity-50"
           >
             <Check size={16} aria-hidden="true" />
           </button>
@@ -108,7 +108,7 @@ export default function NotificationItem({
             disabled={busy}
             aria-label="Rechazar solicitud"
             title="Rechazar"
-            className="flex h-8 w-8 items-center justify-center rounded border border-brand text-brand-soft transition-colors hover:bg-brand hover:text-white disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-md border border-brand text-brand-soft transition-colors hover:bg-brand hover:text-white disabled:opacity-50"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -119,7 +119,7 @@ export default function NotificationItem({
           onClick={dismiss}
           aria-label="Quitar notificación"
           title="Quitar"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-muted opacity-100 transition-[opacity,color,background-color] hover:bg-line hover:text-white focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted opacity-100 transition-[opacity,color,background-color] hover:bg-line hover:text-fg focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
         >
           <X size={16} aria-hidden="true" />
         </button>

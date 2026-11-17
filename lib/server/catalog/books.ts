@@ -38,10 +38,11 @@ const toOption = (b: BookDoc): BookOption => ({
 // Solo los libros que se ofrecen como libros de reglas (no los de apoyo, como el de las tablas de nombres)
 export const LISTED = { listed: { $ne: false } } as const;
 
-/** Filtro de los libros que ve un usuario: oficiales públicos y listados, y los suyos (opcionalmente de un sistema). */
-export function visibleBooksFilter(userId: string, systemId?: string): Record<string, unknown> {
+/** Filtro de los libros que ve un usuario: oficiales públicos y listados, y los suyos (opcionalmente de un sistema).
+ *  Sin usuario (un visitante del catálogo), solo los oficiales. */
+export function visibleBooksFilter(userId: string | null, systemId?: string): Record<string, unknown> {
   return {
-    $or: [{ owner: null, visibility: "public", ...LISTED }, { owner: userId }],
+    $or: [{ owner: null, visibility: "public", ...LISTED }, ...(userId ? [{ owner: userId }] : [])],
     ...(systemId ? { systemId } : {}),
   };
 }
@@ -56,7 +57,7 @@ export async function officialBooksOf(systemId: string): Promise<BookOption[]> {
 }
 
 // Libros que el usuario puede ver: oficiales públicos + los suyos (opcionalmente de un sistema)
-export async function visibleBooksOf(userId: string, systemId?: string): Promise<BookOption[]> {
+export async function visibleBooksOf(userId: string | null, systemId?: string): Promise<BookOption[]> {
   await connectDB();
   const docs = await Book.find(visibleBooksFilter(userId, systemId)).sort({ name: 1 }).lean();
   return docs.map(toOption);

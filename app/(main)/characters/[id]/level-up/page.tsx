@@ -29,7 +29,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
   if (sheet.levels.length >= MAX_LEVEL) redirect(`/characters/${id}`);
 
   const back = (
-    <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-white">
+    <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-fg">
       <ChevronLeft size={16} aria-hidden="true" /> Volver a la ficha
     </Link>
   );
@@ -100,6 +100,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
         characterId={id}
         characterName={c.name}
         campaignId={c.campaign ? String(c.campaign) : null}
+        systemId={c.systemId}
         sheet={plain(sheet)}
         entries={plain([...all.values()])}
         classes={plain(classOptions.map((o) => o.ref))}

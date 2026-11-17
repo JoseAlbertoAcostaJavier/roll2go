@@ -52,10 +52,10 @@ export default function HitDiceField({ characterId, pool, isOwner }: { character
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => e.key === "Enter" && commit()}
-          className="h-8 w-11 rounded-md border border-line-strong bg-surface text-center font-heading font-bold text-white focus:border-brand focus:outline-none [appearance:textfield] print:border-0 [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-8 w-11 rounded-md border border-line-strong bg-surface text-center font-heading font-bold text-fg focus:border-brand focus:outline-none [appearance:textfield] print:border-0 [&::-webkit-inner-spin-button]:appearance-none"
         />
-      ) : <span className="font-heading font-bold text-white">{free}</span>}
-      <span className="font-heading font-bold text-white">/ {pool.total}</span>
+      ) : <span className="font-heading font-bold text-fg">{free}</span>}
+      <span className="font-heading font-bold text-fg">/ {pool.total}</span>
       {error && <span role="alert" className="text-xs text-danger">{error}</span>}
     </span>
   );

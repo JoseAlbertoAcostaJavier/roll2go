@@ -127,7 +127,7 @@ function Row({ line: l, data, where, readOnly, actions, onOpen }: {
         <button
           type="button"
           onClick={(e) => onOpen(l.id, e.currentTarget)}
-          className="inline-block rounded-sm text-left font-semibold text-white underline-offset-2 hover:text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="inline-block rounded-sm text-left font-semibold text-fg underline-offset-2 hover:text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {l.name}
         </button>
@@ -149,7 +149,7 @@ function Row({ line: l, data, where, readOnly, actions, onOpen }: {
               <button type="button" className={qtyButton} disabled={l.quantity <= 1} aria-label={`Quitar una unidad de ${l.name}`} onClick={() => actions.quantity(l.id, l.quantity - 1)}>
                 <Minus size={14} aria-hidden="true" />
               </button>
-              <span className="w-9 text-center text-sm font-semibold text-white" aria-label={`Cantidad de ${l.name}`}>{l.quantity}</span>
+              <span className="w-9 text-center text-sm font-semibold text-fg" aria-label={`Cantidad de ${l.name}`}>{l.quantity}</span>
               <button type="button" className={qtyButton} aria-label={`Añadir una unidad de ${l.name}`} onClick={() => actions.quantity(l.id, l.quantity + 1)}>
                 <Plus size={14} aria-hidden="true" />
               </button>

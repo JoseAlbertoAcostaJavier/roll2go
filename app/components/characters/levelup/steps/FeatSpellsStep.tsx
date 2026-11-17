@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { fitsFeatSpell } from "@/lib/rules/dnd2024/spells/featSpells";
@@ -8,10 +8,13 @@ import { ABILITY_NAMES, spellListName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { PendingChoice } from "@/lib/rules/dnd2024/levels/pendingChoices";
 import type { Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { SpellPick } from "@/lib/rules/dnd2024/spells/spellPicks";
-import type { Ability, FeatSpellFilter } from "@/lib/rules/types";
+import type { Ability, FeatSpellFilter, Ref } from "@/lib/rules/types";
 import type { GrantedSpell } from "@/lib/rules/dnd2024/spells/grantedSpells";
-import { field, labelClass } from "@/app/components/ui/formStyles";
-import RuleSelect from "../../creator/RuleSelect";
+import { labelClass } from "@/app/components/ui/formStyles";
+import NativeSelect from "@/app/components/ui/NativeSelect";
+import SpellDialog from "../../spells/SpellDialog";
+import SpellSwap from "../../spells/SpellSwap";
+import type { SpellOpener } from "../../spells/SpellList";
 import SpellsStep from "./SpellsStep";
 
 type Props = {
@@ -47,11 +50,21 @@ export default function FeatSpellsStep({ id, p, ability, onAbility, held = [], .
     const withList = (f: FeatSpellFilter | undefined) => (f && list ? { ...f, classes: [list] } : f);
     return { cantrip: withList(fs?.cantrip), spell: withList(fs?.spell) };
   }, [fs, list]);
+  const opener = useRef<HTMLElement | null>(null);
   const accepts = useMemo(() => ({
     test: (s: SpellOption) => fitsFeatSpell(s.data, s.data.level === 0 ? filters.cantrip : filters.spell),
     title: "Conjuros que puedes elegir",
   }), [filters]);
   if (!fs || !p.spells) return null;
+  const spellUrl = (ref: Ref) => {
+    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+    params.set("spell", refKey(ref));
+    return `?${params.toString()}`;
+  };
+  const open: SpellOpener = (ref, from) => {
+    opener.current = from;
+    window.history.pushState(null, "", spellUrl(ref));
+  };
   const byKey = new Map(spells.map((s) => [refKey(s.ref), s]));
 
   // Cambio de uno de los que tiene: por otro del mismo nivel que cumpla el filtro de la dote
@@ -77,64 +90,51 @@ export default function FeatSpellsStep({ id, p, ability, onAbility, held = [], .
           {fs.lists && (
             <div className="w-full max-w-xs">
               <label htmlFor={`${id}-list`} className={labelClass}>Lista de conjuros</label>
-              <select
+              <NativeSelect
                 id={`${id}-list`}
-                className={field}
                 value={list ?? ""}
                 // Otra lista deja sin elegir los conjuros de la anterior
                 onChange={(e) => onChange({ ...value, list: e.target.value, cantrips: [], spells: [], replace: { out: "", in: "" } })}
               >
                 <option value="" disabled>Elige una</option>
                 {fs.lists.map((l) => <option key={l} value={l}>{spellListName(l)}</option>)}
-              </select>
+              </NativeSelect>
             </div>
           )}
           {fs.abilities && (
             <div className="w-full max-w-xs">
               <label htmlFor={`${id}-ability`} className={labelClass}>Característica de lanzamiento</label>
-              <select
+              <NativeSelect
                 id={`${id}-ability`}
-                className={field}
                 value={ability}
                 onChange={(e) => onAbility(e.target.value as Ability)}
               >
                 <option value="" disabled>Elige una</option>
                 {fs.abilities.map((a) => <option key={a} value={a}>{ABILITY_NAMES[a]}</option>)}
-              </select>
+              </NativeSelect>
             </div>
           )}
         </div>
       )}
 
       {p.optionalReplace && held.length > 0 && !needsList && (
-        <fieldset className="space-y-3 rounded-md border border-line p-3">
-          <legend className="px-1 text-sm font-semibold">
-            Puedes cambiar uno de sus conjuros <span className="font-normal text-muted">· opcional</span>
-          </legend>
-          <div>
-            <label htmlFor={`${id}-out`} className={labelClass}>Sale</label>
-            <select id={`${id}-out`} className={field} value={swap.out} onChange={(e) => setSwap(e.target.value, "")}>
-              <option value="">No cambiar</option>
-              {held.map((h) => {
-                const k = refKey(h.ref);
-                const s = byKey.get(k);
-                return <option key={k} value={k}>{s ? nameOf(s) : h.name || bareName(h.ref.key)}</option>;
-              })}
-            </select>
-          </div>
-          {swap.out && (
-            <div className="animate-fade-in">
-              <RuleSelect
-                id={`${id}-in`}
-                label="Entra"
-                options={swapOptions}
-                value={swap.in ? (byKey.get(swap.in)?.ref ?? null) : null}
-                onChange={(r) => setSwap(swap.out, r ? refKey(r) : "")}
-                placeholder="Busca un conjuro del mismo nivel"
-              />
-            </div>
-          )}
-        </fieldset>
+        <SpellSwap
+          id={`${id}-swap`}
+          what="conjuro"
+          note="del mismo nivel que cumpla lo que pide la dote"
+          from={held.map((h) => {
+            const k = refKey(h.ref);
+            const s = byKey.get(k);
+            return { key: k, name: s ? nameOf(s) : h.name || bareName(h.ref.key) };
+          })}
+          options={swapOptions}
+          value={swap}
+          onChange={(v) => setSwap(v.out, v.in)}
+          onOpen={open}
+          href={spellUrl}
+          minLevel={outSpell?.data.level ?? 0}
+          maxLevel={outSpell?.data.level ?? 0}
+        />
       )}
 
       {needsList ? (
@@ -152,6 +152,9 @@ export default function FeatSpellsStep({ id, p, ability, onAbility, held = [], .
           held={NO_SPELLS}
           {...rest}
         />
+      )}
+      {!(p.count > 0 && !needsList) && (
+        <SpellDialog characterId={rest.characterId} campaignId={rest.campaignId} spells={byKey} opener={opener} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntryOption } from "@/lib/rules/catalog/types";
-import { backgroundFacets, classFacets, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
+import { backgroundFacets, classFacets, classSummary, filterGroups, isBook2024, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
 import { normalizeSpecies } from "@/lib/rules/import/normalize";
 import { validateEntryData } from "@/lib/rules/schemas";
 
@@ -34,6 +34,17 @@ describe("clases", () => {
     const monk = classFacets(option("Monk", klass({ weapons: ["simple", "Martial weapons that have the Light property"] })));
     expect(monk).toMatchObject({ armor: ["none"], weapons: ["simple", "someMartial"], hitDie: ["8"] });
     expect(classFacets(option("Fighter", klass({ armor: ["light", "shield"], weapons: ["simple", "martial"] })))).toMatchObject({ armor: ["light", "shield"], weapons: ["simple", "martial"] });
+  });
+
+  it("resume dado de golpe y característica principal para su tarjeta", () => {
+    expect(classSummary(option("Barbarian", klass({ hitDie: 12, primaryAbility: ["str"] })))).toBe("d12 · Fuerza");
+    expect(classSummary(option("Fighter", klass({ hitDie: 10, primaryAbility: ["str", "dex"] })))).toBe("d10 · Fuerza o Destreza");
+    expect(classSummary(option("Artificer", klass({ primaryAbility: [], spellcasting: { ability: "int" } })))).toBe("d8 · Inteligencia");
+  });
+
+  it("la edición de un libro sale de su sigla", () => {
+    expect(isBook2024("XPHB")).toBe(true);
+    expect(isBook2024("PHB")).toBe(false);
   });
 
   it("sin característica principal usa la de sus conjuros", () => {

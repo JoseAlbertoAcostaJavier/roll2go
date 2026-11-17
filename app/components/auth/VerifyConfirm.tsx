@@ -44,7 +44,7 @@ export default function VerifyConfirm({ token }: { token: string }) {
   if (state.status === "ok") {
     return (
       <div className="w-full">
-        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#6fd08c]/15 text-[#6fd08c]">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
           <Check size={28} aria-hidden="true" />
         </div>
         <h1 className="mb-2 font-heading text-3xl font-extrabold">¡Cuenta verificada!</h1>
@@ -76,11 +76,11 @@ export default function VerifyConfirm({ token }: { token: string }) {
         </Link>
       ) : (
         <p className="text-sm text-muted">
-          <Link href="/sign_in" className="font-semibold text-white hover:text-brand-soft">
+          <Link href="/sign_in" className="font-semibold text-fg hover:text-brand-soft">
             Iniciar sesión
           </Link>{" "}
           o{" "}
-          <Link href="/sign_up" className="font-semibold text-white hover:text-brand-soft">
+          <Link href="/sign_up" className="font-semibold text-fg hover:text-brand-soft">
             crear una cuenta
           </Link>
           .

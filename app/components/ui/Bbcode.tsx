@@ -12,7 +12,7 @@ function trimItem(nodes: BbNode[]): BbNode[] {
   return out;
 }
 
-const linkClass = "text-brand-soft underline hover:text-white";
+const linkClass = "text-brand-soft underline hover:text-fg";
 
 function render(nodes: BbNode[]): ReactNode[] {
   return nodes.map((n, i) => {
@@ -40,8 +40,9 @@ function render(nodes: BbNode[]): ReactNode[] {
       case "img": {
         const src = safeUrl(plainText(n.children));
         if (!src) return null;
+        // [img=descripción]url[/img] da el texto alternativo; sin él, al menos se anuncia que hay una imagen
         // eslint-disable-next-line @next/next/no-img-element
-        return <img key={i} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="my-2 max-h-[32rem] max-w-full rounded-md" />;
+        return <img key={i} src={src} alt={n.arg?.trim() || "Imagen adjunta"} loading="lazy" referrerPolicy="no-referrer" className="my-2 max-h-[32rem] max-w-full rounded-md" />;
       }
 
       case "video": {

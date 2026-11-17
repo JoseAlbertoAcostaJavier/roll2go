@@ -22,7 +22,7 @@ const GUIDE = [
   ["[b]texto[/b]", "Negrita (Ctrl+B)"],
   ["[i]texto[/i]", "Cursiva (Ctrl+I)"],
   ["[url=https://…]texto[/url]", "Enlace (Ctrl+K)"],
-  ["[img]https://…[/img]", "Imagen"],
+  ["[img=qué se ve]https://…[/img]", "Imagen, con una descripción para quien no puede verla"],
   ["[video]https://youtube.com/watch?v=…[/video]", "Vídeo de YouTube, Twitch, Vimeo o Dailymotion"],
   ["[list][*] uno [*] dos [/list]", "Lista"],
   ["[list=1][*] uno [*] dos [/list]", "Lista numerada"],
@@ -77,7 +77,7 @@ export default function BbcodeEditor({
       case "list": return list(false);
       case "ordered-list": return list(true);
       case "link": return wrap("[url=https://]", "[/url]", "texto del enlace");
-      case "image": return wrap("[img]", "[/img]", "https://");
+      case "image": return wrap("[img=Describe la imagen]", "[/img]", "https://");
       case "video": return wrap("[video]", "[/video]", "https://www.youtube.com/watch?v=");
     }
   }
@@ -93,7 +93,7 @@ export default function BbcodeEditor({
 
   const tabClass = (active: boolean) =>
     `rounded-t-md px-3 py-1.5 text-sm font-semibold transition-colors ${
-      active ? "bg-surface text-white" : "text-muted hover:text-white"
+      active ? "bg-surface text-fg" : "text-muted hover:text-fg"
     }`;
 
   return (
@@ -120,7 +120,7 @@ export default function BbcodeEditor({
                 disabled={tab === "preview"}
                 aria-label={title}
                 title={title}
-                className="flex h-8 w-8 items-center justify-center rounded text-muted transition-colors enabled:hover:bg-line enabled:hover:text-white disabled:opacity-40"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors enabled:hover:bg-line enabled:hover:text-fg disabled:opacity-40"
               >
                 <Icon size={16} aria-hidden="true" />
               </button>

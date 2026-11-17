@@ -63,14 +63,17 @@ function TagSelect({ id, tags, value, onChange }: {
 
 // Filtros de las listas Disponibles y Todos: nombre, Trucos y niveles 1–9, escuela y etiquetas (tiene que tenerlas
 // todas). `tags`: las etiquetas de la lista.
-export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9 }: {
+export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9, minLevel = 0 }: {
   id: string;
   value: SpellFilter;
   onChange: (v: SpellFilter) => void;
   tags: string[];
   /** Nivel más alto que se ofrece en las casillas. */
   maxLevel?: number;
+  /** Nivel más bajo (1: sin «Trucos», cuando los trucos van en otra vista). Con un solo nivel no hay casillas. */
+  minLevel?: number;
 }) {
+  const levelChips = LEVELS.filter((l) => l >= minLevel && l <= maxLevel);
   const set = (patch: Partial<SpellFilter>) => onChange({ ...value, ...patch });
   const toggleLevel = (l: number) =>
     set({ levels: value.levels.includes(l) ? value.levels.filter((x) => x !== l) : [...value.levels, l] });
@@ -105,7 +108,7 @@ export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9 }
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nivel">
-        {LEVELS.filter((l) => l <= maxLevel).map((l) => (
+        {levelChips.length > 1 && levelChips.map((l) => (
           <button key={l} type="button" aria-pressed={value.levels.includes(l)} onClick={() => toggleLevel(l)} className={chip(value.levels.includes(l))}>
             {l === 0 ? "Trucos" : `Nivel ${l}`}
           </button>
@@ -115,14 +118,14 @@ export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9 }
             key={t}
             type="button"
             onClick={() => set({ tags: value.tags.filter((x) => x !== t) })}
-            className="flex animate-pop items-center gap-1 rounded-md border border-brand-soft/50 px-2 py-1 text-xs text-brand-soft hover:text-white"
+            className="flex animate-pop items-center gap-1 rounded-md border border-brand-soft/50 px-2 py-1 text-xs text-brand-soft hover:text-fg"
             aria-label={`Quitar la etiqueta ${t}`}
           >
             {t} <X size={12} aria-hidden="true" />
           </button>
         ))}
         {active ? (
-          <button type="button" onClick={() => onChange(EMPTY_SPELL_FILTER)} className="ml-auto px-2 py-1 text-xs font-semibold text-muted hover:text-white">
+          <button type="button" onClick={() => onChange(EMPTY_SPELL_FILTER)} className="ml-auto px-2 py-1 text-xs font-semibold text-muted hover:text-fg">
             Quitar filtros
           </button>
         ) : null}

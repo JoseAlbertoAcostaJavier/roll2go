@@ -58,7 +58,7 @@ export default function VerifyPending({ initialEmail }: { initialEmail: string }
       {initialEmail ? (
         <p className="mb-1 text-sm text-muted">
           Para activar tu cuenta, pulsa el enlace que hemos enviado a{" "}
-          <strong className="break-all font-semibold text-white">{initialEmail}</strong>. El enlace caduca a los 30
+          <strong className="break-all font-semibold text-fg">{initialEmail}</strong>. El enlace caduca a los 30
           minutos.
         </p>
       ) : (
@@ -96,7 +96,7 @@ export default function VerifyPending({ initialEmail }: { initialEmail: string }
       </button>
 
       {info && (
-        <p className="mt-3 text-sm text-[#6fd08c]" role="status">
+        <p className="mt-3 text-sm text-success" role="status">
           {info}
         </p>
       )}
@@ -108,7 +108,7 @@ export default function VerifyPending({ initialEmail }: { initialEmail: string }
 
       <p className="mt-5 text-center text-sm text-muted">
         ¿Ya verificaste tu cuenta?{" "}
-        <Link href="/sign_in" className="font-semibold text-white hover:text-brand-soft">
+        <Link href="/sign_in" className="font-semibold text-fg hover:text-brand-soft">
           Iniciar sesión
         </Link>
       </p>

@@ -112,7 +112,7 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
           {editing ? "Guardar cambios" : kind === "post" ? "Publicar tema" : "Responder"}
         </button>
         {onDone && (
-          <button type="button" onClick={onDone} disabled={loading} className="text-sm text-muted hover:text-white disabled:opacity-50">
+          <button type="button" onClick={onDone} disabled={loading} className="text-sm text-muted hover:text-fg disabled:opacity-50">
             Cancelar
           </button>
         )}

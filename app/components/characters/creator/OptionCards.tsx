@@ -7,7 +7,7 @@ import type { EntryOption } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { portraitSrc } from "@/lib/utils/icons";
-import { classFacets, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
+import { classFacets, classSummary, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import OptionFilterBar from "./OptionFilterBar";
 
 const sameRef = (a: Ref | null, b: Ref) => !!a && a.book === b.book && a.key === b.key;
@@ -66,10 +66,13 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
         </p>
       )}
       {/* Sin scroll propio (uno dentro de otro): con muchos libros, el buscador y los filtros acortan la lista */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+      {/* Hasta 4 por fila: con 5 los nombres y el resumen de la clase no caben junto al panel lateral */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {visible.map((o, i) => {
           const selected = sameRef(value, o.ref);
           const name = o.nameEs ?? o.name;
+          // Lo que distingue a una clase de un vistazo: su dado de golpe y su característica principal
+          const summary = kind === "class" ? classSummary(o) : "";
           return (
             <label
               key={`${o.ref.book}:${o.ref.key}`}
@@ -90,12 +93,12 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
                 src={portraitSrc(kind, bareName(o.ref.key))}
                 alt=""
                 fill
-                sizes="(min-width: 1280px) 170px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+                sizes="(min-width: 1280px) 220px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
                 className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
               />
               {/* Pensada para las reglas de 2024 (también las de libros posteriores, como World of Warcraft) */}
               {isEdition2024(o.ref.key) && (
-                <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white shadow-sm">2024</span>
+                <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded-md bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white shadow-sm">2024</span>
               )}
               {selected && (
                 <span className="absolute right-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-brand text-white shadow-md">
@@ -104,7 +107,8 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
               )}
               {/* Nombre entero (hasta dos líneas) y, si hay varios libros, el libro debajo */}
               <span className="absolute inset-x-0 bottom-0 flex flex-col items-center justify-end bg-linear-to-t from-black/90 via-black/70 to-transparent px-2 pb-2.5 pt-8 text-center">
-                <span className="line-clamp-2 font-heading text-base font-bold leading-tight text-white">{name}</span>
+                <span className="line-clamp-2 font-heading text-base font-bold leading-tight text-fg">{name}</span>
+                {summary && <span className="mt-0.5 line-clamp-1 text-xs font-semibold leading-tight text-fg/85">{summary}</span>}
                 {showBooks && o.bookName && <span className="mt-0.5 line-clamp-2 text-xs leading-tight text-fg/75">{o.bookName}</span>}
               </span>
             </label>

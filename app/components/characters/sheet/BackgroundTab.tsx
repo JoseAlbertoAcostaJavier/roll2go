@@ -66,7 +66,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
       <div className="space-y-5">
         <section aria-label="Trasfondo" data-search={`Trasfondo ${background ? entryName(background) : sheet.background.name} ${background ? entryText(background) : ""}`} className={`animate-fade-up space-y-3 ${hide("trasfondo")}`}>
           <SectionBar title="Trasfondo" />
-          <p className="px-1 font-heading text-lg font-bold text-white">{background ? entryName(background) : sheet.background.name}</p>
+          <p className="px-1 font-heading text-lg font-bold text-fg">{background ? entryName(background) : sheet.background.name}</p>
           {background ? (
             entryText(background) ? <div className="rounded-md border border-line p-3"><Bbcode source={entryText(background)} className="text-sm" /></div> : null
           ) : (
@@ -130,7 +130,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
               // En móvil la imagen va arriba; en escritorio, a la derecha
               <div className="lg:order-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl} alt="" className="mx-auto max-h-80 w-full lg:max-h-[32rem] rounded-lg border border-line object-contain" />
+                <img src={imageUrl} alt="Imagen del personaje" className="mx-auto max-h-80 w-full lg:max-h-[32rem] rounded-lg border border-line object-contain" />
               </div>
             )}
             <div className="min-w-0 space-y-5 lg:order-1">

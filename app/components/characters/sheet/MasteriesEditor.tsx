@@ -76,7 +76,7 @@ export default function MasteriesEditor({ characterId, isOwner, allowed, current
                   <span aria-hidden="true" className={switchThumb} />
                 </label>
               )}
-              <span className="font-semibold text-white">{o.label}</span>
+              <span className="font-semibold text-fg">{o.label}</span>
             </li>
           );
         })}

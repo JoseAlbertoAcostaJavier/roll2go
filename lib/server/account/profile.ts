@@ -85,6 +85,12 @@ export async function updateProfile(
   return { ok: true };
 }
 
+// «Buscando grupo» desde Social, sin tocar el resto del perfil
+export async function setLookingForGroup(userId: string, value: boolean) {
+  await connectDB();
+  await User.updateOne({ _id: userId }, { $set: { lookingForGroup: value } });
+}
+
 // Ids de los libros oficiales que el usuario tiene
 export async function ownedBooksOf(userId: string): Promise<string[]> {
   await connectDB();

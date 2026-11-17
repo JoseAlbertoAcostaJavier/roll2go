@@ -104,7 +104,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
           node: (
             <div className={ATTACK_GRID}>
               <div className="col-span-3 min-w-0 sm:col-span-1">
-                <span className="flex items-center gap-2 font-semibold text-white">
+                <span className="flex items-center gap-2 font-semibold text-fg">
                   <span className="relative inline-flex shrink-0">
                     <MaskIcon src={iconSrc("weaponType", a.kind)} size={16} label={a.kind === "ranged" ? "A distancia" : "Cuerpo a cuerpo"} className="text-muted" />
                     {a.mastery && <Star size={9} role="img" aria-label={`Maestría: ${a.mastery}`} className="absolute -right-1 -top-1 fill-brand-soft text-brand-soft" />}
@@ -128,7 +128,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
         node: (
           <div className={ATTACK_GRID}>
             <div className="col-span-3 min-w-0 sm:col-span-1">
-              <span className="flex items-center gap-2 font-semibold text-white">
+              <span className="flex items-center gap-2 font-semibold text-fg">
                 <MaskIcon src={schoolIcon(r.school)} size={16} label="Conjuro" className="text-muted" />
                 <SpellLink spellRef={r.ref} name={r.name} />
               </span>
@@ -154,7 +154,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
       node: (
         <div className={ATTACK_GRID}>
           <div className="col-span-3 min-w-0 sm:col-span-1">
-            <span className="block font-semibold text-white">{c.name}</span>
+            <span className="block font-semibold text-fg">{c.name}</span>
             <span className="block text-xs text-muted">{c.notes || "Personalizado"}</span>
           </div>
           <span className="text-muted">{c.range || "—"}</span>
@@ -177,7 +177,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
       search: `Acciones en combate ${shownBasics.map((b) => b.name).join(" ")}`,
       node: (
         <div className={DETAIL_GRID}>
-          <span className="flex items-center gap-2 font-semibold text-white">
+          <span className="flex items-center gap-2 font-semibold text-fg">
             {title}
             {options.length > 0 && <BasicActionsManager characterId={characterId} title={title} options={options} />}
           </span>
@@ -200,7 +200,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
       label: sp.name,
       node: (
         <div className={DETAIL_GRID}>
-          <span className="flex min-w-0 items-center gap-2 font-semibold text-white">
+          <span className="flex min-w-0 items-center gap-2 font-semibold text-fg">
             <MaskIcon src={schoolIcon(sp.school)} size={16} label="Conjuro" className="text-muted" />
             <SpellLink spellRef={sp.ref} name={sp.name} />
           </span>
@@ -251,7 +251,7 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
       label: c.name,
       node: (
         <div className={DETAIL_GRID}>
-          <span className="font-semibold text-white">{c.name}</span>
+          <span className="font-semibold text-fg">{c.name}</span>
           <p className="min-w-0 whitespace-pre-wrap text-muted">{c.details}</p>
         </div>
       ),

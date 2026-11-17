@@ -24,7 +24,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-white">
+      <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Volver a la ficha
       </Link>
 

@@ -75,8 +75,8 @@ export default async function AdminUsersPage({
             aria-current={f.id === filterId ? "page" : undefined}
             className={`${chip} ${
               f.id === filterId
-                ? "border-brand bg-brand/15 text-white"
-                : "border-line text-muted hover:border-muted hover:text-white"
+                ? "border-brand bg-brand/15 text-fg"
+                : "border-line text-muted hover:border-muted hover:text-fg"
             }`}
           >
             {f.label}
@@ -110,19 +110,19 @@ export default async function AdminUsersPage({
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {isAdmin && (
-                      <span className="flex items-center gap-1 rounded-full bg-line px-2 py-0.5 text-white">
+                      <span className="flex items-center gap-1 rounded-full bg-line px-2 py-0.5 text-fg">
                         <ShieldAlert size={12} aria-hidden="true" /> Admin
                       </span>
                     )}
                     {u.verified ? (
-                      <span className="flex items-center gap-1 rounded-full bg-[#6fd08c]/15 px-2 py-0.5 text-[#6fd08c]">
+                      <span className="flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-success">
                         <BadgeCheck size={12} aria-hidden="true" /> Verificado
                       </span>
                     ) : (
                       <span className="rounded-full bg-line px-2 py-0.5 text-muted">Sin verificar</span>
                     )}
                     {warnings.length > 0 && (
-                      <span className="flex items-center gap-1 rounded-full bg-[#e0a33a]/15 px-2 py-0.5 text-[#e0a33a]">
+                      <span className="flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-warning">
                         <TriangleAlert size={12} aria-hidden="true" />
                         {warnings.length === 1 ? "1 advertencia" : `${warnings.length} advertencias`}
                       </span>
@@ -149,7 +149,7 @@ export default async function AdminUsersPage({
 
                 {warnings.length > 0 && (
                   <details className="group mt-3 text-sm">
-                    <summary className="cursor-pointer select-none text-muted hover:text-white">
+                    <summary className="cursor-pointer select-none text-muted hover:text-fg">
                       Historial de advertencias
                     </summary>
                     <ol className="mt-2 space-y-2 border-l-2 border-line pl-3 animate-fade-in">

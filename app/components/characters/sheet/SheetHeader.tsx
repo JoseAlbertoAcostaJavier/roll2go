@@ -20,7 +20,7 @@ const MAX_LEVEL = 20;
 const sideButton =
   "flex items-center justify-center gap-1 rounded-md border border-line-strong px-1 py-2 font-heading text-xs font-bold transition-colors print:hidden";
 const iconButton =
-  "rounded p-1.5 text-muted transition-colors max-md:p-2.5 hover:bg-surface hover:text-white focus-visible:outline-2 focus-visible:outline-brand";
+  "rounded-md p-1.5 text-muted transition-colors max-md:p-2.5 hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand";
 
 export type SheetHeaderProps = {
   id: string;
@@ -110,7 +110,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
           <p role="status" className="mb-4 flex items-center gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-success print:hidden">
             <CircleCheck size={16} aria-hidden="true" className="shrink-0" />
             <span className="flex-1">{notice}</span>
-            <button type="button" onClick={dismiss} aria-label="Cerrar aviso" className="rounded p-1 hover:text-white">
+            <button type="button" onClick={dismiss} aria-label="Cerrar aviso" className="rounded-md p-1 hover:text-fg">
               <X size={16} aria-hidden="true" />
             </button>
           </p>
@@ -129,7 +129,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 )}
               </div>
               <span className="absolute -bottom-3.5 left-1/2 flex h-8 w-8 -translate-x-1/2 rotate-45 items-center justify-center rounded-sm bg-brand">
-                <span className="-rotate-45 font-heading text-sm font-extrabold text-white">
+                <span className="-rotate-45 font-heading text-sm font-extrabold text-fg">
                   <span className="sr-only">Nivel </span>{p.level}
                 </span>
               </span>
@@ -139,7 +139,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
             {p.isOwner && p.level < MAX_LEVEL && (
               <Link
                 href={`/characters/${p.id}/level-up`}
-                className={`${sideButton} text-white hover:border-brand hover:bg-brand/15`}
+                className={`${sideButton} text-fg hover:border-brand hover:bg-brand/15`}
               >
                 <MaskIcon src={sheetUiSrc("level-up")} size={16} /> Subir nivel
               </Link>
@@ -178,7 +178,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
               <p className="text-muted">
                 Exp. {p.xp.toLocaleString("es-ES")}{next !== null && `/${next.toLocaleString("es-ES")}`}
                 {" "}<span aria-hidden="true" className="px-1">·</span>{" "}
-                Competencia <span className="ml-0.5 rounded bg-surface px-1.5 text-xs font-bold text-fg">{fmtMod(p.proficiencyBonus)}</span>
+                Competencia <span className="ml-0.5 rounded-md bg-surface px-1.5 text-xs font-bold text-fg">{fmtMod(p.proficiencyBonus)}</span>
               </p>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

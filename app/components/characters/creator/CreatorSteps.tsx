@@ -125,7 +125,7 @@ export default function CreatorStepper({ steps, current, onGo }: {
                     >
                       {done && !active ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : typeof Icon === "string" ? <MaskIcon src={Icon} size={20} /> : <Icon size={16} aria-hidden="true" />}
                     </span>
-                    <span title={s.label} className={`hidden w-full px-1 text-xs leading-tight line-clamp-2 md:[display:-webkit-box] lg:text-sm ${active ? "font-bold text-fg" : "font-medium text-muted group-hover:text-fg"}`}>
+                    <span title={s.title} className={`hidden w-full truncate px-1 text-xs leading-tight md:block lg:text-sm ${active ? "font-bold text-fg" : "font-medium text-muted group-hover:text-fg"}`}>
                       {s.label}
                     </span>
                     <span className="sr-only md:hidden">{s.label}</span>

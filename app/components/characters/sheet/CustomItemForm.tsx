@@ -65,7 +65,7 @@ export default function CustomItemForm({ characterId, kind, group, onClose }: {
       )}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="text-sm font-semibold text-muted hover:text-white">Cancelar</button>
+        <button type="button" onClick={onClose} className="text-sm font-semibold text-muted hover:text-fg">Cancelar</button>
         <button type="submit" disabled={saving} className={secondaryButtonSm}>
           {saving && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />} Añadir
         </button>

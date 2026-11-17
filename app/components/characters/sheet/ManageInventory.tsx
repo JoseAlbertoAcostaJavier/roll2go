@@ -11,9 +11,9 @@ import { NotesField, QuantityField } from "./InventoryFields";
 import { containerTitle, fmt, type InventoryActions } from "./InventoryTable";
 
 const smallButton =
-  "rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const iconButton =
-  "rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 type Props = {
   inv: Inventory;
@@ -376,7 +376,7 @@ export function MoveMenu({ name, targets, onMove }: {
                 close();
                 onMove(t.id);
               }}
-              className="block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline-none"
+              className="block w-full rounded-md px-3 py-1.5 text-left text-sm hover:bg-surface focus:bg-surface focus:outline-none"
             >
               {t.name}
             </button>

@@ -51,7 +51,7 @@ export default async function CharactersPage({
   const systems = rpgSystems.map((s) => ({ id: s.id, name: s.name, creator: s.creator }));
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
+    <div className="mx-auto max-w-320 px-5 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl font-extrabold text-fg">Mis personajes</h1>
         <NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} />
@@ -65,7 +65,7 @@ export default async function CharactersPage({
           <h2 id="drafts-title" className="mb-3 flex items-baseline gap-2 font-heading text-lg font-bold text-fg">
             Borradores <span className="text-sm font-normal text-muted">({drafts.length})</span>
           </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {drafts.map((d) => <DraftCard key={d.id} draft={{ ...d, href: draftHref(d) }} />)}
           </div>
         </section>
@@ -122,7 +122,7 @@ export default async function CharactersPage({
           </div>
         )
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c, i) => (
             <CharacterCard key={c.id} character={c} index={i} />
           ))}

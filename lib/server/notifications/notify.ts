@@ -8,6 +8,7 @@ import {
   describeNotification,
   emailPrefFor,
   wantsEmail,
+  wantsMessagePreview,
   type NotificationType,
 } from "@/lib/shared/notificationText";
 import { sendNotificationEmail } from "@/lib/server/notifications/notifyMail";
@@ -119,7 +120,9 @@ export async function notify(input: Input) {
   // El correo se envía DESPUÉS de responder, para no retrasar la acción del usuario
   after(async () => {
     try {
-      await sendNotificationEmail(recipient.email, text, href, input.quote);
+      // El texto del mensaje solo va en el correo si el usuario no lo ha desactivado
+      const quote = pref === "messages" && !wantsMessagePreview(recipient.emailPrefs) ? undefined : input.quote;
+      await sendNotificationEmail(recipient.email, text, href, quote);
     } catch (err) {
       console.error("No se pudo enviar el correo de notificación:", err);
     }

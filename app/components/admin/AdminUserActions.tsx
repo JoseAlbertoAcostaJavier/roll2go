@@ -9,7 +9,7 @@ import { field } from "@/app/components/ui/formStyles";
 const REASON_MAX = 400; // el mismo límite que en lib/server/admin/adminApi.ts
 
 const action =
-  "flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-line hover:text-white";
+  "flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-fg transition-colors hover:bg-line hover:text-fg";
 
 // Botones de moderación de una fila del panel de usuarios: advertir, banear y quitar el baneo
 export default function AdminUserActions({
@@ -91,7 +91,7 @@ export default function AdminUserActions({
             )
           )}
           {done && (
-            <span className="text-sm text-[#6fd08c] animate-fade-in" role="status">
+            <span className="text-sm text-success animate-fade-in" role="status">
               {done}
             </span>
           )}
@@ -128,7 +128,7 @@ export default function AdminUserActions({
               type="submit"
               disabled={loading || reason.trim().length < 3}
               className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-bold text-white transition-colors disabled:opacity-50 ${
-                mode === "ban" ? "bg-brand enabled:hover:bg-brand-hover" : "bg-line enabled:hover:bg-[#4a4a4e]"
+                mode === "ban" ? "bg-brand enabled:hover:bg-brand-hover" : "bg-line enabled:hover:bg-line-strong"
               }`}
             >
               {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
@@ -138,7 +138,7 @@ export default function AdminUserActions({
               type="button"
               onClick={() => setMode("idle")}
               disabled={loading}
-              className="text-sm text-muted hover:text-white disabled:opacity-50"
+              className="text-sm text-muted hover:text-fg disabled:opacity-50"
             >
               Cancelar
             </button>

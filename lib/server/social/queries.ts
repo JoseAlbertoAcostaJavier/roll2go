@@ -10,11 +10,12 @@ import { blockedIdsOf } from "@/lib/server/social/blocks";
 import { relationOf, relationsWith, type Relation } from "@/lib/server/social/friends";
 import { escapeRegex } from "@/lib/utils/utils";
 
-/** `lookingForGroup`: ha marcado «Buscando grupo» en su perfil (la página Social destaca a esos amigos). */
+/** `lookingForGroup`: ha marcado «Buscando grupo» en su perfil. En listas (Social, buscador) solo se indica de los
+    amigos: «Buscando grupo» no sirve para descubrir a desconocidos (sí se ve al visitar su perfil). */
 export type SocialPerson = { username: string; displayName: string; avatarUrl: string | null; relation: Relation; lookingForGroup: boolean };
 
 /* Usuarios verificados cuyo @usuario o nombre visible empieza por `q` (nunca por correo), sin ti ni nadie con quien
-   haya un bloqueo, con tu relación con cada uno. Como mucho 8. */
+   haya un bloqueo, con tu relación con cada uno. Como mucho 8. Si busca grupo solo se dice de tus amigos. */
 export async function searchUsers(meId: string, q: string): Promise<Result<{ users: SocialPerson[] }>> {
   try {
     await connectDB();
@@ -33,13 +34,16 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
     const relations = await relationsWith(meId, users.map((u) => String(u._id)));
     return {
       ok: true,
-      users: users.map((u) => ({
-        username: u.username,
-        displayName: u.displayName || u.username,
-        avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
-        relation: relations.get(String(u._id)) ?? "none",
-        lookingForGroup: !!u.lookingForGroup,
-      })),
+      users: users.map((u) => {
+        const relation = relations.get(String(u._id)) ?? "none";
+        return {
+          username: u.username,
+          displayName: u.displayName || u.username,
+          avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
+          relation,
+          lookingForGroup: relation === "friend" && !!u.lookingForGroup,
+        };
+      }),
     };
   } catch (err) {
     console.error("Error en la búsqueda de usuarios:", err);
@@ -47,8 +51,8 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
   }
 }
 
-/* Página social: amigos y solicitudes (las 300 más recientes, sin cuentas borradas) y los usuarios que has
-   bloqueado (los 200 más recientes). */
+/* Página social: amigos y solicitudes (las 300 más recientes, sin cuentas borradas), los usuarios que has
+   bloqueado (los 200 más recientes) y si tú buscas grupo. */
 export async function socialOverview(meId: string) {
   await connectDB();
   const rows = await Friendship.find({ $or: [{ requester: meId }, { recipient: meId }] })
@@ -68,12 +72,13 @@ export async function socialOverview(meId: string) {
       displayName: u.displayName || u.username,
       avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
       relation: relationOf(meId, r),
-      lookingForGroup: !!u.lookingForGroup,
+      lookingForGroup: r.status === "accepted" && !!u.lookingForGroup,
     });
   });
 
   const blocks = await Block.find({ blocker: meId }).sort({ createdAt: -1 }).limit(200).lean();
   const blockedCards = await loadUserCards(blocks.map((b) => b.blocked));
   const blockedUsers = blocks.map((b) => blockedCards.get(String(b.blocked))).filter((u) => !!u);
-  return { people, blockedUsers };
+  const me = await User.findById(meId).select("lookingForGroup").lean<{ lookingForGroup?: boolean }>();
+  return { people, blockedUsers, lookingForGroup: !!me?.lookingForGroup };
 }

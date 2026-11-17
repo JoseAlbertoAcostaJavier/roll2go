@@ -204,3 +204,59 @@ export async function sendPasswordResetEmail(
   const preview = nodemailer.getTestMessageUrl(info);
   if (preview) console.log("Vista previa del correo (Recuperación):", preview);
 }
+
+/* Aviso cuando alguien intenta registrarse con un correo que ya tiene cuenta. El registro responde igual que si
+   hubiera ido bien (para no revelar qué correos están dados de alta) y el aviso llega solo al dueño del correo. */
+export async function sendAccountExistsEmail(to: string, username: string) {
+  const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const signIn = `${base}/sign_in`;
+  const forgot = `${base}/forgot_password`;
+  const name = escapeHtml(username);
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f2f2f3;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;">
+          <tr>
+            <td style="padding:40px 32px 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#242426;">
+              <p style="margin:0 0 16px;font-size:18px;color:#19191a;">Hola ${name},</p>
+              <p style="margin:0 0 16px;">Alguien ha intentado crear una cuenta en Roll2Go con este correo, pero ya tienes una.</p>
+              <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:30px auto;">
+                <tr>
+                  <td align="center" bgcolor="#d0303a" style="border-radius:6px;background:#d0303a;">
+                    <a href="${signIn}" style="display:inline-block;padding:14px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Iniciar sesión</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 16px;">Si no recuerdas la contraseña, puedes <a href="${forgot}" style="color:#bc1e28;">elegir una nueva</a>.</p>
+              <p style="margin:0;font-size:13px;color:#6b6b70;">Si no has sido tú, ignora este mensaje: tu cuenta no ha cambiado.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const info = await getTransporter().sendMail({
+    from: process.env.MAIL_FROM ?? process.env.SMTP_USER,
+    to,
+    replyTo: process.env.MAIL_REPLY_TO || undefined,
+    subject: "Ya tienes una cuenta en Roll2Go",
+    text:
+      `Hola ${username},\n\n` +
+      `Alguien ha intentado crear una cuenta en Roll2Go con este correo, pero ya tienes una.\n\n` +
+      `Iniciar sesión: ${signIn}\n` +
+      `Si no recuerdas la contraseña, elige una nueva: ${forgot}\n\n` +
+      `Si no has sido tú, ignora este mensaje: tu cuenta no ha cambiado.`,
+    html,
+  });
+
+  const preview = nodemailer.getTestMessageUrl(info);
+  if (preview) console.log("Vista previa del correo (cuenta existente):", preview);
+}

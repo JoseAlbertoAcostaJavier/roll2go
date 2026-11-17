@@ -34,7 +34,7 @@ export default function ResourcesBox({ uses, characterId, isOwner, className = "
                 type="button"
                 aria-expanded={all}
                 onClick={() => setAll((a) => !a)}
-                className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-surface py-1 text-xs font-semibold text-muted transition-colors hover:text-white print:hidden"
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-surface py-1 text-xs font-semibold text-muted transition-colors hover:text-fg print:hidden"
               >
                 {all ? "Menos" : `+${more} más`}
                 <ChevronDown size={14} aria-hidden="true" className={all ? "rotate-180" : ""} />

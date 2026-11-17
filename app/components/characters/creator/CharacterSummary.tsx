@@ -6,6 +6,7 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import type { Dnd2024Sheet } from "@/lib/rules/dnd2024/sheet/sheet";
 import { fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
+import { requirementsText } from "@/lib/rules/dnd2024/creation/progress";
 import RoundIcon from "../../ui/RoundIcon";
 import { StepAnchor } from "./CreatorSteps";
 
@@ -38,7 +39,7 @@ export default function CharacterSummary(props: {
   equipmentLoading: boolean;
   missing: MissingItem[];
   onMissing: (item: MissingItem) => void;
-  /** Pasos completos de los obligatorios. */
+  /** Pasos con requisitos que ya están completos, de todos los que tienen requisitos (Información es opcional). */
   progress: { done: number; total: number };
 }) {
   const { name, line, missing, progress } = props;
@@ -51,7 +52,7 @@ export default function CharacterSummary(props: {
           <span className="min-w-0 flex-1">
             <span className="block truncate font-heading font-extrabold text-fg">{title}</span>
             <span className="block truncate text-xs text-muted">
-              {progress.done} de {progress.total} pasos · {missing.length === 0 ? "listo" : `${missing.length} pendientes`}
+              {requirementsText(progress, missing.length)}
             </span>
           </span>
           <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/sum:rotate-180" />
@@ -89,12 +90,16 @@ function Avatar({ url, classIcon, name, size }: { url?: string | null; classIcon
 
 function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, missing, onMissing, progress }: Parameters<typeof CharacterSummary>[0]) {
   const d = useMemo(() => derive(sheet, entries), [sheet, entries]);
-  const pct = progress.total ? (progress.done / progress.total) * 100 : 0;
+  const pct = missing.length === 0 ? 100 : progress.total ? (progress.done / progress.total) * 100 : 0;
 
   return (
     <div className="space-y-5">
-      {/* Lo que más se mira en la mesa (PG y CA) en grande; el resto, en una fila de datos */}
+      {/* Lo que más se mira en la mesa (PG y CA) en grande; el resto, en una fila de datos. Con requisitos pendientes,
+          los valores aún pueden cambiar: se avisa en vez de darlos por definitivos */}
       <div>
+        {missing.length > 0 && (
+          <p className="mb-2 text-xs text-muted">Valores provisionales: cambiarán al completar los requisitos.</p>
+        )}
         <dl className="grid grid-cols-2 gap-2">
           {[
             { label: "Puntos de golpe", short: "PG", value: hasClass ? String(d.hp.max) : "—", icon: Heart },
@@ -106,7 +111,7 @@ function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, m
                 <span className="sr-only">{s.label}</span>
                 <span aria-hidden="true">{s.short}</span>
               </dt>
-              <dd className="font-heading text-3xl font-extrabold text-fg">{s.value}</dd>
+              <dd className={`font-heading text-3xl font-extrabold ${missing.length > 0 ? "text-fg/70" : "text-fg"}`}>{s.value}</dd>
             </div>
           ))}
         </dl>
@@ -131,11 +136,10 @@ function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, m
 
       <div className="border-t border-line pt-4">
         <p className="mb-1.5 flex items-baseline justify-between text-sm">
-          <span className="font-semibold text-fg">Progreso</span>
-          <span className="text-xs text-muted">{progress.done} de {progress.total} pasos</span>
+          <span className="font-semibold text-fg">{requirementsText(progress, missing.length)}</span>
         </p>
-        <div role="progressbar" aria-label="Pasos completados" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-1.5 overflow-hidden rounded-full bg-surface">
-          <div className={`h-full rounded-full transition-[width] duration-300 ${progress.done === progress.total ? "bg-success" : "bg-brand"}`} style={{ width: `${pct}%` }} />
+        <div role="progressbar" aria-label="Requisitos completados" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-1.5 overflow-hidden rounded-full bg-surface">
+          <div className={`h-full rounded-full transition-[width] duration-300 ${missing.length === 0 ? "bg-success" : "bg-brand"}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
 

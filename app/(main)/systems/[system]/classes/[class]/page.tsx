@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookMarked, ChevronDown, ChevronLeft, ListOrdered, Sparkles, Swords, UserPlus, Zap, type LucideIcon } from "lucide-react";
-import { requireUser } from "@/lib/server/auth/currentUser";
+import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { coreBookIds } from "@/lib/server/catalog/books";
 import { getEntries, listFullEntries, listSpells, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
@@ -36,8 +36,8 @@ async function load({ params, searchParams }: Props) {
   const [{ system, class: rawClass }, sp] = await Promise.all([params, searchParams]);
   // El segmento llega codificado («death%20knight»)
   const classId = decodeURIComponent(rawClass);
-  const user = await requireUser(`/systems/${encodeURIComponent(system)}/classes/${encodeURIComponent(classId)}`);
-  const books = await usableBooks({ userId: user.id, systemId: system });
+  const user = await getCurrentUser();
+  const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
   const [classes, core] = await Promise.all([listFullEntries(books, "class"), coreBookIds()]);
   const book = first(sp.book) ?? null;
   const entry = pickClassEntry(classes, classId, book, core);
@@ -57,7 +57,7 @@ function DetailRow({ name, level, book, text, translated }: { name: string; leve
       <details className="group/row overflow-hidden rounded-lg border border-line bg-surface">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-panel/50">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="font-heading font-bold text-white">{name}</span>
+            <span className="font-heading font-bold text-fg">{name}</span>
             {!translated && <UntranslatedTag />}
             {book && <span className="text-xs text-muted">· {book}</span>}
           </span>
@@ -149,7 +149,7 @@ export default async function ClassPage(props: Props) {
       </Link>
 
       <section className="animate-fade-up rounded-xl border border-line bg-panel p-5 shadow-sm sm:p-6" aria-labelledby="class-title">
-        <h1 id="class-title" className="mb-5 flex items-center gap-3 font-heading text-2xl font-extrabold uppercase tracking-wide text-white">
+        <h1 id="class-title" className="mb-5 flex items-center gap-3 font-heading text-2xl font-extrabold text-fg">
           <RoundIcon kind="class" id={entry.identifier || classId} label="" size={44} />
           {name}
         </h1>
@@ -158,7 +158,7 @@ export default async function ClassPage(props: Props) {
             {intro && <p className="leading-relaxed text-fg">{intro}</p>}
             {equipment.length > 0 && (
               <div className="border-t border-line pt-4">
-                <p className="text-sm"><strong className="text-white">Equipo:</strong> además del que obtengas por tu trasfondo, empiezas con una de estas opciones:</p>
+                <p className="text-sm"><strong className="text-fg">Equipo:</strong> además del que obtengas por tu trasfondo, empiezas con una de estas opciones:</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fg">
                   {equipment.map(([letter, packs]) => (
                     <li key={letter}>({letter.toLowerCase()}) {equipmentOptionText(packs, nameOf)}.</li>
@@ -169,9 +169,9 @@ export default async function ClassPage(props: Props) {
           </div>
           <div className="space-y-4 lg:border-l lg:border-line lg:pl-6">
             <dl className="space-y-2 text-sm">
-              <div><dt className="inline font-semibold text-white">Origen: </dt><dd className="inline text-brand-soft">{entry.bookName}</dd></div>
-              <div><dt className="inline font-semibold text-white">Puntos de golpe: </dt><dd className="inline">d{data.hitDie}</dd></div>
-              <div><dt className="inline font-semibold text-white">Requisitos para multiclase: </dt><dd className="inline">{multiclassText(data.multiclass.requirements, ABILITY_NAMES)}</dd></div>
+              <div><dt className="inline font-semibold text-fg">Origen: </dt><dd className="inline text-brand-soft">{entry.bookName}</dd></div>
+              <div><dt className="inline font-semibold text-fg">Puntos de golpe: </dt><dd className="inline">d{data.hitDie}</dd></div>
+              <div><dt className="inline font-semibold text-fg">Requisitos para multiclase: </dt><dd className="inline">{multiclassText(data.multiclass.requirements, ABILITY_NAMES)}</dd></div>
             </dl>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link href={`/characters/new?system=${encodeURIComponent(system)}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline">
@@ -195,7 +195,7 @@ export default async function ClassPage(props: Props) {
             scroll={false}
             aria-current={t.id === tab ? "page" : undefined}
             className={`-mb-px flex items-center gap-1.5 rounded-t-md border border-b-0 px-4 py-2 text-sm font-semibold transition-colors ${
-              t.id === tab ? "border-line border-t-brand-soft bg-panel text-white" : "border-transparent text-muted hover:bg-panel/50 hover:text-white"
+              t.id === tab ? "border-line border-t-brand-soft bg-panel text-fg" : "border-transparent text-muted hover:bg-panel/50 hover:text-fg"
             }`}
           >
             <t.icon size={15} aria-hidden="true" />
@@ -207,7 +207,7 @@ export default async function ClassPage(props: Props) {
       <section className="rounded-b-xl border border-t-0 border-line bg-panel" aria-label={tabs.find((t) => t.id === tab)?.label}>
         {tab === "tabla" && (
           <div className="p-5 sm:p-6">
-            <h2 className="mb-2 font-heading text-lg font-bold uppercase tracking-wide text-white">Tabla de {name.toLowerCase()}</h2>
+            <h2 className="mb-2 font-heading text-lg font-bold text-fg">Tabla de {name.toLowerCase()}</h2>
             <p className="mb-4 text-sm text-muted">Los rasgos y mejoras que consigues al subir de nivel. Pasa el ratón por un rasgo para ver su resumen o púlsalo para leerlo entero.</p>
             <ClassTable data={data} featureName={nameOf} renderFeature={(r, level) => <FeatureLink feature={featureInfo(r, level)} />} className="text-sm" />
           </div>
@@ -215,7 +215,7 @@ export default async function ClassPage(props: Props) {
 
         {tab === "rasgos" && (
           <>
-            <h2 className="border-b border-line px-5 py-4 font-heading text-lg font-bold uppercase tracking-wide text-white">Rasgos de clase</h2>
+            <h2 className="border-b border-line px-5 py-4 font-heading text-lg font-bold text-fg">Rasgos de clase</h2>
             <div className="p-4 sm:p-5"><FeatureRows features={data.features} byKey={byKey} /></div>
           </>
         )}
@@ -224,7 +224,7 @@ export default async function ClassPage(props: Props) {
           const options = optionsOf(group, optionalFeatures, feats);
           return (
             <>
-              <h2 className="border-b border-line px-5 py-4 font-heading text-lg font-bold uppercase tracking-wide text-white">{group.title}</h2>
+              <h2 className="border-b border-line px-5 py-4 font-heading text-lg font-bold text-fg">{group.title}</h2>
               {options.length === 0 ? <p className="p-5 text-muted">No hay opciones de este tipo en tus libros.</p> : (
                 <ul className="space-y-2 p-4 sm:p-5">
                   {options.map((o) => (
@@ -245,7 +245,7 @@ export default async function ClassPage(props: Props) {
 
         {tab === "conjuros" && (
           <div className="p-5 sm:p-6">
-            <h2 className="mb-4 font-heading text-lg font-bold uppercase tracking-wide text-white">{tabs.find((t) => t.id === "conjuros")?.label}</h2>
+            <h2 className="mb-4 font-heading text-lg font-bold text-fg">{tabs.find((t) => t.id === "conjuros")?.label}</h2>
             {classSpells.length === 0 ? <p className="text-muted">No hay conjuros de esta clase en tus libros.</p> : <ClassSpellBrowser spells={classSpells} query={new URLSearchParams({ book: entry.ref.book, tab: "conjuros" }).toString()} />}
           </div>
         )}
@@ -257,7 +257,7 @@ export default async function ClassPage(props: Props) {
                 <p className="text-sm text-muted">{data.subclassTitle}: eliges una en el nivel {data.subclassLevel}.</p>
                 {ownSubclasses.map((s) => (
                   <details key={refKey(s.ref)} className="group/sub overflow-hidden rounded-lg border border-line bg-surface">
-                    <summary className="cursor-pointer list-none px-4 py-3 font-heading text-lg font-bold text-white hover:bg-panel/50">
+                    <summary className="cursor-pointer list-none px-4 py-3 font-heading text-lg font-bold text-fg hover:bg-panel/50">
                       {s.nameEs ?? s.name} <span className="text-sm font-normal text-muted">· {s.bookName}</span>
                     </summary>
                     <div className="border-t border-line p-3"><FeatureRows features={(s.data as SubclassData).features} byKey={byKey} /></div>

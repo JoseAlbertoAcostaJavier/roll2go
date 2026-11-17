@@ -374,12 +374,32 @@ export function meetsMulticlass(
   for (const data of classes) {
     const req = data?.multiclass?.requirements;
     if (!req?.abilities.length) continue;
-    const low = req.abilities.filter((a) => derived.abilities[a].score < 13);
+    const low = req.abilities.filter((a) => derived.abilities[a].score < MULTICLASS_MIN);
     if (req.any ? low.length < req.abilities.length : low.length === 0) continue;
-    const text = (req.any ? req.abilities : low).map((a: Ability) => `13 en ${ABILITY_NAMES[a]}`).join(req.any ? " o " : " y ");
+    const text = (req.any ? req.abilities : low).map((a: Ability) => `${MULTICLASS_MIN} en ${ABILITY_NAMES[a]}`).join(req.any ? " o " : " y ");
     if (!missing.includes(text)) missing.push(text);
   }
   return missing.length ? { ok: false, reason: `Necesitas ${missing.join(" y ")}` } : { ok: true };
+}
+
+/** Puntuación mínima de cada característica que pide la multiclase. */
+export const MULTICLASS_MIN = 13;
+
+/**
+ * Requisito de multiclase de una clase frente a las puntuaciones actuales («Carisma 10/13»): cada característica con
+ * su valor y si llega; con `any`, basta una. Null si la clase no pide nada.
+ */
+export function multiclassRequirementRows(
+  data: Pick<ClassData, "multiclass"> | undefined, scores: Record<Ability, number>,
+): { any: boolean; items: { ability: Ability; label: string; score: number; need: number; ok: boolean }[] } | null {
+  const req = data?.multiclass?.requirements;
+  if (!req?.abilities.length) return null;
+  return {
+    any: req.any,
+    items: req.abilities.map((a) => ({
+      ability: a, label: ABILITY_NAMES[a], score: scores[a], need: MULTICLASS_MIN, ok: scores[a] >= MULTICLASS_MIN,
+    })),
+  };
 }
 
 /** Lo que piden los prerrequisitos de las dotes: nivel total, características, armaduras y lanzamiento de conjuros. */

@@ -80,7 +80,7 @@ export default function ConditionsDialog({ conditions, exhaustion, onCondition, 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm print:hidden"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -100,7 +100,7 @@ export default function ConditionsDialog({ conditions, exhaustion, onCondition, 
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
+            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -151,7 +151,7 @@ export default function ConditionsDialog({ conditions, exhaustion, onCondition, 
                 <textarea rows={3} maxLength={CUSTOM_LIMITS.text} value={description} onChange={(e) => setDescription(e.target.value)} className={`${field} mt-1 py-1.5! text-sm`} />
               </label>
               <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setCreating(false)} className="text-sm font-semibold text-muted hover:text-white">Cancelar</button>
+                <button type="button" onClick={() => setCreating(false)} className="text-sm font-semibold text-muted hover:text-fg">Cancelar</button>
                 <button type="submit" disabled={saving} className="rounded-md bg-brand px-3 py-1.5 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50">Guardar</button>
               </div>
             </form>

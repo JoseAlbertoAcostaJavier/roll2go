@@ -45,3 +45,12 @@ describe("avisos de personajes en la campaña", () => {
     });
   });
 });
+
+describe("texto del mensaje en el correo", () => {
+  it("se incluye salvo que se desactive", async () => {
+    const { wantsMessagePreview } = await import("@/lib/shared/notificationText");
+    expect(wantsMessagePreview(undefined)).toBe(true);
+    expect(wantsMessagePreview({ messages: true })).toBe(true);
+    expect(wantsMessagePreview({ messages: true, messagePreview: false })).toBe(false);
+  });
+});

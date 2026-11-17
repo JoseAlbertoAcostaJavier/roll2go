@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronDown, Clock, Crosshair, Hourglass, Lock, Shapes, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronDown, Clock, Crosshair, Hourglass, Lock, Shapes, type LucideIcon } from "lucide-react";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { spellLevelLabel, spellSchoolName } from "@/lib/rules/dnd2024/spells/spellTextClient";
@@ -98,7 +98,7 @@ function Row({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellOpener; 
             </span>
           )}
           {item.origin && (
-            <span className="flex items-center gap-1 rounded border border-line px-1.5 text-xs text-muted">
+            <span className="flex items-center gap-1 rounded-md border border-line px-1.5 text-xs text-muted">
               <Lock size={10} aria-hidden="true" /> {item.origin}
             </span>
           )}
@@ -118,16 +118,16 @@ function Row({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellOpener; 
   );
 }
 
-/* Fila compacta, para elegir conjuros: casilla, icono, nombre, nivel y escuela, y alcance y duración (lo que más pesa al
-   comparar). El resto de datos y el resumen se despliegan en la propia fila; la ficha completa sigue a un clic. Lo
+/* Fila compacta, para elegir conjuros: casilla, icono, nombre y escuela (y el nivel si la vista mezcla niveles). Tiempo,
+   alcance, duración, componentes y el resumen se despliegan en la propia fila; la ficha completa sigue a un clic. Lo
    elegido se resalta. */
-function CompactRow({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellOpener; href: (ref: Ref) => string }) {
+function CompactRow({ item, onOpen, href, hideLevel }: { item: SpellRowItem; onOpen: SpellOpener; href: (ref: Ref) => string; hideLevel: boolean }) {
   const s = item.spell;
   const name = s ? (s.nameEs ?? s.name) : item.name;
   const checkId = useId();
   const [open, setOpen] = useState(false);
   const chosen = !!item.check?.checked && !item.check.disabled;
-  const quick = s ? [s.data.range, s.data.duration].filter(Boolean).join(" · ") : "";
+  const meta = s ? [hideLevel ? "" : spellLevelLabel(s.data.level), spellSchoolName(s.data.school), s.data.ritual ? "Ritual" : ""].filter(Boolean).join(" · ") : "";
 
   return (
     <li className={`rounded-lg border transition-colors ${chosen ? "border-brand/60 bg-brand/10" : "border-transparent"} ${item.dimmed ? "opacity-50" : ""}`}>
@@ -158,24 +158,12 @@ function CompactRow({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellO
           onClick={() => setOpen((o) => !o)}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-0.5 text-left"
         >
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-semibold text-fg">{name}</span>
-              {s && (
-                <span className="text-xs text-muted">
-                  {spellLevelLabel(s.data.level)} · {spellSchoolName(s.data.school)}{s.data.ritual && " · Ritual"}
-                </span>
-              )}
-            </span>
-            {quick && <span className="block truncate text-xs text-muted">{quick}</span>}
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+            <span className="font-semibold text-fg">{name}</span>
+            {meta && <span className="text-xs text-muted">{meta}</span>}
           </span>
-          {chosen && (
-            <span className="hidden shrink-0 items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white sm:flex">
-              <Check size={11} strokeWidth={3} aria-hidden="true" /> Elegido
-            </span>
-          )}
           {item.origin && (
-            <span className="hidden shrink-0 items-center gap-1 rounded border border-line px-1.5 text-xs text-muted sm:flex">
+            <span className="hidden shrink-0 items-center gap-1 rounded-md border border-line px-1.5 text-xs text-muted sm:flex">
               <Lock size={10} aria-hidden="true" /> {item.origin}
             </span>
           )}
@@ -194,6 +182,7 @@ function CompactRow({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellO
             </p>
           )}
           {s?.summary && <p className="mt-1.5 text-sm text-fg/85">{s.summary}</p>}
+          {s?.bookName && <p className="mt-1.5 text-xs text-muted">Fuente: {s.bookName}</p>}
           <a
             href={href(item.ref)}
             onClick={(e) => {
@@ -213,18 +202,20 @@ function CompactRow({ item, onOpen, href }: { item: SpellRowItem; onOpen: SpellO
 
 // Lista de conjuros de la pestaña Conjuros (y de la elección de conjuros del creador y de subir de nivel). `href`:
 // enlace de la ficha de cada conjuro (por defecto, el de la pestaña). `compact`: filas plegables, para elegir
-export default function SpellList({ items, empty, onOpen, href = spellHref, compact = false }: {
+export default function SpellList({ items, empty, onOpen, href = spellHref, compact = false, hideLevel = false }: {
   items: SpellRowItem[];
   empty: string;
   onOpen: SpellOpener;
   href?: (ref: Ref) => string;
   compact?: boolean;
+  /** En las filas compactas, sin el nivel (la vista ya es de un solo nivel: trucos, o conjuros de nivel 1). */
+  hideLevel?: boolean;
 }) {
   if (items.length === 0) return <p className="py-3 text-sm text-muted">{empty}</p>;
   if (compact)
     return (
       <ul className="space-y-1">
-        {items.map((it) => <CompactRow key={refKey(it.ref)} item={it} onOpen={onOpen} href={href} />)}
+        {items.map((it) => <CompactRow key={refKey(it.ref)} item={it} onOpen={onOpen} href={href} hideLevel={hideLevel} />)}
       </ul>
     );
   return (

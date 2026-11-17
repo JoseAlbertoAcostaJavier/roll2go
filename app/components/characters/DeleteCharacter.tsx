@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
+import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
 
 /* Zona de peligro: borrar el personaje exige escribir su nombre exacto en un cuadro de confirmación. */
 export default function DeleteCharacter({
@@ -25,6 +26,9 @@ export default function DeleteCharacter({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Antes del foco inicial en el campo: así guarda el botón que abrió el cuadro
+  useFocusTrap(boxRef, open);
 
   const matches = typed.trim() === characterName.trim();
 
@@ -87,12 +91,13 @@ export default function DeleteCharacter({
       {/* En el cuerpo de la página: dentro de una tarjeta, su `position: fixed` y sus clics quedarían atrapados */}
       {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) close();
           }}
         >
           <div
+            ref={boxRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-title"

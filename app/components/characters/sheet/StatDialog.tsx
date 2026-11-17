@@ -59,7 +59,7 @@ export default function StatDialog({ title, subject, description, breakdown, uni
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm print:hidden"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -78,7 +78,7 @@ export default function StatDialog({ title, subject, description, breakdown, uni
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-white"
+            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg"
           >
             <X size={20} aria-hidden="true" />
           </button>

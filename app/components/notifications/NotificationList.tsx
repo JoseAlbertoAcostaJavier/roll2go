@@ -72,8 +72,8 @@ export default function NotificationList() {
           <li key={i} className="flex animate-pulse items-center gap-3 px-4 py-3">
             <span className="h-10 w-10 rounded-full bg-line" />
             <span className="flex-1 space-y-2">
-              <span className="block h-3 w-3/4 rounded bg-line" />
-              <span className="block h-2.5 w-1/4 rounded bg-line" />
+              <span className="block h-3 w-3/4 rounded-md bg-line" />
+              <span className="block h-2.5 w-1/4 rounded-md bg-line" />
             </span>
           </li>
         ))}
@@ -91,7 +91,7 @@ export default function NotificationList() {
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         {items.some((i) => !i.read) ? (
-          <button type="button" onClick={markAll} className="flex items-center gap-1.5 text-brand-soft hover:underline">
+          <button type="button" onClick={markAll} className="flex min-h-10 items-center gap-1.5 rounded-md px-2 text-muted transition-colors hover:bg-panel hover:text-fg">
             <CheckCheck size={16} aria-hidden="true" /> Marcar todas como leídas
           </button>
         ) : (
@@ -101,10 +101,10 @@ export default function NotificationList() {
           <span className="flex animate-fade-in items-center gap-3">
             <span className="text-muted">¿Borrar todas?</span>
             <button type="button" onClick={clearAll} className="font-semibold text-brand-soft hover:underline">Sí, borrar</button>
-            <button type="button" onClick={() => setConfirmClear(false)} className="text-muted hover:text-white">Cancelar</button>
+            <button type="button" onClick={() => setConfirmClear(false)} className="text-muted hover:text-fg">Cancelar</button>
           </span>
         ) : (
-          <button type="button" onClick={() => setConfirmClear(true)} className="flex items-center gap-1.5 text-muted hover:text-white">
+          <button type="button" onClick={() => setConfirmClear(true)} className="flex items-center gap-1.5 text-muted hover:text-fg">
             <Trash2 size={16} aria-hidden="true" /> Borrar todas
           </button>
         )}

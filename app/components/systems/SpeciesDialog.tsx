@@ -16,7 +16,7 @@ export default function SpeciesDialog({ name, book, description, translated }: {
       <button type="button" className={catalogButton} onClick={(e) => setOpener(e.currentTarget)}>Ver detalles</button>
       {opener && createPortal(
         <StatDialog title={name} description="" onClose={() => setOpener(null)} opener={opener}>
-          <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted">
+          <p className="mb-4 text-sm font-semibold text-muted">
             {book} {!translated && <UntranslatedTag className="ml-2" />}
           </p>
           {description ? <Bbcode source={description} className="text-sm" /> : <p className="text-sm text-muted">Sin descripción.</p>}

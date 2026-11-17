@@ -8,7 +8,7 @@ export default function SpellListsStatus({ error, onRetry }: { error: boolean; o
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-md border border-line px-3 py-1.5 font-semibold text-fg transition-colors hover:border-brand hover:text-white"
+        className="rounded-md border border-line px-3 py-1.5 font-semibold text-fg transition-colors hover:border-brand hover:text-fg"
       >
         Reintentar
       </button>

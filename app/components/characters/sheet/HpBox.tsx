@@ -28,7 +28,7 @@ export default function HpBox({ d, characterId, isOwner, version, pools, recover
         />
       ) : (
         <div className="max-w-52">
-          <p className="font-heading text-3xl font-extrabold text-white">
+          <p className="font-heading text-3xl font-extrabold text-fg">
             {Math.min(d.hp.current, d.hp.max)}
             <span className="text-xl font-bold text-muted"> / {d.hp.max}</span>
             {d.hp.temp > 0 && <span className="ml-1 text-base text-sky-400">+{d.hp.temp}</span>}

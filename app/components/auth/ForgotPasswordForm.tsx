@@ -88,7 +88,7 @@ export default function ForgotPasswordForm() {
 
       <p className="mt-5 text-center text-sm text-muted">
         ¿Te has acordado?{" "}
-        <Link href="/sign_in" className="font-semibold text-white hover:text-brand-soft">
+        <Link href="/sign_in" className="font-semibold text-fg hover:text-brand-soft">
           Iniciar sesión
         </Link>
       </p>

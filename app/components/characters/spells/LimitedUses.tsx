@@ -45,7 +45,7 @@ export default function LimitedUses({ title, hint, items, spells, onSet, busy, o
   }).sort((a, b) => (a.spell?.data.level ?? 0) - (b.spell?.data.level ?? 0) || a.name.localeCompare(b.name, "es"));
   return (
     <div>
-      <h4 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h4>
+      <h4 className="text-sm font-semibold text-muted">{title}</h4>
       <p className="mt-0.5 text-xs text-muted">{hint}</p>
       <SpellList items={rows} empty="" onOpen={onOpen} />
     </div>

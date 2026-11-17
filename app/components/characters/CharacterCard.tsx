@@ -28,7 +28,17 @@ const STATUS_LABEL = { retired: "Retirado", dead: "Fallecido", npc: "PNJ" } as c
 
 const badge = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold";
 
-export default function CharacterCard({ character: c, index }: { character: CharacterCardData; index: number }) {
+export default function CharacterCard({
+  character: c,
+  index,
+  headingLevel = 2,
+}: {
+  character: CharacterCardData;
+  index: number;
+  /** 3 cuando la tarjeta va dentro de una sección con su propio h2 (Inicio). */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     /* El título lleva un enlace "estirado" (after:inset-0) que hace pulsable toda la tarjeta; el enlace a la campaña y
        el menú quedan por encima (la fila de etiquetas deja pasar los clics salvo en ese enlace). Con el menú abierto,
@@ -51,32 +61,33 @@ export default function CharacterCard({ character: c, index }: { character: Char
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <h2 className="line-clamp-2 pr-7 font-heading text-xl font-extrabold leading-tight text-fg wrap-anywhere">
+        <Heading className="line-clamp-2 pr-7 font-heading text-xl font-extrabold leading-tight text-fg wrap-anywhere">
           <Link
             href={`/characters/${c.id}`}
             className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand-soft"
           >
             {c.name}
           </Link>
-        </h2>
+        </Heading>
 
-        {c.species && <p title={c.species} className="mt-0.5 truncate text-sm font-medium text-muted">{c.species}</p>}
+        {/* Clase y nivel primero (es lo que se busca al elegir con quién jugar); la especie, debajo y más discreta */}
         {c.classes.length > 0 && (
           <ul className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             {c.classes.map((k) => (
               <li key={k.name} className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                 <MaskIcon src={classGlyphSrc(k.icon)} size={22} />
-                {k.name} {k.level > 0 && k.level}
+                {k.name} {k.level > 0 && <span>· nivel {k.level}</span>}
               </li>
             ))}
           </ul>
         )}
+        {c.species && <p title={c.species} className="mt-0.5 truncate text-sm text-muted">{c.species}</p>}
 
         <div className="pointer-events-none relative z-10 mt-auto flex flex-wrap items-center gap-x-2 gap-y-2 pt-3 text-sm">
           {c.campaign ? (
             <Link
               href={`/campaigns/${c.campaign.id}`}
-              className="pointer-events-auto flex min-w-0 items-center gap-1.5 font-semibold text-brand-soft transition-colors hover:text-brand hover:underline"
+              className="pointer-events-auto flex min-w-0 items-center gap-1.5 font-semibold text-muted transition-colors hover:text-fg hover:underline"
             >
               <MapIcon size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{c.campaign.name}</span>

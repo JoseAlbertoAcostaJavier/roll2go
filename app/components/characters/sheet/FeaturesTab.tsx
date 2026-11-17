@@ -49,7 +49,7 @@ function Row({ name, source, chip, summary, entry, aside, extra, children }: {
         header={(
           <span key="header" className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
             <span className="min-w-0">
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-fg">
                 {name}
                 {entry && !entry.nameEs && <UntranslatedTag className="ml-2" />}
               </span>

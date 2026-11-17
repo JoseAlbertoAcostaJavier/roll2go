@@ -2,12 +2,10 @@
 
 import { useEffect } from "react";
 import { labelClass } from "@/app/components/ui/formStyles";
+import NativeSelect from "@/app/components/ui/NativeSelect";
 
 /** `disabled`: motivo por el que no se puede elegir (p. ej. «Requiere nivel 5»); se muestra desactivada. */
 export type PickerOption = { id: string; label: string; disabled?: string };
-
-const select =
-  "min-w-0 flex-1 basis-40 rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg focus:border-brand focus:outline-none disabled:opacity-60";
 
 /* Una fila de desplegables, uno por elección (habilidades, pericias, maestrías…). Lo elegido en uno no aparece en los
    demás. `value` guarda una posición por desplegable ("" = sin elegir). */
@@ -50,11 +48,12 @@ export default function SkillPicker({
       {hint && <p className="mb-2 text-xs text-muted">{hint}</p>}
       <div className="flex flex-wrap gap-2">
         {slots.map((v, i) => (
-          <select
+          <NativeSelect
             key={i}
             id={i === 0 ? id : `${id}-${i}`}
             aria-label={`${label} ${i + 1} de ${count}`}
-            className={select}
+            className="flex-1 basis-40"
+            filled={!!v}
             value={v}
             onChange={(e) => set(i, e.target.value)}
           >
@@ -66,7 +65,7 @@ export default function SkillPicker({
                   {o.disabled ? `${o.label} — ${o.disabled}` : o.label}
                 </option>
               ))}
-          </select>
+          </NativeSelect>
         ))}
       </div>
     </fieldset>

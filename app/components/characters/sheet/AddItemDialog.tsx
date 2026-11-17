@@ -107,7 +107,7 @@ export default function AddItemDialog({ systemId, books, onAdd }: Props) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4">
           <form
             ref={form}
             onKeyDown={onKeyDown}
@@ -168,7 +168,7 @@ export default function AddItemDialog({ systemId, books, onAdd }: Props) {
               <button
                 type="button"
                 onClick={close}
-                className="rounded-md border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-white"
+                className="rounded-md border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-fg"
               >
                 Cancelar
               </button>

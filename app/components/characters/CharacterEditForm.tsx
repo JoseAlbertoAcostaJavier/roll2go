@@ -187,7 +187,7 @@ export default function CharacterEditForm({
         {formError && <p className={errorClass} role="alert">{formError}</p>}
         <Link
           href={`/characters/${characterId}`}
-          className="rounded-md border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-white"
+          className="rounded-md border border-line px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-fg"
         >
           Cancelar
         </Link>

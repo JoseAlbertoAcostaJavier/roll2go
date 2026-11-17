@@ -8,7 +8,7 @@ import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import DeleteCharacter from "./DeleteCharacter";
 
 const item =
-  "flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm outline-none hover:bg-surface focus-visible:bg-surface";
+  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm outline-none hover:bg-surface focus-visible:bg-surface";
 
 // Acciones rápidas de la tarjeta de personaje: subir de nivel, editar y borrar. Se cierra con Escape, al pulsar fuera y al elegir;
 // las flechas recorren las opciones.

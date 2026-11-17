@@ -10,7 +10,7 @@ type Reaction = ReactionState[string];
 const chip =
   "group/chip relative flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[color,border-color,background-color,transform] active:scale-95 disabled:cursor-wait";
 const chipState = (mine: boolean) =>
-  mine ? "border-brand bg-brand/15 text-white" : "border-line text-muted hover:border-muted hover:text-white";
+  mine ? "border-brand bg-brand/15 text-fg" : "border-line text-muted hover:border-muted hover:text-fg";
 const OTHERS = REACTIONS.filter((r) => r.emoji !== LIKE);
 const EMPTY: Reaction = { count: 0, mine: false, names: [] };
 
@@ -117,7 +117,7 @@ export default function Reactions({
           aria-expanded={open}
           aria-label="Añadir reacción"
           title="Reaccionar"
-          className={`${chip} border-line text-muted hover:border-muted hover:text-white`}
+          className={`${chip} border-line text-muted hover:border-muted hover:text-fg`}
         >
           <SmilePlus size={14} aria-hidden="true" />
         </button>

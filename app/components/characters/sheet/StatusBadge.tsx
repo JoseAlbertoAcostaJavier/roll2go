@@ -7,7 +7,7 @@ export const STATUS: Record<CharacterStatus, { label: string; description: strin
   active: { label: "En activo", description: "¡En plena forma!", color: "bg-success text-black" },
   retired: { label: "Retirado", description: "Ha colgado las armas.", color: "bg-muted text-black" },
   dead: { label: "Fallecido", description: "Descanse en paz.", color: "bg-brand text-white" },
-  npc: { label: "PNJ", description: "Personaje no jugador, para el DM.", color: "bg-sky-600 text-white" },
+  npc: { label: "PNJ", description: "Personaje no jugador, para el DM.", color: "bg-sky-600 text-fg" },
 };
 
 /** Silueta del estado (public/images/status), teñida con el color del texto mediante una máscara. */

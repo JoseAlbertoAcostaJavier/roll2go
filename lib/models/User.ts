@@ -47,6 +47,8 @@ const UserSchema = new mongoose.Schema(
     emailPrefs: {
       campaigns: { type: Boolean, default: true },
       messages: { type: Boolean, default: false },
+      // Si el correo de un mensaje directo incluye lo que te han escrito (sin valor = sí)
+      messagePreview: Boolean,
       social: { type: Boolean, default: true },
       // Por tipo de aviso de campaña. Sin valor = se usa "campaigns"
       campaignTypes: {
@@ -73,6 +75,8 @@ const UserSchema = new mongoose.Schema(
       default: [],
     },
     bannedAt: { type: Date, default: null },
+    // Las sesiones abiertas antes de esta fecha dejan de valer (se pone al cambiar la contraseña)
+    sessionsValidFrom: { type: Date, default: null },
     banReason: { type: String, maxlength: 500, default: "" },
     bannedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },

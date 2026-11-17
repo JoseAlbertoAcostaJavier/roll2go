@@ -60,7 +60,7 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
 
   const [characters, statuses, books] = await Promise.all([
     Character.find(filter)
-      .select("name systemId status campaign campaignStatus portraitId sheet.species sheet.lineage sheet.classes sheet.classesSummary")
+      .select("name systemId status campaign campaignStatus portraitId updatedAt sheet.species sheet.lineage sheet.classes sheet.classesSummary")
       .sort(sort === "name" ? { name: 1 } : { updatedAt: -1 })
       .collation({ locale: "es", strength: 2 })
       .limit(100)
@@ -98,6 +98,8 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
       status: c.status,
       campaign: campaignName ? { id: campaignId, name: campaignName } : null,
       pending: c.campaignStatus === "pending",
+      // Para mezclarlos con los borradores en Inicio («Continúa donde lo dejaste»)
+      updatedAt: c.updatedAt ? new Date(c.updatedAt).toISOString() : "",
     };
   });
 

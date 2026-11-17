@@ -6,7 +6,12 @@ const TOKEN = "a".repeat(64);
 const HASH = bcrypt.hashSync("secreto123", 4);
 
 const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb());
-const state = vi.hoisted(() => ({ mails: [] as unknown[][], mailFails: false, saved: [] as Record<string, unknown>[] }));
+const state = vi.hoisted(() => ({
+  mails: [] as unknown[][],
+  notices: [] as unknown[][],
+  mailFails: false,
+  saved: [] as Record<string, unknown>[],
+}));
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
 vi.mock("@/lib/models/BannedEmail", () => ({ BannedEmail: db.model("BannedEmail") }));
@@ -23,9 +28,13 @@ vi.mock("@/lib/server/notifications/mail", () => ({
     if (state.mailFails) throw new Error("smtp");
     state.mails.push(args);
   },
+  sendAccountExistsEmail: async (...args: unknown[]) => {
+    if (state.mailFails) throw new Error("smtp");
+    state.notices.push(args);
+  },
 }));
 
-const { signIn, registerUser } = await import("@/lib/server/auth/credentials");
+const { signIn, registerUser, signUpUsernameCheck } = await import("@/lib/server/auth/credentials");
 const { verifyAccount, resendVerification, requestPasswordReset, resetPassword } = await import(
   "@/lib/server/auth/emailTokens"
 );
@@ -37,6 +46,7 @@ const account = (extra: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   db.reset();
   state.mails = [];
+  state.notices = [];
   state.mailFails = false;
   state.saved = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -44,7 +54,11 @@ beforeEach(() => {
 
 describe("iniciar sesión", () => {
   it("usuario inexistente o contraseña incorrecta: el mismo 401", async () => {
-    const wrong = { ok: false, status: 401, error: "Credenciales incorrectas." };
+    const wrong = {
+      ok: false,
+      status: 401,
+      error: "No hemos podido iniciar sesión. Comprueba tus credenciales e inténtalo de nuevo.",
+    };
     db.results["User.findOne"] = null;
     expect(await signIn("nadie", "secreto123")).toEqual(wrong);
     db.results["User.findOne"] = account();
@@ -79,32 +93,70 @@ describe("registro", () => {
 
   it("crea la cuenta y envía el correo de verificación", async () => {
     db.results["BannedEmail.exists"] = null;
+    db.results["User.exists"] = null;
     db.results["User.findOne"] = null;
     expect(await registerUser(input)).toEqual({ ok: true });
     expect(state.saved[0]).toMatchObject({ username: "Ana", usernameLower: "ana", email: "ana@x.es" });
     expect(state.mails).toHaveLength(1);
+    expect(state.notices).toEqual([]);
   });
 
-  it("correo baneado: 403; correo o usuario repetido: 409", async () => {
+  it("correo baneado: 403; nombre de usuario ocupado: 409 (es público)", async () => {
     db.results["BannedEmail.exists"] = { _id: "x" };
     expect(await registerUser(input)).toEqual({
       ok: false, status: 403, errors: { email: "Este correo no puede usarse para registrarse en Roll2Go." },
     });
     db.results["BannedEmail.exists"] = null;
-    db.results["User.findOne"] = { email: "otro@x.es" };
+    db.results["User.exists"] = { _id: "x" };
     expect(await registerUser(input)).toEqual({
       ok: false, status: 409, errors: { username: "Ese nombre de usuario ya está en uso." },
     });
+    expect(db.callsOf("User", "exists")).toEqual([[{ usernameLower: "ana" }]]);
+  });
+
+  it("correo con cuenta: la misma respuesta que un registro nuevo, sin crear nada, y un aviso al dueño", async () => {
+    db.results["BannedEmail.exists"] = null;
+    db.results["User.exists"] = null;
+    db.results["User.findOne"] = { email: "ana@x.es", username: "AnaVieja" };
+    expect(await registerUser(input)).toEqual({ ok: true });
+    expect(state.saved).toEqual([]);
+    expect(state.mails).toEqual([]);
+    expect(state.notices).toEqual([["ana@x.es", "AnaVieja"]]);
+  });
+
+  it("correo con cuenta y el aviso no sale: sigue respondiendo como un registro correcto", async () => {
+    db.results["BannedEmail.exists"] = null;
+    db.results["User.exists"] = null;
+    db.results["User.findOne"] = { email: "ana@x.es", username: "AnaVieja" };
+    state.mailFails = true;
+    expect(await registerUser(input)).toEqual({ ok: true });
+  });
+
+  it("registros simultáneos (11000): correo repetido no se delata; usuario repetido, 409", async () => {
+    db.results["BannedEmail.exists"] = null;
+    db.results["User.exists"] = null;
     db.results["User.findOne"] = () => {
       throw Object.assign(new Error("dup"), { code: 11000, keyPattern: { email: 1 } });
     };
-    expect(await registerUser(input)).toEqual({
-      ok: false, status: 409, errors: { email: "Ya existe una cuenta con ese correo." },
-    });
+    expect(await registerUser(input)).toEqual({ ok: true });
+    db.results["User.findOne"] = () => {
+      throw Object.assign(new Error("dup"), { code: 11000, keyPattern: { usernameLower: 1 } });
+    };
+    expect(await registerUser(input)).toMatchObject({ ok: false, status: 409 });
+  });
+
+  it("disponibilidad del nombre: formato, libre u ocupado", async () => {
+    expect(await signUpUsernameCheck("a@b")).toMatchObject({ status: "invalid" });
+    db.results["User.exists"] = null;
+    expect(await signUpUsernameCheck(" Ana ")).toMatchObject({ status: "available" });
+    db.results["User.exists"] = { _id: "x" };
+    expect(await signUpUsernameCheck("Ana")).toEqual({ status: "taken", message: "Ese nombre de usuario ya está en uso." });
+    expect(db.callsOf("User", "exists").at(-1)).toEqual([{ usernameLower: "ana" }]);
   });
 
   it("si el correo no sale, se deshace el registro (502)", async () => {
     db.results["BannedEmail.exists"] = null;
+    db.results["User.exists"] = null;
     db.results["User.findOne"] = null;
     state.mailFails = true;
     expect(await registerUser(input)).toMatchObject({ ok: false, status: 502 });

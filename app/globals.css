@@ -21,6 +21,12 @@
   --color-brand-soft: #f27474;
   --color-danger: #ef4444;
   --color-success: #6fd08c;
+  /* Aviso (concentración, cuentas suspendidas, PV por debajo de la mitad): ámbar, 9,3:1 sobre surface */
+  --color-warning: #e0a33a;
+
+  /* Paso «meta» de la escala (13px): navegación, metadatos de tarjeta y contadores. Sustituye a los text-[13px] sueltos */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.4;
 
   /* Animaciones: animate-fade-up (aparecer subiendo), animate-fade-in, animate-pop (menús y chips) */
   /* `backwards`: se aplica durante el retraso (entrada escalonada) y no deja rastro al terminar. Con `both`, la animación
@@ -80,8 +86,20 @@
   }
 }
 
+/* Movimiento reducido: sin desplazamientos, escalados ni pulsos, pero con los cambios de estado. Las entradas pasan a un
+   fundido corto (se sigue viendo qué ha aparecido), los colores y la opacidad siguen cambiando suave al pasar o enfocar,
+   y el giro de los indicadores de carga se mantiene: es información, no adorno. */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition: none !important; animation: none !important; }
+  :root {
+    --animate-fade-up: fade-in 0.15s ease-out backwards;
+    --animate-pop: fade-in 0.12s ease-out backwards;
+    --animate-pulse: none;
+  }
+  *, ::before, ::after {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity !important;
+    transition-duration: 0.15s !important;
+    scroll-behavior: auto !important;
+  }
 }
 /* Impresión (ficha de personaje): solo el contenido de la página, en claro, sin navegación ni botones.
    Las pestañas inactivas llevan `hidden print:block` para imprimirse todas seguidas. */
