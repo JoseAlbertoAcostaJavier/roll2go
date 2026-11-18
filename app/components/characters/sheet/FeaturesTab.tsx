@@ -3,7 +3,7 @@ import type { FeatureGroup } from "@/lib/rules/dnd2024/derive";
 import type { FeatureUse } from "@/lib/rules/dnd2024/derive/featureUses";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import { featureSections, parseSection, sectionHref } from "@/lib/rules/dnd2024/sheet/sheetSections";
+import { featureSections } from "@/lib/rules/dnd2024/sheet/sheetSections";
 import type { FeatureData, Ref } from "@/lib/rules/types";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -14,9 +14,8 @@ import PanelSearch from "./PanelSearch";
 import ShowSelect from "./ShowSelect";
 import { plainText, tagChip } from "./statUi";
 
-type Query = Record<string, string | string[] | undefined>;
 type Props = {
-  groups: FeatureGroup[]; entries: Map<string, CatalogEntry>; base: string; query: Query;
+  groups: FeatureGroup[]; entries: Map<string, CatalogEntry>;
   featureUses: FeatureUse[]; characterId: string; isOwner: boolean; custom: SheetCustom;
 };
 
@@ -70,10 +69,10 @@ function Row({ name, source, chip, summary, entry, aside, extra, children }: {
 
 // Pestaña Rasgos: una lista por sección, con buscador y filtro. Lo que el filtro oculta sigue en el documento para que la
 // impresión lo saque todo, con las descripciones desplegadas.
-export default function FeaturesTab({ groups, entries, base, query, featureUses, characterId, isOwner, custom }: Props) {
+export default function FeaturesTab({ groups, entries, featureUses, characterId, isOwner, custom }: Props) {
   const usesByKey = new Map(featureUses.map((u) => [u.key, u]));
   const get = (ref: Ref | null) => (ref ? entries.get(refKey(ref)) : undefined);
-  const active = parseSection(query.seccion, SECTIONS.map((c) => c.id));
+  const sectionIds = SECTIONS.map((c) => c.id);
   const common = { custom, characterId, isOwner };
   const customRows = (section: string): OrderedRow[] => custom.items.flatMap((c): OrderedRow[] => (c.kind !== "feature" || c.section !== section ? [] : [{
     key: `custom:${c.id}`,
@@ -157,8 +156,8 @@ export default function FeaturesTab({ groups, entries, base, query, featureUses,
         <PanelSearch label="Buscar rasgos" />
         <ShowSelect
           label="Mostrar rasgos"
-          value={active}
-          options={SECTIONS.map((s) => ({ id: s.id, label: s.label, href: `${base}${sectionHref(query, s.id)}` }))}
+          param="seccion"
+          options={SECTIONS.map((s) => ({ id: s.id, label: s.label }))}
         />
       </div>
       <div className="space-y-5">
@@ -168,7 +167,8 @@ export default function FeaturesTab({ groups, entries, base, query, featureUses,
             key={s.id}
             id={`rasgos:${s.id}`}
             title={s.title}
-            className={`animate-fade-up ${active === "todo" || active === s.id ? "" : "hidden print:block"}`}
+            className="animate-fade-up"
+            showFor={{ param: "seccion", values: ["todo", s.id], known: sectionIds }}
             rows={[...(of(s.id)?.groups ?? []).flatMap((g, n) => rowsOf(g, n)), ...customRows(s.id)]}
             add={{ kind: "feature", group: s.id }}
             empty="Nada por aquí."

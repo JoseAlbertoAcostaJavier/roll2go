@@ -3,16 +3,16 @@ import { ALIGNMENTS } from "@/lib/rules/dnd2024/sheet/alignments";
 import { parsePronouns, pronounsText } from "@/lib/rules/dnd2024/creation/names";
 import { ABILITY_NAMES, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
-import { BACKGROUND_SECTION_CHIPS, parseSection, sectionHref, type BackgroundSection } from "@/lib/rules/dnd2024/sheet/sheetSections";
+import { BACKGROUND_SECTION_CHIPS } from "@/lib/rules/dnd2024/sheet/sheetSections";
 import type { SheetTextField } from "@/lib/rules/dnd2024/sheet/textFields";
 import type { Ability, BackgroundData } from "@/lib/rules/types";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { SectionBar } from "./statUi";
 import { InlineSelect, InlineText } from "./InlineText";
 import PanelSearch from "./PanelSearch";
+import { ShownFor } from "./SheetTabContext";
 import ShowSelect from "./ShowSelect";
 
-type Query = Record<string, string | string[] | undefined>;
 
 type Props = {
   characterId: string;
@@ -26,8 +26,6 @@ type Props = {
   size: string;
   /** Pronombres de la creación, para el género. */
   pronouns: string[];
-  base: string;
-  query: Query;
 };
 
 const entryName = (e: CatalogEntry) => e.nameEs ?? e.name;
@@ -35,9 +33,8 @@ const entryText = (e: CatalogEntry) => e.descriptionEs || e.description;
 
 // Trasfondo en tres secciones (Trasfondo, Características, Aspecto) con chips de filtro. Lo que el filtro oculta sigue en
 // el DOM (`hidden print:block`) para que la impresión lo saque todo. Las características se editan en el sitio.
-export default function BackgroundTab({ characterId, isOwner, sheet, backstory, imageUrl, background, feat, size, pronouns, base, query }: Props) {
-  const active: BackgroundSection = parseSection(query.seccion, BACKGROUND_SECTION_CHIPS.map((c) => c.id));
-  const hide = (id: Exclude<BackgroundSection, "todo">) => (active === "todo" || active === id ? "" : "hidden print:block");
+export default function BackgroundTab({ characterId, isOwner, sheet, backstory, imageUrl, background, feat, size, pronouns }: Props) {
+  const sectionIds = BACKGROUND_SECTION_CHIPS.map((c) => c.id);
   const bg = background?.data as BackgroundData | undefined;
   const bonuses = (Object.entries(sheet.background.abilities) as [Ability, number][])
     .map(([a, v]) => `${ABILITY_NAMES[a]} +${v}`);
@@ -59,12 +56,12 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
         <PanelSearch label="Buscar en el trasfondo" />
         <ShowSelect
           label="Mostrar en el trasfondo"
-          value={active}
-          options={BACKGROUND_SECTION_CHIPS.map((c) => ({ id: c.id, label: c.label, href: `${base}${sectionHref(query, c.id)}` }))}
+          param="seccion"
+          options={BACKGROUND_SECTION_CHIPS.map((c) => ({ id: c.id, label: c.label }))}
         />
       </div>
       <div className="space-y-5">
-        <section aria-label="Trasfondo" data-search={`Trasfondo ${background ? entryName(background) : sheet.background.name} ${background ? entryText(background) : ""}`} className={`animate-fade-up space-y-3 ${hide("trasfondo")}`}>
+        <ShownFor aria-label="Trasfondo" data-search={`Trasfondo ${background ? entryName(background) : sheet.background.name} ${background ? entryText(background) : ""}`} param="seccion" values={["todo", "trasfondo"]} known={sectionIds} className="animate-fade-up space-y-3">
           <SectionBar title="Trasfondo" />
           <p className="px-1 font-heading text-lg font-bold text-fg">{background ? entryName(background) : sheet.background.name}</p>
           {background ? (
@@ -86,9 +83,9 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
             <dt className="font-semibold">Herramientas</dt>
             <dd className="text-muted">{bg?.tools.map(toolName).join(", ") || "—"}</dd>
           </dl>
-        </section>
+        </ShownFor>
 
-        <section aria-label="Características" data-search={`Características alineamiento género ojos tamaño altura fe pelo piel edad peso personalidad ideales vínculos defectos ${[sheet.alignment, sheet.eyes, sheet.height, sheet.faith, sheet.hair, sheet.skin, sheet.age, sheet.weight, sheet.personality, sheet.ideals, sheet.bonds, sheet.flaws].filter(Boolean).join(" ")}`} className={`animate-fade-up space-y-3 ${hide("caracteristicas")}`} style={{ animationDelay: "50ms" }}>
+        <ShownFor aria-label="Características" data-search={`Características alineamiento género ojos tamaño altura fe pelo piel edad peso personalidad ideales vínculos defectos ${[sheet.alignment, sheet.eyes, sheet.height, sheet.faith, sheet.hair, sheet.skin, sheet.age, sheet.weight, sheet.personality, sheet.ideals, sheet.bonds, sheet.flaws].filter(Boolean).join(" ")}`} param="seccion" values={["todo", "caracteristicas"]} known={sectionIds} className="animate-fade-up space-y-3" style={{ animationDelay: "50ms" }}>
           <SectionBar title="Características" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-md bg-surface/40 p-3 sm:grid-cols-5">
             <InlineSelect
@@ -121,9 +118,9 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
             {text("bonds", "Vínculos", true)}
             {text("flaws", "Defectos", true)}
           </div>
-        </section>
+        </ShownFor>
 
-        <section aria-label="Aspecto" data-search={`Aspecto apariencia historia ${sheet.appearance ?? ""} ${backstory}`} className={`animate-fade-up space-y-3 ${hide("aspecto")}`} style={{ animationDelay: "100ms" }}>
+        <ShownFor aria-label="Aspecto" data-search={`Aspecto apariencia historia ${sheet.appearance ?? ""} ${backstory}`} param="seccion" values={["todo", "aspecto"]} known={sectionIds} className="animate-fade-up space-y-3" style={{ animationDelay: "100ms" }}>
           <SectionBar title="Aspecto" />
           <div className={imageUrl ? "grid gap-6 px-1 lg:grid-cols-[1fr_16rem]" : "px-1"}>
             {imageUrl && (
@@ -143,7 +140,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
               )}
             </div>
           </div>
-        </section>
+        </ShownFor>
       </div>
     </div>
   );

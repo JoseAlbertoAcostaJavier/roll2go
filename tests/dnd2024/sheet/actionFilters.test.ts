@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActionItem, ActionsSummary } from "@/lib/rules/dnd2024/derive/actions";
 import type { Attack } from "@/lib/rules/dnd2024/derive";
-import { actionFilterHref, actionSections, parseActionFilter, sectionVisibility } from "@/lib/rules/dnd2024/sheet/actionFilters";
+import { actionSections, parseActionFilter, sectionVisibility } from "@/lib/rules/dnd2024/sheet/actionFilters";
 
 const ref = (key: string) => ({ book: "b", key });
 const attack: Attack = {
@@ -43,19 +43,6 @@ describe("parseActionFilter", () => {
     expect(parseActionFilter("nada")).toBe("todo");
     expect(parseActionFilter(undefined)).toBe("todo");
     expect(parseActionFilter(["bonus"])).toBe("todo");
-  });
-});
-
-describe("actionFilterHref", () => {
-  it("fija la pestaña y el filtro, y conserva el resto salvo la ficha de conjuro", () => {
-    expect(actionFilterHref({ tab: "info", filtro: "bonus", spell: "x", foo: "1" }, "reaction"))
-      .toBe("?tab=acciones&foo=1&filtro=reaction");
-  });
-  it("no conserva el aviso de guardado", () => {
-    expect(actionFilterHref({ saved: "1", foo: "1" }, "bonus")).toBe("?tab=acciones&foo=1&filtro=bonus");
-  });
-  it("sin filtro con Todo", () => {
-    expect(actionFilterHref({ filtro: "bonus" }, "todo")).toBe("?tab=acciones");
   });
 });
 

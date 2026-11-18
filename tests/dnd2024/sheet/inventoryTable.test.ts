@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import {
-  inventoryChips, inventoryGroups, inventoryHref, matchesItem, searchText, type ItemInfo,
+  inventoryChips, inventoryGroups, matchesItem, searchText, type ItemInfo,
 } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { parseSection } from "@/lib/rules/dnd2024/sheet/sheetSections";
 
@@ -108,19 +108,5 @@ describe("inventoryGroups", () => {
   it("over es falso sin capacidad en peso", () => {
     const loose = { ...info, pack: { ...info.pack, container: { weight: null, text: "12 pies cúbicos", weightless: false } } };
     expect(inventoryGroups(items, loose, "pack", "")[0].container?.over).toBe(false);
-  });
-});
-
-describe("inventoryHref", () => {
-  it("cambia q, conserva tab y el resto, y quita spell y saved", () => {
-    expect(inventoryHref({ tab: "inventario", seccion: "equipado", saved: "1" }, { q: " daga " }))
-      .toBe("?tab=inventario&seccion=equipado&q=daga");
-    expect(inventoryHref({ tab: "inventario", spell: "x" }, {})).toBe("?tab=inventario");
-  });
-  it("sin q si queda vacío", () => {
-    expect(inventoryHref({ tab: "inventario", q: "daga" }, { q: "  " })).toBe("?tab=inventario");
-  });
-  it("conserva q actual si no se cambia", () => {
-    expect(inventoryHref({ tab: "inventario", q: "daga" }, {})).toBe("?tab=inventario&q=daga");
   });
 });

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import Link from "next/link";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { spellTableHref, type SpellTableFilter, type Tri } from "@/lib/rules/dnd2024/spells/spellTableFilter";
 import { field } from "@/app/components/ui/formStyles";
+import { useViewNav } from "@/app/components/ui/viewParams";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -25,8 +25,7 @@ const TRI_OPTIONS: { id: Tri; label: string }[] = [
 // chips son enlaces. En móvil se apilan y los chips se desplazan en horizontal.
 // Concentración, ritual y lo que añada la pestaña (p. ej. «Solo preparados») van plegados tras «Filtros», con un contador
 // de los que están activos: en la mesa, la lista de conjuros empieza antes.
-export default function SpellTableFilters({ base, query, filter, levels, extra, extraActive = 0 }: {
-  base: string;
+export default function SpellTableFilters({ query, filter, levels, extra, extraActive = 0 }: {
   query: Query;
   filter: SpellTableFilter;
   /** Niveles (1–9) que tienen conjuros. */
@@ -36,6 +35,7 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
   /** Cuántos de los filtros de `extra` están activos (para el contador). */
   extraActive?: number;
 }) {
+  const view = useViewNav();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
   const active = (filter.concentration !== "any" ? 1 : 0) + (filter.ritual !== "any" ? 1 : 0) + extraActive;
@@ -57,21 +57,15 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
   // Los enlaces y selectores llevan también lo tecleado y anulan la espera pendiente, para que ni uno ni otro deshagan
   // el cambio del otro
   const withQ = (patch: Partial<SpellTableFilter>): Partial<SpellTableFilter> => ({ q, ...patch });
-  const href = (patch: Partial<SpellTableFilter>) => `${base}${spellTableHref(query, withQ(patch))}`;
   const flush = () => {
     clearTimeout(timer.current);
     setSent(q.trim());
   };
-  // El filtrado es del navegador: se cambia la dirección sin ir al servidor (`replaceState`, que Next sincroniza con
-  // `useSearchParams`), así que la tabla responde al momento
+  // El filtrado es del navegador: cambia la vista (en la ficha, en memoria; la dirección no cambia) sin ir al servidor,
+  // así que la tabla responde al momento
   const go = (patch: Partial<SpellTableFilter>) => {
     flush();
-    window.history.replaceState(null, "", href(patch));
-  };
-  const goLink = (e: MouseEvent<HTMLAnchorElement>, patch: Partial<SpellTableFilter>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    go(patch);
+    view.go(spellTableHref(query, withQ(patch)));
   };
 
   function onSearch(value: string) {
@@ -79,7 +73,7 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setSent(value.trim());
-      window.history.replaceState(null, "", `${base}${spellTableHref(query, { q: value })}`);
+      view.go(spellTableHref(query, { q: value }));
     }, 300);
   }
 
@@ -102,40 +96,38 @@ export default function SpellTableFilters({ base, query, filter, levels, extra, 
 
       <div className="flex items-start gap-2">
         <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1">
-          <nav aria-label="Filtrar por tipo" className="flex gap-2">
+          <div role="group" aria-label="Filtrar por tipo" className="flex gap-2">
             {KINDS.map((k) => (
-              <Link
+              <button
                 key={k.id}
-                href={href({ kind: k.id })}
-                scroll={false}
-                onClick={(e) => goLink(e, { kind: k.id })}
-                aria-current={k.id === filter.kind ? "page" : undefined}
+                type="button"
+                onClick={() => go({ kind: k.id })}
+                aria-pressed={k.id === filter.kind}
                 className={chip(k.id === filter.kind)}
               >
                 {k.label}
-              </Link>
+              </button>
             ))}
-          </nav>
+          </div>
           {levels.length > 0 && (
-            <nav aria-label="Filtrar por nivel" className="flex gap-2 border-l border-line pl-2">
+            <div role="group" aria-label="Filtrar por nivel" className="flex gap-2 border-l border-line pl-2">
               {levels.map((n) => {
                 const on = filter.levels.includes(n);
                 return (
-                  <Link
+                  <button
                     key={n}
-                    href={href({ levels: toggleLevel(n) })}
-                    scroll={false}
-                    onClick={(e) => goLink(e, { levels: toggleLevel(n) })}
-                    aria-current={on ? "page" : undefined}
+                    type="button"
+                    onClick={() => go({ levels: toggleLevel(n) })}
+                    aria-pressed={on}
                     aria-label={`Nivel ${n}`}
                     title={`Nivel ${n}`}
                     className={chip(on)}
                   >
                     {n}
-                  </Link>
+                  </button>
                 );
               })}
-            </nav>
+            </div>
           )}
         </div>
 

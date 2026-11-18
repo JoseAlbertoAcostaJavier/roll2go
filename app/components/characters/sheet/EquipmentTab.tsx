@@ -17,11 +17,11 @@ import ItemDialog, { type ItemOwnerControls } from "./ItemDialog";
 import ManageInventory from "./ManageInventory";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import InventoryTable, { fmt, weightText, type InventoryActions } from "./InventoryTable";
+import { useSheetQuery } from "./SheetTabContext";
 import { SectionBar, switchThumb, switchTrack, tagChip } from "./statUi";
 
 export type { ItemInfo };
 
-type Query = Record<string, string | string[] | undefined>;
 
 type Props = {
   characterId: string;
@@ -33,9 +33,6 @@ type Props = {
   systemId: string;
   /** Libros que puede usar el personaje (calculados en el servidor). */
   books: string[];
-  /** Dirección de la ficha y sus parámetros (`?seccion=`, `?q=`). */
-  base: string;
-  query: Query;
   /** Datos y descripción de cada línea (clave: id de la línea) para su ficha. */
   details: Record<string, ItemDetails>;
   descriptions: Record<string, string>;
@@ -50,7 +47,7 @@ const toDraft = (c: Coins) => ({ cp: String(c.cp), sp: String(c.sp), ep: String(
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 // Pestaña Equipo: inventario, monedas, peso y otras posesiones. Edita el dueño; el resto solo lee.
-export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, systemId, books, base, query, details, descriptions, custom }: Props) {
+export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, systemId, books, details, descriptions, custom }: Props) {
   const router = useRouter();
   const [inv, setInv] = useState(inventory);
   const [error, setError] = useState("");
@@ -148,8 +145,10 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
   const over = carried > capacity;
 
   const chips = inventoryChips(inv.items, info);
-  const active = parseSection(query.seccion, chips.map((c) => c.id));
-  const q = first(query.q);
+  // Sección y búsqueda de la dirección actual: cambian en el navegador sin ir al servidor
+  const live = useSheetQuery();
+  const active = parseSection(live.seccion, chips.map((c) => c.id));
+  const q = first(live.q);
   // Todo el inventario va en el DOM (se imprime entero); el filtro solo oculta en pantalla
   const all = inventoryGroups(inv.items, info, "todo", "");
   const shown = new Map(inventoryGroups(inv.items, info, active, q).map((g) => [g.id, g]));
@@ -170,7 +169,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         <CoinsEditor coins={inv.coins} readOnly={readOnly} onCommit={(coins) => send({ op: "coins", coins }, (i) => ({ ...i, coins }))} />
 
         <InventoryFilters
-          base={base} query={query} chips={chips} active={active} q={q}
+          chips={chips} active={active} q={q}
           action={readOnly ? undefined : (
             <button
               ref={manageButton}

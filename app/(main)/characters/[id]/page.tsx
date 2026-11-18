@@ -14,7 +14,7 @@ import { parseBbcode, plainText } from "@/lib/utils/bbcode";
 import type { BasicActionOption } from "@/app/components/characters/sheet/BasicActionsManager";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { BASIC_GROUPS, deriveActions, withSpellEntries } from "@/lib/rules/dnd2024/derive/actions";
-import { ACTION_TIME_LABELS, parseActionFilter } from "@/lib/rules/dnd2024/sheet/actionFilters";
+import { ACTION_TIME_LABELS } from "@/lib/rules/dnd2024/sheet/actionFilters";
 import { actionIcon } from "@/lib/rules/dnd2024/sheet/actionIcons";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -225,7 +225,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
   const actions = deriveActions({
     attacks: d.attacks, spells: d.spells, features: d.features, featureUses: d.featureUses, basics: basicEntries, entries: spellEntries, level: d.level,
   });
-  const actionFilter = parseActionFilter(query.filtro);
   const actionSpellKeys = new Set(actions.items.flatMap((i) => (i.kind === "spell" ? [refKey(i.ref)] : [])));
   const actionSpells = spellOptions.filter((s) => actionSpellKeys.has(refKey(s.ref)));
   const basics: BasicActionInfo[] = basicEntries.map((e) => ({
@@ -243,9 +242,12 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     weapons: d.weapons, tools: d.tools, languages: d.languages, breakdowns: d.breakdowns, defenses: d.defenses,
   };
 
-  const base = `/characters/${id}`;
-  // Las pestañas inactivas se ocultan en pantalla (`SheetPanel`, según `?tab=` en el navegador), pero se imprimen todas
-  // seguidas
+  // Vista con la que se abre la ficha: lo que traiga la dirección (un enlace antiguo con `?tab=`, la ficha de un conjuro)
+  // menos el aviso de guardado. Después vive en memoria y la dirección queda en `/characters/{id}`
+  const initialView = new URLSearchParams(
+    Object.entries(query).flatMap(([k, v]) => (k === "saved" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x) => [k, x]))),
+  ).toString();
+  // Las pestañas inactivas se ocultan en pantalla (`SheetPanel`), pero se imprimen todas seguidas
   const panel = (t: SheetTab) => ({
     id: `panel-${t}`,
     // Margen de desplazamiento: la barra de pestañas fija (≈ 46 px) no tapa el control que recibe el foco con el teclado
@@ -299,7 +301,8 @@ export default async function CharacterPage({ params, searchParams }: Props) {
         version={new Date(c.updatedAt ?? 0).getTime()}
         // Con `key`: SheetLayout pinta este elemento junto a sus hijos y React comprueba los que le llegan de la página
         availableTabs={tabs}
-        tabs={<SheetTabs key="tabs" base={base} tabs={tabs} />}
+        initialView={initialView}
+        tabs={<SheetTabs key="tabs" tabs={tabs} />}
       >
         <SheetPanel tab="acciones" {...panel("acciones")}>
           {panelTitle("acciones")}
@@ -307,9 +310,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             characterId={id}
             isOwner={isOwner}
             summary={actions}
-            filter={actionFilter}
-            base={base}
-            query={query}
             entries={entries}
             spells={actionSpells}
             basics={basics}
@@ -337,8 +337,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             isOwner={isOwner}
             size={size}
             pronouns={(c.pronouns ?? []) as string[]}
-            base={base}
-            query={query}
             sheet={sheet}
             backstory={c.backstory ?? ""}
             imageUrl={c.imageId ? `/api/images/${c.imageId}` : null}
@@ -355,7 +353,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
         <SheetPanel tab="rasgos" {...panel("rasgos")}>
           {panelTitle("rasgos")}
           <FeaturesTab
-            groups={d.features} entries={entries} base={base} query={query}
+            groups={d.features} entries={entries}
             featureUses={d.featureUses} characterId={id} isOwner={isOwner} custom={custom}
           />
         </SheetPanel>
@@ -370,8 +368,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             armorWarning={d.armorWarning}
             systemId={c.systemId as string}
             books={found.books}
-            base={base}
-            query={query}
             details={itemCards}
             descriptions={itemDescriptions}
             custom={custom}

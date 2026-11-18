@@ -23,19 +23,6 @@ export function parseActionFilter(raw: unknown): ActionFilter {
   return ACTION_FILTERS.find((f) => f.id === raw)?.id ?? "todo";
 }
 
-type Query = Record<string, string | string[] | undefined>;
-
-/** Dirección de un chip: la pestaña Acciones con el filtro (sin él, Todo) y el resto de parámetros (sin la ficha de conjuro abierta ni el aviso de guardado). */
-export function actionFilterHref(query: Query, filter: ActionFilter): string {
-  const params = new URLSearchParams({ tab: "acciones" });
-  for (const [k, v] of Object.entries(query)) {
-    if (k === "tab" || k === "filtro" || k === "spell" || k === "saved" || v === undefined) continue;
-    for (const x of Array.isArray(v) ? v : [v]) params.append(k, x);
-  }
-  if (filter !== "todo") params.set("filtro", filter);
-  return `?${params.toString()}`;
-}
-
 type Of<K extends ActionItem["kind"]> = Extract<ActionItem, { kind: K }>;
 export type SpellAction = Of<"spell">;
 

@@ -7,6 +7,7 @@ import MaskIcon from "@/app/components/ui/MaskIcon";
 import { sheetUiSrc } from "@/lib/utils/icons";
 import { CampaignDialog } from "@/app/components/campaigns/CharacterActions";
 import { healingRange, type HitDicePool } from "@/lib/rules/dnd2024/sheet/rest";
+import { useViewNav } from "@/app/components/ui/viewParams";
 import { HpBar, REST_EVENT } from "./HpEditor";
 
 type Rest = "short" | "long";
@@ -37,6 +38,7 @@ export default function RestButtons({ characterId, pools, conMod, recoversOther,
   current: number; max: number;
 }) {
   const router = useRouter();
+  const view = useViewNav();
   const [open, setOpen] = useState<{ rest: Rest; opener: HTMLElement } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -92,8 +94,9 @@ export default function RestButtons({ characterId, pools, conMod, recoversOther,
       }
       // Los PG que el editor aún no ha enviado se calcularon antes del descanso: el descanso gana
       window.dispatchEvent(new Event(REST_EVENT));
-      if (rest === "long" && toSpells) router.push(`/characters/${characterId}?tab=conjuros`, { scroll: false });
-      else router.refresh();
+      // Tras un descanso largo con conjuros que preparar, la pestaña Conjuros (en la vista en memoria: la dirección no cambia)
+      if (rest === "long" && toSpells) view.go("tab=conjuros");
+      router.refresh();
       const rolls: number[] = Array.isArray(data?.rolls) ? data.rolls : [];
       if (rest === "short" && rolls.length > 0) {
         // Agrupa las tiradas por dado en el orden en que se gastaron

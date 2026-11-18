@@ -2,7 +2,7 @@ import { Star } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogEntry, SpellOption } from "@/lib/rules/catalog/types";
 import type { ActionsSummary } from "@/lib/rules/dnd2024/derive/actions";
-import { ACTION_FILTERS, actionFilterHref, actionSections, sectionVisibility, type ActionFilter, type ActionSection } from "@/lib/rules/dnd2024/sheet/actionFilters";
+import { ACTION_FILTERS, actionSections, sectionVisibility, type ActionFilter, type ActionSection } from "@/lib/rules/dnd2024/sheet/actionFilters";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ItemAction } from "@/lib/rules/dnd2024/sheet/itemActions";
@@ -21,16 +21,11 @@ import { d20Expr, diceIn } from "@/lib/utils/diceText";
 import { RollButton } from "./rolls";
 import { plainText } from "./statUi";
 
-type Query = Record<string, string | string[] | undefined>;
 type Props = {
   characterId: string;
   /** Solo el dueño marca los usos de los rasgos. */
   isOwner: boolean;
   summary: ActionsSummary;
-  filter: ActionFilter;
-  /** Dirección de la ficha y parámetros actuales, para el filtro. */
-  base: string;
-  query: Query;
   /** Catálogo del personaje: descripción de los rasgos. */
   entries: Map<string, CatalogEntry>;
   /** Conjuros de las filas (cabecera de su ficha mientras llega la descripción). */
@@ -51,9 +46,6 @@ type Props = {
 const SPELL_ICON = iconSrc("action", "cast-spell");
 // Icono de la escuela del conjuro (blanco, como los demás); sin él, el genérico
 const schoolIcon = (school: string) => iconSrc("darkSchool", school) ?? SPELL_ICON;
-
-// Lo que el filtro oculta en pantalla sigue en el documento y sale al imprimir
-const hide = (visible: boolean) => (visible ? "" : "hidden print:block");
 
 // Columnas de los ataques: nombre | alcance | golpe | daño (también en la barra de la sección)
 const ATTACK_GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_9rem]";
@@ -83,7 +75,7 @@ function DamageCell({ name, damage, healing = false, children }: { name: string;
 
 // Pestaña Combate: los ataques y, por lo que cuesta usarlos, los conjuros, rasgos y acciones. Todo sale en el documento: el
 // filtro y el buscador solo deciden qué se ve en pantalla, la hoja impresa sale completa.
-export default function ActionsTab({ characterId, isOwner, summary, filter, base, query, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, mastery }: Props) {
+export default function ActionsTab({ characterId, isOwner, summary, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, mastery }: Props) {
   const sections = actionSections(summary, "todo");
   const features: FeatureInfo[] = sections.flatMap((s) => s.features).map((f) => {
     const e = entries.get(refKey(f.ref));
@@ -259,17 +251,20 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
   ];
 
   // Un grupo se ve con «Todo» o con su filtro; con «Ataques», solo la sección de ataques
-  const groupVisible = (g: Group) => filter === "todo" || filter === g;
-  const anyAttacksShown = filter === "todo" || filter === "ataques"
-    || sections.some((s) => s.group === filter && sectionVisibility(s, filter).attacks);
+  // Con qué valores de «Mostrar» se ve cada bloque: el servidor los calcula todos y el navegador elige al momento
+  const filterIds = ACTION_FILTERS.map((f) => f.id);
+  const attacksShownWith = (f: ActionFilter) => f === "todo" || f === "ataques"
+    || sections.some((s) => s.group === f && sectionVisibility(s, f).attacks);
+  const attacksFor = { param: "filtro", values: filterIds.filter(attacksShownWith), known: filterIds };
+  const groupFor = (g: Group) => ({ param: "filtro", values: ["todo", g], known: filterIds });
   return (
     <ActionsDialogs characterId={characterId} spells={spells} basics={basics} features={features} itemCards={itemCards} itemDescriptions={itemDescriptions}>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 print:hidden">
         <PanelSearch label="Buscar en combate" />
         <ShowSelect
           label="Mostrar en combate"
-          value={filter}
-          options={ACTION_FILTERS.map((f) => ({ id: f.id, label: f.label, href: `${base}${actionFilterHref(query, f.id)}` }))}
+          param="filtro"
+          options={ACTION_FILTERS.map((f) => ({ id: f.id, label: f.label }))}
         />
       </div>
       <div className="space-y-5">
@@ -277,7 +272,8 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
           {...common}
           id="combate:ataques"
           title="Ataques"
-          className={`animate-fade-up ${hide(anyAttacksShown)}`}
+          className="animate-fade-up"
+          showFor={attacksFor}
           extra={<>Por acción: <span className="font-heading font-bold text-fg">{summary.attacksPerAction}</span></>}
           columns={(
             <span className="hidden gap-3 sm:flex">
@@ -295,7 +291,8 @@ export default function ActionsTab({ characterId, isOwner, summary, filter, base
             key={g}
             id={`combate:${g}`}
             title={GROUP_TITLES[g]}
-            className={`animate-fade-up ${hide(groupVisible(g))}`}
+            className="animate-fade-up"
+            showFor={groupFor(g)}
             columns={<span className="hidden sm:inline">Detalles</span>}
             rows={groupRows(g, sections.find((s) => s.group === g))}
             add={{ kind: "action", group: g }}

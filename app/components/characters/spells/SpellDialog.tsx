@@ -1,26 +1,19 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { useSearchParams } from "next/navigation";
 import { LoaderCircle, X } from "lucide-react";
 import type { CatalogEntry, SpellOption } from "@/lib/rules/catalog/types";
 import { spellLevelLabel, spellSchoolName } from "@/lib/rules/dnd2024/spells/spellTextClient";
 import type { SpellData } from "@/lib/rules/types";
 import Bbcode from "@/app/components/ui/Bbcode";
 import RoundIcon from "@/app/components/ui/RoundIcon";
+import { useViewNav, useViewParams } from "@/app/components/ui/viewParams";
 
 // "libro:spell:clave" → referencia (la clave también lleva ":")
 const refFromKey = (k: string) => ({ book: k.slice(0, k.indexOf(":")), key: k.slice(k.indexOf(":") + 1) });
 
 // `classNames`: las clases del conjuro en español (las traduce el servidor, que tiene `es.json`)
 type Loaded = { key: string; entry: CatalogEntry | null; classNames: string[]; error: string };
-
-/** Quita `?spell=` de la dirección (cierra la ficha) sin recargar la página. */
-export function closeSpell() {
-  const params = new URLSearchParams(window.location.search);
-  params.delete("spell");
-  window.history.pushState(null, "", `?${params.toString()}`);
-}
 
 function Field({ label, value }: { label: string; value: string }) {
   if (!value) return null;
@@ -45,7 +38,14 @@ export default function SpellDialog({ characterId, campaignId = null, spells, op
   opener: RefObject<HTMLElement | null>;
 }) {
   const uid = useId();
-  const key = useSearchParams().get("spell");
+  // `spell` de la vista: en la ficha, en memoria; en subir de nivel y en Sistemas, en la dirección (Atrás la cierra)
+  const key = useViewParams().get("spell");
+  const view = useViewNav();
+  const closeSpell = () => {
+    const params = new URLSearchParams(view.search());
+    params.delete("spell");
+    view.go(params.toString(), "push");
+  };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);

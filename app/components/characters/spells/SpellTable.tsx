@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import type { CasterBlock, Slots } from "@/lib/rules/dnd2024/derive";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -10,13 +8,14 @@ import type { SpellRow } from "@/lib/rules/dnd2024/spells/spellTable";
 import { groupByLevel, matchesSpellTable, type SpellTableFilter } from "@/lib/rules/dnd2024/spells/spellTableFilter";
 import { iconSrc, spellAreaSrc } from "@/lib/utils/icons";
 import MaskIcon from "@/app/components/ui/MaskIcon";
+import { useViewNav } from "@/app/components/ui/viewParams";
 import OrderedSection, { type OrderedRow } from "../sheet/OrderedSection";
 import { d20Expr, diceIn } from "@/lib/utils/diceText";
 import { RollButton } from "../sheet/rolls";
 import { switchThumb, switchTrack } from "../sheet/statUi";
 import { Uses } from "./LimitedUses";
 import SpellSlotBoxes from "./SpellSlotBoxes";
-import { spellHrefFrom, type SpellOpener } from "./SpellList";
+import { type SpellOpener } from "./SpellList";
 
 type Props = {
   /** Todas las filas: el filtro solo decide qué se ve en pantalla, la hoja impresa sale completa. */
@@ -37,8 +36,8 @@ type Props = {
   onSetSlot: (level: string, used: number) => void;
   onSetLimited: (key: string, used: number) => void;
   onOpen: SpellOpener;
-  /** Dirección que quita todos los filtros. */
-  clearHref: string;
+  /** Vista (sin `?`) que quita todos los filtros. */
+  clearSearch: string;
   characterId: string;
   custom: SheetCustom;
 };
@@ -80,7 +79,7 @@ function PrepareSwitch({ row, block, props }: { row: SpellRow; block: CasterBloc
   );
 }
 
-function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBlock | null; props: Props; search: string }) {
+function RowView({ row, block, props }: { row: SpellRow; block: CasterBlock | null; props: Props }) {
   const { isOwner, busy } = props;
   const limitedUsed = row.limited ? (props.limitedUsed[row.limited.key] ?? row.limited.used) : 0;
   // En la fila basta con «V, S, M»: el material (aún sin traducir, en inglés) se lee en la ficha del conjuro
@@ -101,17 +100,13 @@ function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBl
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-x-1.5">
             <MaskIcon src={iconSrc("darkSchool", row.schoolId)} size={14} label={row.school} className="text-muted" />
-            <a
-              href={spellHrefFrom(search, row.ref)}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                props.onOpen(row.ref, e.currentTarget);
-              }}
-              className="relative font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:text-brand-soft hover:underline"
+            <button
+              type="button"
+              onClick={(e) => props.onOpen(row.ref, e.currentTarget)}
+              className="relative text-left font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] hover:text-brand-soft hover:underline"
             >
               {row.name}
-            </a>
+            </button>
             {row.concentration && <Flag letter="C" title="Concentración" />}
             {row.ritual && <Flag letter="R" title="Ritual" />}
           </span>
@@ -156,8 +151,8 @@ function RowView({ row, block, props, search }: { row: SpellRow; block: CasterBl
 // Conjuros por nivel: la barra de cada nivel lleva sus espacios y cada fila, su interruptor de preparar. Se ven los que puede
 // preparar y, con «Solo preparados», únicamente los que tiene a punto.
 export default function SpellTable(props: Props) {
-  const { rows, filter, preparedOnly, blocks, slots, used, isOwner, busy, onSetSlot, clearHref, characterId, custom } = props;
-  const search = useSearchParams().toString();
+  const { rows, filter, preparedOnly, blocks, slots, used, isOwner, busy, onSetSlot, clearSearch, characterId, custom } = props;
+  const view = useViewNav();
   const blockOf = (row: SpellRow) => (row.prepare ? blocks.find((b) => refKey(b.class) === refKey(row.prepare!)) ?? null : null);
   const isPrepared = (row: SpellRow) => {
     const block = blockOf(row);
@@ -184,18 +179,9 @@ export default function SpellTable(props: Props) {
       {visible.size === 0 && rows.length > 0 && (
         <p className="text-sm text-muted print:hidden">
           Ningún conjuro coincide con la búsqueda.{" "}
-          <Link
-            href={clearHref}
-            scroll={false}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              window.history.replaceState(null, "", clearHref);
-            }}
-            className="font-semibold text-brand-soft hover:underline"
-          >
+          <button type="button" onClick={() => view.go(clearSearch)} className="font-semibold text-brand-soft hover:underline">
             Quitar filtros
-          </Link>
+          </button>
         </p>
       )}
       {groups.map((g) => {
@@ -208,7 +194,7 @@ export default function SpellTable(props: Props) {
           label: r.name,
           // Sin preparar no se imprime; lo filtrado no se ve en pantalla, pero sí en papel si está preparado
           className: `${visible.has(r.key) ? "" : isPrepared(r) ? "hidden print:flex" : "hidden"} ${isPrepared(r) ? "" : "print:hidden"}`,
-          node: <RowView row={r} block={blockOf(r)} props={props} search={search} />,
+          node: <RowView row={r} block={blockOf(r)} props={props} />,
         }));
         return (
           <OrderedSection

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeatureGroup } from "@/lib/rules/dnd2024/derive/features";
 import {
-  BACKGROUND_SECTION_CHIPS, FEATURE_SECTION_CHIPS, featureSections, parseSection, sectionHref,
+  BACKGROUND_SECTION_CHIPS, FEATURE_SECTION_CHIPS, featureSections, parseSection,
 } from "@/lib/rules/dnd2024/sheet/sheetSections";
 
 const group = (source: FeatureGroup["source"], title: string): FeatureGroup => ({ title, source, ref: null, features: [] });
@@ -53,15 +53,5 @@ describe("parseSection", () => {
   it("con varios valores, el primero", () => {
     expect(parseSection(["dotes", "clase"], ids)).toBe("dotes");
     expect(parseSection(["x", "clase"], ids)).toBe("todo");
-  });
-});
-
-describe("sectionHref", () => {
-  it("con Todo omite seccion, quita saved y spell y conserva el resto", () => {
-    expect(sectionHref({ tab: "rasgos", seccion: "clase", saved: "1" }, "todo")).toBe("?tab=rasgos");
-    expect(sectionHref({ tab: "rasgos", spell: "x", foo: "1" }, "clase")).toBe("?tab=rasgos&foo=1&seccion=clase");
-  });
-  it("fija la sección y reemplaza la anterior", () => {
-    expect(sectionHref({ tab: "trasfondo", seccion: "aspecto" }, "caracteristicas")).toBe("?tab=trasfondo&seccion=caracteristicas");
   });
 });

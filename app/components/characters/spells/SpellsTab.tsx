@@ -1,7 +1,8 @@
 "use client";
 
 import { startTransition, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useViewNav, useViewParams } from "@/app/components/ui/viewParams";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import type { SpellsSummary } from "@/lib/rules/dnd2024/derive";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
@@ -39,8 +40,9 @@ type Props = {
 // operaciones van una a una a PATCH /spells, que responde con el estado recalculado.
 export default function SpellsTab({ characterId, isOwner, initial, lists, spells, rows, query: serverQuery, proficiencyBonus, custom }: Props) {
   const router = useRouter();
-  // Los filtros cambian la dirección en el navegador (sin ir al servidor): se leen de ahí; `serverQuery` es la de la carga
-  const params = useSearchParams();
+  // Los filtros viven en la vista en memoria (sin ir al servidor ni tocar la dirección); `serverQuery` es la de la carga
+  const params = useViewParams();
+  const view = useViewNav();
   const query = useMemo(() => (params ? Object.fromEntries(params.entries()) : serverQuery), [params, serverQuery]);
   const [state, setState] = useState(initial);
   // Un descanso (cabecera) o cualquier otro cambio del servidor trae un resumen nuevo: se adopta en vez del guardado
@@ -104,17 +106,16 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
   const open: SpellOpener = (ref, from) => {
     opener.current = from;
     // Conserva el resto de parámetros (filtros, vista) para que al cerrar la ficha se vuelva a lo mismo
-    const params = new URLSearchParams(window.location.search);
-    params.set("tab", "conjuros");
-    params.set("spell", refKey(ref));
-    window.history.pushState(null, "", `?${params.toString()}`);
+    const next = new URLSearchParams(view.search());
+    next.set("tab", "conjuros");
+    next.set("spell", refKey(ref));
+    view.go(next.toString(), "push");
   };
 
   const prepare = (row: SpellRow, prepared: boolean) => {
     if (row.prepare) void send({ op: prepared ? "unprepare" : "prepare", class: row.prepare, ref: row.ref });
   };
 
-  const base = `/characters/${characterId}`;
   const filter = parseSpellTableFilter(query);
   // (los de especie, legado y dotes solo están en `limitedUsed`)
   const limitedUsed: Record<string, number> = {
@@ -151,7 +152,6 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
 
       {rows.length > 0 && (
         <SpellTableFilters
-          base={base}
           query={query}
           filter={filter}
           levels={levels}
@@ -233,7 +233,7 @@ export default function SpellsTab({ characterId, isOwner, initial, lists, spells
           onSetSlot={(level, used) => void send({ op: "slot", level, used })}
           onSetLimited={(key, used) => void send({ op: "limited", key, used })}
           onOpen={open}
-          clearHref={`${base}${spellTableHref(query, EMPTY_SPELL_TABLE_FILTER)}`}
+          clearSearch={spellTableHref(query, EMPTY_SPELL_TABLE_FILTER)}
           characterId={characterId}
           custom={custom}
         />

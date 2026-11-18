@@ -1,62 +1,82 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent } from "react";
-import Link from "next/link";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { SHEET_TABS, type SheetTab } from "./sheetTabsList";
 import { useActiveSheetTab } from "./SheetTabContext";
+import { useViewNav } from "@/app/components/ui/viewParams";
 
-// Pestañas de la ficha con el estilo de CampaignTabs; la activa va en `?tab=`. `tabs`: las que se muestran. Barra
-// fija (`sticky`) al desplazarse; la barra superior de la web no es fija, así que `top-0` (en móvil, bajo la barra de mesa).
-// Cambiar de pestaña es instantáneo: todos los paneles ya están en la página, así que solo cambia `?tab=` con
-// `history.pushState` (sin ir al servidor) y `SheetPanel` muestra el nuevo. Siguen siendo enlaces: abrir en otra pestaña,
-// atrás y adelante funcionan.
-export default function SheetTabs({ base, tabs }: { base: string; tabs: SheetTab[] }) {
+// Pestañas de la ficha (patrón de pestañas de ARIA: `tablist`, `tab` y `tabpanel` en `SheetPanel`). Cambiar de pestaña no
+// es ir a otra página: todos los paneles ya están cargados, así que solo cambia la pestaña en memoria (`useViewNav`).
+// La dirección no cambia y Atrás sale de la ficha en vez de recorrer pestañas.
+// Flechas, Inicio y Fin se mueven entre pestañas; Tab entra en el panel. Barra fija (`sticky`) al desplazarse; la barra
+// superior de la web no es fija, así que `top-0` (en móvil, bajo la barra de mesa).
+export default function SheetTabs({ tabs }: { tabs: SheetTab[] }) {
   const active = useActiveSheetTab();
-  const nav = useRef<HTMLElement>(null);
+  const view = useViewNav();
+  const nav = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const shown = SHEET_TABS.filter((t) => tabs.includes(t.id));
+
   useEffect(() => {
     const bar = nav.current;
     if (!bar) return;
     // La pestaña activa queda a la vista dentro de la barra, que se desplaza en horizontal en móvil
-    const link = bar.querySelector<HTMLElement>("[aria-current]");
-    if (link) bar.scrollLeft = Math.max(0, link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2);
+    const tab = bar.querySelector<HTMLElement>("[aria-selected=true]");
+    if (tab) bar.scrollLeft = Math.max(0, tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2);
     // Al cambiar de pestaña, si el inicio del panel quedó por encima de la pantalla, se vuelve a él
     const panel = bar.parentElement;
     if (!first.current && panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: "start" });
     first.current = false;
   }, [active]);
 
-  const go = (e: MouseEvent<HTMLAnchorElement>, id: SheetTab, href: string) => {
-    // Abrir en otra pestaña o ventana sigue siendo un enlace normal
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  function select(id: SheetTab) {
+    if (id === active) return;
+    // Los filtros y la búsqueda son de cada pestaña: al cambiar se empieza limpio
+    view.go(id === "acciones" ? "" : `tab=${id}`);
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    const i = shown.findIndex((t) => t.id === active);
+    const to =
+      e.key === "ArrowRight" ? (i + 1) % shown.length
+      : e.key === "ArrowLeft" ? (i - 1 + shown.length) % shown.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? shown.length - 1
+      : -1;
+    if (to < 0) return;
     e.preventDefault();
-    if (id !== active) window.history.pushState(null, "", href);
-  };
+    select(shown[to].id);
+    nav.current?.querySelector<HTMLElement>(`#tab-${shown[to].id}`)?.focus();
+  }
 
   return (
-    <nav
+    <div
       ref={nav}
+      role="tablist"
       aria-label="Secciones de la ficha"
       className="sticky top-14 z-20 mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line bg-surface [scrollbar-width:none] md:top-0 print:hidden [&::-webkit-scrollbar]:hidden"
     >
-      {SHEET_TABS.filter((t) => tabs.includes(t.id)).map(({ id, label }) => {
+      {shown.map(({ id, label }) => {
         const current = id === active;
-        const href = id === "acciones" ? base : `${base}?tab=${id}`;
         return (
-          <Link
+          <button
             key={id}
-            href={href}
-            scroll={false}
-            onClick={(e) => go(e, id, href)}
-            aria-current={current ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold uppercase transition-colors ${
+            id={`tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={current}
+            aria-controls={`panel-${id}`}
+            tabIndex={current ? 0 : -1}
+            onClick={() => select(id)}
+            onKeyDown={onKeyDown}
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold uppercase transition-colors ${
               current ? "border-brand text-fg" : "border-transparent text-muted hover:text-fg"
             }`}
           >
             {label}
-          </Link>
+          </button>
         );
       })}
-    </nav>
+    </div>
   );
 }

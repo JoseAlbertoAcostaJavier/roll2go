@@ -6,6 +6,7 @@ import { ArrowDownUp, Check, GripVertical, Minus, Plus } from "lucide-react";
 import { ordered, type SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import type { CustomItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import CustomItemForm from "./CustomItemForm";
+import { useShownFor } from "./SheetTabContext";
 import { SectionBar } from "./statUi";
 
 export type OrderedRow = {
@@ -40,7 +41,7 @@ const iconButton = "relative rounded-md p-0.5 text-muted after:absolute after:-i
 // Sección de una pestaña de la ficha: barra con candado y «+». Abierto el candado, las filas se arrastran (o se mueven con
 // las flechas sobre el asa) y se quitan: las personalizadas se borran y las demás se ocultan, con vuelta atrás. El orden y
 // los ocultos se guardan en la hoja.
-export default function OrderedSection({ id, title, extra, columns, rows, custom, characterId, isOwner, add, onAdd, canHide = true, empty, className = "", listClass = "divide-y divide-line" }: {
+export default function OrderedSection({ id, title, extra, columns, rows, custom, characterId, isOwner, add, onAdd, canHide = true, empty, className = "", listClass = "divide-y divide-line", showFor }: {
   id: string;
   title: string;
   extra?: ReactNode;
@@ -59,8 +60,11 @@ export default function OrderedSection({ id, title, extra, columns, rows, custom
   empty?: string;
   className?: string;
   listClass?: string;
+  /** Filtro de la vista con el que se ve (p. ej. `{ param: "filtro", values: ["todo", "bonus"] }`); sin él, siempre. */
+  showFor?: { param: string; values: readonly string[]; known?: readonly string[] };
 }) {
   const router = useRouter();
+  const visible = useShownFor(showFor);
   const [unlocked, setUnlocked] = useState(false);
   const [adding, setAdding] = useState(false);
   const [order, setOrder] = useState(custom.order[id]);
@@ -99,7 +103,7 @@ export default function OrderedSection({ id, title, extra, columns, rows, custom
 
   const hasControls = isOwner && (rows.length > 1 || (canHide && rows.length > 0));
   return (
-    <section data-search-group className={className} aria-label={title}>
+    <section data-search-group className={`${className} ${visible ? "" : "hidden print:block"}`} aria-label={title}>
       <SectionBar
         title={title}
         extra={extra}

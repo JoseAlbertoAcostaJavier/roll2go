@@ -1,27 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import { inventoryHref } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { field } from "@/app/components/ui/formStyles";
 import SectionChips from "./SectionChips";
+import { useSetSheetParams } from "./SheetTabContext";
 
-type Query = Record<string, string | string[] | undefined>;
-
-// Búsqueda y chips de la pestaña Inventario. La búsqueda vive en `?q=` y espera 300 ms antes de cambiar la URL (como la
-// tabla de conjuros); los chips son enlaces con `?seccion=`. Nada de esto se imprime.
-export default function InventoryFilters({ base, query, chips, active, q: urlQ, action }: {
+// Búsqueda y chips de la pestaña Inventario. La búsqueda (`q`) espera 300 ms antes de aplicarse (como la tabla de
+// conjuros); los chips cambian la sección. Ninguno navega ni va al servidor: el inventario ya está en la página y
+// se filtra en el navegador. Nada de esto se imprime.
+export default function InventoryFilters({ chips, active, q: urlQ, action }: {
   /** Botón junto al buscador (el de «Gestionar inventario» para el dueño). */
   action?: ReactNode;
-  base: string;
-  query: Query;
   chips: { id: string; label: string }[];
   active: string;
   /** Búsqueda que viene de la URL. */
   q: string;
 }) {
-  const router = useRouter();
+  const setSheetParams = useSetSheetParams();
   const [q, setQ] = useState(urlQ);
   // Hay una búsqueda tecleada que aún no se ha enviado a la URL
   const [typing, setTyping] = useState(false);
@@ -40,13 +36,8 @@ export default function InventoryFilters({ base, query, chips, active, q: urlQ, 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setTyping(false);
-      // Parte de la URL del momento (no de la del render), para no pisar un chip pulsado durante la espera
-      const current: Query = {};
-      new URLSearchParams(window.location.search).forEach((v, k) => {
-        const prev = current[k];
-        current[k] = prev === undefined ? v : [...(Array.isArray(prev) ? prev : [prev]), v];
-      });
-      router.replace(`${base}${inventoryHref(current, { q: value })}`, { scroll: false });
+      // Sobre la dirección del momento, para no pisar un chip pulsado durante la espera
+      setSheetParams({ q: value.trim() || null });
     }, 300);
   }
 
@@ -66,7 +57,7 @@ export default function InventoryFilters({ base, query, chips, active, q: urlQ, 
         </div>
         {action}
       </div>
-      <SectionChips chips={chips} active={active} base={base} query={query} label="Filtrar inventario" />
+      <SectionChips chips={chips} active={active} label="Filtrar inventario" />
     </div>
   );
 }

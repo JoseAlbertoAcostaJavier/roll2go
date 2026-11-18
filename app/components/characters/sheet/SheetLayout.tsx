@@ -26,6 +26,7 @@ import type { SheetTabId } from "@/lib/rules/dnd2024/sheet/sheetTabs";
 import { hitArea } from "./statUi";
 import type { RollKind } from "@/lib/rules/dnd2024/sheet/conditionRolls";
 import { useStatDialog } from "./useStatDialog";
+import { ViewParamsProvider } from "@/app/components/ui/viewParams";
 import type { SheetData, StatusState } from "./types";
 
 export type { SheetData } from "./types";
@@ -42,7 +43,7 @@ const mobileFirst = "order-1 md:order-none print:order-none";
 const mobileSkills = "order-2 md:order-none print:order-none";
 const mobileLast = "order-4 md:order-none print:order-none";
 const column = "contents md:flex md:min-w-0 md:flex-col md:gap-3 print:flex print:min-w-0 print:flex-col print:gap-3";
-export default function SheetLayout({ d, header, headerKey, characterId, isOwner, version, pools, recoversOther, featureUses, customConditions, status, availableTabs, tabs, children }: {
+export default function SheetLayout({ d, header, headerKey, characterId, isOwner, version, pools, recoversOther, featureUses, customConditions, status, availableTabs, initialView, tabs, children }: {
   d: SheetData;
   /** Datos de la tarjeta de identidad. */
   header: SheetHeaderProps;
@@ -62,8 +63,10 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
   pools: HitDicePool[];
   /** Inspiración heroica, estados y agotamiento (`statusOf`). */
   status: StatusState;
-  /** Pestañas que tiene este personaje (la activa se lee de `?tab=` en el navegador). */
+  /** Pestañas que tiene este personaje (la activa vive en memoria: `ViewParamsProvider`). */
   availableTabs: SheetTabId[];
+  /** Vista con la que se abre la ficha (pestaña, filtros…), de la dirección de entrada; luego la dirección se limpia. */
+  initialView: string;
   /** Navegación de pestañas (`SheetTabs`). */
   tabs: ReactNode;
   /** Paneles de las pestañas, pintados por la página. */
@@ -87,6 +90,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
   const roll = open ? rollOf(open.stat) : null;
 
   return (
+    <ViewParamsProvider initial={initialView}>
     <SheetTabProvider tabs={availableTabs}>
     <RollProvider conditions={status.conditions}>
     {/* En móvil, margen inferior para que el botón flotante del asistente no tape las últimas filas */}
@@ -160,5 +164,6 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
     </div>
     </RollProvider>
     </SheetTabProvider>
+    </ViewParamsProvider>
   );
 }

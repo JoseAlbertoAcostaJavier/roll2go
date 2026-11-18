@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
 import { useActiveSheetTab } from "./SheetTabContext";
 import type { SpellOption } from "@/lib/rules/catalog/types";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -10,6 +9,7 @@ import Bbcode from "@/app/components/ui/Bbcode";
 import MaskIcon from "@/app/components/ui/MaskIcon";
 import SpellDialog from "@/app/components/characters/spells/SpellDialog";
 import { spellHrefFrom } from "@/app/components/characters/spells/SpellList";
+import { useViewNav } from "@/app/components/ui/viewParams";
 import type { ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
 import ItemDialog from "./ItemDialog";
 import StatDialog from "./StatDialog";
@@ -51,16 +51,17 @@ export default function ActionsDialogs({ characterId, spells, basics, features, 
   const shown = useActiveSheetTab() === "acciones";
   const byKey = useMemo(() => new Map(spells.map((s) => [refKey(s.ref), s])), [spells]);
   const spellOpener = useRef<HTMLElement | null>(null);
+  const view = useViewNav();
   const [basic, setBasic] = useState<{ info: BasicActionInfo; opener: HTMLElement } | null>(null);
 
   const [feature, setFeature] = useState<{ info: FeatureInfo; opener: HTMLElement } | null>(null);
   const [item, setItem] = useState<{ id: string; opener: HTMLElement } | null>(null);
 
   const ctx = useMemo<Ctx>(() => ({
-    // Cambia `?spell=` sin recargar (SpellDialog lo lee) y recuerda quién la abrió
+    // Pone `spell` en la vista (SpellDialog lo lee; en la ficha, en memoria) y recuerda quién la abrió
     openSpell: (ref, from) => {
       spellOpener.current = from;
-      window.history.pushState(null, "", spellHrefFrom(window.location.search, ref));
+      view.go(spellHrefFrom(view.search(), ref), "push");
     },
     openBasic: (key, from) => {
       const info = basics.find((b) => b.key === key);
@@ -71,7 +72,7 @@ export default function ActionsDialogs({ characterId, spells, basics, features, 
       if (info) setFeature({ info, opener: from });
     },
     openItem: (id, from) => setItem({ id, opener: from }),
-  }), [basics, features]);
+  }), [basics, features, view]);
 
   return (
     <ActionsContext.Provider value={ctx}>
@@ -108,22 +109,17 @@ export default function ActionsDialogs({ characterId, spells, basics, features, 
   );
 }
 
-/** Nombre de un conjuro que abre su ficha (enlace propio: con Ctrl o en otra pestaña, la abre por la dirección). */
+/** Nombre de un conjuro que abre su ficha. */
 export function SpellLink({ spellRef, name }: { spellRef: Ref; name: string }) {
   const { openSpell } = useActions();
-  const search = useSearchParams().toString();
   return (
-    <a
-      href={spellHrefFrom(search, spellRef)}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        e.preventDefault();
-        openSpell(spellRef, e.currentTarget);
-      }}
-      className="relative inline-block py-0.5 font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
+    <button
+      type="button"
+      onClick={(e) => openSpell(spellRef, e.currentTarget)}
+      className="relative inline-block py-0.5 text-left font-semibold text-fg after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] hover:text-brand-soft hover:underline"
     >
       {name}
-    </a>
+    </button>
   );
 }
 

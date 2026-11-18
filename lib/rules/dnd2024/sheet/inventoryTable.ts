@@ -91,21 +91,3 @@ export function inventoryGroups(items: InventoryItem[], info: Info, section: str
     .map((g) => ({ ...g, lines: g.lines.filter((l) => matchesItem(l, info[l.id], q)) }))
     .filter((g) => g.lines.length > 0);
 }
-
-type Query = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-/** Dirección con la búsqueda cambiada por `patch.q` (o la actual): `tab` primero, el resto menos `spell` y `saved`, y sin `q` si queda vacío. */
-export function inventoryHref(query: Query, patch: { q?: string }): string {
-  const q = (patch.q ?? first(query.q) ?? "").trim();
-  const params = new URLSearchParams();
-  const tab = first(query.tab);
-  if (tab) params.set("tab", tab);
-  for (const [k, v] of Object.entries(query)) {
-    if (k === "tab" || k === "q" || k === "spell" || k === "saved" || v === undefined) continue;
-    for (const x of Array.isArray(v) ? v : [v]) params.append(k, x);
-  }
-  if (q) params.set("q", q);
-  const s = params.toString();
-  return s ? `?${s}` : "?";
-}

@@ -21,26 +21,10 @@ export const BACKGROUND_SECTION_CHIPS: { id: BackgroundSection; label: string }[
   { id: "aspecto", label: "Aspecto" },
 ];
 
-type Query = Record<string, string | string[] | undefined>;
-
 /** Valor de `?seccion=`; si viene repetido, el primero. Desconocido o ausente → `todo`. */
 export function parseSection<T extends string>(raw: unknown, ids: readonly T[]): T {
   const value = Array.isArray(raw) ? raw[0] : raw;
   return ids.find((id) => id === value) ?? ("todo" as T);
-}
-
-/**
- * Dirección de un chip: la pestaña con la sección fijada (sin `seccion` con Todo) y el resto de parámetros (sin la
- * ficha de conjuro abierta ni el aviso de guardado).
- */
-export function sectionHref(query: Query, section: string): string {
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(query)) {
-    if (k === "seccion" || k === "spell" || k === "saved" || v === undefined) continue;
-    for (const x of Array.isArray(v) ? v : [v]) params.append(k, x);
-  }
-  if (section !== "todo") params.set("seccion", section);
-  return `?${params.toString()}`;
 }
 
 export type FeatureSectionGroup = { id: Exclude<FeatureSection, "todo">; title: string; groups: FeatureGroup[] };
