@@ -2,7 +2,7 @@
    en controles, 12px (rounded-xl) en tarjetas y paneles, redondo en chips y avatares. */
 
 export const field =
-  "w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-60";
+  "w-full rounded-md border border-line-strong bg-surface-inset px-3 py-2.5 text-fg placeholder:text-muted focus:border-brand focus:outline-none disabled:opacity-60";
 export const labelClass = "mb-1.5 block text-sm font-semibold";
 export const card = "rounded-xl border border-line bg-panel p-5 sm:p-6";
 /** Caja de la ficha visual: borde neutro; los títulos ganan peso por tipografía, sin barra roja (DESIGN.md). */

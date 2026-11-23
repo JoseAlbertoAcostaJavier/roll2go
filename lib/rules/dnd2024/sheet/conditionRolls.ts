@@ -61,3 +61,6 @@ export function resolveRollMode(chosen: RollMode, effect: RollEffect): { mode: R
   if (dis) return { mode: "disadvantage", reasons: effect.disadvantage };
   return { mode: "normal", reasons: [] };
 }
+
+/** Texto de la píldora de efectos que cambian las tiradas: «1 efecto activo», «3 efectos activos». */
+export const effectsLabel = (n: number) => `${n} ${n === 1 ? "efecto activo" : "efectos activos"}`;

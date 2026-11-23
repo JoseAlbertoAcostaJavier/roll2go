@@ -101,7 +101,7 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
                 <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded-md bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white shadow-sm">2024</span>
               )}
               {selected && (
-                <span className="absolute right-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-brand text-white shadow-md">
+                <span className="absolute right-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-brand text-white shadow-sm">
                   <Check size={16} strokeWidth={3} aria-hidden="true" />
                 </span>
               )}

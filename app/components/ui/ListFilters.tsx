@@ -22,7 +22,7 @@ export type FilterSelect = {
 
 // Buscador de las listas (personajes, campañas): `?q=` espera 300 ms tras teclear y los selectores aplican al cambiar.
 // Cualquier cambio de filtro vuelve a la primera página (se quita `page`).
-export default function ListFilters({ base, title, q: urlQ, searchLabel, placeholder, selects, className }: {
+export default function ListFilters({ base, title, q: urlQ, searchLabel, placeholder, selects, className, tabLevels = false }: {
   base: string;
   /** Encabezado visible del panel; sin él, el panel se nombra con `searchLabel`. */
   title?: string;
@@ -32,6 +32,11 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
   placeholder: string;
   selects: FilterSelect[];
   className?: string;
+  /**
+   * Pestañas en tres niveles: la activa, rellena de rojo; las que tienen algo, en gris neutro; las vacías (cuenta 0),
+   * atenuadas. Sin él, todas iguales salvo la activa (Campañas).
+   */
+  tabLevels?: boolean;
 }) {
   const router = useRouter();
   // Mientras llegan los resultados, el buscador lo indica
@@ -117,7 +122,7 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
           />
         </div>
         {selects.filter((s) => !s.tabs).map((s) => (
-          <div key={s.name} className="relative min-w-0 flex-[1_1_9rem]">
+          <div key={s.name} className="relative min-w-0 flex-[1_1_11rem]">
             <select
               value={vals[s.name] ?? s.value}
               onChange={(e) => onSelect(s, e.target.value)}
@@ -138,16 +143,20 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
           <div role="radiogroup" aria-label={s.label} className="flex flex-wrap gap-1.5">
             {s.options.map((o) => {
               const active = (vals[s.name] ?? s.value) === o.value;
+              const empty = o.count === 0;
+              const look = !tabLevels
+                ? (active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg")
+                : active ? "border-brand bg-brand text-white"
+                : empty ? "border-line text-muted opacity-40 hover:opacity-70"
+                : "border-line-strong/60 bg-panel text-fg/85 hover:border-line-strong hover:text-fg";
               return (
                 <label
                   key={o.value}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
-                    active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
-                  }`}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${look}`}
                 >
                   <input type="radio" name={s.name} className="sr-only" checked={active} onChange={() => onSelect(s, o.value)} />
                   {o.label}
-                  {o.count !== undefined && <span className={`text-xs font-bold ${active ? "text-brand-soft" : "text-muted"}`}>{o.count}</span>}
+                  {o.count !== undefined && <span className={`text-xs font-bold ${active ? (tabLevels ? "text-white/85" : "text-brand-soft") : "text-muted"}`}>{o.count}</span>}
                 </label>
               );
             })}

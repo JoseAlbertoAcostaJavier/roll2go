@@ -23,6 +23,8 @@ const CREATURE_TYPES: Record<string, string> = {
 const ARMOR: Record<string, string> = { light: "Ligera", medium: "Media", heavy: "Pesada", shield: "Escudo", none: "Sin armadura" };
 const WEAPONS: Record<string, string> = { simple: "Sencillas", martial: "Marciales", someMartial: "Algunas marciales" };
 const named = (names: Record<string, string>) => (value: string) => names[value] ?? value;
+/** Nombre en español de un tipo de criatura (`humanoid` → «Humanoide»). */
+export const creatureTypeName = named(CREATURE_TYPES);
 
 const SPECIES_GROUPS: GroupDef[] = [
   { id: "book", label: "Libro de origen" },
@@ -47,7 +49,17 @@ const BACKGROUND_GROUPS: GroupDef[] = [
   { id: "feat", label: "Dote de origen", name: yesNo, order: YES_NO },
 ];
 
-/** Facetas de un trasfondo: libro, habilidades que da, características que mejora y si trae dote de origen. */
+/** Categorías de la página de Dotes, en el orden en que se ofrecen. */
+export const FEAT_CATEGORY_NAMES: Record<string, string> = {
+  general: "General", origin: "Origen", other: "Otros rasgos", fightingStyle: "Estilo de Combate", epicBoon: "Don Épico",
+  species: "Dotes de Especie",
+};
+const FEAT_GROUPS: GroupDef[] = [
+  { id: "book", label: "Libro de origen" },
+  { id: "category", label: "Categoría", name: named(FEAT_CATEGORY_NAMES), order: Object.keys(FEAT_CATEGORY_NAMES) },
+];
+
+/** Facetas de un trasfondo:libro, habilidades que da, características que mejora y si trae dote de origen. */
 export function backgroundFacets(option: EntryOption): Facets {
   const data = option.data as BackgroundData;
   return { book: [option.bookName], skills: data.skills, abilities: data.abilities, feat: yes(!!data.feat) };
@@ -90,8 +102,9 @@ export function classSummary(option: EntryOption): string {
 }
 
 /** Grupos con los valores que existen de verdad en las opciones; un grupo sin nada que distinguir no se ofrece. */
-export function filterGroups(kind: "species" | "class" | "background", facets: Facets[]): FilterGroup[] {
-  return (kind === "species" ? SPECIES_GROUPS : kind === "class" ? CLASS_GROUPS : BACKGROUND_GROUPS).flatMap((group) => {
+export function filterGroups(kind: "species" | "class" | "background" | "feat", facets: Facets[]): FilterGroup[] {
+  const defs = { species: SPECIES_GROUPS, class: CLASS_GROUPS, background: BACKGROUND_GROUPS, feat: FEAT_GROUPS }[kind];
+  return defs.flatMap((group) => {
     const values = [...new Set(facets.flatMap((f) => f[group.id] ?? []))];
     if (values.length < 2) return [];
     const name = group.name ?? ((v: string) => v);

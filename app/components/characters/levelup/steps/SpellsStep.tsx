@@ -291,7 +291,7 @@ export default function SpellsStep(props: Props) {
       {counters.length > 0 ? (
         /* Siempre a la vista al desplazarse por la lista (bajo la barra de pasos en escritorio): qué falta por elegir,
            las pestañas y la revisión de lo elegido */
-        <div className="sticky top-0 z-20 rounded-xl border border-line bg-panel p-2 shadow-[0_8px_20px_rgba(0,0,0,0.35)] lg:top-24">
+        <div className="sticky top-0 z-20 rounded-xl border border-line bg-overlay p-2 shadow-overlay lg:top-24">
           <div className="flex flex-wrap items-stretch gap-2">
             {tabs.length > 1 ? (
               <div ref={tabsRef} role="tablist" aria-label="Qué eliges" className="flex min-w-0 flex-[1_1_20rem] gap-2">

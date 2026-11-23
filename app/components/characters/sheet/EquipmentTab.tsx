@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { LoaderCircle, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
 import type { Coins, Inventory } from "@/lib/rules/dnd2024/sheet/sheet";
 import { MAX_ATTUNED, MAX_COINS, MAX_OTHER, type InventoryOp } from "@/lib/rules/dnd2024/sheet/edits";
 import { effectiveContainer, inventoryWeights } from "@/lib/rules/dnd2024/sheet/inventory";
 import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
-import { attunementLines, inventoryChips, inventoryGroups, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
+import { attunementLines, inventoryChips, inventoryGroups, loadLevel, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { rarityName } from "@/lib/rules/dnd2024/sheet/labels";
 import { parseSection } from "@/lib/rules/dnd2024/sheet/sheetSections";
 import type { NewItem } from "./AddItemDialog";
@@ -18,7 +18,7 @@ import ManageInventory from "./ManageInventory";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import InventoryTable, { fmt, weightText, type InventoryActions } from "./InventoryTable";
 import { useSheetQuery } from "./SheetTabContext";
-import { SectionBar, switchThumb, switchTrack, tagChip } from "./statUi";
+import { SectionBar, tagChip, toggleIcon } from "./statUi";
 
 export type { ItemInfo };
 
@@ -47,6 +47,8 @@ const toDraft = (c: Coins) => ({ cp: String(c.cp), sp: String(c.sp), ep: String(
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 // Pestaña Equipo: inventario, monedas, peso y otras posesiones. Edita el dueño; el resto solo lee.
+const LOAD_BAR = { ok: "bg-success", near: "bg-warning", over: "bg-brand" } as const;
+
 export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, systemId, books, details, descriptions, custom }: Props) {
   const router = useRouter();
   const [inv, setInv] = useState(inventory);
@@ -143,6 +145,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
   const attuned = inv.items.filter((l) => l.attuned).length;
   const carried = inventoryWeights(inv.items, info).carried;
   const over = carried > capacity;
+  const load = loadLevel(carried, capacity);
 
   const chips = inventoryChips(inv.items, info);
   // Sección y búsqueda de la dirección actual: cambian en el navegador sin ir al servidor
@@ -181,6 +184,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
             </button>
           )}
         />
+        <div className="space-y-1.5">
         <p className={`text-sm font-semibold ${over ? "text-brand-soft" : "text-fg"}`}>
           Peso total: {weightText(carried)} <span className="font-normal text-muted">de {weightText(capacity)}</span>
           {over && (
@@ -191,6 +195,11 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
           <span className="ml-3 font-normal text-muted">Monedas: {fmt(goldValue(inv.coins))} po</span>
           {saving > 0 && <LoaderCircle size={14} aria-label="Guardando" className="ml-2 inline animate-spin text-muted" />}
         </p>
+        {/* Barra de carga: verde holgada, ámbar desde el 80 % y roja si se pasa */}
+        <div aria-hidden="true" className="h-1.5 max-w-md overflow-hidden rounded-full bg-surface print:hidden">
+          <div className={`h-full rounded-full transition-[width] duration-300 ${LOAD_BAR[load.tone]}`} style={{ width: `${load.ratio * 100}%` }} />
+        </div>
+        </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
         <div className={`space-y-5 ${section(active !== "otras")}`}>
@@ -249,17 +258,17 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
             {magic.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                 {readOnly ? <span className={`text-xs font-semibold ${l.attuned ? "text-success" : "text-muted"}`}>{l.attuned ? "Sintonizado" : "—"}</span> : (
-                  <label className={`${switchTrack} print:hidden`} title={!l.attuned && attuned >= MAX_ATTUNED ? `Solo puedes sintonizar ${MAX_ATTUNED} objetos a la vez` : undefined}>
-                    <input
-                      type="checkbox"
-                      className="peer sr-only"
-                      checked={!!l.attuned}
-                      disabled={!l.attuned && attuned >= MAX_ATTUNED}
-                      aria-label={`Sintonizar ${l.name}`}
-                      onChange={(e) => send({ op: "update", id: l.id, attuned: e.target.checked }, patchLine(l.id, { attuned: e.target.checked }))}
-                    />
-                    <span aria-hidden="true" className={switchThumb} />
-                  </label>
+                  <button
+                    type="button"
+                    aria-pressed={!!l.attuned}
+                    aria-label={`Sintonizar ${l.name}`}
+                    disabled={!l.attuned && attuned >= MAX_ATTUNED}
+                    title={!l.attuned && attuned >= MAX_ATTUNED ? `Solo puedes sintonizar ${MAX_ATTUNED} objetos a la vez` : l.attuned ? "Sintonizado: pulsa para romper el vínculo" : "Sintonizar"}
+                    onClick={() => send({ op: "update", id: l.id, attuned: !l.attuned }, patchLine(l.id, { attuned: !l.attuned }))}
+                    className={`${toggleIcon} print:hidden`}
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                  </button>
                 )}
                 <span className="font-semibold text-fg">{l.name}</span>
                 {info[l.id]?.rarity && <span className={tagChip}>{rarityName(info[l.id]!.rarity!)}</span>}
@@ -325,7 +334,7 @@ function OtherField({ value, onCommit }: { value: string; onCommit: (v: string) 
   return (
     <textarea
       aria-label="Otras posesiones" rows={4} maxLength={MAX_OTHER} value={draft}
-      className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-fg focus:border-brand focus:outline-none"
+      className="w-full rounded-md border border-line-strong bg-surface-inset px-3 py-2 text-sm text-fg focus:border-brand focus:outline-none"
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== value && onCommit(draft)}
     />

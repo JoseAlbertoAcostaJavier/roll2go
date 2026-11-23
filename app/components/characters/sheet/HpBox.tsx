@@ -1,6 +1,6 @@
 import type { HitDicePool } from "@/lib/rules/dnd2024/sheet/rest";
 import HitDiceField from "./HitDiceField";
-import HpEditor, { HpBar } from "./HpEditor";
+import HpEditor, { HpBar, HpFill } from "./HpEditor";
 import RestButtons from "./RestButtons";
 import { HP_BOX_ID } from "./TableBar";
 import { boxTitle, sheetBox } from "./statUi";
@@ -27,13 +27,14 @@ export default function HpBox({ d, characterId, isOwner, version, pools, recover
           rest={<RestButtons characterId={characterId} pools={pools} conMod={d.abilities.con.mod} recoversOther={recoversOther} current={d.hp.current} max={d.hp.max} />}
         />
       ) : (
-        <div className="max-w-52">
+        <div className="relative isolate max-w-52 overflow-hidden rounded-md border border-line-strong bg-surface px-3 pt-1.5">
+          <HpFill current={Math.min(d.hp.current, d.hp.max)} max={d.hp.max} />
           <p className="font-heading text-3xl font-extrabold text-fg">
             {Math.min(d.hp.current, d.hp.max)}
             <span className="text-xl font-bold text-muted"> / {d.hp.max}</span>
             {d.hp.temp > 0 && <span className="ml-1 text-base text-sky-400">+{d.hp.temp}</span>}
           </p>
-          <HpBar current={Math.min(d.hp.current, d.hp.max)} max={d.hp.max} temp={d.hp.temp} />
+          <div className="-mx-3 mt-1"><HpBar current={Math.min(d.hp.current, d.hp.max)} max={d.hp.max} temp={d.hp.temp} /></div>
         </div>
       )}
       </div>

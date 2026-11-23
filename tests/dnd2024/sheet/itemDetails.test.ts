@@ -3,7 +3,7 @@ import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { Ability, ItemData } from "@/lib/rules/types";
 import { weaponAttack } from "@/lib/rules/dnd2024/derive/attacks";
-import { itemDetails, locationText } from "@/lib/rules/dnd2024/sheet/itemDetails";
+import { itemDetails, locationText, splitItemStats } from "@/lib/rules/dnd2024/sheet/itemDetails";
 import { MASTERY_TEXTS } from "@/lib/rules/dnd2024/sheet/labels";
 
 const line = (name: string, extra: Partial<InventoryItem> = {}): InventoryItem => ({
@@ -138,5 +138,28 @@ describe("MASTERY_TEXTS", () => {
     for (const k of ["cleave", "graze", "nick", "push", "sap", "slow", "topple", "vex"]) {
       expect(MASTERY_TEXTS[k]?.length).toBeGreaterThan(20);
     }
+  });
+});
+
+describe("ficha de un arma versátil", () => {
+  it("muestra los dos daños, a una y a dos manos", () => {
+    const staff = entry({ type: "M", weight: 4, value: 20, weapon: { damage: "1d6", damageType: "B", properties: ["V"], mastery: "topple", category: "simple" } });
+    const attack = weaponAttack({ ...(staff.data as ItemData), name: "Bastón" }, mods({ str: -1 }), 2, true, false);
+    expect(row(itemDetails(line("Bastón"), staff, ctx({ attack, proficient: true })), "Daño")).toBe("1d6-1 / 1d8-1 (2 manos)");
+  });
+});
+
+describe("splitItemStats", () => {
+  it("alcance, daño, peso y coste arriba y en ese orden; el resto debajo", () => {
+    const rows = [
+      { label: "Competente", value: "Sí" }, { label: "Coste", value: "2 po" }, { label: "Alcance", value: "1,5 m" },
+      { label: "Peso", value: "4 lb" }, { label: "Daño", value: "1d6" }, { label: "Fuente", value: "PHB" },
+    ];
+    const { stats, rest } = splitItemStats(rows);
+    expect(stats.map((r) => r.label)).toEqual(["Alcance", "Daño", "Peso", "Coste"]);
+    expect(rest.map((r) => r.label)).toEqual(["Competente", "Fuente"]);
+  });
+  it("un objeto sin daño ni alcance solo lleva peso y coste arriba", () => {
+    expect(splitItemStats([{ label: "Peso", value: "1 lb" }, { label: "Coste", value: "5 po" }]).stats).toHaveLength(2);
   });
 });

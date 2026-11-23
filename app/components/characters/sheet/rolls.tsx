@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Dices, TriangleAlert, X } from "lucide-react";
-import { conditionRollEffect, conditionRollSummary, resolveRollMode, type RollKind } from "@/lib/rules/dnd2024/sheet/conditionRolls";
+import { conditionRollEffect, conditionRollSummary, effectsLabel, resolveRollMode, type RollKind } from "@/lib/rules/dnd2024/sheet/conditionRolls";
 import useDismiss from "@/app/components/ui/useDismiss";
 
 type Mode = "normal" | "advantage" | "disadvantage";
@@ -82,7 +82,7 @@ export function RollProvider({ conditions: initial = [], children }: { condition
             {results.map((r) => (
               <li
                 key={r.id}
-                className={`flex animate-pop items-center gap-3 rounded-lg border bg-panel px-3 py-2 shadow-lg ${r.flag === "crit" ? "border-brand-soft" : "border-line-strong"}`}
+                className={`flex animate-pop items-center gap-3 rounded-lg border bg-overlay px-3 py-2 shadow-overlay ${r.flag === "crit" ? "border-brand-soft" : "border-line-strong"}`}
               >
                 {r.note ? <p className="flex-1 text-sm text-danger">{r.note}</p> : (
                   <>
@@ -130,29 +130,31 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
   const overridden = attack.mode !== ctx.mode;
   return (
     <div className={`flex items-center print:hidden ${compact ? "gap-1" : "flex-wrap justify-end gap-x-3 gap-y-1"}`}>
-      {notice.length > 0 && (compact ? (
-        <div ref={box} className="relative">
+      {/* Una píldora con el número de efectos; el detalle, en un aviso al pasar el ratón o enfocarla y al pulsarla (al tacto) */}
+      {notice.length > 0 && (
+        <div ref={box} className="group/fx relative">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={popoverId}
-            aria-label="Estados que cambian tus tiradas"
+            aria-label={`${effectsLabel(notice.length)} que cambian tus tiradas`}
             onClick={() => setOpen((o) => !o)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft"
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border border-brand/40 bg-brand/15 font-semibold text-brand-soft transition-colors hover:border-brand-soft ${compact ? "size-9 justify-center" : "px-2.5 py-1 text-xs"}`}
           >
-            <TriangleAlert size={16} aria-hidden="true" />
+            <TriangleAlert size={compact ? 16 : 14} aria-hidden="true" />
+            {!compact && <span aria-hidden="true">{effectsLabel(notice.length)}</span>}
           </button>
-          <div id={popoverId} hidden={!open} className="absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 animate-pop rounded-md border border-line-strong bg-panel p-3 text-sm text-fg shadow-lg">
+          <div
+            id={popoverId}
+            className={`absolute right-0 top-full z-50 mt-2 w-64 animate-pop rounded-md border border-line-strong bg-overlay p-3 text-sm text-fg shadow-overlay ${
+              open ? "block" : "hidden group-hover/fx:block group-focus-within/fx:block"
+            } ${compact ? "left-1/2 right-auto -translate-x-1/2" : ""}`}
+          >
             <p className="mb-1 text-xs font-semibold text-muted">Se aplica solo</p>
             <ul className="space-y-1">{notice.map((n) => <li key={n}>{n}</li>)}</ul>
           </div>
         </div>
-      ) : (
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <TriangleAlert size={14} aria-hidden="true" className="shrink-0 text-brand-soft" />
-          <span><span className="sr-only">Se aplica solo: </span>{notice.join(" · ")}</span>
-        </p>
-      ))}
+      )}
     <div role="radiogroup" aria-label="Modo de tirada" className={`flex items-center ${compact ? "gap-1" : "gap-0.5"}`}>
       {!compact && <Dices size={16} aria-hidden="true" className="mr-1.5 text-muted" />}
       {MODES.map((m) => (
@@ -185,10 +187,12 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
 }
 
 // Valor que se tira al pulsarlo (golpe, daño…). Al imprimir se ve como texto
-export function RollButton({ label, expr, d20 = false, kind, className = "", children }: {
+export function RollButton({ label, expr, d20 = false, kind, variant = "inline", className = "", children }: {
   label: string; expr: string; d20?: boolean;
   /** Tipo de tirada de d20, para que los estados apliquen su ventaja o desventaja. */
   kind?: RollKind;
+  /** `inline`: el número dentro de una fila (en pantallas táctiles, ficha de 44 px); `plain`: botón con estilo propio. */
+  variant?: "inline" | "plain";
   className?: string; children: ReactNode;
 }) {
   const api = useContext(RollContext);
@@ -204,8 +208,13 @@ export function RollButton({ label, expr, d20 = false, kind, className = "", chi
       title={`Tirar ${expr}${usedText}`}
       aria-label={`Tirar ${label}: ${expr}${usedText}`}
       onClick={() => api.roll(label, expr, d20, kind)}
-      // La zona pulsable crece con un pseudoelemento invisible (unos 40 px de alto) sin mover el texto: en la mesa se tira con el dedo
-      className={`relative cursor-pointer rounded-md text-left underline-offset-2 after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] hover:underline focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${className}`}
+      // Con ratón, el número en línea con una zona pulsable algo mayor (pseudoelemento). En pantallas táctiles (en la mesa,
+      // con el dedo), una ficha visible de al menos 44 × 44 px (WCAG 2.5.8 con margen) para no fallar el golpe y tirar el daño
+      className={`relative cursor-pointer rounded-md text-left underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${
+        variant === "inline"
+          ? "after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:border pointer-coarse:border-line-strong pointer-coarse:bg-surface pointer-coarse:px-2.5 pointer-coarse:no-underline pointer-coarse:after:hidden print:inline print:min-h-0 print:min-w-0 print:border-0 print:bg-transparent print:px-0"
+          : ""
+      } ${className}`}
     >
       {children}
       {used !== "normal" && <span aria-hidden="true" className="ml-0.5 align-super text-xs print:hidden">{used === "advantage" ? "V" : "D"}</span>}

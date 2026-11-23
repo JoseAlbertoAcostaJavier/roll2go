@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
-import { equipmentOptionText, featureSummary, groupByBook, multiclassText, pickClassEntry, traitNames } from "@/lib/rules/catalog/catalogPages";
+import { cardTraits, equipmentOptionText, featureSummary, groupByBook, multiclassText, lineagesOf, pickClassEntry, pickEntryById, pickSubclassEntry, splitSubclassIntro, traitNames } from "@/lib/rules/catalog/catalogPages";
 
 const entry = (book: string, key: string, name: string, nameEs: string | null = null) =>
   ({ ref: { book, key }, name, nameEs, bookName: `Libro ${book}` }) as unknown as CatalogEntry;
@@ -36,6 +36,22 @@ describe("traitNames", () => {
   });
 });
 
+describe("cardTraits", () => {
+  it("hasta tres, los propios de la especie delante de los comunes", () => {
+    expect(cardTraits(["Visión en la oscuridad", "Linaje élfico", "Sentidos agudos", "Ascendencia feérica", "Trance"]))
+      .toEqual(["Sentidos agudos", "Ascendencia feérica", "Trance"]);
+  });
+  it("los comunes completan si faltan propios", () => {
+    expect(cardTraits(["Darkvision", "Trance"])).toEqual(["Trance", "Darkvision"]);
+  });
+  it("sin los nombres demasiado largos para una etiqueta", () => {
+    expect(cardTraits(["Resistencia a la magia de los gigantes", "Suerte"], 2)).toEqual(["Suerte"]);
+  });
+  it("sin rasgos, ninguna", () => {
+    expect(cardTraits([])).toEqual([]);
+  });
+});
+
 describe("textos del detalle de clase", () => {
   const names: Record<string, string> = { "item:greataxe|xphb": "Hacha a dos manos", "item:handaxe|xphb": "Hacha de mano" };
   const ref = (key: string) => ({ book: "b", key });
@@ -68,6 +84,20 @@ describe("featureSummary", () => {
   });
 });
 
+describe("pickEntryById y pickSubclassEntry", () => {
+  it("una especie por su id, con el mismo criterio de libro que las clases", () => {
+    const elves = [entry("phb", "species:elf|phb", "Elf"), entry("xphb", "species:elf|xphb", "Elf")];
+    expect(pickEntryById(elves, "species", "elf", null, ["xphb"])?.ref.book).toBe("xphb");
+    expect(pickEntryById(elves, "species", "orc", null, [])).toBeNull();
+  });
+  it("la subclase de la clase pedida, aunque otra clase tenga una con el mismo nombre", () => {
+    const sub = (book: string, key: string, parent: string) => ({ ...entry(book, key, "X"), parent: { book, key: parent } }) as CatalogEntry;
+    const list = [sub("xphb", "subclass:champion|fighter|xphb", "class:fighter|xphb"), sub("hb", "subclass:champion|paladin|hb", "class:paladin|hb")];
+    expect(pickSubclassEntry(list, "paladin", "champion", null, ["xphb"])?.ref.book).toBe("hb");
+    expect(pickSubclassEntry(list, "fighter", "champion", "hb", ["xphb"])).toBeNull();
+  });
+});
+
 describe("pickClassEntry", () => {
   const phb = entry("phb", "class:barbarian|phb", "Barbarian");
   const xphb = entry("xphb", "class:barbarian|xphb", "Barbarian");
@@ -81,5 +111,39 @@ describe("pickClassEntry", () => {
     expect(pickClassEntry([phb], "barbarian", null, ["xphb"])?.ref.book).toBe("phb");
     expect(pickClassEntry([phb], "wizard", null, [])).toBeNull();
     expect(pickClassEntry([phb], "barbarian", "otro", [])).toBeNull();
+  });
+});
+
+describe("lineagesOf", () => {
+  const child = (key: string, parent: { book: string; key: string } | null) => ({ ref: { book: parent?.book ?? "b", key }, parent });
+  it("los hijos de la especie en su libro; los de otra especie o de otro libro, no", () => {
+    const elf = { ref: { book: "xphb", key: "species:elf|xphb" } };
+    const list = [
+      child("lineage:drow|xphb", { book: "xphb", key: "species:elf|xphb" }),
+      child("lineage:x|otro", { book: "otro", key: "species:elf|xphb" }),
+      child("lineage:hill|xphb", { book: "xphb", key: "species:dwarf|xphb" }),
+      child("suelta", null),
+    ];
+    expect(lineagesOf(list, elf).map((l) => l.ref.key)).toEqual(["lineage:drow|xphb"]);
+  });
+  it("si el padre no dice su libro, cuenta el de la especie", () => {
+    const elf = { ref: { book: "xphb", key: "species:elf|xphb" } };
+    expect(lineagesOf([child("l", { book: "", key: "species:elf|xphb" })], elf)).toHaveLength(1);
+  });
+});
+
+describe("splitSubclassIntro", () => {
+  const f = (key: string, level: number) => ({ ref: { book: "b", key }, level });
+  const names: Record<string, string[]> = { a: ["Champion", "Campeón"], b: ["Improved Critical", "Crítico mejorado"] };
+  const nameOf = (x: { ref: { key: string } }) => names[x.ref.key] ?? [];
+  it("el rasgo que se llama como la subclase es la presentación y sale del resto", () => {
+    const { intro, rest } = splitSubclassIntro([f("a", 3), f("b", 3)], nameOf, ["Champion", "Campeón"]);
+    expect(intro?.ref.key).toBe("a");
+    expect(rest.map((r) => r.ref.key)).toEqual(["b"]);
+  });
+  it("sin un rasgo con su nombre, no hay presentación y quedan todos", () => {
+    const { intro, rest } = splitSubclassIntro([f("b", 3)], nameOf, ["Champion"]);
+    expect(intro).toBeNull();
+    expect(rest).toHaveLength(1);
   });
 });

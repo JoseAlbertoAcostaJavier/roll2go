@@ -12,8 +12,8 @@ const TONE = { error: "text-danger", hint: "text-muted", ok: "text-success" } as
 
 /** Clases del campo. `autofill:` evita el fondo amarillo o azul del autocompletado sin cambiar cómo funciona. */
 export const fieldClass = (invalid: boolean, withToggle = false) =>
-  `w-full rounded-md border bg-surface py-2.5 pl-10 ${withToggle ? "pr-12" : "pr-3"} text-base text-fg placeholder:text-muted transition-colors focus:outline-none sm:text-sm ` +
-  `autofill:shadow-[inset_0_0_0_1000px_var(--color-surface)] autofill:[-webkit-text-fill-color:var(--color-fg)] autofill:caret-fg ` +
+  `w-full rounded-md border bg-surface-inset py-2.5 pl-10 ${withToggle ? "pr-12" : "pr-3"} text-base text-fg placeholder:text-muted transition-colors focus:outline-none sm:text-sm ` +
+  `autofill:shadow-[inset_0_0_0_1000px_var(--color-surface-inset)] autofill:[-webkit-text-fill-color:var(--color-fg)] autofill:caret-fg ` +
   (invalid ? "border-danger focus:border-danger" : "border-line-strong focus:border-brand");
 
 type FieldProps = {

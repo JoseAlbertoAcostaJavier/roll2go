@@ -125,7 +125,7 @@ export default async function CampaignLogPage({
                     className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-muted"
                   >
                     {isPublic ? <Globe size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
-                    {isPublic ? "Pública" : "Privada"}
+                    {isPublic ? "Pública" : mine ? (isDm ? "Privada · solo tú" : "Privada · tú y el DM") : "Privada · su autor y tú"}
                     <span className="sr-only">: {isPublic ? "la ven todos los participantes" : "solo la ven su autor y el DM"}</span>
                   </span>
                 </header>

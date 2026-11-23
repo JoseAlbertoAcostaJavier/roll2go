@@ -27,7 +27,7 @@ export default async function CampaignMembersPage({ params }: { params: Promise<
       <section aria-labelledby="people-title">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 id="people-title" className="font-heading text-xl font-bold">
-            Participantes <span className="text-sm font-normal text-muted">({people.length} de {MAX_MEMBERS})</span>
+            Participantes <span className="text-sm font-normal text-muted">({people.length} de {MAX_MEMBERS}, DM incluido)</span>
           </h2>
           {isDm && <InvitePlayers campaignId={id} campaignName={campaign.name} invite={invite} friends={friends} />}
         </div>
@@ -58,13 +58,13 @@ export default async function CampaignMembersPage({ params }: { params: Promise<
                       </Link>
                     ))
                   ) : (
-                    !isOwner && <span className="text-muted">Sin personaje</span>
+                    !isOwner && <span className="text-muted">Aún sin personaje</span>
                   )}
                 </span>
 
                 {/* El DM puede expulsar a los jugadores; un jugador solo puede abandonar él mismo */}
                 {(isDm && !isOwner) || (!isDm && isMe) ? (
-                  <span className="w-full text-right sm:w-auto">
+                  <span className={isDm ? "shrink-0" : "w-full text-right sm:w-auto"}>
                     {isDm && !isOwner && <ExpelMember campaignId={id} userId={uid} name={card?.displayName ?? "este participante"} />}
                     {!isDm && isMe && (
                       <ConfirmAction

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unarmedAttack, weaponAttack, weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
+import { unarmedAttack, weaponAttack, weaponAttacks, weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
 import type { Ability, ItemData } from "@/lib/rules/types";
 
 const mods = (m: Partial<Record<Ability, number>>): Record<Ability, number> =>
@@ -43,6 +43,20 @@ describe("weaponProficient", () => {
   });
 });
 
+describe("weaponAttacks", () => {
+  it("un arma versátil sale en dos filas, «(1 mano)» y «(2 manos)», sin el daño de paso", () => {
+    const rows = weaponAttacks(weaponAttack(longsword, mods({ str: 3 }), 2, true, false), longsword);
+    expect(rows.map((r) => [r.name, r.damage, r.variant])).toEqual([
+      [`${longsword.name} (1 mano)`, "1d8+3", undefined],
+      [`${longsword.name} (2 manos)`, "1d10+3", "twoHanded"],
+    ]);
+    expect(rows.every((r) => r.twoHandedDamage === undefined)).toBe(true);
+  });
+  it("un arma que no es versátil, una sola fila con su nombre", () => {
+    expect(weaponAttacks(weaponAttack(rapier, mods({ dex: 3 }), 2, true, false), rapier).map((r) => r.name)).toEqual([rapier.name]);
+  });
+});
+
 describe("weaponAttack", () => {
   it("hacha a dos manos con FUE 17 y competencia", () => {
     const a = weaponAttack(greataxe, mods({ str: 3 }), 2, true, false);
@@ -66,8 +80,10 @@ describe("weaponAttack", () => {
     expect(a.damage).toBe("1d8+2");
     expect(a.damageType).toBe("perforante");
   });
-  it("versátil muestra los dos dados", () => {
-    expect(weaponAttack(longsword, mods({ str: 3 }), 2, true, false).damage).toBe("1d8+3 / 1d10+3 (dos manos)");
+  it("versátil: el daño a una mano y, aparte, el de dos manos", () => {
+    const a = weaponAttack(longsword, mods({ str: 3 }), 2, true, false);
+    expect(a.damage).toBe("1d8+3");
+    expect(a.twoHandedDamage).toBe("1d10+3");
   });
   it("modificador negativo o nulo", () => {
     expect(weaponAttack(greataxe, mods({ str: -1 }), 2, true, false).damage).toBe("1d12-1");
@@ -76,13 +92,13 @@ describe("weaponAttack", () => {
   it("Monje con arma de monje: la mejor de FUE y DES y el dado mayor", () => {
     const a = weaponAttack(spear, mods({ str: 1, dex: 3 }), 2, true, false, "1d8");
     expect(a.bonus).toBe(5);
-    expect(a.damage).toBe("1d8+3 / 1d8+3 (dos manos)");
+    expect(a).toMatchObject({ damage: "1d8+3", twoHandedDamage: "1d8+3" });
     // El dado del arma si es mayor que el de Artes marciales
-    expect(weaponAttack(spear, mods({ str: 1, dex: 3 }), 2, true, false, "1d4").damage).toBe("1d6+3 / 1d8+3 (dos manos)");
+    expect(weaponAttack(spear, mods({ str: 1, dex: 3 }), 2, true, false, "1d4")).toMatchObject({ damage: "1d6+3", twoHandedDamage: "1d8+3" });
     expect(weaponAttack(shortsword, mods({ str: 3, dex: 1 }), 2, true, false, "1d8").damage).toBe("1d8+3");
   });
   it("Monje con un arma que no es de monje: como cualquier otro", () => {
-    expect(weaponAttack(longsword, mods({ str: 1, dex: 3 }), 2, true, false, "1d10").damage).toBe("1d8+1 / 1d10+1 (dos manos)");
+    expect(weaponAttack(longsword, mods({ str: 1, dex: 3 }), 2, true, false, "1d10")).toMatchObject({ damage: "1d8+1", twoHandedDamage: "1d10+1" });
     expect(weaponAttack(greataxe, mods({ str: 1, dex: 3 }), 2, true, false, "1d8").damage).toBe("1d12+1");
   });
   it("maestría solo si el personaje la tiene", () => {

@@ -1,0 +1,7 @@
+[mcp_servers.boardui]
+command = "npx"
+args = [
+    "-y",
+    "boardui@latest",
+    "mcp",
+]

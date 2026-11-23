@@ -6,6 +6,9 @@ import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
 import { BACKGROUND_SECTION_CHIPS } from "@/lib/rules/dnd2024/sheet/sheetSections";
 import type { SheetTextField } from "@/lib/rules/dnd2024/sheet/textFields";
 import type { Ability, BackgroundData } from "@/lib/rules/types";
+import Link from "next/link";
+import { ImageIcon } from "lucide-react";
+import { withoutBackgroundFacts } from "@/lib/rules/dnd2024/sheet/backgroundText";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { SectionBar } from "./statUi";
 import { InlineSelect, InlineText } from "./InlineText";
@@ -30,6 +33,8 @@ type Props = {
 
 const entryName = (e: CatalogEntry) => e.nameEs ?? e.name;
 const entryText = (e: CatalogEntry) => e.descriptionEs || e.description;
+// Sin los datos que ya salen debajo (mejoras, dote, habilidades, herramientas), que 5etools repite en inglés
+const backgroundText = (e: CatalogEntry) => withoutBackgroundFacts(entryText(e));
 
 // Trasfondo en tres secciones (Trasfondo, Características, Aspecto) con chips de filtro. Lo que el filtro oculta sigue en
 // el DOM (`hidden print:block`) para que la impresión lo saque todo. Las características se editan en el sitio.
@@ -65,7 +70,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
           <SectionBar title="Trasfondo" />
           <p className="px-1 font-heading text-lg font-bold text-fg">{background ? entryName(background) : sheet.background.name}</p>
           {background ? (
-            entryText(background) ? <div className="rounded-md border border-line p-3"><Bbcode source={entryText(background)} className="text-sm" /></div> : null
+            backgroundText(background) ? <div className="rounded-md border border-line p-3"><Bbcode source={backgroundText(background)} className="text-sm" /></div> : null
           ) : (
             <p className="text-sm text-muted">Contenido no disponible.</p>
           )}
@@ -122,15 +127,21 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
 
         <ShownFor aria-label="Aspecto" data-search={`Aspecto apariencia historia ${sheet.appearance ?? ""} ${backstory}`} param="seccion" values={["todo", "aspecto"]} known={sectionIds} className="animate-fade-up space-y-3" style={{ animationDelay: "100ms" }}>
           <SectionBar title="Aspecto" />
-          <div className={imageUrl ? "grid gap-6 px-1 lg:grid-cols-[1fr_16rem]" : "px-1"}>
-            {imageUrl && (
-              // En móvil la imagen va arriba; en escritorio, a la derecha
-              <div className="lg:order-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl} alt="Imagen del personaje" className="mx-auto max-h-80 w-full lg:max-h-[32rem] rounded-lg border border-line object-contain" />
-              </div>
-            )}
-            <div className="min-w-0 space-y-5 lg:order-1">
+          {/* Dos columnas parejas: la descripción física y la historia a la izquierda, la imagen a la derecha (arriba en móvil) */}
+          <div className="grid gap-6 px-1 md:grid-cols-2">
+            <div className="md:order-2">
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imageUrl} alt="Imagen del personaje" className="mx-auto max-h-96 w-full rounded-lg border border-line object-contain md:max-h-[32rem]" />
+              ) : (
+                <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted print:hidden">
+                  <ImageIcon size={28} aria-hidden="true" className="text-line-strong" />
+                  Sin imagen de cuerpo entero.
+                  {isOwner && <Link href={`/characters/${characterId}/edit`} className="font-semibold text-brand-soft hover:underline">Añadir una</Link>}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 space-y-5 md:order-1">
               {text("appearance", "Apariencia", true)}
               {backstory && (
                 <div>

@@ -11,7 +11,7 @@ export default function NativeSelect({ filled, className = "", children, ...prop
     <span className={`relative block min-w-0 ${className}`}>
       <select
         {...props}
-        className={`min-h-11 w-full cursor-pointer appearance-none truncate rounded-md border bg-surface py-2.5 pl-3 pr-9 text-fg transition-colors hover:border-fg/70 focus:border-brand focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft disabled:cursor-not-allowed disabled:opacity-60 [&>option]:bg-panel [&>option]:text-fg ${
+        className={`min-h-11 w-full cursor-pointer appearance-none truncate rounded-md border bg-surface-inset py-2.5 pl-3 pr-9 text-fg transition-colors hover:border-fg/70 focus:border-brand focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft disabled:cursor-not-allowed disabled:opacity-60 [&>option]:bg-panel [&>option]:text-fg ${
           filled ? "border-brand-soft/50 bg-brand-soft/5 font-medium" : "border-line-strong"
         }`}
       >

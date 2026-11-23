@@ -44,7 +44,8 @@ type Props = {
 
 // Columnas de cada fila y de la barra de su nivel: nombre | alcance | golpe/CD | daño
 // En móvil, como los ataques: el nombre en una línea y alcance, golpe y daño juntos en la siguiente
-const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_6.5rem]";
+// Igual que los ataques de Combate: en móvil el daño tiene un máximo y pasa a dos líneas antes que aplastar la primera columna
+const ROW_GRID = "grid grid-cols-[minmax(4.5rem,1fr)_auto_minmax(0,11rem)] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_7rem_5.5rem_6.5rem]";
 
 function Flag({ letter, title }: { letter: string; title: string }) {
   return (

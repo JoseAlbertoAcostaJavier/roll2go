@@ -9,7 +9,7 @@ const secondaryButton =
   "flex items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-sm font-semibold transition-colors hover:border-brand hover:text-fg disabled:opacity-50";
 
 /* Borra el último nivel del personaje tras confirmarlo (`DELETE /api/characters/[id]/levels/last`). */
-export default function DeleteLevel({ characterId, level, redirectTo, buttonClass }: {
+export default function DeleteLevel({ characterId, level, redirectTo, buttonClass, iconOnly = false }: {
   characterId: string;
   /** Nivel actual (el que se borra). */
   level: number;
@@ -17,6 +17,8 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
   redirectTo?: string;
   /** Aspecto del botón, si no es el de por defecto. */
   buttonClass?: string;
+  /** Solo el icono de la papelera (la cabecera de la ficha): el texto va en la etiqueta accesible y en el título. */
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState<HTMLElement | null>(null);
@@ -45,8 +47,15 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
 
   return (
     <>
-      <button type="button" onClick={(e) => setAsking(e.currentTarget)} aria-haspopup="dialog" className={buttonClass ?? secondaryButton}>
-        <Trash2 size={buttonClass ? 14 : 16} aria-hidden="true" /> Borrar nivel
+      <button
+        type="button"
+        onClick={(e) => setAsking(e.currentTarget)}
+        aria-haspopup="dialog"
+        aria-label={iconOnly ? `Borrar el nivel ${level}` : undefined}
+        title={iconOnly ? `Borrar el nivel ${level}` : undefined}
+        className={buttonClass ?? secondaryButton}
+      >
+        <Trash2 size={16} aria-hidden="true" /> {!iconOnly && "Borrar nivel"}
       </button>
       {asking && (
         <CampaignDialog title={`Borrar el nivel ${level}`} opener={asking} onClose={() => !loading && setAsking(null)}>

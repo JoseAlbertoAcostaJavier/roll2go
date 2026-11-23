@@ -365,7 +365,7 @@ export function MoveMenu({ name, targets, onMove }: {
           aria-label={`Mover ${name}`}
           onKeyDown={onKeyDown}
           style={pos}
-          className="fixed z-60 min-w-44 animate-fade-in rounded-md border border-line bg-panel p-1 shadow-lg"
+          className="fixed z-60 min-w-44 animate-fade-in rounded-md border border-line bg-overlay p-1 shadow-overlay"
         >
           {targets.map((t) => (
             <button

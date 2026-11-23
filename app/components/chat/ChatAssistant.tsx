@@ -121,7 +121,7 @@ export default function ChatAssistant() {
     <>
       {!open && (
         <button
-          className="fixed bottom-3 right-3 z-50 flex size-12 items-center justify-center gap-2 rounded-full bg-brand font-heading text-sm font-bold text-white shadow-[0_6px_20px_rgba(0,0,0,0.5)] transition-colors hover:bg-brand-hover sm:bottom-5 sm:right-5 sm:size-auto sm:px-4 sm:py-3"
+          className="fixed bottom-3 right-3 z-50 flex size-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-brand font-heading text-sm font-bold text-white shadow-overlay transition-all hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft motion-reduce: sm:bottom-5 sm:right-5 sm:size-auto sm:px-4 sm:py-3"
           onClick={() => setOpen(true)}
           aria-label="Abrir asistente de rol"
         >
@@ -132,7 +132,7 @@ export default function ChatAssistant() {
 
       {open && (
         <section
-          className="fixed bottom-3 right-3 z-50 flex h-[min(540px,calc(100dvh-40px))] w-[min(380px,calc(100vw_-_24px))] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_40px_rgba(0,0,0,0.6)] sm:bottom-5 sm:right-5"
+          className="fixed bottom-3 right-3 z-50 flex h-[min(540px,calc(100dvh-40px))] w-[min(380px,calc(100vw_-_24px))] flex-col overflow-hidden rounded-xl border border-line bg-overlay shadow-overlay sm:bottom-5 sm:right-5"
           role="dialog"
           aria-label="Asistente de rol"
         >
@@ -216,7 +216,7 @@ export default function ChatAssistant() {
               onKeyDown={(e) => e.key === "Enter" && send(input)}
               aria-label="Tu pregunta"
               placeholder={current ? "Escribe tu pregunta..." : "Elige primero un sistema de rol"}
-              className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-base text-fg disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface-inset px-3 text-base text-fg disabled:cursor-not-allowed disabled:opacity-50"
             />
             <button
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"

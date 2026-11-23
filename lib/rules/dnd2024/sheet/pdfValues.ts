@@ -188,7 +188,7 @@ export function sheetPdfValues(input: PdfInput): PdfValues {
     const [name, bonus, damage, notes] = ATTACK_ROWS[i];
     set(name, a.name);
     set(bonus, fmt(a.bonus));
-    set(damage, `${a.damage.replace(" (dos manos)", "")} ${a.damageType}`.trim());
+    set(damage, `${a.damage} ${a.damageType}`.trim());
     small(damage, 7);
     set(notes, [a.range, a.notes].filter(Boolean).join(" · "));
     small(notes, 6);

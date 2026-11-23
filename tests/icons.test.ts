@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { iconSrc } from "@/lib/utils/icons";
+import { bannerSrc, iconSrc } from "@/lib/utils/icons";
 
 const onDisk = (src: string | null) => !!src && existsSync(path.join(process.cwd(), "public", src));
 
@@ -65,5 +65,18 @@ describe("iconos oscuros (máscara)", () => {
     expect(iconSrc("condition", "banana")).toBeNull();
     expect(iconSrc("environment", "banana")).toBeNull();
     expect(iconSrc("damageType", "")).toBeNull();
+  });
+});
+
+describe("bannerSrc", () => {
+  it("la imagen apaisada de la clase o especie, con el id en cualquier forma", () => {
+    expect(bannerSrc("class", "Blood Hunter")).toBe("/assets/class-banners/blood-hunter.png");
+    expect(bannerSrc("species", "elf")).toBe("/assets/species-banners/elf.png");
+  });
+  it("sin imagen propia, la genérica; todas las rutas existen", () => {
+    expect(bannerSrc("species", "custom lineage")).toBe("/assets/species-banners/sin-imagen.png");
+    for (const src of [bannerSrc("class", "wizard"), bannerSrc("species", "yuan-ti"), bannerSrc("class", "x"), bannerSrc("species", "x")]) {
+      expect(existsSync(path.join(process.cwd(), "public", src))).toBe(true);
+    }
   });
 });

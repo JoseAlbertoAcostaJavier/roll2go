@@ -125,7 +125,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
           role="menu"
           aria-label="Sistemas"
           onKeyDown={onKeyDown}
-          className="absolute left-0 top-full z-50 mt-px w-72 animate-pop rounded-b-lg border border-line bg-panel py-1 shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+          className="absolute left-0 top-full z-50 mt-px w-72 animate-pop rounded-b-lg border border-line bg-overlay py-1 shadow-overlay"
         >
           {system.map((s) => (
             <Link

@@ -1,13 +1,19 @@
 // Características, salvaciones y habilidades de la hoja v2, con su desglose.
 import { ABILITY_NAMES, fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import { heldFeats } from "@/lib/rules/dnd2024/levels/held";
-import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
+import type { Dnd2024SheetV2, SkillLevel } from "@/lib/rules/dnd2024/sheet/sheet";
 import { ABILITIES, type Ability, type Ref } from "@/lib/rules/types";
 import { makeBreakdown, type Breakdown, type Part } from "./breakdown";
 
 export type AbilityScores = Record<Ability, { score: number; mod: number }>;
 export type SaveRow = { ability: Ability; proficient: boolean; total: number };
-export type SkillRow = { id: string; ability: Ability; proficiency: 0 | 1 | 2; total: number };
+/**
+ * `proficiency`: 0, 1 (competencia) o 2 (pericia); `half`: suma la mitad del bonificador (Polivalente o media competencia
+ * puesta a mano); `manual`: el jugador la ha fijado a mano.
+ */
+export type SkillRow = { id: string; ability: Ability; proficiency: 0 | 1 | 2; half: boolean; manual: boolean; total: number };
+/** Competencia puesta a mano por habilidad (`sheet.custom.skills`). */
+export type SkillOverrides = Record<string, SkillLevel>;
 
 /** Las 18 habilidades con su característica (ids del catálogo, en minúsculas e inglés). */
 export const SKILL_ABILITIES: Record<string, Ability> = {
@@ -101,19 +107,31 @@ const has = (list: string[], id: string) => list.some((s) => s.toLowerCase() ===
 const proficiencyIn = (proficient: string[], expertise: string[], id: string): 0 | 1 | 2 =>
   (has(expertise, id) ? 2 : has(proficient, id) ? 1 : 0);
 
+// Nivel de competencia de una habilidad: el puesto a mano o, si no hay, el de las reglas (Polivalente da media en las
+// que no tienen competencia)
+function skillLevel(proficient: string[], expertise: string[], jackOfAllTrades: boolean, overrides: SkillOverrides, id: string): SkillLevel {
+  const manual = overrides[id];
+  if (manual) return manual;
+  const p = proficiencyIn(proficient, expertise, id);
+  return p === 2 ? "expertise" : p === 1 ? "proficient" : jackOfAllTrades ? "half" : "none";
+}
+
 /**
  * `proficient`: ids con competencia; `expertise`: ids con pericia (bonificador doble). `jackOfAllTrades` (Polivalente,
- * Bardo 2): la mitad del bonificador, redondeando hacia abajo, en las habilidades sin competencia.
+ * Bardo 2): la mitad del bonificador, redondeando hacia abajo, en las habilidades sin competencia. `overrides`: lo que el
+ * jugador ha fijado a mano, que manda sobre todo lo anterior.
  */
 export function skillBreakdowns(
   abilities: AbilityScores, proficient: string[], expertise: string[], profBonus: number, jackOfAllTrades: boolean,
+  overrides: SkillOverrides = {},
 ): Record<string, Breakdown> {
   return Object.fromEntries(Object.entries(SKILL_ABILITIES).map(([id, ability]) => {
-    const proficiency = proficiencyIn(proficient, expertise, id);
-    const second: Part = proficiency === 2 ? { label: "Pericia", value: 2 * profBonus }
-      : proficiency === 1 ? { label: "Competencia", value: profBonus }
-      : jackOfAllTrades ? { label: "Polivalente", value: Math.floor(profBonus / 2) }
-      : { label: "Sin competencia", value: 0 };
+    const level = skillLevel(proficient, expertise, jackOfAllTrades, overrides, id);
+    const hand = overrides[id] ? " (a mano)" : "";
+    const second: Part = level === "expertise" ? { label: `Pericia${hand}`, value: 2 * profBonus }
+      : level === "proficient" ? { label: `Competencia${hand}`, value: profBonus }
+      : level === "half" ? { label: overrides[id] ? "Media competencia (a mano)" : "Polivalente", value: Math.floor(profBonus / 2) }
+      : { label: `Sin competencia${hand}`, value: 0 };
     const parts = [modPart(abilities, ability), second];
     const total = parts.reduce((s, p) => s + p.value, 0);
     return [id, makeBreakdown(parts, PASSIVE_SKILLS.includes(id) ? [`Valor pasivo: ${10 + total}`] : undefined)];
@@ -122,8 +140,12 @@ export function skillBreakdowns(
 
 export function skillRows(
   abilities: AbilityScores, proficient: string[], expertise: string[], profBonus: number, jackOfAllTrades = false,
+  overrides: SkillOverrides = {},
 ): SkillRow[] {
-  const b = skillBreakdowns(abilities, proficient, expertise, profBonus, jackOfAllTrades);
-  return Object.entries(SKILL_ABILITIES).map(([id, ability]) =>
-    ({ id, ability, proficiency: proficiencyIn(proficient, expertise, id), total: b[id].total }));
+  const b = skillBreakdowns(abilities, proficient, expertise, profBonus, jackOfAllTrades, overrides);
+  return Object.entries(SKILL_ABILITIES).map(([id, ability]) => {
+    const level = skillLevel(proficient, expertise, jackOfAllTrades, overrides, id);
+    const proficiency = level === "expertise" ? 2 : level === "proficient" ? 1 : 0;
+    return { id, ability, proficiency, half: level === "half", manual: !!overrides[id], total: b[id].total };
+  });
 }

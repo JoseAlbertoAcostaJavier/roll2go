@@ -32,6 +32,8 @@ const BookEntrySchema = new Schema(
     nameLower: { type: String, required: true },
     description: { type: String, default: "", maxlength: 50000 }, // BBCode
     descriptionEs: { type: String, default: "", maxlength: 50000 },
+    // Presentación narrativa aparte de las reglas (`fluff` de 5etools; por ahora, la de los trasfondos), BBCode
+    lore: { type: String, default: "", maxlength: 50000 },
     srd52: { type: Boolean, default: false },
     // Página en el libro (5etools); null si no consta
     page: { type: Number, default: null },

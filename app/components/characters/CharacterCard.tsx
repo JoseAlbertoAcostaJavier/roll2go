@@ -4,6 +4,7 @@ import { StatusIcon } from "./sheet/StatusBadge";
 import MaskIcon from "@/app/components/ui/MaskIcon";
 import { classGlyphSrc } from "@/lib/utils/icons";
 import { initialsOf } from "@/lib/utils/initials";
+import { classGradient, totalLevel } from "@/lib/utils/characterCards";
 import CharacterCardMenu from "./CharacterCardMenu";
 
 export type CharacterCardData = {
@@ -39,23 +40,33 @@ export default function CharacterCard({
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
+  const level = totalLevel(c.classes);
   return (
     /* El título lleva un enlace "estirado" (after:inset-0) que hace pulsable toda la tarjeta; el enlace a la campaña y
        el menú quedan por encima (la fila de etiquetas deja pasar los clics salvo en ese enlace). Con el menú abierto,
        la tarjeta sube para que no lo tapen las siguientes. */
     <article
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
-      className="group relative flex animate-fade-up gap-4 rounded-xl border border-line bg-panel p-4 transition-all duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg hover:shadow-brand/5 has-[a:focus-visible]:border-brand has-[[data-menu-open]]:z-30"
+      className="group relative flex animate-fade-up gap-4 rounded-xl border border-white/10 bg-panel p-4 transition-all duration-200 hover:border-brand/60 has-[a:focus-visible]:border-brand has-[[data-menu-open]]:z-30 motion-reduce:"
     >
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface text-xl font-bold text-muted transition-colors group-hover:bg-line/50 group-hover:text-fg">
-        {c.portraitUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.portraitUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
-        ) : (
-          // Sin retrato: el icono de su clase (o las iniciales si aún no tiene) sobre el mismo marco, para que la
-          // tarjeta no parezca a medias
-          <span aria-hidden="true" className="flex h-full w-full items-center justify-center bg-linear-to-br from-line/60 to-surface">
-            {c.classes[0]?.icon ? <MaskIcon src={classGlyphSrc(c.classes[0].icon)} size={44} className="opacity-60" /> : initialsOf(c.name)}
+      {/* Retrato (o, sin él, el icono de la clase sobre su tono) con el nivel total en la esquina para leerlo de un vistazo */}
+      <div className="relative size-20 shrink-0">
+        <div
+          style={c.portraitUrl ? undefined : { backgroundImage: classGradient(c.classes[0]?.icon) }}
+          className="flex size-full items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-surface text-xl font-bold text-muted"
+        >
+          {c.portraitUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.portraitUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          ) : (
+            <span aria-hidden="true" className="flex h-full w-full items-center justify-center">
+              {c.classes[0]?.icon ? <MaskIcon src={classGlyphSrc(c.classes[0].icon)} size={44} className="text-fg drop-shadow" /> : initialsOf(c.name)}
+            </span>
+          )}
+        </div>
+        {level !== null && (
+          <span className="absolute -bottom-1.5 -right-1.5 rounded-md border border-white/15 bg-surface/95 px-1.5 py-0.5 font-heading text-xs font-extrabold leading-none text-fg shadow">
+            <span className="sr-only">Nivel </span>LVL {level}
           </span>
         )}
       </div>
@@ -76,7 +87,7 @@ export default function CharacterCard({
             {c.classes.map((k) => (
               <li key={k.name} className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                 <MaskIcon src={classGlyphSrc(k.icon)} size={22} />
-                {k.name} {k.level > 0 && <span>· nivel {k.level}</span>}
+                {k.name} {c.classes.length > 1 && k.level > 0 && <span className="font-normal text-muted">{k.level}</span>}
               </li>
             ))}
           </ul>
@@ -87,13 +98,13 @@ export default function CharacterCard({
           {c.campaign ? (
             <Link
               href={`/campaigns/${c.campaign.id}`}
-              className="pointer-events-auto flex min-w-0 items-center gap-1.5 font-semibold text-muted transition-colors hover:text-fg hover:underline"
+              className={`${badge} pointer-events-auto min-w-0 border-line-strong bg-surface font-semibold text-fg transition-colors hover:border-fg`}
             >
-              <MapIcon size={14} className="shrink-0" aria-hidden="true" />
+              <MapIcon size={12} className="shrink-0 text-brand-soft" aria-hidden="true" />
               <span className="truncate">{c.campaign.name}</span>
             </Link>
           ) : (
-            <span className={`${badge} border border-dashed border-line font-medium text-muted`}>Sin campaña</span>
+            <span className="text-xs text-muted/60">Sin campaña</span>
           )}
           {c.campaign && c.pending && (
             <span title="Esperando a que el DM acepte la solicitud" className={`${badge} border-dashed border-line-strong text-fg`}>

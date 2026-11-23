@@ -2,35 +2,31 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookMarked, ChevronDown, ChevronLeft, ListOrdered, Sparkles, Swords, UserPlus, Zap, type LucideIcon } from "lucide-react";
+import { BookMarked, ChevronLeft, ChevronRight, ListOrdered, Sparkles, Swords, UserPlus, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { coreBookIds } from "@/lib/server/catalog/books";
 import { getEntries, listFullEntries, listSpells, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
-import { classIdOf, equipmentOptionText, featureSummary, multiclassText, pickClassEntry } from "@/lib/rules/catalog/catalogPages";
-import type { CatalogEntry } from "@/lib/rules/catalog/types";
+import { classIdOf, entryIdOf, equipmentOptionText, featureSummary, multiclassText, pickClassEntry } from "@/lib/rules/catalog/catalogPages";
 import { classOptionGroups, optionsOf } from "@/lib/rules/dnd2024/catalog/classOptions";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import { spellListOf } from "@/lib/rules/dnd2024/spells/spellcasting";
 import { inSpellList } from "@/lib/rules/catalog/spellRows";
-import type { ClassData, LevelFeature, Ref, SubclassData } from "@/lib/rules/types";
+import type { ClassData, Ref } from "@/lib/rules/types";
 import { portraitSrc } from "@/lib/utils/icons";
 import { first } from "@/lib/utils/utils";
-import Bbcode from "@/app/components/ui/Bbcode";
 import RoundIcon from "@/app/components/ui/RoundIcon";
-import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 import ClassTable from "@/app/components/catalog/ClassTable";
 import ShareButton from "@/app/components/systems/ShareButton";
 import FeatureLink, { type FeatureInfo } from "@/app/components/systems/FeatureLink";
 import ClassSpellBrowser from "@/app/components/systems/ClassSpellBrowser";
+import { DetailRow, DetailTabs, FeatureRows, type TabDef } from "@/app/components/systems/DetailParts";
 
 type Props = {
   params: Promise<{ system: string; class: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-type TabDef = { id: string; label: string; icon: LucideIcon };
 
 async function load({ params, searchParams }: Props) {
   const [{ system, class: rawClass }, sp] = await Promise.all([params, searchParams]);
@@ -48,51 +44,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { entry } = await load(props);
   return { title: entry ? (entry.nameEs ?? entry.name) : "Clase" };
 }
-
-// Un rasgo u opción plegable, como las subclases: cerrado muestra el nombre (con «EN» si no hay texto en español), el libro y el
-// nivel; abierto, su descripción
-function DetailRow({ name, level, book, text, translated }: { name: string; level: number; book?: string; text: string; translated: boolean }) {
-  return (
-    <li>
-      <details className="group/row overflow-hidden rounded-lg border border-line bg-surface">
-        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-panel/50">
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="font-heading font-bold text-fg">{name}</span>
-            {!translated && <UntranslatedTag />}
-            {book && <span className="text-xs text-muted">· {book}</span>}
-          </span>
-          <span className="flex items-center gap-2 text-sm text-muted">
-            Nivel {level}
-            <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open/row:rotate-180" />
-          </span>
-        </summary>
-        <div className="border-t border-line px-4 py-3">
-          {text ? <Bbcode source={text} className="text-sm" /> : <p className="text-sm text-muted">Sin descripción.</p>}
-        </div>
-      </details>
-    </li>
-  );
-}
-
-function FeatureRows({ features, byKey }: { features: LevelFeature[]; byKey: Map<string, CatalogEntry> }) {
-  return (
-    <ul className="space-y-2">
-      {features.map((f) => {
-        const e = byKey.get(refKey(f.ref));
-        return (
-          <DetailRow
-            key={refKey(f.ref)}
-            name={e ? (e.nameEs ?? e.name) : bareName(f.ref.key)}
-            level={f.level}
-            text={e ? e.descriptionEs || e.description : ""}
-            translated={!e || !!e.descriptionEs}
-          />
-        );
-      })}
-    </ul>
-  );
-}
-
 
 // Detalle de una clase: presentación propia, equipo y datos; pestañas con la tabla, los rasgos, las opciones de la clase
 // (Metamagia, Invocaciones…), sus conjuros y las subclases
@@ -124,7 +75,6 @@ export default async function ClassPage(props: Props) {
   const ownSubclasses = subclasses.filter((s) => s.parent?.key === entry.ref.key && s.parent.book === entry.ref.book);
   const refs: Ref[] = [
     ...data.features.map((f) => f.ref),
-    ...ownSubclasses.flatMap((s) => (s.data as SubclassData).features.map((f) => f.ref)),
     ...Object.values(data.equipment ?? {}).flat().flatMap((p) => (p.ref ? [p.ref] : [])),
   ];
   const byKey = new Map((await getEntries(refs)).map((e) => [refKey(e.ref), e]));
@@ -187,22 +137,7 @@ export default async function ClassPage(props: Props) {
         </div>
       </section>
 
-      <nav aria-label="Secciones de la clase" className="mt-8 flex flex-wrap gap-1 border-b border-line">
-        {tabs.map((t) => (
-          <Link
-            key={t.id}
-            href={`${here}&tab=${t.id}`}
-            scroll={false}
-            aria-current={t.id === tab ? "page" : undefined}
-            className={`-mb-px flex items-center gap-1.5 rounded-t-md border border-b-0 px-4 py-2 text-sm font-semibold transition-colors ${
-              t.id === tab ? "border-line border-t-brand-soft bg-panel text-fg" : "border-transparent text-muted hover:bg-panel/50 hover:text-fg"
-            }`}
-          >
-            <t.icon size={15} aria-hidden="true" />
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <DetailTabs tabs={tabs} current={tab} href={here} label="Secciones de la clase" />
 
       <section className="rounded-b-xl border border-t-0 border-line bg-panel" aria-label={tabs.find((t) => t.id === tab)?.label}>
         {tab === "tabla" && (
@@ -255,14 +190,23 @@ export default async function ClassPage(props: Props) {
             {ownSubclasses.length === 0 ? <p className="text-muted">No hay subclases de esta clase en tus libros.</p> : (
               <>
                 <p className="text-sm text-muted">{data.subclassTitle}: eliges una en el nivel {data.subclassLevel}.</p>
-                {ownSubclasses.map((s) => (
-                  <details key={refKey(s.ref)} className="group/sub overflow-hidden rounded-lg border border-line bg-surface">
-                    <summary className="cursor-pointer list-none px-4 py-3 font-heading text-lg font-bold text-fg hover:bg-panel/50">
-                      {s.nameEs ?? s.name} <span className="text-sm font-normal text-muted">· {s.bookName}</span>
-                    </summary>
-                    <div className="border-t border-line p-3"><FeatureRows features={(s.data as SubclassData).features} byKey={byKey} /></div>
-                  </details>
-                ))}
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {ownSubclasses.map((s) => (
+                    <li key={refKey(s.ref)}>
+                      <Link
+                        href={`/systems/${encodeURIComponent(system)}/classes/${encodeURIComponent(classId)}/${encodeURIComponent(entryIdOf(s.ref.key))}?book=${encodeURIComponent(s.ref.book)}`}
+                        className="group/sub flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-brand/45 hover:bg-panel/50"
+                      >
+                        <RoundIcon kind="class" id={entry.identifier || classId} label="" size={36} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-heading text-lg font-bold text-fg">{s.nameEs ?? s.name}</span>
+                          <span className="block text-xs text-muted">{s.bookName}</span>
+                        </span>
+                        <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-hover/sub:translate-x-0.5 group-hover/sub:text-fg" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </div>

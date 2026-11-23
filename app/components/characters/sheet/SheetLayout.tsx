@@ -122,7 +122,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         style={{ animationDelay: "100ms" }}
       >
         <div className={column}>
-          <div className={`min-w-0 ${mobileSkills}`}><SkillsBox skills={d.skills} show={show} /></div>
+          <div className={`min-w-0 ${mobileSkills}`}><SkillsBox skills={d.skills} show={show} characterId={characterId} isOwner={isOwner} /></div>
           <div className={`min-w-0 ${mobileLast}`}><ToolsBox tools={d.tools} /></div>
           <div className={`min-w-0 ${mobileLast}`}><ProficienciesBox d={d} /></div>
         </div>
@@ -154,7 +154,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         <StatDialog {...detail(open.stat)} onClose={close} opener={open.opener}>
           {roll && (
             <div className="mt-4 flex justify-end print:hidden">
-              <RollButton label={roll.label} expr={d20Expr(roll.bonus)} d20 kind={roll.kind} className="rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white no-underline! hover:bg-brand-hover">
+              <RollButton label={roll.label} expr={d20Expr(roll.bonus)} d20 kind={roll.kind} variant="plain" className="rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white no-underline! hover:bg-brand-hover">
                 Tirar {d20Expr(roll.bonus)}
               </RollButton>
             </div>

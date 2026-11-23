@@ -92,7 +92,7 @@ export default function CreatorStepper({ steps, current, onGo }: {
   return (
     // En escritorio se queda pegada arriba en los pasos largos (Clase, Características); el resumen lateral se pega justo
     // debajo (lg:top-24 en el asistente)
-    <nav aria-label="Pasos" className="rounded-xl border border-line bg-panel px-3 py-4 sm:px-5 lg:sticky lg:top-0 lg:z-30 lg:rounded-t-none lg:border-t-0 lg:py-3 lg:shadow-[0_8px_20px_rgba(0,0,0,0.35)]">
+    <nav aria-label="Pasos" className="rounded-xl border border-line bg-overlay px-3 py-4 sm:px-5 lg:sticky lg:top-0 lg:z-30 lg:rounded-t-none lg:border-t-0 lg:py-3 lg:shadow-overlay">
       <ol ref={list} className="-m-1 flex overflow-x-auto p-1">
         {steps.map((s, i) => {
           const active = s.id === current;

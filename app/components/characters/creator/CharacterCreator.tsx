@@ -4,7 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  Check, ChevronDown, ChevronLeft, CircleAlert, Save, ChevronRight, Coins, ListChecks, LoaderCircle, Package, TriangleAlert, Wand2,
+  ArrowLeft, Check, ChevronDown, ChevronLeft, CircleAlert, FileCheck, Save, ChevronRight, Coins, ListChecks, LoaderCircle, Package, Trash2,
+  TriangleAlert, Wand2, X,
 } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
@@ -1609,26 +1610,35 @@ function LeaveDialog({ existing, saving, error, onSave, onDiscard, onStay }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [onStay]);
   return createPortal(
-    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4">
-      <div ref={box} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full max-w-md animate-pop rounded-xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
-        <h2 id={`${id}-title`} className="font-heading text-xl font-extrabold text-fg">
-          {existing ? "Tienes cambios sin guardar" : "¿Guardar el personaje como borrador?"}
-        </h2>
-        <p id={`${id}-text`} className="mt-2 text-sm text-muted">
-          {existing
-            ? "Guárdalos en el borrador para no perderlos, o descártalos: el borrador seguirá como lo guardaste la última vez."
-            : "Podrás seguir creándolo desde «Mis personajes». Si lo descartas, se perderá lo que has elegido."}
-        </p>
-        {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={onStay} className="mr-auto rounded-md px-3 py-2 text-sm font-semibold text-muted hover:text-fg">
-            Seguir editando
+    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div ref={box} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="relative w-full max-w-xl animate-pop overflow-hidden rounded-2xl border border-line-strong bg-overlay shadow-overlay">
+        <button type="button" onClick={onStay} aria-label="Cerrar y seguir editando" className="absolute right-4 top-4 grid size-9 place-items-center rounded-lg bg-surface/80 text-muted transition-colors hover:bg-line hover:text-fg">
+          <X size={18} aria-hidden="true" />
+        </button>
+        <div className="p-6 pr-16 sm:p-8 sm:pr-16">
+          <span aria-hidden="true" className="mb-5 grid size-14 place-items-center rounded-full border border-brand/50 bg-brand/15 text-brand-soft">
+            <Save size={24} />
+          </span>
+          <h2 id={`${id}-title`} className="text-balance font-heading text-2xl font-extrabold leading-tight text-fg sm:text-3xl">
+            {existing ? "Tienes cambios sin guardar" : "¿Guardar el personaje como borrador?"}
+          </h2>
+          <p id={`${id}-text`} className="mt-3 text-pretty leading-relaxed text-muted">
+            {existing
+              ? "Guárdalos en el borrador para no perderlos, o descártalos: el borrador seguirá como lo guardaste la última vez."
+              : "Podrás seguir creándolo desde «Mis personajes». Si lo descartas, se perderá lo que has elegido."}
+          </p>
+          {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+        </div>
+        {/* En móvil, apilados a todo el ancho con la acción principal arriba; desde sm, en una fila */}
+        <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/30 px-6 py-5 sm:flex-row sm:items-center sm:justify-end sm:px-7">
+          <button type="button" onClick={onStay} className="inline-flex items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold text-muted transition-colors hover:text-fg sm:mr-auto sm:justify-start sm:pr-2">
+            <ArrowLeft size={16} aria-hidden="true" /> Seguir editando
           </button>
-          <button type="button" onClick={onDiscard} disabled={saving} className={secondaryButton}>
-            {existing ? "Descartar cambios" : "Descartar"}
+          <button type="button" onClick={onDiscard} disabled={saving} className="flex items-center justify-center gap-2 rounded-md border border-line-strong bg-panel px-5 py-2.5 font-heading font-bold text-danger transition-colors not-disabled:hover:border-danger not-disabled:hover:bg-danger/10 disabled:opacity-50">
+            <Trash2 size={16} aria-hidden="true" /> {existing ? "Descartar cambios" : "Descartar"}
           </button>
-          <button ref={first} type="button" onClick={onSave} disabled={saving} className={primaryButton}>
-            {saving && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />} Guardar borrador
+          <button ref={first} type="button" onClick={onSave} disabled={saving} className={`${primaryButton} justify-center`}>
+            {saving ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <FileCheck size={16} aria-hidden="true" />} Guardar borrador
           </button>
         </div>
       </div>

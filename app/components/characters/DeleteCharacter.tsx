@@ -101,7 +101,7 @@ export default function DeleteCharacter({
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-title"
-            className="w-full max-w-md animate-pop rounded-xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+            className="w-full max-w-md animate-pop rounded-xl border border-line bg-overlay p-6 shadow-overlay"
           >
             <div className="mb-4 flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
@@ -132,7 +132,7 @@ export default function DeleteCharacter({
               spellCheck={false}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && confirmDelete()}
-              className="w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg focus:border-brand focus:outline-none"
+              className="w-full rounded-md border border-line-strong bg-surface-inset px-3 py-2.5 text-fg focus:border-brand focus:outline-none"
             />
             {error && (
               <p className="mt-2 text-sm text-danger" role="alert">

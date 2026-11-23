@@ -15,9 +15,10 @@ type Props = {
   editId?: string; // si existe, se edita ese mensaje
   initial?: { title: string; content: string };
   onDone?: () => void; // cierra el formulario cuando está dentro de un mensaje
+  onPosted?: () => void; // respuesta publicada (sin botón «Cancelar»: el editor del hilo sigue abierto)
 };
 
-export default function ForumPostForm({ campaignId, kind, parent, replyTo, editId, initial, onDone }: Props) {
+export default function ForumPostForm({ campaignId, kind, parent, replyTo, editId, initial, onDone, onPosted }: Props) {
   const router = useRouter();
   const uid = useId();
   const editing = !!editId;
@@ -65,6 +66,7 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
         // Respuesta: se lleva al autor a la página del hilo donde ha quedado, justo a su mensaje
         setContent("");
         onDone?.();
+        onPosted?.();
         router.push(`/campaigns/${campaignId}/forum/${data.rootId}?page=${data.page}#msg-${data.id}`);
         router.refresh();
       }

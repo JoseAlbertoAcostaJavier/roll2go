@@ -85,14 +85,14 @@ export default function UserSearch() {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          className="h-12 w-full rounded-md border border-line-strong bg-surface pl-10 pr-3 text-fg placeholder:text-muted focus:border-brand focus:outline-none"
+          className="h-12 w-full rounded-md border border-line-strong bg-surface-inset pl-10 pr-3 text-fg placeholder:text-muted focus:border-brand focus:outline-none"
         />
       </div>
 
       {open && active && (
         <div
           id="user-search-results"
-          className="absolute inset-x-0 top-full z-30 mt-2 animate-pop origin-top max-h-96 overflow-y-auto rounded-lg border border-line bg-panel shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+          className="absolute inset-x-0 top-full z-30 mt-2 animate-pop origin-top max-h-96 overflow-y-auto rounded-lg border border-line bg-overlay shadow-overlay"
         >
           {error ? (
             <p className="px-4 py-3 text-sm text-danger" role="alert">{error}</p>

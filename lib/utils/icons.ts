@@ -75,6 +75,16 @@ export function portraitSrc(kind: "class" | "species", id: string): string {
   return `/assets/${dir}/${list.includes(known) ? known : "sin-imagen"}.webp`;
 }
 
+/**
+ * Imagen apaisada (2:1) de las tarjetas del catálogo de Sistemas (public/assets/class-banners y species-banners); sin imagen
+ * propia, la genérica. Hay una por cada retrato.
+ */
+export function bannerSrc(kind: "class" | "species", id: string): string {
+  const known = slug(id);
+  const [dir, list] = kind === "class" ? ["class-banners", CLASS_PORTRAITS] : ["species-banners", SPECIES_PORTRAITS];
+  return `/assets/${dir}/${list.includes(known) ? known : "sin-imagen"}.png`;
+}
+
 /** Ruta pública del icono (`id` es el identificador, o la letra de escuela de 5etools), o null si no hay. */
 export function iconSrc(kind: IconKind, id: string | null | undefined): string | null {
   if (!id) return null;

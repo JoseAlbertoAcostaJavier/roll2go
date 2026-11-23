@@ -1,9 +1,10 @@
 // Lo que el jugador añade o reordena a mano en la ficha (campo `sheet.custom`): ataques, acciones y rasgos propios,
 // categorías de notas, defensas manuales y el orden u ocultación de las filas de cada sección. Funciones puras: validan la
 // petición del cliente sobre la hoja guardada y devuelven la hoja nueva. Las hojas guardadas antes no tienen el campo.
+import { SKILL_ABILITIES } from "../derive/abilities";
 import type { DefenseKind } from "../derive/defenses";
 import { CONDITION_NAMES, DAMAGE_TYPE_NAMES } from "./labels";
-import type { CustomItem, Dnd2024SheetV2, NoteCategory, SheetCustom } from "./sheet";
+import { SKILL_LEVELS, type CustomItem, type Dnd2024SheetV2, type NoteCategory, type SheetCustom, type SkillLevel } from "./sheet";
 
 export type { CustomItem, NoteCategory, SheetCustom };
 
@@ -38,7 +39,9 @@ export type CustomOp =
   | { op: "hide"; key: string; hidden: boolean }
   | { op: "basicActive"; key: string; active: boolean; core: boolean }
   | { op: "basicEdit"; key: string; name: string; details: string }
-  | { op: "basicEditClear"; key: string };
+  | { op: "basicEditClear"; key: string }
+  /** `auto`: quita lo puesto a mano y vuelve a lo que dan las reglas. */
+  | { op: "skill"; id: string; level: SkillLevel | "auto" };
 
 /** Operaciones sobre las acciones básicas: el servidor comprueba antes la campaña y el catálogo. */
 export const BASIC_OPS: readonly string[] = ["basicActive", "basicEdit", "basicEditClear"];
@@ -55,6 +58,7 @@ export function customOf(sheet: Pick<Dnd2024SheetV2, "custom">): SheetCustom {
   return {
     items: c?.items ?? [], notes: c?.notes ?? [], defenses: c?.defenses ?? [], conditions: c?.conditions ?? [],
     order: c?.order ?? {}, hidden: c?.hidden ?? [], basics: c?.basics ?? { on: [], off: [], edits: [] },
+    skills: c?.skills ?? {},
   };
 }
 
@@ -133,6 +137,14 @@ export function applyCustom(sheet: Dnd2024SheetV2, op: unknown, newId: () => str
     case "removeNote": {
       if (typeof op.id !== "string") return fail("Petición no válida.");
       return done({ ...c, notes: c.notes.filter((n) => n.id !== op.id) });
+    }
+    case "skill": {
+      if (typeof op.id !== "string" || !Object.hasOwn(SKILL_ABILITIES, op.id)) return fail("Esa habilidad no existe.");
+      const skills = { ...c.skills };
+      if (op.level === "auto") delete skills[op.id];
+      else if (SKILL_LEVELS.includes(op.level as SkillLevel)) skills[op.id] = op.level as SkillLevel;
+      else return fail("Petición no válida.");
+      return done({ ...c, skills });
     }
     case "defense": {
       const kind = op.kind as DefenseKind;

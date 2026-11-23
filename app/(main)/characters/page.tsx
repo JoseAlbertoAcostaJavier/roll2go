@@ -5,10 +5,10 @@ import { requireUser } from "@/lib/server/auth/currentUser";
 import { listMyCharacters } from "@/lib/server/characters/queries";
 import { draftHref, listDrafts } from "@/lib/server/characters/drafts";
 import { system as rpgSystems, systemParam } from "@/lib/utils/systems";
-import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFilterNotice";
 import { first } from "@/lib/utils/utils";
 import CharacterCard, { type CharacterCardData } from "@/app/components/characters/CharacterCard";
 import DraftCard from "@/app/components/characters/DraftCard";
+import DraftCarousel from "@/app/components/characters/DraftCarousel";
 import NewCharacterDialog from "@/app/components/characters/creator/NewCharacterDialog";
 import ListFilters from "@/app/components/ui/ListFilters";
 
@@ -52,42 +52,49 @@ export default async function CharactersPage({
 
   return (
     <div className="mx-auto max-w-320 px-5 py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl font-extrabold text-fg">Mis personajes</h1>
         <NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} />
       </div>
 
-      {system && <SystemFilterNotice systemId={system} clearHref={withoutSystem("/characters", sp)} />}
-
       {/* Personajes a medio crear, guardados en la cuenta (no se mezclan con los filtros de estado) */}
       {drafts.length > 0 && !q && (
-        <section aria-labelledby="drafts-title" className="mb-8">
-          <h2 id="drafts-title" className="mb-3 flex items-baseline gap-2 font-heading text-lg font-bold text-fg">
-            Borradores <span className="text-sm font-normal text-muted">({drafts.length})</span>
-          </h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-labelledby="drafts-title" className="mb-10">
+          <DraftCarousel
+            title={
+              <h2 id="drafts-title" className="flex items-center gap-2 font-heading text-lg font-bold text-fg">
+                Borradores
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">{drafts.length}</span>
+              </h2>
+            }
+          >
             {drafts.map((d) => <DraftCard key={d.id} draft={{ ...d, href: draftHref(d) }} />)}
-          </div>
+          </DraftCarousel>
         </section>
       )}
 
       <ListFilters
         // Sin caja alrededor: el campo y los chips ya delimitan la zona; una línea la separa de las tarjetas
-        className="mb-6 border-b border-line pb-5"
+        className="mb-8 border-b border-line pb-5"
+        tabLevels
         base="/characters"
         q={q}
         searchLabel="Buscar personajes"
-        placeholder="Nombre, especie, clase o campaña"
+        placeholder="Buscar nombre, especie, clase o campaña"
         selects={[
           {
             name: "status", label: "Estado", value: status, defaultValue: "active", tabs: true,
             options: STATUS_TABS.map((t) => ({ ...t, count: counts[t.value] })),
           },
           {
+            name: "system", label: "Sistema", value: system ?? "", defaultValue: "",
+            options: [{ value: "", label: "Todos los sistemas" }, ...systems.map((s) => ({ value: s.id, label: s.name }))],
+          },
+          {
             name: "sort", label: "Ordenar por", value: sort, defaultValue: "recent",
             options: [
               { value: "recent", label: "Recientes primero" },
-              { value: "name", label: "Ordenar por nombre" },
+              { value: "name", label: "Por nombre" },
             ],
           },
         ]}

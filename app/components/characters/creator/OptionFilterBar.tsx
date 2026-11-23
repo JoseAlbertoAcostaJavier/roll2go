@@ -29,7 +29,7 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
 
   return (
     <div ref={box} className={field ? "relative" : "relative mb-3"}>
-      <div className={onQuery ? "flex items-center gap-2 rounded-md border border-line-strong bg-surface pl-3 pr-1.5 transition-colors focus-within:border-brand" : field ? "flex items-end gap-2" : "flex items-center gap-2"}>
+      <div className={onQuery ? "flex items-center gap-2 rounded-md border border-line-strong bg-surface-inset pl-3 pr-1.5 transition-colors focus-within:border-brand" : field ? "flex items-end gap-2" : "flex items-center gap-2"}>
         {field && <div className="min-w-0 flex-1">{field}</div>}
         {onQuery && <>
         <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
@@ -63,7 +63,7 @@ export default function OptionFilterBar({ placeholder, query, onQuery, groups, f
       </div>
 
       {panel && (
-        <div className={`${field ? "relative ml-auto" : `absolute top-full z-30 ${onQuery ? "right-0" : "left-0"}`} mt-1 max-h-[26rem] w-full max-w-xs animate-pop overflow-y-auto rounded-xl border border-brand/60 bg-panel p-3 shadow-[0_10px_40px_rgba(0,0,0,0.5)]`}>
+        <div className={`${field ? "relative ml-auto" : `absolute top-full z-30 ${onQuery ? "right-0" : "left-0"}`} mt-1 max-h-[26rem] w-full max-w-xs animate-pop overflow-y-auto rounded-xl border border-brand/60 bg-overlay p-3 shadow-overlay`}>
           <div className="mb-3 flex items-center gap-2">
             <button
               type="button"

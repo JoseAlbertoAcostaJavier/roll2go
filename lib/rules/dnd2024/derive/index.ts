@@ -16,7 +16,7 @@ import {
 } from "./abilities";
 import { makeBreakdown, type Breakdown } from "./breakdown";
 import { armorClassBreakdown, UNARMORED_CLASSES, type ArmorData, type UnarmoredClass } from "./ac";
-import { unarmedAttack, weaponAttack, weaponProficient, type Attack, attackVariants } from "./attacks";
+import { unarmedAttack, weaponAttack, weaponAttacks, weaponProficient, type Attack } from "./attacks";
 import { defensesOf, type DefenseRow } from "./defenses";
 import { MANUAL_DEFENSE_SOURCE, customOf } from "../sheet/custom";
 import { characterFeats, featureGroups, type FeatureGroup } from "./features";
@@ -237,7 +237,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   });
   const attacks: Attack[] = equipped.filter((e) => e.data.weapon).flatMap((e) => {
     const base = attackOf(e);
-    return [base, ...attackVariants(base, e.data, weaponMagic(e, e.data).damage ?? 0)];
+    return weaponAttacks(base, e.data, weaponMagic(e, e.data).damage ?? 0);
   });
   // El mismo cálculo para las armas sin equipar, para la ficha del objeto (no salen en Acciones)
   const weaponCards: Record<string, Attack> = {};
@@ -310,7 +310,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     speed,
     darkvision: Math.max(speciesData?.darkvision ?? 0, lineageData?.darkvision ?? 0),
     saves: saveRows(abilities, saveProfs, proficiencyBonus, saveExtras),
-    skills: skillRows(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades),
+    skills: skillRows(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, customOf(sheet).skills),
     armor,
     weapons,
     tools,
@@ -328,7 +328,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     breakdowns: {
       abilities: abilityParts,
       saves: saveBreakdowns(abilities, saveProfs, proficiencyBonus, saveExtras),
-      skills: skillBreakdowns(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades),
+      skills: skillBreakdowns(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, customOf(sheet).skills),
       ac: acBreakdown,
       initiative: initiativeBreakdown,
       speed: speedParts,

@@ -1,13 +1,14 @@
+import { ShieldCheck } from "lucide-react";
 import { ABILITY_ABBR, ABILITY_NAMES, fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import { ABILITIES } from "@/lib/rules/types";
-import { ProficiencyDot, boxTitle, sheetBox, statButton } from "./statUi";
+import { boxTitle, sheetBox, statButton } from "./statUi";
 import type { SheetData, ShowStat } from "./types";
 
 const cell = "flex h-11 w-full items-center justify-center rounded-md border font-heading text-lg font-bold";
 const cellLabel = "mt-1 block text-xs font-semibold text-muted";
 
-// Características: la abreviatura y la puntuación arriba; debajo, el modificador y la tirada de salvación (resaltada si es
-// competente). Cada valor abre su desglose.
+// Características: la abreviatura y la puntuación arriba; debajo, el modificador (caja sólida) y la tirada de salvación
+// (borde discontinuo; si es competente, un escudo, el borde iluminado y el fondo tintado). Cada valor abre su desglose.
 export default function AbilityStrip({ d, show }: { d: SheetData; show: ShowStat }) {
   return (
     <section aria-label="Características y salvaciones" className={`${sheetBox} p-3`}>
@@ -48,10 +49,18 @@ export default function AbilityStrip({ d, show }: { d: SheetData; show: ShowStat
                       data-print="text"
                       aria-label={`Salvación de ${ABILITY_NAMES[a]}${save.proficient ? ", competente" : ""}: ${fmtMod(save.total)}`}
                       onClick={show({ kind: "save", ability: a })}
-                      className={`${statButton} ${cell} relative ${save.proficient ? "border-fg/60 bg-fg/15 text-fg" : "border-transparent bg-surface text-fg"}`}
+                      className={`${statButton} ${cell} relative ${
+                        save.proficient
+                          ? "border-brand-soft/70 bg-brand/15 text-fg"
+                          : "border-dashed border-line-strong/70 bg-surface/40 text-fg"
+                      }`}
                     >
                       {fmtMod(save.total)}
-                      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-panel"><ProficiencyDot level={save.proficient ? 1 : 0} /></span>
+                      {save.proficient && (
+                        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid size-5 print:hidden place-items-center rounded-full border border-brand-soft/70 bg-panel text-brand-soft">
+                          <ShieldCheck size={12} />
+                        </span>
+                      )}
                     </button>
                     <span aria-hidden="true" className={cellLabel}>Salv.</span>
                   </div>

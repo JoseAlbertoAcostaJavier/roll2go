@@ -7,7 +7,7 @@ import { partText, totalText, type BreakdownUnit } from "@/lib/rules/dnd2024/she
 
 // Detalle de un valor de la pestaña Información (spec §3): qué es y de dónde sale su número. Mismo comportamiento que
 // la ficha de conjuro: foco atrapado, Escape cierra y el foco vuelve al botón que lo abrió.
-export default function StatDialog({ title, subject, description, breakdown, unit, children, onClose, opener }: {
+export default function StatDialog({ title, subject, description, breakdown, unit, children, onClose, opener, wide = false }: {
   title: ReactNode;
   /** A qué afecta el desglose, para la frase de entrada: «tu puntuación de Fuerza», «la Clase de armadura»… */
   subject?: string;
@@ -19,6 +19,8 @@ export default function StatDialog({ title, subject, description, breakdown, uni
   onClose: () => void;
   /** Botón que abrió el diálogo (capturado al pulsar); recibe el foco al cerrar. */
   opener: HTMLElement | null;
+  /** Más ancho, para textos largos (la ficha de un trasfondo en Sistemas). */
+  wide?: boolean;
 }) {
   const uid = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -69,7 +71,7 @@ export default function StatDialog({ title, subject, description, breakdown, uni
         aria-labelledby={`${uid}-title`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-lg animate-pop outline-none overflow-y-auto rounded-xl border border-line bg-panel p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] sm:p-6"
+        className={`max-h-full w-full ${wide ? "max-w-2xl" : "max-w-lg"} animate-pop outline-none overflow-y-auto rounded-xl border border-line bg-overlay p-5 shadow-overlay sm:p-6`}
       >
         <div className="mb-4 flex items-start gap-3">
           <h3 id={`${uid}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">{title}</h3>

@@ -20,7 +20,7 @@ function Who({ label, r }: { label: string; r: Reaction }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-max max-w-60 -translate-x-1/2 animate-pop rounded-md border border-line bg-panel px-2.5 py-1.5 text-left text-xs text-fg shadow-[0_8px_24px_rgba(0,0,0,0.5)] group-hover/chip:block group-focus-visible/chip:block"
+      className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 hidden w-max max-w-60 -translate-x-1/2 animate-pop rounded-md border border-line bg-overlay px-2.5 py-1.5 text-left text-xs text-fg shadow-overlay group-hover/chip:block group-focus-visible/chip:block"
     >
       <span className="block font-semibold">{label}</span>
       <span className="block text-muted">{reactionWho(r)}</span>
@@ -124,7 +124,7 @@ export default function Reactions({
         {open && (
           <div
             role="menu"
-            className="absolute bottom-full left-0 z-30 mb-2 flex origin-bottom-left animate-pop gap-1 rounded-full border border-line bg-panel p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+            className="absolute bottom-full left-0 z-30 mb-2 flex origin-bottom-left animate-pop gap-1 rounded-full border border-line bg-overlay p-1.5 shadow-overlay"
           >
             {OTHERS.map((r) => {
               const mine = state[r.emoji]?.mine ?? false;

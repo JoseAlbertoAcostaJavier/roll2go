@@ -1,48 +1,78 @@
 ---
 name: Roll2Go
-description: Fichas, creador de personajes y campañas de rol en español, sobre una mesa oscura con la marca en rojo.
+description: Sistema de diseño para fichas, creación de personajes, catálogos, campañas y comunidad de rol en español, con una identidad oscura y el dado rojo como firma.
 colors:
   brand: "#d0303a"
   brand-hover: "#b8262f"
   brand-dark: "#8f1d25"
   brand-soft: "#f27474"
-  surface: "#121214"
-  panel: "#222224"
-  line: "#45454a"
-  line-strong: "#737378"
-  fg: "#f5f5f5"
-  muted: "#b8b8bc"
-  danger: "#ef4444"
+  brand-bg: "#d0303a1a"
+  surface: "#14181a"
+  surface-inset: "#111517"
+  panel: "#1d2326"
+  panel-raised: "#262d30"
+  # Mismo tono que panel-raised: lo flotante se distingue por sombra, no por color.
+  overlay: "#262d30"
+  line: "#36403f"
+  # Subido desde #66736f para llegar a 3:1 también sobre panel-raised y overlay (inputs en diálogos).
+  line-strong: "#6c7975"
+  fg: "#f2f4f3"
+  muted: "#b4bdbb"
+  # Subido desde #f45d5d para llegar a 4,5:1 también sobre panel-raised y overlay (errores en diálogos).
+  danger: "#f56464"
+  danger-bg: "#f564641a"
   success: "#6fd08c"
+  success-bg: "#6fd08c1a"
   warning: "#e0a33a"
+  warning-bg: "#e0a33a1a"
 typography:
+  hero:
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontSize: "clamp(2.5rem, 4vw, 3.5rem)"
+    fontWeight: 800
+    lineHeight: 1.1
   display:
-    fontFamily: "Lilita One, Montserrat, sans-serif"
+    fontFamily: "Lilita One, Atkinson Hyperlegible Next, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 400
     lineHeight: 1.25
   headline:
-    fontFamily: "Montserrat, sans-serif"
-    fontSize: "1.875rem"
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontSize: "2rem"
     fontWeight: 800
     lineHeight: 1.2
   title:
-    fontFamily: "Montserrat, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.4
   body:
-    fontFamily: "Open Sans, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
+  body-compact:
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  prose:
+    fontFamily: "Literata, Georgia, serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.7
   meta:
-    fontFamily: "Montserrat, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 700
     lineHeight: 1.4
   label:
-    fontFamily: "Montserrat, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 700
+    lineHeight: 1.4
+  micro:
+    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 700
     lineHeight: 1.4
@@ -51,10 +81,26 @@ rounded:
   card: "12px"
   full: "9999px"
 spacing:
-  xs: "6px"
-  sm: "12px"
-  md: "20px"
-  lg: "24px"
+  # Escala de Tailwind (1 unidad = 4px); no se definen alias propios.
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "20px"
+  "6": "24px"
+  "8": "32px"
+  "12": "48px"
+  "16": "64px"
+shadows:
+  sm: "0 1px 2px rgba(0, 0, 0, 0.35)"
+  overlay: "0 12px 30px rgba(0, 0, 0, 0.6)"
+motion:
+  fast: "150ms"
+  base: "200ms"
+  slow: "300ms"
+focus:
+  ring: "2px solid #f27474"
+  offset: "2px"
 components:
   button-primary:
     backgroundColor: "{colors.brand}"
@@ -67,10 +113,11 @@ components:
   button-secondary:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.fg}"
+    typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "10px 20px"
   input:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.surface-inset}"
     textColor: "{colors.fg}"
     rounded: "{rounded.control}"
     padding: "10px 12px"
@@ -79,165 +126,449 @@ components:
     rounded: "{rounded.full}"
     padding: "4px 12px"
   chip-active:
-    backgroundColor: "#d0303a1a"
+    backgroundColor: "{colors.brand-bg}"
     textColor: "{colors.fg}"
   card:
     backgroundColor: "{colors.panel}"
     rounded: "{rounded.card}"
-    padding: "{spacing.lg}"
+    padding: "{spacing.6}"
 ---
 
 # Design System: Roll2Go
 
-## Overview
+## 1. Overview
 
-**Creative North Star: "La ficha viva"**
+**Creative North Star: «La ficha viva».**
 
-Roll2Go convierte la hoja de personaje de papel en una herramienta: precisa, siempre a mano y sin adornos. Casi toda la app está en modo Operate. El jugador prepara en el ordenador y juega con el móvil o el portátil en la mesa, así que la interfaz se lee de un vistazo, es densa donde hace falta (PV, conjuros, inventario) y no hace esperar con coreografías.
+Roll2Go convierte la hoja de personaje de papel en una herramienta precisa y siempre disponible, pero también es un lugar donde descubrir sistemas, crear personajes, organizar campañas y relacionarse con otros jugadores. La experiencia debe ser rápida mientras se juega y expresiva cuando se explora. **Una sola identidad visual, cuatro modos de interfaz.**
 
-El mundo es una mesa a oscuras. El fondo es casi negro y los paneles se elevan un escalón por tono, no por sombra. El rojo de la marca es el dado: marca la acción principal, el elemento activo y la identidad, y nada más. La personalidad vive en los detalles: los retratos de clase fundidos con el panel, los iconos propios de la ficha y el logotipo con el dado. No vive en efectos.
+El mundo es una mesa a oscuras. El fondo es casi negro, los paneles se distinguen por tono y bordes finos, y el rojo del dado identifica acciones importantes y estados activos. La personalidad se apoya en el logotipo, los iconos y las ilustraciones de fantasía; no requiere efectos constantes. Se permiten imágenes protagonistas y composiciones editoriales en vistas de descubrimiento, mientras la ficha prioriza la claridad y la densidad útil.
 
-La impresión y el PDF son parte del sistema: la ficha se imprime en claro y sin navegación, con la misma jerarquía.
+El jugador puede preparar en escritorio, jugar desde móvil o portátil y consultar o imprimir su ficha. La impresión y la exportación a PDF mantienen una jerarquía equivalente, pero en claro, sin navegación ni controles irrelevantes.
 
-**Key Characteristics:**
-- Tema oscuro único (`color-scheme: dark`), con impresión en claro.
-- Rojo de marca reservado a la acción principal y al estado activo.
-- Profundidad por tono (surface → panel), bordes finos y sombras discretas.
-- Montserrat para la voz de la interfaz, Open Sans para leer.
-- Movimiento corto y de estado: aparecer, desvanecer y saltar.
-- Objetivo de accesibilidad WCAG 2.1 AA.
+**Características invariantes:**
+- Tema oscuro para la interfaz (`color-scheme: dark`); impresión en claro.
+- Paleta de pizarra con un acento rojo reconocible y colores semánticos independientes.
+- Atkinson Hyperlegible Next para interfaz y números; Lilita One para identidad; Literata para lectura extensa.
+- Profundidad por tono, borde y composición; sombras discretas reservadas a elementos flotantes.
+- Movimiento breve, informativo y compatible con `prefers-reduced-motion`.
+- Objetivo de accesibilidad: **WCAG 2.1 AA**, verificado por componente y flujo; los tokens por sí solos no garantizan conformidad.
 
-## Colors
+### 1.1 Modos de interfaz
 
-Una paleta contenida de grises fríos casi neutros con un único acento rojo saturado.
+Los modos **no son temas distintos**: comparten colores, tipografía, radios, componentes y lenguaje visual. Cada página escoge un modo principal según la tarea, con excepciones locales justificadas.
 
-### Primary
-- **Rojo dado** (brand): el fondo del botón principal, el subrayado de la pestaña activa del menú, el chip activo (borde y fondo al 10 %) y la línea fina bajo el título de las tarjetas de catálogo.
-- **Rojo dado presionado** (brand-hover): el hover y el estado pulsado del botón principal.
-- **Rojo sangre seca** (brand-dark): acentos profundos y el rojo de marca al imprimir.
-- **Rojo brasa** (brand-soft): el rojo cuando tiene que ser texto o icono sobre fondo oscuro (contadores de chips activos, iconos de aviso, enlaces de «volver») y el anillo de foco.
+| Modo | Se aplica a | Prioridad | Tratamiento visual |
+| --- | --- | --- | --- |
+| **Explore** | Inicio público, sistemas, clases, especies y catálogos | Descubrir, entender, entrar | Mayor aire, titulares expresivos, imágenes más visibles, tarjetas editoriales y CTA claros. |
+| **Create** | Crear personaje, editar perfil, iniciar campaña, subir de nivel | Tomar decisiones sin perderse | Progreso explícito, formularios cómodos, ayudas contextuales, resumen de decisiones y estados de guardado. |
+| **Operate** | Ficha de personaje, inventario, conjuros en partida, herramientas rápidas | Actuar y consultar en segundos | Datos compactos, números prominentes, acciones táctiles, cambios de estado inmediatos y mínima animación. |
+| **Read** | Reglas, diario de campaña, hilos del foro y textos largos | Leer y encontrar información | Prosa de 16px o más, líneas de 65–75 caracteres aprox., navegación por secciones y pocos controles secundarios. |
 
-### Neutral
-- **Mesa nocturna** (surface): el fondo general de la página y de los inputs; los inputs quedan «hundidos» en el panel.
-- **Tapete** (panel): tarjetas, modales, menús y la ficha; es el primer escalón de elevación.
-- **Hilo** (line): bordes de tarjetas y separadores.
-- **Hilo marcado** (line-strong): bordes de inputs y botones secundarios, y el hover de las tarjetas.
-- **Pergamino** (fg): el texto principal.
-- **Ceniza** (muted): texto secundario, metadatos, placeholders y etiquetas de campos.
+**Regla de densidad:** la aplicación no es compacta por defecto. Usa `body` (16px) en Explore, Create y Read; `body-compact` (14px) solo para datos y controles que justifiquen una mayor densidad en Operate, y nunca para explicar decisiones complejas.
 
-### Semantic
-- **Peligro** (danger): errores de formulario y acciones destructivas.
-- **Éxito** (success): confirmaciones.
-- **Aviso** (warning): estados que piden atención sin ser un error (cuenta suspendida, concentración, PV por debajo de la mitad).
+**Regla de expresividad:** las ilustraciones, banners y degradados de máscara pueden ganar presencia en Explore; nunca dificultan acciones ni lectura. Create debe ayudar, Operate debe responder y Read debe desaparecer detrás del contenido.
 
-### Named Rules
-**La regla del dado único.** El rojo de marca rellena como mucho una acción por zona: la principal. Las acciones secundarias van en panel con borde, nunca en rojo.
+## 2. Colors
 
-**La regla del dado en la ficha.** En la ficha, el rojo brasa marca lo que se tira (golpe, daño, el número de la iniciativa) y el rojo de marca, los estados que cambian las tiradas (ventaja o desventaja activas, el modo que impone un estado con contorno discontinuo, usos disponibles, PV bajos). Las CD que no se tiran, los títulos de caja, el nombre, los modificadores negativos y los marcadores de competencia van en `fg`. Los interruptores (preparar, equipar) son un estado, no una tirada: activados van en `fg`, nunca en rojo. El verde se reserva para la curación. El modo «Normal» activo es neutro.
+Paleta de pizarra mate con un leve matiz verde azulado, texto de alto contraste y un único acento rojo de marca. Los colores semánticos comunican significado sin sustituir texto, iconos o etiquetas.
 
-**La regla del rojo legible.** El rojo de marca no se usa como color de texto pequeño sobre surface o panel (no llega a 4,5:1). Para texto e iconos, usa el rojo brasa.
+### 2.1 Primary
 
-**La regla del token.** El texto principal es `fg`, no `white` ni los grises de Tailwind. Migrado el 2026-11-17: `text-white` solo queda sobre fondos de color pleno (rojo de marca, peligro, velos negros), donde el blanco es correcto; no quedan `text-gray-*` ni hex sueltos (`#6fd08c` → `success`, `#e0a33a` → `warning`).
+- **Rojo dado** (`brand`): botón primario, selección y señales puntuales de identidad.
+- **Rojo dado presionado** (`brand-hover`): hover/pulsado de botones primarios.
+- **Rojo sangre seca** (`brand-dark`): acentos profundos y aplicaciones adecuadas para impresión.
+- **Rojo brasa** (`brand-soft`): texto o iconos rojos sobre superficies oscuras, enlaces contextuales y anillo de foco.
+- **Tinte de marca** (`brand-bg`): fondo translúcido al 10 % para chips activos y resaltados suaves.
 
-## Typography
+**Tres usos distintos:**
+1. **Acción:** CTA primario de una unidad de decisión.
+2. **Estado:** selección activa o mecánica de ficha que necesite énfasis.
+3. **Identidad:** trazo fino, detalle de catálogo o elemento de marca, sin competir con CTA o alertas.
 
-**Display Font:** Lilita One (con Montserrat de reserva)
-**Body Font:** Open Sans (sans-serif)
-**Label/Heading Font:** Montserrat
+**La regla del dado único:** dentro de una **unidad de decisión** (un formulario, un diálogo, un bloque de acciones relacionadas) hay como máximo un botón primario rojo. Se permiten primarios en secciones independientes de una página. No pintar de rojo acciones secundarias por mera importancia visual.
 
-**Character:** Montserrat da a la interfaz una voz geométrica y firme en títulos, botones y navegación. Open Sans aguanta largos bloques de reglas sin cansar. Lilita One es la voz de cartel y aparece solo en los nombres de los sistemas de Inicio.
+### 2.2 Neutral y superficies
 
-### Hierarchy
-- **Display** (400, 1.875–2.25rem, 1.25): solo los nombres de sistema en la rejilla de Inicio.
-- **Headline** (800, 1.875rem, 1.2): el h1 de cada página («Mis personajes», «Clases», nombre de la campaña).
-- **Title** (700, 1.25rem, 1.4): los títulos de tarjeta y de sección de la ficha y de los formularios.
-- **Body** (400, 0.875rem, 1.6): casi todo el texto de la interfaz. La prosa de reglas va en 1rem con un ancho de 65–75ch.
-- **Label** (700, 0.75rem): etiquetas de botones del catálogo, metadatos y contadores. La navegación usa Montserrat 700 de 13px en mayúsculas.
+- **Mesa nocturna** (`surface`): fondo general.
+- **Hueco** (`surface-inset`): inputs y áreas deliberadamente hundidas. Usar con borde distinguible.
+- **Tapete** (`panel`): tarjetas y contenedores principales.
+- **Tapete elevado** (`panel-raised`): módulos anidados que deban distinguirse, controles contextuales y bloques destacados no flotantes.
+- **Capa flotante** (`overlay`): menús, popovers, diálogos y drawers. Tiene el mismo tono que `panel-raised`; lo que la separa del fondo es `shadows.overlay` y, en los modales, el velo oscuro detrás.
+- **Hilo** (`line`): separación estructural discreta.
+- **Hilo marcado** (`line-strong`): límites que deban percibirse, inputs y hover.
+- **Pergamino** (`fg`): texto principal.
+- **Ceniza** (`muted`): información secundaria, nunca información que deba parecer deshabilitada sin estarlo.
 
-### Named Rules
-**La regla de la voz única.** Las mayúsculas con tracking son de la navegación y de los botones compactos. Los títulos de sección no se escriben en mayúsculas, y no se pone una etiqueta («FILTROS DE BÚSQUEDA») encima de un título o de un grupo de controles. Desde el 2026-11-17 los títulos y etiquetas ya no van en mayúsculas; quedan la navegación, las pestañas de la ficha y los botones compactos.
+**No se introducen colores improvisados** para diferenciar paneles. Elegir el siguiente escalón tonal o cambiar composición, espaciado y jerarquía antes que recurrir a sombras fuertes.
 
-## Layout
+### 2.3 Semantic
 
-- Contenedores centrados: unos 1120px en Inicio y 1200px en Sistemas, con 20px de margen lateral.
-- La navegación completa aparece desde 1248px (`--breakpoint-nav: 78rem`); por debajo hay un menú hamburguesa desplegable.
-- Rejillas de 1 a 3 columnas para las tarjetas. El detalle de un sistema usa contenido más una columna fija de 20rem con accesos rápidos (pegajosa en escritorio y debajo en móvil).
-- Las tarjetas tienen 20px de relleno en móvil y 24px desde `sm`. Las tarjetas de la ficha usan 16 y 24px.
-- La ficha agrupa sus secciones en paneles con pestañas y las colapsa en móvil (`MobileCollapse`).
-- El ritmo vertical va en pasos de 4px: 6 y 12px dentro de un grupo, 20–24px entre bloques.
+- **Peligro** (`danger` / `danger-bg`): validaciones fallidas, errores, PV críticos y acciones destructivas.
+- **Éxito** (`success` / `success-bg`): confirmaciones, curación, campañas activas y operaciones finalizadas cuando corresponde.
+- **Aviso** (`warning` / `warning-bg`): estados que requieren atención, PV medios o carga elevada, sin implicar necesariamente error.
 
-## Elevation & Depth
+### 2.4 Reglas de contraste y ficha
 
-Es un sistema de capas por tono: surface (#121214) es el suelo y panel (#222224) es el primer escalón. Los bordes de 1px (`line`) delimitan los bloques. Las sombras son discretas y casi siempre la `shadow-sm` de las tarjetas de catálogo. Las sombras grandes quedan para lo que flota sobre la página: el menú móvil (`0 12px 30px rgba(0,0,0,.6)`), los diálogos y los desplegables. Para imprimir se eliminan todas.
+- `fg` y `muted` son los colores principales de lectura en superficies oscuras. Las combinaciones con fondos nuevos deben comprobarse antes de adoptarlas.
+- `brand` **no** se usa para texto sobre ninguna superficie oscura (3,2:1 sobre `panel`, 2,8:1 sobre `panel-raised`). Sí vale como relleno, borde o trazo de 3px o más sobre `surface` y `panel` (≥3:1). Para texto e iconos rojos se usa `brand-soft`.
+- La selección o el estado no dependen solo del rojo: acompañar con texto, icono, forma o `aria-selected` / `aria-pressed` según corresponda.
+- En la ficha, `brand-soft` marca valores de tirada (golpe, daño, iniciativa); `brand` (como fondo o borde, no como texto) identifica estados que modifican tiradas (ventaja/desventaja, usos disponibles). Los PV bajos son `danger`, no `brand` (ver 7.11). Las CD que no se tiran, títulos, nombres, modificadores negativos y competencias se muestran en `fg`.
 
-### Named Rules
-**La regla del trazo de marca.** Los títulos de caja de la ficha llevan debajo un trazo rojo corto (24 × 2 px, rojo de marca), la misma firma que la línea de las tarjetas del catálogo. Es identidad, no estado: no se usa en barras de sección ni en títulos plegables. El escudo de la CA va en rojo brasa con un relleno al 10 %.
+**Contrastes medidos** (WCAG 2.1, paleta de este documento):
 
-**La regla del escalón.** Un bloque se eleva cambiando de surface a panel y añadiendo un borde, no con una sombra. Nunca va un panel dentro de otro panel del mismo tono.
+| Primer plano | `surface` | `panel` | `panel-raised` / `overlay` | Uso permitido |
+| --- | --- | --- | --- | --- |
+| `fg` | 16,2 | 14,4 | 12,7 | Todo texto |
+| `muted` | 9,3 | 8,3 | 7,3 | Todo texto |
+| `brand-soft` | 6,4 | 5,7 | 5,0 | Texto e iconos rojos, foco |
+| `danger` | 5,9 | 5,2 | 4,6 | Texto de error |
+| `success` | 9,4 | 8,4 | 7,4 | Texto |
+| `warning` | 8,1 | 7,2 | 6,3 | Texto |
+| `line-strong` | 3,9 | 3,5 | 3,1 | Bordes de controles (1.4.11) |
+| `brand` | 3,5 | 3,2 | 2,8 | Rellenos y trazos; nunca texto |
+| `line` | 1,7 | 1,5 | 1,3 | Separadores decorativos; nunca el único límite de un control |
 
-## Shapes
+Blanco sobre `brand`: 5,0:1; sobre `brand-hover`: 6,3:1. `surface-inset` y `surface` son casi iguales (1,03:1): un campo sobre `surface` se reconoce por su borde, no por su fondo.
+- Preparar o equipar son interruptores: activos en `fg`, no en rojo. «Normal» activo es neutro. Verde reservado a curación/éxito cuando tenga significado.
 
-Las esquinas se asignan por tamaño:
-- **Controles** (botones, inputs, selects, botones del catálogo): 6px.
-- **Tarjetas, paneles, diálogos y la ficha**: 12px.
-- **Chips, avatares, contadores y el botón flotante del asistente**: redondos.
+**Regla del token:** usar `fg`, `muted`, `panel`, `line`, etc. en vez de `white`, `gray-*` o hexadecimales dispersos. `text-white` solo sobre un fondo pleno cuyo contraste se haya comprobado.
 
-`card` en formStyles ya usa 12px y los controles de 4px pasaron a 6px (2026-11-17). Quedan tarjetas con `rounded-lg` (8px): al tocarlas, se migran a esta regla.
+**Tintes:** los fondos al 10 % (`brand-bg`, `danger-bg`, `success-bg`, `warning-bg`) se escriben en código con el modificador de opacidad de Tailwind (`bg-brand/10`, `bg-danger/10`…), sin registrar variables aparte.
 
-Los retratos de clase y especie se funden con el panel mediante una máscara de degradado, sin borde visible: es el gesto distintivo del catálogo.
+## 3. Typography
 
-**La regla de la barra de estado.** El borde rojo izquierdo de 4px solo marca el elemento activo en las navegaciones verticales (menú móvil, ajustes, menú de sistemas). Los títulos de tarjeta no la llevan: ganan peso con la tipografía (Montserrat 700–800 en `fg`) o, si necesitan acento, con la línea roja de 1px del catálogo. Decidido tras la crítica de la ficha (2026-11-15) y ya aplicado a `cardTitle` y a los títulos de campaña, social e Inicio.
+- **Display / identidad:** Lilita One (respaldo Atkinson), solo para el logotipo y los nombres de sistema. No se usa en cifras de la ficha ni en titulares de página.
+- **Interfaz, encabezados y números:** Atkinson Hyperlegible Next.
+- **Prosa prolongada:** Literata (`prose` / `font-prose` en `Bbcode` y otras vistas de lectura).
 
-## Components
+Atkinson mejora la identificación de caracteres parecidos en estadísticas y modificadores (`+1`, `−1`, `11`), además de resultar adecuada para una interfaz densa.
 
-### Buttons
-- **Shape:** esquinas de control (6px).
-- **Primary:** fondo rojo dado, texto blanco y Montserrat 700, con 10 × 20px de relleno e icono opcional a la izquierda. Es una por zona.
-- **Hover / Focus:** pasa a rojo dado presionado en 150ms. El foco es un contorno de 2px en rojo brasa con 2px de separación (global en `:focus-visible`).
-- **Secondary:** panel con borde marcado y texto pergamino; en hover, el borde pasa a pergamino. Hay una variante compacta de 6 × 12px y texto de 14px para las acciones en línea.
-- **Catalog:** el botón «Ver detalles» es secundario (borde marcado, texto pergamino, 14px y sin mayúsculas): en el catálogo hay una docena por pantalla y ninguna es la acción principal.
-- **Disabled:** al 50 % de opacidad, sin hover.
+### 3.1 Escala tipográfica
 
-### Chips (filtros)
-- **Style:** son redondos, con borde `line` y texto ceniza; el contador va en 12px y negrita.
-- **State:** el activo lleva borde rojo, fondo rojo al 10 %, texto pergamino y el contador en rojo brasa. Por dentro son radios accesibles (`radiogroup`).
+| Rol | Token | Tamaño objetivo | Uso |
+| --- | --- | --- | --- |
+| Hero | `hero` | `clamp(40px, 4vw, 56px)` | Titulares promocionales en Explore; no usar como H1 universal. |
+| Display | `display` | 30–36px | Nombre visual de sistemas y piezas de identidad. |
+| Headline | `headline` | 32px (36px si el contexto lo necesita) | H1 de página. |
+| Title | `title` | 20px; hasta 24px en secciones protagonistas | Títulos de secciones y tarjetas. |
+| Body | `body` | **16px** | Texto estándar y formularios. |
+| Body compact | `body-compact` | 14px | Datos secundarios y áreas densas en Operate. |
+| Prose | `prose` | **16px+** | Lectura extensa de reglas, diarios y foro (Literata). |
+| Label | `label` | **14px** | Etiquetas y botones normales. |
+| Meta | `meta` | 13px | Metadatos y navegación compacta. |
+| Micro | `micro` | 12px | Contadores o anotaciones no esenciales; evitarlo para acciones y ayuda crítica. |
 
-### Cards / Containers
-- **Corner Style:** 12px.
-- **Background:** panel sobre surface.
-- **Shadow Strategy:** ninguna o `shadow-sm`; ver Elevation & Depth.
-- **Border:** 1px `line`, que pasa a `line-strong` en hover cuando la tarjeta es clicable.
-- **Internal Padding:** 20px en móvil y 24px desde `sm`.
+La prosa de reglas, foro y diario utiliza un tamaño no inferior a 16px, interlineado amplio y un ancho máximo de unos 68 caracteres (`max-w-[68ch]`). **No hacer que los textos extensos adopten el tamaño compacto de la ficha.**
 
-### Inputs / Fields
-- **Style:** fondo surface (hundido), borde de 1px `line-strong`, 6px y 10 × 12px de relleno. La etiqueta va encima en 14px semibold.
-- **Focus:** el borde pasa a rojo dado, sin halo.
-- **Error / Disabled:** el mensaje va debajo en 12px y en color peligro; el campo deshabilitado queda al 60 %.
+### 3.2 Reglas
 
-### Navigation
-- **Escritorio:** Montserrat 700 de 13px en mayúsculas con tracking. El activo va en blanco con un subrayado rojo de 3px abajo; en hover, el subrayado crece de izquierda a derecha.
-- **Móvil:** menú desplegable bajo la cabecera con filas de 12 × 20px e icono. El activo va en panel con la barra roja izquierda (la regla de la barra de estado, en Shapes).
+- Las mayúsculas con tracking se reservan a la navegación y controles muy compactos. Los títulos de sección y etiquetas normales se escriben con capitalización habitual.
+- No añadir etiquetas redundantes («FILTROS DE BÚSQUEDA») encima de un grupo que ya tiene un título claro.
+- Los números de recursos y modificadores tienen jerarquía visual propia; considerar cifras tabulares (`font-variant-numeric: tabular-nums`) en tablas, contadores y estadísticas.
+- Evitar romper títulos y cifras en líneas arbitrarias. Las abreviaturas deben tener nombre accesible o información contextual.
 
-### Tarjeta de catálogo (firma)
-- Panel de 12px y al menos 256px de alto. El texto va a la izquierda y el retrato ocupa el 60 % derecho, fundido por una máscara doble (izquierda y abajo) al 75 % de opacidad. En hover, el retrato sube al 100 % y el borde se marca, sin escalar.
-- El título va en Montserrat 800 de 20px, el libro en cursiva ceniza de 12px y debajo una línea roja de 1px que ocupa el 75 % del ancho.
+## 4. Spacing, Layout & Responsive
 
-## Do's and Don'ts
+### 4.1 Espaciado
 
-### Do:
-- **Do** usar los tokens (`fg`, `muted`, `panel`, `line`…) en vez de `white`, `gray-*` o valores `[#hex]`.
-- **Do** reservar el rojo dado para una acción principal por zona y para el estado activo.
-- **Do** usar el rojo brasa cuando el rojo tenga que ser texto o icono.
-- **Do** elevar cambiando de surface a panel y con un borde de 1px.
-- **Do** usar 6px en los controles, 12px en las tarjetas y redondo en los chips y avatares.
-- **Do** mantener las transiciones en 150–300ms y las animaciones de entrada (fade-up de 0,35s, fade-in de 0,2s y pop de 0,16s) solo al aparecer contenido. Con movimiento reducido, las entradas pasan a un fundido corto y solo se animan color y opacidad (`globals.css`).
-- **Do** usar las piezas de `formStyles` (`primaryButton`, `secondaryButton`, `ghostButton`, `iconButton` de 44px, `chip`, `badge`, `pageTitle`) antes que escribir las clases a mano.
-- **Do** comprobar cada pantalla de la ficha también al imprimir.
+La escala es la de Tailwind (1 unidad = 4px). No se definen alias con nombre (`sm`, `md`…): en Tailwind v4 chocarían en lectura con `max-w-sm`, `text-sm` o `rounded-md`, que significan otra cosa.
 
-### Don't:
-- **Don't** poner un segundo botón rojo junto al principal.
-- **Don't** escribir los títulos de sección en mayúsculas ni poner etiquetas encima de los títulos.
-- **Don't** anidar paneles del mismo tono ni añadir sombras para separar bloques.
-- **Don't** usar texto con degradado, brillos de color ni desenfoque decorativo.
-- **Don't** usar la barra roja izquierda en títulos ni en tarjetas; solo marca el activo en las navegaciones verticales.
-- **Don't** modificar los iconos de `public/assets/icons/light/`.
+| Px | Clase | Uso |
+| --- | --- | --- |
+| 4–8 | `1`, `2` | Icono con texto, microseparaciones, controles densos |
+| 12–16 | `3`, `4` | Separación de campos y elementos relacionados; relleno denso de la ficha |
+| 20–24 | `5`, `6` | Relleno de tarjetas y grupos habituales |
+| 32 | `8` | Separación entre secciones de un formulario o página |
+| 48–64 | `12`, `16` | Separación entre bloques grandes de Explore |
+
+Evitar valores fuera de la escala (`p-[18px]`, `gap-7`) salvo para alinear con un elemento de tamaño fijo.
+
+**Regla de ritmo:** cuanto más compleja y densa sea la tarea, más consistente y reducido el espaciado; cuanto más protagonismo editorial, más aire. No aplicar 64px indiscriminadamente a una ficha.
+
+### 4.2 Contenedores y rejillas
+
+- Contenedores centrados de referencia: ~1120px en Inicio y ~1200–1280px en Sistemas y catálogos, con un mínimo de 20px de margen lateral cuando el ancho lo permita.
+- En una landing de Explore se permiten cabeceras o banners más anchos que el contenido normal, respetando alineaciones y legibilidad.
+- Rejillas de 1–3 columnas según contenido y espacio disponible; preferir puntos de ruptura basados en ancho útil de tarjeta y no solo en dispositivo.
+- Detalle de un sistema: contenido principal + columna de accesos rápidos de hasta 20rem; sticky en escritorio si no tapa contenido, debajo o reordenada en móvil.
+- Paneles: 20px de relleno en móvil y 24px desde `sm`, con variantes densas de 16px para la ficha.
+- Navegación completa desde 1248px (`--breakpoint-nav: 78rem`); debajo, menú adaptado. Este breakpoint es de navegación y no debe dictar todos los layouts de la app.
+
+### 4.3 Reglas por pantalla
+
+- **Escritorio:** aprovechar el espacio para contenido + contexto, evitando líneas excesivamente largas.
+- **Tableta:** reducir columnas de forma progresiva; no trasladar sin cambios un diseño de tres columnas.
+- **Móvil:** priorizar una columna, acciones frecuentes accesibles, formularios sin desplazamiento horizontal y tablas con representación adaptada o scroll identificado cuando sea inevitable.
+- **Ficha:** conservar pestañas y `MobileCollapse` donde simplifiquen el recorrido; permitir acceder rápidamente a PV, tiradas y estados sin desplegar grandes secciones.
+- **Catálogo:** las tarjetas con imagen a la derecha pueden convertirse en imagen superior o en una composición más vertical; preservar orden de lectura y CTA.
+- **Create:** mostrar el progreso y la acción siguiente, pero sin ocultar errores o decisiones previas detrás de un control fijo.
+
+## 5. Elevation & Depth
+
+La profundidad se expresa en capas:
+
+1. `surface`: base de la página.
+2. `surface-inset`: campos y áreas hundidas.
+3. `panel`: tarjetas y grupos principales.
+4. `panel-raised`: submódulos necesarios dentro de paneles.
+5. `overlay`: elementos flotantes (popover, modal, menú, drawer) con sombra más marcada.
+
+El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y hover. La sombra `shadows.sm` solo se usa si aporta separación perceptible. Las sombras profundas (`shadows.overlay`) quedan reservadas para elementos flotantes, como el menú móvil o modales. **Solo existen estas dos sombras**: nada de variantes intermedias por componente ni halos de color (`rgba` de `brand`). Para impresión se eliminan.
+
+**Regla del escalón:** nunca anidar dos paneles indistinguibles del mismo tono. Primero probar espaciado o un separador; cuando el submódulo deba destacarse, utilizar `panel-raised` o `surface-inset` según su función.
+
+**Regla del trazo de marca:** los títulos de caja de ficha pueden llevar un trazo rojo de 24 × 2px. Es una firma de identidad, no un estado. No se reproduce indiscriminadamente en barras, acordeones o todos los encabezados. El escudo de CA conserva el uso de rojo brasa con relleno sutil.
+
+## 6. Shapes & Imagery
+
+- **Controles:** 6px.
+- **Tarjetas, paneles, diálogos y ficha:** 12px.
+- **Chips, avatares y algunos contadores:** redondos.
+- **Botones flotantes:** redondos cuando su uso sea reconocible y accesible.
+
+### Ilustraciones
+
+- Las ilustraciones de clases y especies pueden fundirse con el panel por una máscara lateral/inferior. Nunca incrustar texto funcional dentro de la imagen: títulos, metadatos y CTA van en HTML/CSS.
+- **Explore:** admite ilustraciones hero, banners, composiciones más editoriales y capas con gradientes de contraste para separar texto de arte.
+- **Create:** ilustraciones pequeñas o contextuales para reforzar la elección; no deben desplazar información o progreso.
+- **Operate:** imágenes reducidas y secundarias; la ficha y los datos tienen prioridad.
+- **Read:** el contenido escrito domina; imágenes solo si aportan información o contexto real.
+- No utilizar brillos, blur o animación decorativa constante. Una máscara de imagen o un degradado legible no equivale a un efecto gratuito.
+- Siempre describir las imágenes informativas con texto alternativo; las puramente decorativas deben quedar fuera del árbol accesible.
+
+**Regla de la barra de estado:** la barra roja izquierda de 4px identifica el activo en navegación vertical (menú móvil, ajustes, sistemas). No se aplica a títulos ni a cualquier tarjeta seleccionada sin un patrón de selección definido.
+
+## 7. Components
+
+### 7.1 Buttons & actions
+
+- **Primary:** `brand`, texto blanco, Atkinson 700 de 14px (16px cuando el contexto lo necesite), esquinas de 6px y padding habitual de 10 × 20px. Una acción principal por unidad de decisión.
+- **Secondary:** `panel`, borde `line-strong`, texto `fg`, 14px, con versión compacta de 6 × 12px cuando proceda.
+- **Ghost / tertiary:** acción de bajo énfasis, sin caja permanente, pero con foco y área interactiva reconocibles.
+- **Destructive:** color y lenguaje explícitos de peligro; requerir confirmación solo cuando el daño no sea fácilmente reversible.
+- **Hover:** cambios de color o borde en ~150ms; sin escalado ornamental.
+- **Focus:** anillo global visible `:focus-visible` de 2px `brand-soft` (`focus.ring`), con separación de 2px (`focus.offset`), evitando recortes por `overflow-hidden`. No eliminarlo cuando un componente define su propio borde.
+- **Disabled:** reducir protagonismo, impedir activación y explicar la causa cuando no sea evidente; no usar solo opacidad si el contenido debe seguir leyéndose.
+- **Loading:** conservar anchura, desactivar dobles envíos y ofrecer un estado reconocible («Guardando…»).
+
+### 7.2 Inputs & forms
+
+- **Campo:** fondo `surface-inset` (o `surface` en componentes existentes hasta su migración), borde de 1px `line-strong`, radio 6px, padding 10 × 12px, altura mínima de 44px.
+- **Etiqueta:** encima del campo, Atkinson 700 de 14px (`label`), vinculada con `htmlFor` / `id` o equivalente.
+- **Ayuda contextual:** debajo y antes del error, en lenguaje claro; no depender de placeholder para explicar el campo.
+- **Focus:** conservar el anillo global de foco y usar también un cambio de borde a `brand` si mejora la localización.
+- **Error:** mensaje concreto debajo del campo, icono o texto de error y `aria-describedby`/`aria-invalid`; no expresar el fallo solo con rojo.
+- **Disabled / read-only:** distinguir visual y semánticamente. Un valor de solo lectura debe seguir siendo legible y seleccionable.
+- **Autoguardado:** indicar «Guardando», «Guardado» y «No se pudo guardar» cuando sea aplicable; ofrecer recuperación/reintento.
+
+### 7.3 Chips, filters & tabs
+
+- **Chip:** borde `line`, texto `muted`, redondo; contador compacto cuando haga falta.
+- **Activo:** borde `brand`, fondo `brand-bg` (rojo al 10 %), texto `fg`, contador `brand-soft`, y un icono de marca (✓) o `aria-pressed` para no depender del color.
+- El chip mide unos 28px de alto; en táctil, ampliar su área interactiva hasta 44px con padding vertical o un pseudo-elemento, sin cambiar su tamaño visual.
+- Los filtros de selección exclusiva pueden usar `radiogroup`; los de selección múltiple deben usar semántica de checkbox/toggle según interacción real.
+- Las pestañas implementan semántica `tablist` / `tab` / `tabpanel`, navegación por teclado y estados activos claros. Una navegación de enlaces no debe fingir ser una pestaña ARIA.
+- Mostrar opciones y filtros activos de forma que puedan quitarse sin reiniciar todo el formulario.
+
+### 7.4 Cards & catalog
+
+- **Base:** `panel`, radio 12px, borde `line`, padding 20px móvil / 24px escritorio. Hover `line-strong` solo si la tarjeta es interactiva.
+- **Tarjeta compacta:** variante con padding de 16px y jerarquía de datos explícita (por ejemplo, módulos de la ficha).
+- **Disposición del catálogo:** tarjetas cuadradas, tres por fila en escritorio. Para arreglar un problema de contenido no se ensancha la tarjeta: se recorta el texto o se elige la variante apilada.
+- **Catálogo / apilada (prioritaria cuando hay densidad de metadatos):** imagen en cabecera superior y texto/chips debajo sobre `panel` plano. Preferir esta variante siempre que la tarjeta incluya múltiples etiquetas de rasgos o descripciones de más de 2 líneas, garantizando contraste pleno sin competir con zonas luminosas de la ilustración.
+- **Catálogo / retrato lateral (firma):** tarjeta de al menos 256px en contextos amplios con textos breves; texto a la izquierda y arte a la derecha, fundido mediante una máscara opaca que cubra al menos el 65 % izquierdo de la tarjeta. El retrato puede pasar de ~75 % a 100 % de opacidad en hover, sin zoom.
+- **Editorial / destacada:** variante para Explore o campañas con imagen protagonista, overlay de contraste y CTA perfectamente legible.
+- No envolver botones o enlaces dentro de otro enlace de tarjeta. Elegir una superficie clicable o acciones independientes, con áreas de interacción inequívocas.
+- Si toda la tarjeta es clicable, también debe permitir foco y activación con teclado.
+
+### 7.5 Navigation
+
+- **Escritorio:** Atkinson 700 de 13px en mayúsculas con tracking. Activo en `fg` con subrayado `brand` de 3px; hover discreto.
+- **Móvil:** menú accesible con filas cómodas de pulsar, icono opcional y activo mediante barra roja izquierda. Debe cerrarse al navegar, con Escape y al gestionar el foco cuando corresponda.
+- **Jerarquía:** navegación global separada de navegación de sistema, campaña o ficha; no presentar varias barras de navegación compitiendo por atención.
+- **Contexto:** breadcrumbs o enlace «Volver» cuando el recorrido tenga más de un nivel y la ubicación no sea evidente.
+- **Posición:** la navegación global va siempre arriba. No se usan rail lateral ni barra inferior.
+- **Asistente:** el asistente de chat es un botón flotante redondo, abajo a la derecha, fuera del menú. No debe tapar el CTA principal ni la barra de guardado: si coinciden, el botón sube.
+
+### 7.6 PageHeader
+
+Patrón común de encabezado: título H1 único, descripción opcional, navegación contextual o breadcrumb y una acción primaria si la pantalla la necesita. En Explore puede acompañarse de un bloque editorial o ilustración; en Operate debe ser más compacto. No duplicar el título con etiquetas superiores redundantes.
+
+### 7.7 EmptyState
+
+Cuando no haya personajes, campañas, amigos, búsquedas o mensajes, mostrar:
+- Título explícito que explique qué falta.
+- Breve texto que diga qué puede hacer la persona.
+- Acción pertinente («Crear personaje», «Explorar sistemas», «Limpiar filtros»).
+- Icono o ilustración opcional acorde al modo; nunca un vacío ambiguo.
+
+Diferenciar vacío inicial, búsqueda sin resultados, error de carga y falta de permisos: son situaciones distintas.
+
+### 7.8 Stepper & guided flows
+
+Para Create (creación de personaje, subida de nivel, configuración de campaña):
+- Mostrar nombre y posición de los pasos y cuáles están completos, pendientes o requieren revisión.
+- Permitir volver sin perder datos; impedir avanzar solo si faltan requisitos reales, explicando cuáles.
+- El paso actual tiene título, explicación breve, campos y una decisión primaria clara.
+- Cuando sea útil, mantener un resumen de elecciones visible en escritorio y plegable en móvil.
+- Guardar borradores y tratar abandono, recarga y errores de guardado explícitamente.
+- En «Subir de nivel», separar acciones irreversibles de «Continuar» y «Confirmar».
+
+### 7.9 Feedback, loading & states
+
+- **Toast:** confirmaciones breves y no críticas. No esconder un error que requiere reparación dentro de un toast efímero.
+- **Alert / inline error:** problemas persistentes, de conexión, permisos o validación, con remedio claro.
+- **Skeleton:** reproducir la estructura aproximada del contenido cuando la espera sea perceptible; evitar parpadeos.
+- **Loading inline:** usarlo para acciones cortas manteniendo estable el layout.
+- **Success:** confirmar el resultado con texto, no solo un icono o un cambio de color.
+- **Optimistic update:** solo si existe reversión o recuperación comprensible ante fallo.
+
+### 7.10 Dialog, drawer & popover
+
+- **Dialog:** para decisiones concentradas o confirmaciones, con título claro, foco inicial apropiado, Escape cuando no provoque pérdida accidental y retorno del foco al elemento de origen.
+- **Drawer:** para tareas secundarias o navegación, especialmente cuando un modal estrecharía excesivamente el contenido.
+- **Popover:** para información y controles breves, nunca para formularios complejos sin espacio o accesibilidad suficiente.
+- Limitar anchos, evitar acciones principales fuera de la vista y bloquear la interacción con el fondo cuando sea modal.
+
+### 7.11 StatCard, RollButton & resources
+
+- **StatCard:** rótulo, valor principal, unidad/denominador y estado cuando proceda; usar cifras tabulares y no confiar solo en el color.
+- **Diferenciación de competencias (Mod vs. Salv.):** en bloques de características, las tiradas de salvación con competencia deben distinguirse visualmente del modificador base mediante superficie `panel-raised`, borde `line-strong` y un icono de escudo junto a la etiqueta.
+- **RollButton:** la tirada se percibe como acción inequívoca (encapsulada en superficie interactiva con borde `line` y hover `line-strong`). En pantallas táctiles, su área interactiva es al menos de 44 × 44px, incluida la variante `inline`.
+- **Recursos (PV, usos, espacios de conjuro, carga):** mostrar valor actual y máximo, acciones inmediatas y una barra de progreso integrada con umbrales semánticos (`success` > 50 %, `warning` 25–50 %, `danger` < 25 % para PV; inversión progresiva de alerta al acercarse al límite de carga). Los cambios deben actualizar el estado sin retrasos ornamentales.
+- Deshacer/confirmar se decide por consecuencias: las acciones frecuentes y reversibles no necesitan un modal por defecto.
+
+### 7.12 Responsive tables
+
+- En pantallas amplias, columnas con encabezados y alineación consistente de números.
+- En móvil, transformar a filas apiladas/tarjetas si la relación campo-valor se conserva; si el scroll horizontal es imprescindible, hacerlo perceptible y mantener encabezados/contexto.
+- No truncar datos críticos (costes, modificadores, nombre de recurso) sin forma accesible de verlos completos.
+- Filtrar, ordenar y paginar con controles etiquetados y accesibles.
+
+### 7.13 Horizontal carousels
+
+Para listas de acceso rápido que no deban empujar el contenido principal hacia abajo (como borradores recientes en «Mis personajes»):
+- **Una sola fila:** usar *CSS Scroll Snap* (`scroll-snap-type: x proximity`; `mandatory` atrapa la rueda y el trackpad entre tarjetas), ocultando la barra de desplazamiento nativa, mostrando 4 tarjetas en escritorio, ~2,2 en tableta y ~1,2 (`82%` de ancho) en móvil para insinuar continuidad.
+- **Controles en cabecera:** botones `‹` y `›` de 32 × 32px visuales (área de 44 × 44px) con borde `line-strong`, con nombre accesible («Anteriores» / «Siguientes»), alineados a la derecha del título de sección. En los extremos se desactivan con el atributo `disabled` (no basta `pointer-events: none`: el botón seguiría activándose con el teclado) y se atenúan a `opacity: 0.35`.
+- **Máscaras de desbordamiento:** degradados laterales dinámicos desde `surface` hacia transparente en los bordes izquierdo y derecho únicamente cuando existan tarjetas ocultas en esa dirección.
+- **Teclado:** las tarjetas siguen siendo enfocables en orden; al recibir foco, la fila se desplaza para mostrarlas completas.
+
+## 8. Accessibility & Interaction
+
+### 8.1 Objetivos táctiles y teclado
+
+- **Objetivo de diseño:** áreas interactivas de **44 × 44px** para controles frecuentes en móvil y superficies táctiles, no solo los dados; pueden ser visualmente más pequeños si el área de interacción cumple.
+- Los enlaces y botones de escritorio también deben tener foco perceptible y separación suficiente para evitar errores de puntería.
+- Todas las acciones tienen equivalente de teclado; orden de foco lógico, sin trampas ni saltos inesperados.
+- Los iconos sin texto poseen nombre accesible; los decorativos se ocultan a lectores de pantalla.
+- Lo destructivo (por ejemplo borrar nivel o personaje) se separa espacialmente de lo frecuente (subir nivel, guardar, lanzar dado).
+
+### 8.2 Color, estados y legibilidad
+
+- Comprobar contraste de texto normal ≥4,5:1 y de texto grande ≥3:1; componentes gráficos y límites esenciales deben llegar a 3:1 cuando sea pertinente.
+- No usar solo color para error, éxito, selección, concentración o PV bajos.
+- No reducir información indispensable a 12px ni confiar en placeholders como etiquetas.
+- Mantener el diseño funcional con zoom de texto, reflow y en los tamaños de pantalla previstos.
+
+### 8.3 Motion
+
+- Transiciones habituales de 150–300ms (`motion.fast` para hover y foco, `motion.base` para menús, `motion.slow` como máximo para diálogos y drawers); entradas existentes: fade-up ~0,35s, fade-in ~0,2s, pop ~0,16s, solo cuando el contenido aparece.
+- Animar estados, no retrasar interacciones. No animar indiscriminadamente cada tarjeta de una lista larga.
+- Con `prefers-reduced-motion: reduce`, eliminar desplazamientos, escalados y movimiento no esencial; puede permanecer un cambio instantáneo o fundido breve si no genera molestias.
+
+### 8.4 Impresión y exportación
+
+- Ficha con fondo claro, tinta de alto contraste, sin navegación, menús ni botones de acción.
+- Conservar agrupación semántica, etiquetas de estadísticas y lectura de estados sin depender del color.
+- Evitar cortes dentro de paneles críticos y verificar saltos de página.
+- La exportación a PDF replica los criterios de lectura de la versión impresa.
+
+## 9. Aplicación por área del producto
+
+### Inicio público (Explore)
+
+Explicar qué es Roll2Go, para quién es y qué puede hacer la persona. Priorizar propuesta de valor, CTA principal y muestra de capacidades, sin convertir el inicio en una cuadrícula uniforme de paneles. Permitir una ilustración protagonista, muestras visuales y accesos al catálogo. La densidad es menor que en la ficha.
+
+### Inicio con sesión (Explore + Operate)
+
+Priorizar continuar tareas: personajes recientes, campañas activas, invitaciones o acciones pendientes. Puede incluir descubrimiento debajo, pero el primer bloque responde «¿qué quiero hacer ahora?». No replicar sin más el landing público.
+
+### Catálogos y detalle de sistema (Explore + Read)
+
+Tarjetas con retratos, filtros claros y resultados fáciles de escanear. En detalle, fichas más informativas y contenidos extensos con ancho de lectura controlado. Las tarjetas no tienen que usar todas la misma composición visual.
+
+### Crear personaje y subir de nivel (Create)
+
+Pasos reconocibles, validación próxima al campo, explicaciones accesibles, borradores recuperables y resumen de decisiones. En acciones críticas, distinguir «Guardar», «Continuar» y «Confirmar» según el resultado real.
+
+### Ficha de personaje (Operate)
+
+Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros, estados y recursos. La densidad es deliberada, pero las áreas táctiles y etiquetas siguen siendo accesibles. El arte no compite con los números.
+
+### Campañas y comunidad (Explore + Create + Read)
+
+Las portadas e identidades de campaña pueden ser expresivas. Los formularios de creación e invitación siguen Create. El diario y el foro siguen Read. El contenido social debe distinguir estados de relación, mensajes, permisos y privacidad sin códigos visuales ambiguos.
+
+## 10. Do's and Don'ts
+
+### Do
+
+- **Do** usar tokens de diseño en lugar de colores y tamaños sueltos.
+- **Do** elegir el modo adecuado antes de componer una pantalla nueva.
+- **Do** reservar una acción primaria por unidad de decisión, no por página entera.
+- **Do** usar 16px para contenido normal y 14px solo cuando la densidad esté justificada.
+- **Do** crear profundidad con escalones de superficie, bordes y composición.
+- **Do** permitir ilustraciones significativas en Explore sin entorpecer la lectura.
+- **Do** reutilizar `formStyles` (`primaryButton`, `secondaryButton`, `ghostButton`, `iconButton`, `chip`, `badge`, `pageTitle`) mientras se amplía el catálogo de componentes.
+- **Do** comprobar estados vacíos, carga, fallo, foco, móvil e impresión de cada flujo relevante.
+
+### Don't
+
+- **Don't** adoptar la densidad de la ficha en Inicio, registro o formularios extensos.
+- **Don't** poner dos CTA rojos compitiendo dentro de una misma decisión.
+- **Don't** usar rojo de marca como texto pequeño sobre fondo oscuro.
+- **Don't** anidar paneles sin contraste tonal o separación estructural.
+- **Don't** escribir títulos normales en mayúsculas ni duplicar encabezados con etiquetas decorativas.
+- **Don't** incrustar texto funcional dentro de banners e ilustraciones.
+- **Don't** abusar de efectos, brillos, degradados de texto, sombras grandes o animaciones no informativas.
+- **Don't** usar barra roja izquierda en títulos o tarjetas genéricas: pertenece a navegación vertical activa.
+- **Don't** modificar los iconos existentes de `public/assets/icons/light/` sin una decisión explícita de rediseño.
+
+## 11. Implementación y migración
+
+Este documento define **la guía objetivo**. Editarlo no cambia por sí mismo el código actual de Roll2Go. Las ampliaciones requieren revisar tokens de Tailwind/CSS, componentes compartidos y pantallas afectadas.
+
+**Estado de la migración** (`app/globals.css`):
+- Hecho: `surface-inset`, `panel-raised`, `overlay`, `shadow-sm` y `shadow-overlay` están registrados; `line-strong` (`#66736f` → `#6c7975`) y `danger` (`#f45d5d` → `#f56464`) tienen ya los valores nuevos.
+- Hecho: los campos de formulario usan `surface-inset`; menús, popovers, tooltips, diálogos y barras fijas usan `overlay` + `shadow-overlay`; no quedan sombras sueltas ni halos rojos, y las tarjetas ya no se elevan en hover (solo cambia el borde).
+- Excepciones deliberadas: el relleno de autocompletado de `AuthField` y la máscara de `ImageCropper` usan `box-shadow` como técnica, no como sombra; el logotipo sobre la portada del sistema conserva `drop-shadow` para separarse del arte.
+- Pendiente: usar `panel-raised` en submódulos (salvaciones con competencia, bloques anidados).
+
+**Orden sugerido:**
+1. Registrar tokens nuevos (`surface-inset`, `panel-raised`, `overlay`, `shadow-sm`, `shadow-overlay`) y ajustar `line-strong` y `danger`.
+2. Actualizar tipografía base y botones sin alterar las medidas compactas de la ficha.
+3. Extender los estilos compartidos y documentar estados de foco, error, carga y deshabilitado.
+4. Implementar `PageHeader`, `EmptyState`, `Stepper`, `StatCard`, `ResponsiveTable` y patrones de diálogo.
+5. Aplicar los modos por pantalla y revisar escritorio, móvil y táctil.
+6. Auditar contraste, teclado, lectores de pantalla, movimiento reducido e impresión.
+
+### 11.1 Referencia rápida de tokens en código
+
+Para evitar valores dispersos, mapear siempre los tokens del sistema a variables CSS o utilidades semánticas:
+
+| Token | Valor | Variable CSS | Uso habitual en utilidades |
+| --- | --- | --- | --- |
+| `surface` | `#14181a` | `--color-surface` | `bg-surface` (fondo de página) |
+| `surface-inset` | `#111517` | `--color-surface-inset` | `bg-surface-inset` (inputs, huecos) |
+| `panel` | `#1d2326` | `--color-panel` | `bg-panel` (tarjetas base) |
+| `panel-raised` | `#262d30` | `--color-panel-raised` | `bg-panel-raised` (submódulos, salvaciones) |
+| `overlay` | `#262d30` | `--color-overlay` | `bg-overlay` (modales, popovers, menús) |
+| `fg` / `muted` | `#f2f4f3` / `#b4bdbb` | `--color-fg` / `--color-muted` | `text-fg`, `text-muted` |
+| `line` / `line-strong` | `#36403f` / `#6c7975` | `--color-line` / `--color-line-strong` | `border-line`, `hover:border-line-strong` |
+| `brand` / `brand-soft` | `#d0303a` / `#f27474` | `--color-brand` / `--color-brand-soft` | `bg-brand`, `text-brand-soft`, `bg-brand/10` |
+| `danger` / `success` / `warning` | `#f56464` / `#6fd08c` / `#e0a33a` | `--color-danger` … | `text-danger`, `bg-danger/10` |
+| `rounded.control` / `rounded.card` | 6px / 12px | (Tailwind) | `rounded-md`, `rounded-xl` |
+| `shadows.sm` / `shadows.overlay` | ver arriba | `--shadow-sm` / `--shadow-overlay` | `shadow-sm`, `shadow-overlay` |
+
+**Compatibilidad:** los valores originales de marca, `surface`, `panel`, `fg`, `muted`, `line` y radios se han conservado. Las nuevas capas y estilos son propuestas a implementar, no afirmaciones de que ya existan en el proyecto. Las notas de fechas, ramas y migraciones históricas pertenecen a un `CHANGELOG.md` o registro de decisiones, no a las reglas normativas de este archivo.

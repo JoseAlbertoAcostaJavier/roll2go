@@ -1,13 +1,13 @@
 "use client";
 
-import { Minus, Plus, TriangleAlert } from "lucide-react";
+import { Minus, Plus, Shield, Sword, TriangleAlert } from "lucide-react";
 import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import { effectiveContainer } from "@/lib/rules/dnd2024/sheet/inventory";
-import type { InventoryGroup, ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
+import { isArmorType, type InventoryGroup, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { itemTypeName, rarityName, weaponPropertyName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import OrderedSection from "./OrderedSection";
-import { switchThumb, switchTrack, tagChip } from "./statUi";
+import { tagChip, toggleIcon } from "./statUi";
 
 const LB_TO_KG = 0.4536;
 export const fmt = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
@@ -112,16 +112,16 @@ function Row({ line: l, data, where, readOnly, actions, onOpen }: {
       {canEquip && (readOnly ? (
         <span className={`shrink-0 text-xs font-semibold ${l.equipped ? "text-success" : "text-muted"}`}>{l.equipped ? "Equipado" : "—"}</span>
       ) : (
-        <label className={`${switchTrack} print:hidden`}>
-          <input
-            type="checkbox"
-            className="peer sr-only"
-            checked={l.equipped}
-            aria-label={`Equipar ${l.name}`}
-            onChange={(e) => actions.equip(l.id, e.target.checked)}
-          />
-          <span aria-hidden="true" className={switchThumb} />
-        </label>
+        <button
+          type="button"
+          aria-pressed={l.equipped}
+          aria-label={`Equipar ${l.name}`}
+          title={l.equipped ? "Equipado: pulsa para quitártelo" : "Equipar"}
+          onClick={() => actions.equip(l.id, !l.equipped)}
+          className={`${toggleIcon} print:hidden`}
+        >
+          {isArmorType(data?.type) ? <Shield size={16} aria-hidden="true" /> : <Sword size={16} aria-hidden="true" />}
+        </button>
       ))}
       <div className="min-w-40 flex-1">
         <button

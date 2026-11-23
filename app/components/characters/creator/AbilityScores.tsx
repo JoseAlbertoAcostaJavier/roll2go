@@ -270,7 +270,7 @@ export default function AbilityScores({
                     {usesPool ? (
                       <select
                         aria-label={`Valor de ${NAMES[a]}`}
-                        className="w-full rounded-md border border-line-strong bg-surface px-2 py-2 text-center font-bold text-fg focus:border-brand focus:outline-none disabled:opacity-60"
+                        className="w-full rounded-md border border-line-strong bg-surface-inset px-2 py-2 text-center font-bold text-fg focus:border-brand focus:outline-none disabled:opacity-60"
                         value={selected[i] ?? ""}
                         disabled={pool.length === 0}
                         onChange={(e) => (e.target.value === "" ? clear(a) : place(a, pool[Number(e.target.value)]))}
@@ -398,7 +398,7 @@ function PoolChip({ value, used, dice }: { value: number; used: boolean; dice?: 
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-20 mb-2 flex -translate-x-1/2 gap-1 rounded-md border border-line bg-panel p-2 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        className="pointer-events-none invisible absolute bottom-full left-1/2 z-20 mb-2 flex -translate-x-1/2 gap-1 rounded-md border border-line bg-overlay p-2 opacity-0 shadow-overlay transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
       >
         {dice.map((n, i) => (
           <span

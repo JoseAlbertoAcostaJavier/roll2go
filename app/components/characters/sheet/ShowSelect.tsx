@@ -20,7 +20,7 @@ export default function ShowSelect({ label, param, options }: {
         aria-label={label}
         value={value}
         onChange={(e) => setSheetParams({ [param]: e.target.value === "todo" ? null : e.target.value })}
-        className="min-h-10 rounded-md border border-line-strong bg-surface px-2 py-2 text-sm font-semibold text-fg focus:border-brand focus:outline-none"
+        className="min-h-10 rounded-md border border-line-strong bg-surface-inset px-2 py-2 text-sm font-semibold text-fg focus:border-brand focus:outline-none"
       >
         {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>

@@ -19,7 +19,7 @@ export default function SaveBar({
   return (
     <div
       className={`z-20 -mx-1 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 transition-colors ${
-        dirty ? "sticky bottom-3 border-line-strong bg-panel shadow-[0_12px_30px_rgba(0,0,0,0.6)]" : "border-transparent"
+        dirty ? "sticky bottom-3 border-line-strong bg-overlay shadow-overlay" : "border-transparent"
       }`}
     >
       <button type="submit" disabled={loading || !dirty} className={primaryButton}>

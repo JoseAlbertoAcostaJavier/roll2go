@@ -56,7 +56,7 @@ function PdfPage({ doc, number, scale, onVisible }: { doc: PDFDocumentProxy; num
     return () => observer.disconnect();
   }, [number, onVisible]);
 
-  return <canvas ref={canvas} id={`pdf-page-${number}`} aria-label={`Página ${number}`} role="img" className="block max-w-none bg-white shadow-lg" />;
+  return <canvas ref={canvas} id={`pdf-page-${number}`} aria-label={`Página ${number}`} role="img" className="block max-w-none bg-white shadow-sm" />;
 }
 
 /* Visor de PDF: pinta cada página con pdf.js, con paginación, zoom, descarga e impresión. */

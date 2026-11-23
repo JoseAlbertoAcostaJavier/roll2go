@@ -63,8 +63,8 @@ describe("derive", () => {
     expect(d.skills).toHaveLength(18);
     expect(d.skills.filter((s) => s.proficiency === 1).map((s) => s.id).sort())
       .toEqual(["athletics", "insight", "intimidation", "perception", "religion"]);
-    expect(d.skills.find((s) => s.id === "athletics")).toEqual({ id: "athletics", ability: "str", proficiency: 1, total: 4 });
-    expect(d.skills.find((s) => s.id === "stealth")).toEqual({ id: "stealth", ability: "dex", proficiency: 0, total: 2 });
+    expect(d.skills.find((s) => s.id === "athletics")).toEqual({ id: "athletics", ability: "str", proficiency: 1, half: false, manual: false, total: 4 });
+    expect(d.skills.find((s) => s.id === "stealth")).toEqual({ id: "stealth", ability: "dex", proficiency: 0, half: false, manual: false, total: 2 });
   });
   it("pericia: competencia 2 y bonificador doble", () => {
     const r = derive(v2(build(), [{ type: "expertise", source: "x", value: ["athletics"] }]), build());
@@ -301,20 +301,23 @@ describe("derive", () => {
       const { s5, entries } = monkCase();
       const r = derive(s5, entries);
       // DES 16 (+3) frente a FUE 15 (+2); competencia +3 a nivel 5
-      expect(attack(r, "Lanza")).toMatchObject({ bonus: 6, damage: "1d8+3 / 1d8+3 (dos manos)" });
+      expect(attack(r, "Lanza (1 mano)")).toMatchObject({ bonus: 6, damage: "1d8+3" });
+      expect(attack(r, "Lanza (2 manos)")).toMatchObject({ bonus: 6, damage: "1d8+3", variant: "twoHanded" });
       expect(attack(r, "Espada corta")).toMatchObject({ bonus: 6, damage: "1d8+3" });
       // La espada larga no es arma de monje ni tiene competencia
-      expect(attack(r, "Espada larga")).toMatchObject({ bonus: 2, damage: "1d8+2 / 1d10+2 (dos manos)" });
+      expect(attack(r, "Espada larga (1 mano)")).toMatchObject({ bonus: 2, damage: "1d8+2" });
+      expect(attack(r, "Espada larga (2 manos)")).toMatchObject({ bonus: 2, damage: "1d10+2" });
       expect(attack(r, "Ataque sin armas").damage).toBe("1d8+3");
     });
     it("con escudo o armadura no se aplican las Artes marciales", () => {
       const { s5, entries } = monkCase();
       s5.inventory.items.push(line("item:shield|xphb", "Escudo", 1, true));
       const r = derive(s5, entries);
-      expect(attack(r, "Lanza")).toMatchObject({ bonus: 5, damage: "1d6+2 / 1d8+2 (dos manos)" });
+      expect(attack(r, "Lanza (1 mano)")).toMatchObject({ bonus: 5, damage: "1d6+2" });
+      expect(attack(r, "Lanza (2 manos)")).toMatchObject({ bonus: 5, damage: "1d8+2" });
       expect(attack(r, "Ataque sin armas")).toMatchObject({ bonus: 5, damage: "3" });
       s5.inventory.items.at(-1)!.ref = ref("item:studded leather armor|xphb");
-      expect(attack(derive(s5, entries), "Lanza").damage).toBe("1d6+2 / 1d8+2 (dos manos)");
+      expect(attack(derive(s5, entries), "Lanza (2 manos)").damage).toBe("1d8+2");
     });
   });
 

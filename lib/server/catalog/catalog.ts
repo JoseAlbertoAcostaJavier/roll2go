@@ -196,10 +196,10 @@ export async function listActions(books: string[]): Promise<CatalogEntry[]> {
   });
 }
 
-/** Especies, clases o subclases de los libros dados, completas (con descripción) y válidas, para las páginas de la sección Sistemas. */
-export async function listFullEntries(books: string[], kind: "species" | "class" | "subclass" | "optionalFeature" | "feat"): Promise<CatalogEntry[]> {
+/** Especies, legados, clases, subclases, rasgos opcionales, dotes o trasfondos de los libros dados, completas (con descripción) y válidas, para las páginas de la sección Sistemas. */
+export async function listFullEntries(books: string[], kind: "species" | "lineage" | "class" | "subclass" | "optionalFeature" | "feat" | "background"): Promise<CatalogEntry[]> {
   const ids = validIds(books);
-  return cachedList("rules-full-v1", [kind], ids, async (names) => {
+  return cachedList("rules-full-v5", [kind], ids, async (names) => {
     const docs = (await BookEntry.find({ book: { $in: ids }, kind, ...NOT_SUPERSEDED })
       .select("-foundry")
       .sort({ nameLower: 1 })
@@ -217,6 +217,7 @@ export async function listSpellRows(books: string[], list: string): Promise<Spel
 
 type FullEntryDoc = EntryDoc & {
   description?: string;
+  lore?: string;
   descriptionEs?: string;
   identifier?: string;
   parent?: { book: unknown; key: string };
@@ -227,6 +228,7 @@ const toEntry = (d: FullEntryDoc, bookName: string): CatalogEntry => ({
   ...toOption(d, bookName, true),
   description: d.description ?? "",
   descriptionEs: d.descriptionEs ?? "",
+  lore: d.lore ?? "",
   identifier: d.identifier ?? "",
   page: d.page ?? null,
   parent: d.parent ? { book: String(d.parent.book), key: d.parent.key } : null,

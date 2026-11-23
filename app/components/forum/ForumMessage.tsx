@@ -6,6 +6,7 @@ import { CornerDownRight, LoaderCircle, Pencil, Pin, PinOff, Reply } from "lucid
 import Bbcode from "@/app/components/ui/Bbcode";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import ForumPostForm from "@/app/components/forum/ForumPostForm";
+import { useForumReply } from "@/app/components/forum/ForumComposer";
 import LocalDate from "@/app/components/ui/LocalDate";
 import Reactions from "@/app/components/forum/Reactions";
 import UserLink from "@/app/components/ui/UserLink";
@@ -17,7 +18,7 @@ const action =
 export default function ForumMessage({ campaignId, data }: { campaignId: string; data: ForumMessageData }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [replying, setReplying] = useState(false);
+  const { replyTo } = useForumReply();
   const [pinning, setPinning] = useState(false);
   const [pinError, setPinError] = useState("");
 
@@ -45,7 +46,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
   return (
     <article
       id={`msg-${data.id}`}
-      className={`scroll-mt-24 animate-fade-up rounded-lg border bg-surface p-5 transition-colors target:border-brand target:shadow-[0_0_0_3px_rgba(208,48,58,0.2)] ${
+      className={`scroll-mt-24 animate-fade-up rounded-lg border bg-surface transition-colors ${data.isRoot ? "p-5" : "px-4 py-3"} target:border-brand target:ring-3 ring-brand/20 ${
         data.isRoot && data.pinned ? "border-brand/60" : "border-line"
       }`}
     >
@@ -109,17 +110,24 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
       )}
 
       {!editing && (
-        <footer className="mt-4 space-y-3 border-t border-line pt-3">
+        <footer className={`space-y-3 ${data.isRoot ? "mt-4 border-t border-line pt-3" : "mt-2"}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Reactions campaignId={campaignId} postId={data.id} initial={data.reactions} />
 
             <div className="flex flex-wrap items-center gap-2">
               {data.isRoot ? (
-                <a href="#responder" className={action}>
+                <a href="#responder" onClick={() => replyTo(null)} className={action}>
                   <Reply size={14} aria-hidden="true" /> Responder
                 </a>
               ) : (
-                <button type="button" onClick={() => setReplying((r) => !r)} aria-expanded={replying} className={action}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    replyTo({ id: data.id, label: `${data.author?.displayName ?? "un participante eliminado"} (#${data.number})` })
+                  }
+                  aria-controls="responder"
+                  className={action}
+                >
                   <Reply size={14} aria-hidden="true" /> Responder
                 </button>
               )}
@@ -154,17 +162,6 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
           </div>
           {pinError && <p className="text-xs text-danger" role="alert">{pinError}</p>}
 
-          {replying && (
-            <div className="rounded-md border border-line bg-panel p-4">
-              <ForumPostForm
-                campaignId={campaignId}
-                kind="reply"
-                parent={data.rootId}
-                replyTo={data.id}
-                onDone={() => setReplying(false)}
-              />
-            </div>
-          )}
         </footer>
       )}
     </article>

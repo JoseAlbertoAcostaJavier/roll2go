@@ -93,7 +93,7 @@ export default function PersonMenu({ username, displayName, isFriend, sentReques
         <div
           role={pending ? "dialog" : "menu"}
           aria-label={pending ? pending.question : `Acciones con ${displayName}`}
-          className="absolute right-0 top-10 z-30 w-60 animate-pop rounded-md border border-line-strong bg-panel p-1 shadow-[0_12px_30px_rgba(0,0,0,0.5)]"
+          className="absolute right-0 top-10 z-30 w-60 animate-pop rounded-md border border-line-strong bg-overlay p-1 shadow-overlay"
         >
           {pending ? (
             <div className="p-2 text-sm">

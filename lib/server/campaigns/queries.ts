@@ -220,7 +220,18 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, 
     }))
     .sort((a, b) => Number(b.isOwn) - Number(a.isOwn));
 
-  return { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party: partyRows };
+  // Lo que espera al DM: personajes por aprobar y jugadores que aún no tienen personaje en la campaña
+  const pending = isDm ? await Character.countDocuments({ campaign: campaign._id, campaignStatus: "pending" }) : 0;
+  // El jugador que ya presentó un personaje y espera respuesta no «carece» de personaje
+  const myPending = !isDm && userId
+    ? (await Character.exists({ campaign: campaign._id, owner: userId, campaignStatus: "pending" })) !== null
+    : false;
+  const withCharacter = new Set(party.map((c) => String(c.owner)));
+  const withoutCharacter = people.filter((p) => p.id !== ownerId && !withCharacter.has(p.id)).map((p) => p.displayName);
+
+  return {
+    notes, ownerId, people, bookNames, nextSession, hadSession, safety, party: partyRows, pending, myPending, withoutCharacter,
+  };
 }
 
 // «Especie Clase N»; con multiclase, «Especie Clase N / Clase M»

@@ -19,8 +19,10 @@ export type Attack = {
   damageTypeId: string;
   /** Línea del inventario de la que sale el arma (no el ataque sin armas). */
   lineId?: string;
-  /** Otra forma de usar la misma arma: lanzada o con la otra mano. */
-  variant?: "thrown" | "offhand";
+  /** Otra forma de usar la misma arma: lanzada, con la otra mano o, si es versátil, a dos manos. */
+  variant?: "thrown" | "offhand" | "twoHanded";
+  /** Solo de paso entre `weaponAttack` y `weaponAttacks`: el daño a dos manos de un arma versátil. */
+  twoHandedDamage?: string;
 };
 
 export const UNARMED_NAME = "Ataque sin armas";
@@ -109,9 +111,8 @@ export function weaponAttack(
   const mod = mods[ability];
   const die = (dice: string) => (martialArts ? largerDie(dice, martialArts) : dice);
   const damageMod = mod + (magic.damage ?? 0);
-  let damage = w?.damage ? withMod(die(w.damage), damageMod) : "";
+  const damage = w?.damage ? withMod(die(w.damage), damageMod) : "";
   const twoHanded = w && properties.includes(VERSATILE) ? versatileDie(w.damage) : null;
-  if (twoHanded) damage += ` / ${withMod(die(twoHanded), damageMod)} (dos manos)`;
   const masteryLabel = mastery && w?.mastery ? masteryName(w.mastery) : null;
   const notes = [
     ...(w?.category ? [weaponCategoryName(w.category)] : []), ...properties.map(weaponPropertyName),
@@ -127,7 +128,23 @@ export function weaponAttack(
     kind: weapon.type === RANGED_TYPE ? "ranged" : "melee",
     range: attackRange(weapon, weapon.type === RANGED_TYPE),
     damageTypeId: w ? damageTypeId(w.damageType) : "",
+    ...(twoHanded ? { twoHandedDamage: withMod(die(twoHanded), damageMod) } : {}),
   };
+}
+
+/**
+ * Todas las filas de un arma: la normal y sus otras formas de usarla. Un arma versátil sale dos veces, «(1 mano)» y
+ * «(2 manos)» con el dado mayor, como la arrojadiza y la de la otra mano; lanzarla o usarla con la otra mano es a una mano.
+ */
+export function weaponAttacks(base: Attack, weapon: ItemData, magicDamage = 0): Attack[] {
+  const { twoHandedDamage, ...plain } = base;
+  const variants = attackVariants(plain, weapon, magicDamage);
+  if (!twoHandedDamage) return [plain, ...variants];
+  return [
+    { ...plain, name: `${plain.name} (1 mano)` },
+    { ...plain, name: `${plain.name} (2 manos)`, damage: twoHandedDamage, variant: "twoHanded" },
+    ...variants,
+  ];
 }
 
 /**
@@ -142,7 +159,7 @@ export function attackVariants(base: Attack, weapon: ItemData, magicDamage = 0):
     out.push({ ...base, name: `${base.name} (arrojadiza)`, kind: "ranged", range: attackRange(weapon, true), variant: "thrown" });
   }
   if (properties.includes(LIGHT)) {
-    const m = /^(.*?)([+-]\d+)?$/.exec(base.damage.split(" / ")[0])!;
+    const m = /^(.*?)([+-]\d+)?$/.exec(base.damage)!;
     const damage = withMod(m[1], Math.min(Number(m[2] ?? 0) - magicDamage, 0) + magicDamage);
     out.push({ ...base, name: `${base.name} (otra mano)`, damage, notes: ["Acción adicional", base.notes].filter(Boolean).join(", "), variant: "offhand" });
   }

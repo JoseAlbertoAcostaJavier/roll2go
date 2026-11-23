@@ -62,3 +62,17 @@ describe("operaciones sobre las acciones básicas", () => {
     expect(applyCustom(sheet, { op: "basicActive", key: "k", active: "sí", core: true }, () => "x").ok).toBe(false);
   });
 });
+
+describe("applyCustom: competencia en habilidades a mano", () => {
+  const sheet = { custom: undefined } as unknown as Parameters<typeof applyCustom>[0];
+  it("fija un nivel, lo cambia y «auto» lo quita", () => {
+    const a = applyCustom(sheet, { op: "skill", id: "stealth", level: "expertise" }, () => "x");
+    expect(a.ok && a.custom.skills).toEqual({ stealth: "expertise" });
+    const b = a.ok ? applyCustom(a.sheet, { op: "skill", id: "stealth", level: "auto" }, () => "x") : a;
+    expect(b.ok && b.custom.skills).toEqual({});
+  });
+  it("rechaza habilidades o niveles que no existen", () => {
+    expect(applyCustom(sheet, { op: "skill", id: "cooking", level: "proficient" }, () => "x").ok).toBe(false);
+    expect(applyCustom(sheet, { op: "skill", id: "stealth", level: "master" }, () => "x").ok).toBe(false);
+  });
+});

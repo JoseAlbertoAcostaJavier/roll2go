@@ -75,6 +75,7 @@ function render(nodes: BbNode[]): ReactNode[] {
   });
 }
 
+// Texto de reglas, foro y diario: en Literata (la voz de lectura del pergamino, DESIGN.md)
 export default function Bbcode({ source, className = "" }: { source: string; className?: string }) {
-  return <div className={`whitespace-pre-wrap break-words ${className}`}>{render(parseBbcode(source))}</div>;
+  return <div className={`whitespace-pre-wrap break-words font-prose leading-relaxed ${className}`}>{render(parseBbcode(source))}</div>;
 }

@@ -1,40 +1,72 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 
-// Tarjeta de especie o clase de la sección Sistemas: texto a la izquierda y el retrato a la derecha. Los retratos no son
-// transparentes: una máscara los funde con el panel por la izquierda y por abajo, sin bordes visibles. Al pasar el ratón solo
-// cambian el borde y el brillo del retrato (sin escalar, que dejaba ver sus bordes)
-export default function CatalogCard({ title, book, blurb, portrait, icon, children, action }: {
+// Tarjeta de especie o clase de la sección Sistemas: su imagen apaisada arriba, a todo el ancho y con sus colores, fundido con el
+// panel solo por su borde inferior (el gesto del catálogo, DESIGN.md); debajo, cuatro niveles: nombre, descripción breve,
+// rasgos en etiquetas y una flecha que se desplaza al pasar el ratón.
+//
+// Toda la tarjeta lleva al detalle: el título es un enlace cuya zona pulsable cubre la tarjeta. El foco enmarca la tarjeta
+// entera.
+//
+// El libro solo se ve cuando la lista mezcla varios (al buscar): `BookGroups` lo indica con `data-multibook`.
+export default function CatalogCard({ title, book, blurb, banner, icon, tags = [], href }: {
   title: string;
   book: string;
   blurb: string | null;
-  portrait: string;
+  /** Imagen apaisada 2:1 (`bannerSrc`). */
+  banner: string;
   icon?: ReactNode;
-  /** Datos de la tarjeta (rasgos, dado de golpe…). */
-  children?: ReactNode;
-  action: ReactNode;
+  /** Rasgos o datos clave, en etiquetas cortas (2 o 3). */
+  tags?: string[];
+  /** Página de detalle. */
+  href: string;
 }) {
   return (
-    <article className="group relative isolate flex h-full min-h-64 overflow-hidden rounded-xl border border-line bg-panel shadow-sm transition-colors duration-300 hover:border-line-strong">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-3/5 opacity-75 transition-opacity duration-300 [mask-image:linear-gradient(to_right,transparent,black_45%),linear-gradient(to_top,transparent,black_35%)] [mask-composite:intersect] group-hover:opacity-100"
-      >
-        <Image src={portrait} alt="" fill sizes="(min-width: 768px) 16rem, 60vw" className="object-cover object-top" />
+    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel transition duration-300 ease-out hover:border-brand/45 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft motion-reduce:transition-none motion-reduce:">
+      {/* Proporción fija 2:1 en todos los anchos. Se funde por abajo con una máscara (no con una capa encima, que al
+          escalar la imagen en el hover dejaba ver una línea de la imagen bajo el degradado) */}
+      <div aria-hidden="true" className="pointer-events-none relative aspect-[2/1] shrink-0 overflow-hidden [mask-image:linear-gradient(to_bottom,black_72%,transparent)]">
+        <Image
+          src={banner}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+        />
       </div>
-      <div className="flex w-full flex-col p-5 pr-[30%]">
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-2">
         <div className="flex items-center gap-3">
           {icon}
           <div className="min-w-0">
-            <h3 className="font-heading text-xl font-extrabold text-fg">{title}</h3>
-            <p className="text-xs italic text-muted">{book}</p>
+            <h3 className="font-heading text-[1.375rem] font-extrabold leading-tight text-fg">
+              <Link href={href} className="after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:outline-none">
+                {title}
+              </Link>
+            </h3>
+            <p className="hidden text-xs italic text-muted group-data-[multibook=true]/catalog:block">{book}</p>
           </div>
         </div>
-        <span aria-hidden="true" className="mb-3 mt-2 h-px w-3/4 bg-brand/70" />
-        {blurb && <p className="text-sm leading-relaxed text-fg">{blurb}</p>}
-        {children && <div className="mt-3 text-xs leading-relaxed text-muted">{children}</div>}
-        <div className="mt-auto pt-4">{action}</div>
+        <span aria-hidden="true" className="mb-3 mt-2 block h-px w-12 bg-brand transition-[width] duration-300 group-hover:w-20 motion-reduce:transition-none" />
+        {blurb && <p className="line-clamp-3 text-pretty text-[0.8125rem] leading-relaxed text-muted">{blurb}</p>}
+        {tags.length > 0 && (
+          <ul className="mt-auto flex flex-wrap gap-1.5 pr-10 pt-4" aria-label="Rasgos">
+            {tags.map((t) => (
+              <li key={t} className="rounded-full border border-white/12 bg-surface/70 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-fg/90">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+      <span
+        aria-hidden="true"
+        className="absolute bottom-4 right-4 grid size-8 place-items-center rounded-full border border-white/15 bg-surface/60 text-fg/80 transition duration-300 group-hover:translate-x-0.5 group-hover:border-brand/60 group-hover:bg-brand group-hover:text-white motion-reduce:transition-none"
+      >
+        <ArrowRight size={16} />
+      </span>
     </article>
   );
 }
+

@@ -182,7 +182,13 @@ export type SheetCustom = {
   hidden: string[];
   /** Acciones básicas elegidas y retocadas por el jugador (ver `basicActions.ts`). */
   basics: BasicActionChoices;
+  /** Competencia en habilidades puesta a mano, por id de habilidad; sin entrada, la que sale de las reglas. */
+  skills?: Record<string, SkillLevel>;
 };
+
+/** Competencia de una habilidad elegida a mano: ninguna, media (redondeando hacia abajo), competencia o pericia. */
+export type SkillLevel = "none" | "half" | "proficient" | "expertise";
+export const SKILL_LEVELS: readonly SkillLevel[] = ["none", "half", "proficient", "expertise"];
 
 /** `on`: activadas fuera de las reglas básicas; `off`: desactivadas de las reglas básicas. Por clave de la acción. */
 export type BasicActionChoices = {

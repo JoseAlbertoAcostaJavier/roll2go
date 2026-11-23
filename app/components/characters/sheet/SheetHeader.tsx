@@ -19,8 +19,9 @@ import { CharacterNoticeArea, CharacterNotices } from "@/app/components/campaign
 const MAX_LEVEL = 20;
 const sideButton =
   "flex items-center justify-center gap-1 rounded-md border border-line-strong px-1 py-2 font-heading text-xs font-bold transition-colors print:hidden";
+// Imprimir, editar y borrar nivel: 44 px en pantallas táctiles
 const iconButton =
-  "rounded-md p-1.5 text-muted transition-colors max-md:p-2.5 hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand";
+  "inline-flex items-center justify-center rounded-md p-1.5 text-muted transition-colors pointer-coarse:size-11 hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand";
 
 export type SheetHeaderProps = {
   id: string;
@@ -144,11 +145,6 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 <MaskIcon src={sheetUiSrc("level-up")} size={16} /> Subir nivel
               </Link>
             )}
-            {p.isOwner && p.level >= 2 && (
-              <div className="print:hidden">
-                <DeleteLevel characterId={p.id} level={p.level} redirectTo={`/characters/${p.id}?saved=level-deleted`} buttonClass={`${sideButton} w-full text-muted hover:border-danger hover:text-danger`} />
-              </div>
-            )}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col">
@@ -166,6 +162,17 @@ export default function SheetHeader(p: SheetHeaderProps & {
                   <Link href={`/characters/${p.id}/edit`} aria-label="Editar" title="Editar" className={iconButton}>
                     <Pencil size={16} aria-hidden="true" />
                   </Link>
+                  {/* Borrar el último nivel: arriba, junto a editar, y no bajo «Subir nivel», donde se confundía con la acción
+                      frecuente. Pide confirmación en un diálogo */}
+                  {p.level >= 2 && (
+                    <DeleteLevel
+                      characterId={p.id}
+                      level={p.level}
+                      redirectTo={`/characters/${p.id}?saved=level-deleted`}
+                      iconOnly
+                      buttonClass={`${iconButton} hover:text-danger`}
+                    />
+                  )}
                 </div>
               )}
             </div>

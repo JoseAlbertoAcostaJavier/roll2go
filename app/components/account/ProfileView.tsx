@@ -475,7 +475,7 @@ function AvatarRing({
   return (
     <span
       className={[
-        "block w-fit rounded-full p-1 shadow-lg",
+        "block w-fit rounded-full p-1 shadow-sm",
         lfg ? "bg-brand" : "bg-line-strong",
       ].join(" ")}
       title={lfg ? "Buscando grupo" : undefined}
@@ -906,7 +906,7 @@ function CharacterCard({
     "group flex min-w-0 gap-3 rounded-xl border border-line bg-panel p-3.5",
     "transition-all duration-200",
     linked
-      ? "hover:-translate-y-0.5 hover:border-brand-soft hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      ? " hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       : "hover:border-line-strong",
   ].join(" ");
 
@@ -939,7 +939,7 @@ function FriendGrid({ list }: { list: UserCard[] }) {
         <li key={friend.id}>
           <Link
             href={`/users/${friend.username}`}
-            className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-soft hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3 transition-all duration-200 hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <Avatar
               url={friend.avatarUrl}

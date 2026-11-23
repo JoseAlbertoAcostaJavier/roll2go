@@ -91,7 +91,8 @@ export const SKILL_NAMES: Record<string, string> = {
 const SIZE_NAMES: Record<string, string> = { S: "Pequeño", M: "Mediano", L: "Grande" };
 
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-export const skillName = (id: string) => SKILL_NAMES[id.toLowerCase()] ?? capitalize(id);
+// «any»: los trasfondos que dejan elegir la habilidad (no va en SKILL_NAMES, que se recorre como lista de habilidades)
+export const skillName = (id: string) => (id.toLowerCase() === "any" ? "A elegir" : (SKILL_NAMES[id.toLowerCase()] ?? capitalize(id)));
 export const sizeName = (id: string) => SIZE_NAMES[id] ?? id;
 
 // Competencias de armadura y armas de las clases

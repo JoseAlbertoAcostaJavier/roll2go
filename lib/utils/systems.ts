@@ -65,8 +65,8 @@ export function SYSTEM_QUICK_LINKS(systemId: string): QuickLink[] {
   return [
     { label: "Especies", href: `/systems/${id}/species`, icon: "Users" },
     { label: "Clases", href: `/systems/${id}/classes`, icon: "Swords" },
-    { label: "Trasfondos", href: null, icon: "ScrollText" },
-    { label: "Dotes", href: null, icon: "Award" },
+    { label: "Trasfondos", href: `/systems/${id}/backgrounds`, icon: "ScrollText" },
+    { label: "Dotes", href: `/systems/${id}/feats`, icon: "Award" },
     { label: "Conjuros", href: null, icon: "Sparkles" },
     { label: "Bestiario", href: null, icon: "Skull" },
     { label: "Estados", href: null, icon: "HeartPulse" },

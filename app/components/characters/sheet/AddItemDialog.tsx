@@ -115,7 +115,7 @@ export default function AddItemDialog({ systemId, books, onAdd }: Props) {
             aria-modal="true"
             aria-labelledby={`${uid}-title`}
             onSubmit={submit}
-            className="max-h-full w-full max-w-md animate-pop overflow-y-auto rounded-xl border border-line bg-panel p-6 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+            className="max-h-full w-full max-w-md animate-pop overflow-y-auto rounded-xl border border-line bg-overlay p-6 shadow-overlay"
           >
             <h3 id={`${uid}-title`} className="mb-4 font-heading text-xl font-bold">Añadir objeto</h3>
 

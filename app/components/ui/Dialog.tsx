@@ -68,7 +68,7 @@ export default function Dialog({ title, icon, onClose, opener, children, size = 
         aria-labelledby={`${uid}-title`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`max-h-full w-full ${size === "md" ? "max-w-md" : "max-w-lg"} animate-pop overflow-y-auto rounded-xl border border-line bg-panel p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] outline-none sm:p-6`}
+        className={`max-h-full w-full ${size === "md" ? "max-w-md" : "max-w-lg"} animate-pop overflow-y-auto rounded-xl border border-line bg-overlay p-5 shadow-overlay outline-none sm:p-6`}
       >
         <div className="mb-4 flex items-center gap-3">
           {icon}

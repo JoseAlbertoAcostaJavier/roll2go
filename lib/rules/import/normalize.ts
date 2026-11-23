@@ -31,6 +31,8 @@ export type NormalizedEntry = {
   data: EntryData[EntryKind];
   /** Hay una versión más nueva: no se ofrece al elegir (las reglas de 2024 mandan usar la revisada). */
   superseded?: boolean;
+  /** Texto de presentación (`fluff` de 5etools, BBCode), aparte de las reglas: por ahora, el de los trasfondos. */
+  lore?: string;
 };
 
 type Rec = Record<string, unknown>;
@@ -41,6 +43,8 @@ export type RawFiles = {
   races?: { race?: unknown[]; subrace?: unknown[] };
   conditions?: { condition?: unknown[]; disease?: unknown[] };
   backgrounds?: { background?: unknown[] };
+  /** `fluff-backgrounds.json`: la presentación narrativa de cada trasfondo. */
+  backgroundFluff?: { backgroundFluff?: unknown[] };
   feats?: { feat?: unknown[] };
   items?: { item?: unknown[]; itemGroup?: unknown[] };
   itemsBase?: { baseitem?: unknown[] };
@@ -524,13 +528,37 @@ function backgroundEquipment(raw: unknown): Equipment {
   return items.length ? { A: items } : { A: [{ value: 0 }] as Pack[] };
 }
 
-export function normalizeBackground(raw: Rec): NormalizedEntry {
+/* Presentación narrativa de los trasfondos (`fluff-backgrounds.json`), por clave de trasfondo. Resuelve los `_copy` y
+   quita los envoltorios sin título en los que 5etools mete el texto. Pura: la usan la importación y el script que la
+   añade a lo ya importado. */
+export function backgroundLore(fluff: unknown[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const x of fluff) {
+    if (!isObj(x) || !x.name || !x.source) continue;
+    let resolved: Rec;
+    try {
+      resolved = resolveCopy(x, fluff) as Rec;
+    } catch {
+      continue;
+    }
+    let body = asArr(resolved.entries);
+    // { type: "entries", entries: [...] } sin nombre: solo agrupa
+    while (body.length === 1 && isObj(body[0]) && !body[0].name && (body[0].type === "entries" || body[0].type === "section"))
+      body = asArr(body[0].entries);
+    const text = entriesToBbcode(body).trim();
+    if (text) out.set(keyOf("background", str(x.name), str(x.source)), text);
+  }
+  return out;
+}
+
+export function normalizeBackground(raw: Rec, lore?: Map<string, string>): NormalizedEntry {
   const abilityBlock = asArr(raw.ability)[0];
   const weighted = isObj(abilityBlock) && isObj(abilityBlock.choose) && isObj(abilityBlock.choose.weighted)
     ? abilityBlock.choose.weighted : {};
   const from = asArr(weighted.from).map(str) as Ability[];
   const featKey = Object.keys(asArr(raw.feats)[0] ?? {})[0] ?? "";
-  return entry<"background">(header("background", raw, keyOf("background", str(raw.name), str(raw.source))), {
+  const key = keyOf("background", str(raw.name), str(raw.source));
+  return entry<"background">(header("background", raw, key, lore?.get(key) ? { lore: lore.get(key) } : {}), {
     abilities: from.length ? from : [...ABILITIES],
     feat: featKey ? ref("feat", featKey) : null,
     skills: trueKeys(raw.skillProficiencies),
@@ -539,12 +567,22 @@ export function normalizeBackground(raw: Rec): NormalizedEntry {
   });
 }
 
+// «half-elf» → «Half-Elf»
+const titleWords = (s: string) => s.replace(/(^|[\s(-])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+
 /** Texto breve en inglés de los requisitos de una dote (se traducirá con el diccionario). */
 function prerequisiteText(pre: unknown): string | undefined {
   const parts = asArr(pre).map((p) => {
     if (!isObj(p)) return "";
     const bits: string[] = [];
     if (typeof p.level === "number") bits.push(`Level ${p.level}+`);
+    // Especie: «Species: Elf (Drow) or Half-Elf»; la página de Dotes las agrupa en «Dotes de Especie»
+    const races = asArr(p.race).filter(isObj).map((r) => {
+      if (r.displayEntry) return titleWords(plainText(str(r.displayEntry)).replace(/^an? /i, ""));
+      const name = titleWords(str(r.name));
+      return r.subrace ? `${name} (${titleWords(str(r.subrace))})` : name;
+    }).filter(Boolean);
+    if (races.length) bits.push(`Species: ${races.join(" or ")}`);
     for (const a of asArr(p.ability)) {
       if (isObj(a)) bits.push(Object.entries(a).map(([k, v]) => `${k.toUpperCase()} ${String(v)}+`).join(" or "));
     }
@@ -1403,7 +1441,8 @@ export function normalizeAll(files: RawFiles, source: string): {
       run("lineage", version, () => normalizeLineage(version, r));
     }
   }
-  for (const b of fromSource("background", files.backgrounds?.background)) run("background", b, () => normalizeBackground(b));
+  const lore = backgroundLore(asArr(files.backgroundFluff?.backgroundFluff));
+  for (const b of fromSource("background", files.backgrounds?.background)) run("background", b, () => normalizeBackground(b, lore));
   for (const f of fromSource("feat", files.feats?.feat)) {
     run("feat", f, () => normalizeFeat(f));
     for (const v of expandVersions(f)) run("feat", v, () => normalizeFeat(v));

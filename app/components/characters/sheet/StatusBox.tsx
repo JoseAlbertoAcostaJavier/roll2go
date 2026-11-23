@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Minus, Plus, Settings } from "lucide-react";
+import { ChevronDown, Minus, Plus, Settings } from "lucide-react";
 import { CampaignDialog } from "@/app/components/campaigns/CharacterActions";
 import { CONDITION_KEYS } from "@/lib/rules/dnd2024/sheet/status";
 import type { CustomCondition } from "@/lib/rules/dnd2024/sheet/sheet";
@@ -15,6 +15,7 @@ import { iconSrc } from "@/lib/utils/icons";
 import { MANUAL_DEFENSE_SOURCE, defenseTypes } from "@/lib/rules/dnd2024/sheet/custom";
 import ConditionsDialog from "./ConditionsDialog";
 import MobileCollapse from "./MobileCollapse";
+import SearchMenu from "./SearchMenu";
 import { customOp } from "./OrderedSection";
 import { CONDITIONS_EVENT } from "./rolls";
 import { fieldBox, sheetSideBox, statButton, subLabel, tagChip } from "./statUi";
@@ -75,28 +76,25 @@ function DefenseField({ kind, title: label, rows, characterId, isOwner, show }: 
         <button type="button" aria-haspopup="dialog" data-print="text" onClick={show({ kind: "defenses" })} className={`${statButton} ${fieldBox} w-full text-left`}>{chips}</button>
       )}
       {open && (
-        <ul role="listbox" aria-multiselectable="true" aria-label={label} className="absolute right-0 top-full z-40 mt-1 max-h-72 w-52 animate-pop overflow-y-auto rounded-lg border border-line-strong bg-panel py-1 shadow-lg print:hidden">
-          {defenseTypes(kind).map((type) => {
+        <SearchMenu
+          label={label}
+          className="absolute right-0 top-full mt-1 w-56"
+          placeholder="Buscar tipo…"
+          items={defenseTypes(kind).map((type) => {
             const row = rows.find((r) => r.type === type);
-            const on = !!row;
             const fixed = computed(row) && !manual(row);
-            return (
-              <li key={type} role="option" aria-selected={on}>
-                <button
-                  type="button"
-                  disabled={busy || fixed}
-                  title={fixed ? `De: ${row!.sources.join(", ")}` : undefined}
-                  onClick={() => toggle(type, !manual(row))}
-                  className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm font-semibold text-fg transition-colors enabled:hover:bg-surface disabled:text-muted"
-                >
-                  {defenseTypeName(kind, type)}
-                  {on && <Check size={14} strokeWidth={3} aria-hidden="true" className="shrink-0 text-brand-soft" />}
-                </button>
-              </li>
-            );
+            return {
+              id: type,
+              label: defenseTypeName(kind, type),
+              icon: iconSrc(kind === "conditionImmune" ? "condition" : "damageType", type),
+              selected: !!row,
+              disabled: busy || fixed,
+              title: fixed ? `De: ${row!.sources.join(", ")}` : undefined,
+              onPick: () => toggle(type, !manual(row)),
+            };
           })}
-          {error && <li role="alert" className="px-3 py-1 text-xs text-danger">{error}</li>}
-        </ul>
+          footer={error ? <p role="alert" className="border-t border-line px-3 py-1.5 text-xs text-danger">{error}</p> : null}
+        />
       )}
     </div>
   );
@@ -199,8 +197,8 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
     return message;
   };
   const available = [
-    ...CONDITION_KEYS.filter((k) => !conditions.includes(k)).map((k) => ({ id: k, label: CONDITION_NAMES[k] ?? k, add: () => void setCondition(k, true) })),
-    ...customConditions.filter((c) => !c.active).map((c) => ({ id: c.id, label: c.name, add: () => void customRun({ op: "conditionActive", id: c.id, active: true }) })),
+    ...CONDITION_KEYS.filter((k) => !conditions.includes(k)).map((k) => ({ id: k, label: CONDITION_NAMES[k] ?? k, icon: iconSrc("condition", k), add: () => void setCondition(k, true) })),
+    ...customConditions.filter((c) => !c.active).map((c) => ({ id: c.id, label: c.name, icon: null, add: () => void customRun({ op: "conditionActive", id: c.id, active: true }) })),
   ].sort((a, b) => a.label.localeCompare(b.label, "es"));
   const removeButton = (name: string, target: RemoveTarget) => isOwner && (
     <button
@@ -235,9 +233,21 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
           </p>
         ) : (
           <div className="space-y-2">
-            {DEFENSE_GROUPS.map((g) => (
-              <DefenseField key={g.kind} kind={g.kind} title={g.title} rows={defenses.filter((r) => r.kind === g.kind)} characterId={characterId} isOwner={isOwner} show={show} />
-            ))}
+            {/* Solo los grupos que tienen algo; al añadir, todos (los vacíos también salen al imprimir) */}
+            {DEFENSE_GROUPS.map((g) => {
+              const rows = defenses.filter((r) => r.kind === g.kind);
+              const field = <DefenseField key={g.kind} kind={g.kind} title={g.title} rows={rows} characterId={characterId} isOwner={isOwner} show={show} />;
+              return rows.length > 0 || addingDefense ? field : <div key={g.kind} className="hidden print:block">{field}</div>;
+            })}
+            {isOwner && !addingDefense && defenses.length > 0 && DEFENSE_GROUPS.some((g) => !defenses.some((r) => r.kind === g.kind)) && (
+              <button
+                type="button"
+                onClick={() => setAddingDefense(true)}
+                className="flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-semibold text-fg transition-colors hover:bg-surface print:hidden"
+              >
+                <Plus size={14} aria-hidden="true" /> Añadir
+              </button>
+            )}
           </div>
         )}
       </MobileCollapse>
@@ -310,22 +320,12 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
               <ChevronDown size={16} aria-hidden="true" className={adding ? "rotate-180" : ""} />
             </button>
             {adding && (
-              <ul role="listbox" aria-label="Añadir estado" className="absolute bottom-full left-0 right-0 z-40 mb-1 max-h-72 animate-pop overflow-y-auto rounded-lg border border-line-strong bg-panel py-1 shadow-lg">
-                {available.map((o) => (
-                  <li key={o.id} role="option" aria-selected={false}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdding(false);
-                        o.add();
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-sm font-semibold text-fg transition-colors hover:bg-surface"
-                    >
-                      {o.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <SearchMenu
+                label="Añadir estado"
+                className="absolute bottom-full left-0 right-0 mb-1"
+                placeholder="Buscar estado…"
+                items={available.map((o) => ({ id: o.id, label: o.label, icon: o.icon, onPick: () => { setAdding(false); o.add(); } }))}
+              />
             )}
           </div>
         )}

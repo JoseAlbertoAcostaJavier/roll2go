@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ScrollText, ShieldAlert, User as UserIcon, UserRound } from "lucide-react";
+import { BookOpen, ChevronRight, CircleAlert, ScrollText, ShieldAlert, User as UserIcon, UserRound } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import Avatar from "@/app/components/ui/Avatar";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
@@ -7,6 +7,7 @@ import LocalDate from "@/app/components/ui/LocalDate";
 import DmNotes from "@/app/components/campaigns/DmNotes";
 import MilestoneLevelUp from "@/app/components/campaigns/MilestoneLevelUp";
 import NextSessionCard from "@/app/components/campaigns/NextSessionCard";
+import PrepChecklist from "@/app/components/campaigns/PrepChecklist";
 import ReadMore from "@/app/components/campaigns/ReadMore";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { campaignOverview, latestSessionSummary } from "@/lib/server/campaigns/queries";
@@ -23,7 +24,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
     campaignOverview(campaign, isDm, session.id),
     latestSessionSummary(campaign, session.id, isDm),
   ]);
-  const { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party } = overview;
+  const { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party, pending, myPending, withoutCharacter } = overview;
 
   const ch = campaign.characters;
   const characterText = !ch?.allowed
@@ -36,11 +37,60 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
   const hasSafety = !!(safety.tone || safety.lines || safety.veils);
   const partyLevel = party.reduce((max, c) => Math.max(max, c.level), 0);
   const peopleLite = people.map((p) => ({ id: p.id, displayName: p.displayName }));
+  // Al crear la campaña solo se pide lo imprescindible: hasta la primera partida, el DM ve qué le queda por preparar
+  const prep = isDm && !hadSession
+    ? [
+        { label: "Añadir una portada", href: `/campaigns/${id}/edit#sec-presentation`, done: !!campaign.imageId },
+        { label: "Contar de qué va la campaña", href: `/campaigns/${id}/edit#sec-presentation`, done: !!campaign.description },
+        { label: "Acordar la sesión 0", href: `/campaigns/${id}/edit#sec-safety`, done: hasSafety },
+        { label: "Invitar a los jugadores", href: `/campaigns/${id}/members`, done: people.length > 1 },
+      ]
+    : null;
+
+  const names = (list: string[]) =>
+    list.length <= 2 ? list.join(" y ") : `${list.slice(0, 2).join(", ")} y ${list.length - 2} más`;
+  const attention: { text: string; href: string }[] = isDm
+    ? [
+        ...(pending > 0
+          ? [{
+              text: pending === 1 ? "Un personaje espera tu aprobación" : `${pending} personajes esperan tu aprobación`,
+              href: `/campaigns/${id}/characters`,
+            }]
+          : []),
+        ...(withoutCharacter.length > 0
+          ? [{
+              text: `${names(withoutCharacter)} ${withoutCharacter.length === 1 ? "aún no tiene" : "aún no tienen"} personaje`,
+              href: `/campaigns/${id}/characters`,
+            }]
+          : []),
+      ]
+    : !party.some((c) => c.isOwn) && !myPending && campaign.characters?.allowed
+      ? [{ text: "Aún no tienes personaje en esta campaña: créalo o trae uno", href: `/campaigns/${id}/characters` }]
+      : [];
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {/* Columna principal */}
       <div className="min-w-0 space-y-8">
+        {/* Lo que espera una decisión del DM va lo primero; si no hay nada, no ocupa sitio */}
+        {attention.length > 0 && (
+          <section aria-labelledby="attention-title" className="rounded-xl border border-brand-soft/40 bg-brand/10 p-4">
+            <h2 id="attention-title" className="mb-1 flex items-center gap-2 font-heading font-bold">
+              <CircleAlert size={16} className="text-brand-soft" aria-hidden="true" /> Te toca
+            </h2>
+            <ul>
+              {attention.map((a) => (
+                <li key={a.text}>
+                  <Link href={a.href} className="group flex min-h-10 items-center gap-2 rounded-md text-sm text-fg hover:underline">
+                    <span className="flex-1">{a.text}</span>
+                    <ChevronRight size={16} className="shrink-0 text-muted group-hover:text-fg" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <NextSessionCard
           campaignId={id}
           session={nextSession}
@@ -50,6 +100,8 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
           dmId={ownerId}
           hadSession={hadSession}
         />
+
+        {prep && <PrepChecklist items={prep} />}
 
         {/* Previamente en… */}
         <section aria-labelledby="last-title">

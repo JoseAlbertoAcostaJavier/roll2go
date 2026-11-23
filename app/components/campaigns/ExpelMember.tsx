@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { EllipsisVertical, LoaderCircle, TriangleAlert, UserX } from "lucide-react";
 import Dialog, { dialogDanger, dialogSecondary, WarningIcon } from "@/app/components/ui/Dialog";
 
 type Step = "confirm" | "notes";
 
-/* Expulsar a un participante en dos pasos: confirmar (con la opción de añadirlo a la lista de bloqueados) y,
+/* Menú de tres puntos de cada participante (para el DM). Expulsar es raro y destructivo: va dentro del menú, no como
+   texto rojo en cada fila.
+   Expulsar a un participante en dos pasos: confirmar (con la opción de añadirlo a la lista de bloqueados) y,
    si tenía notas en el diario, decidir si se mantienen (por defecto) o se borran. */
 export default function ExpelMember({
   campaignId,
@@ -25,6 +27,20 @@ export default function ExpelMember({
   const [notes, setNotes] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRoot = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  // Abierto: el foco va a la opción; se cierra al pulsar fuera
+  useEffect(() => {
+    if (!menuOpen) return;
+    menuRoot.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!menuRoot.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [menuOpen]);
 
   // La página se refresca solo al terminar: la fila del expulsado desaparece y, si se hiciera antes,
   // se cerraría el cuadro a mitad del proceso
@@ -77,14 +93,44 @@ export default function ExpelMember({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={(e) => setOpener(e.currentTarget)}
-        aria-haspopup="dialog"
-        className="-my-2.5 inline-flex min-h-10 items-center py-2.5 text-sm font-semibold text-brand-soft hover:underline"
+      <div
+        ref={menuRoot}
+        className="relative inline-block"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && menuOpen) {
+            setMenuOpen(false);
+            menuButton.current?.focus();
+          }
+        }}
       >
-        Expulsar<span className="sr-only"> a {name}</span>
-      </button>
+        <button
+          ref={menuButton}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={`Acciones sobre ${name}`}
+          title="Acciones"
+          onClick={() => setMenuOpen((o) => !o)}
+          className="-my-1 flex size-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-panel hover:text-fg aria-expanded:bg-panel aria-expanded:text-fg"
+        >
+          <EllipsisVertical size={18} aria-hidden="true" />
+        </button>
+        {menuOpen && (
+          <div role="menu" aria-label={`Acciones sobre ${name}`} className="absolute right-0 top-full z-30 mt-1 min-w-52 rounded-lg border border-line-strong bg-panel p-1 shadow-lg">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setOpener(menuButton.current);
+              }}
+              className="flex w-full items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm text-brand-soft outline-none hover:bg-surface focus-visible:bg-surface"
+            >
+              <UserX size={16} aria-hidden="true" /> Expulsar de la campaña…
+            </button>
+          </div>
+        )}
+      </div>
 
       {opener && (
         <Dialog

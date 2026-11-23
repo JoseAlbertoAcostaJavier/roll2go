@@ -8,7 +8,7 @@ function PlayableCard({ s, href }: { s: System; href: string }) {
   return (
     <Link
       href={href}
-      className="group relative flex min-h-80 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-lg transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0 lg:min-h-96"
+      className="group relative flex min-h-80 overflow-hidden rounded-xl border border-line-strong bg-surface transition duration-300 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce: lg:min-h-96"
     >
       <Image
         src={s.image}

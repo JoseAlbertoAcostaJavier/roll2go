@@ -43,7 +43,7 @@ function TagSelect({ id, tags, value, onChange }: {
         <ul
           id={`${id}-list`}
           aria-label="Etiquetas"
-          className="animate-pop absolute z-30 mt-1 max-h-64 w-full min-w-56 overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-lg"
+          className="animate-pop absolute z-30 mt-1 max-h-64 w-full min-w-56 overflow-y-auto rounded-md border border-line bg-overlay py-1 shadow-overlay"
         >
           {tags.length === 0 && <li className="px-3 py-2 text-sm text-muted">Sin etiquetas</li>}
           {tags.map((t) => (

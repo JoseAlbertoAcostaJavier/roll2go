@@ -48,11 +48,13 @@ const SPELL_ICON = iconSrc("action", "cast-spell");
 const schoolIcon = (school: string) => iconSrc("darkSchool", school) ?? SPELL_ICON;
 
 // Columnas de los ataques: nombre | alcance | golpe | daño (también en la barra de la sección)
-const ATTACK_GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_9rem]";
+// En móvil: alcance (al menos 4,5rem, para que no se parta letra a letra), golpe y daño (hasta 11rem: el daño a dos
+// manos pasa a dos líneas dentro de su ficha en vez de aplastar el alcance)
+const ATTACK_GRID = "grid grid-cols-[minmax(4.5rem,1fr)_auto_minmax(0,11rem)] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_9rem]";
 const DETAIL_GRID = "grid gap-x-4 gap-y-1 px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]";
 // Golpe que se tira en rojo brasa, como el daño (el dado); una CD (no se tira) en el color del texto
 const hitClass = "font-heading font-bold";
-const damageClass = "flex flex-wrap items-center gap-x-1.5 font-semibold text-brand-soft";
+const damageClass = "flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-brand-soft";
 
 const GROUP_TITLES = { action: "Acciones", bonus: "Acciones adicionales", reaction: "Reacciones", other: "Otras" } as const;
 type Group = keyof typeof GROUP_TITLES;

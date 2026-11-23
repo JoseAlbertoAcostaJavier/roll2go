@@ -64,7 +64,8 @@ export function itemDetails(line: InventoryItem, entry: CatalogEntry | undefined
       add("Competente", ctx.proficient ? "Sí" : "No");
       add("Tipo de ataque", ranged ? "A distancia" : "Cuerpo a cuerpo");
       add("Alcance", ctx.attack?.range ?? attackRange(data, ranged));
-      const damage = ctx.attack?.damage ?? w.damage;
+      // Versátil: los dos daños, a una y a dos manos
+      const damage = ctx.attack?.twoHandedDamage ? `${ctx.attack.damage} / ${ctx.attack.twoHandedDamage} (2 manos)` : (ctx.attack?.damage ?? w.damage);
       if (damage) add("Daño", damage);
       if (damage) add("Tipo de daño", capitalize(ctx.attack?.damageType ?? damageTypeName(w.damageType)), damageTypeId(w.damageType));
       if (ctx.hasMastery && w.mastery) {
@@ -91,4 +92,16 @@ export function itemDetails(line: InventoryItem, entry: CatalogEntry | undefined
   const type = data ? (w ? "Arma" : itemTypeName(data.type)) : null;
   const subtitle = type ? `${type}, ${data?.rarity ? rarityName(data.rarity).toLowerCase() : "común"}` : null;
   return { name: line.name, subtitle, location: ctx.location, icon: w ? "weapon" : "item", rows, mastery };
+}
+
+/** Datos principales de un objeto, que su ficha muestra arriba en tarjetas (en este orden). */
+export const ITEM_STAT_LABELS = ["Alcance", "Daño", "Peso", "Coste"] as const;
+
+/** Separa las filas de la ficha de un objeto: las principales (en el orden de `ITEM_STAT_LABELS`) y el resto. */
+export function splitItemStats(rows: ItemRow[]): { stats: ItemRow[]; rest: ItemRow[] } {
+  const isStat = (r: ItemRow) => (ITEM_STAT_LABELS as readonly string[]).includes(r.label);
+  return {
+    stats: ITEM_STAT_LABELS.flatMap((label) => rows.filter((r) => r.label === label)),
+    rest: rows.filter((r) => !isStat(r)),
+  };
 }

@@ -1,25 +1,36 @@
 @import "tailwindcss";
 
-/* Colores de Roll2Go: generan clases como bg-surface, text-brand, border-line... (documentados en DESIGN.md) */
+/* Colores de Roll2Go (DESIGN.md): generan clases como bg-surface, text-brand, border-line… Un tapete de pizarra mate en
+   toda la web, ficha incluida. Contrastes medidos (tabla completa en DESIGN.md §2.4): fg 16,2:1 y muted 9,3:1 sobre
+   surface; line-strong 3,1:1 incluso sobre panel-raised (bordes de controles, WCAG 1.4.11). */
 @theme {
   /* Ancho mínimo para mostrar el menú completo; por debajo, se usa la hamburguesa */
   --breakpoint-nav: 78rem; /* 1248px */
-  /* Fondo general e inputs: más oscuro para contrastar con los paneles */
-  --color-surface: #121214;
-  /* Tarjetas y modales: algo más claro para elevarse sobre el fondo */
-  --color-panel: #222224;
-  /* Bordes y separadores */
-  --color-line: #45454a;
-  --color-line-strong: #737378;
-  --color-fg: #f5f5f5;
-  --color-muted: #b8b8bc;
+  /* Mesa nocturna: fondo general */
+  --color-surface: #14181a;
+  /* Hueco: inputs y áreas hundidas. Casi igual que surface (1,03:1): el campo se reconoce por su borde */
+  --color-surface-inset: #111517;
+  /* Tapete: tarjetas, menús y la navegación */
+  --color-panel: #1d2326;
+  /* Tapete elevado: submódulos dentro de un panel (p. ej. salvaciones con competencia) */
+  --color-panel-raised: #262d30;
+  /* Capa flotante: menús, popovers, diálogos y drawers. Mismo tono que panel-raised; la separa shadow-overlay */
+  --color-overlay: #262d30;
+  /* Bordes y separadores. line-strong subió de #66736f para llegar a 3:1 también sobre panel-raised y overlay */
+  --color-line: #36403f;
+  --color-line-strong: #6c7975;
+  /* Texto principal y secundario */
+  --color-fg: #f2f4f3;
+  --color-muted: #b4bdbb;
   /* Rojo de marca algo más oscuro que el original (#dc3741): el texto blanco encima pasa de 4,50:1 a 5,04:1 (WCAG AA con
      margen). El rojo como texto pequeño sigue siendo brand-soft. */
   --color-brand: #d0303a;
   --color-brand-hover: #b8262f;
   --color-brand-dark: #8f1d25;
   --color-brand-soft: #f27474;
-  --color-danger: #ef4444;
+  /* Peligro: más claro que el rojo de marca para que el texto de error llegue a 4,5:1 también sobre panel-raised y
+     overlay (errores dentro de diálogos; antes #f45d5d, 4,38:1) */
+  --color-danger: #f56464;
   --color-success: #6fd08c;
   /* Aviso (concentración, cuentas suspendidas, PV por debajo de la mitad): ámbar, 9,3:1 sobre surface */
   --color-warning: #e0a33a;
@@ -27,6 +38,10 @@
   /* Paso «meta» de la escala (13px): navegación, metadatos de tarjeta y contadores. Sustituye a los text-[13px] sueltos */
   --text-meta: 0.8125rem;
   --text-meta--line-height: 1.4;
+
+  /* Las dos únicas sombras (DESIGN.md §5): shadow-sm para separar algo del fondo y shadow-overlay para lo flotante */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 12px 30px rgba(0, 0, 0, 0.6);
 
   /* Animaciones: animate-fade-up (aparecer subiendo), animate-fade-in, animate-pop (menús y chips) */
   /* `backwards`: se aplica durante el retraso (entrada escalonada) y no deja rastro al terminar. Con `both`, la animación
@@ -52,21 +67,51 @@
 /* Tipografías (cargadas con next/font en layout.tsx): font-heading y font-body.
    "inline" hace que la variable se lea en cada elemento, donde next/font la define. */
 @theme inline {
-  --font-heading: var(--font-montserrat), sans-serif;
-  --font-body: var(--font-open-sans), sans-serif;
-  --font-display: var(--font-display-face), var(--font-montserrat), sans-serif;
-
+  /* Atkinson Hyperlegible Next: interfaz, títulos y números (distingue 1, l e I, y 0 y O: +1, −1, 11) */
+  --font-heading: var(--font-atkinson), system-ui, sans-serif;
+  --font-body: var(--font-atkinson), system-ui, sans-serif;
+  /* Literata: prosa de reglas, descripciones, diario y foro */
+  --font-prose: var(--font-literata), Georgia, serif;
+  /* Lilita One: solo el logotipo y los nombres de sistema (no las cifras de la ficha ni los titulares de página) */
+  --font-display: var(--font-display-face), var(--font-atkinson), sans-serif;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    /* Barras de desplazamiento del tapete (Firefox y Chromium modernos) */
+    scrollbar-color: var(--color-line-strong) var(--color-surface);
+  }
+  /* Los contenedores con scroll dentro de la página (desplegables, listas de la ficha, diálogos): barra fina y oscura que
+     no tapa el contenido. La de la página sigue siendo la normal, más fácil de agarrar */
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+  body *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  body *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  body *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--color-line);
+  }
+  body *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-line-strong);
   }
   body {
     background: var(--color-surface);
     color: var(--color-fg);
-    font-family: var(--font-open-sans), sans-serif;
+    font-family: var(--font-atkinson), system-ui, sans-serif;
     line-height: 1.6;
+    caret-color: var(--color-brand-soft);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand) 45%, transparent);
+    color: var(--color-fg);
   }
   /* Tailwind 4 deja los botones con cursor normal: aquí se restaura la mano */
   button:not(:disabled),
@@ -107,6 +152,9 @@
   :root {
     --color-surface: #fff;
     --color-panel: #fff;
+    --color-surface-inset: #fff;
+    --color-panel-raised: #f2f2f2;
+    --color-overlay: #fff;
     --color-line: #bbb;
     --color-line-strong: #bbb;
     --color-fg: #111;

@@ -107,6 +107,8 @@ function loadRaw(data: string, srdOnly: boolean): RawFiles {
     spellSources: j("spells/sources.json"),
     classes: readAll(path.join(data, "class"), "class-"),
     classFluff: srdOnly ? [] : readAll(path.join(data, "class"), "fluff-class-"),
+    // La presentación de los trasfondos tampoco está en el SRD
+    backgroundFluff: srdOnly ? undefined : j("fluff-backgrounds.json"),
     optionalFeatures: j("optionalfeatures.json"),
     names: j("names.json"),
     actions: j("actions.json"),
@@ -226,6 +228,8 @@ async function main() {
         else $unset.parent = 1;
         if (e.superseded) $set.superseded = true;
         else $unset.superseded = 1;
+        if (e.lore) $set.lore = e.lore;
+        else $unset.lore = 1;
         const f = foundry.get(e.key);
         if (f) $set.foundry = f;
         else $unset.foundry = 1;

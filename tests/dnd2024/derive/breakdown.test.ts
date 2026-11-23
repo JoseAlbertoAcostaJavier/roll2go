@@ -171,6 +171,17 @@ describe("desglose de salvaciones y habilidades", () => {
     expect(skillRows(abilities, [], [], 3).find((r) => r.id === "stealth")!.total).toBe(2);
   });
 
+  it("lo puesto a mano manda: quita, da media, competencia o pericia, y se marca", () => {
+    const rows = skillRows(abilities, ["stealth", "arcana"], [], 3, true, { stealth: "none", history: "expertise", nature: "half", arcana: "proficient" });
+    const row = (id: string) => rows.find((r) => r.id === id)!;
+    expect(row("stealth")).toMatchObject({ proficiency: 0, half: false, manual: true, total: 2 });
+    expect(row("history")).toMatchObject({ proficiency: 2, manual: true });
+    expect(row("nature")).toMatchObject({ proficiency: 0, half: true, manual: true });
+    expect(row("perception")).toMatchObject({ half: true, manual: false });
+    expect(skillBreakdowns(abilities, [], [], 3, false, { nature: "half" }).nature.parts)
+      .toContainEqual({ label: "Media competencia (a mano)", value: 1 });
+  });
+
   // Sin competencia en Atletismo: se quita de las habilidades del Bárbaro
   const withoutAthletics = (s: Dnd2024SheetV2) => {
     for (const c of s.levels[0].choices) if (c.type === "skills") c.value = c.value.filter((v) => v !== "athletics");

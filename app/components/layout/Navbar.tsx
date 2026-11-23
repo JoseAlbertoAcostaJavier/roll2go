@@ -436,8 +436,8 @@ export default function Navbar({
           absolute inset-x-0 top-full z-50
           flex flex-col overflow-y-auto
           border-b border-line
-          bg-surface py-2
-          shadow-[0_12px_30px_rgba(0,0,0,0.6)]
+          bg-overlay py-2
+          shadow-overlay
           transition-[opacity,transform,visibility]
           duration-200 ease-out
           motion-reduce:transition-none

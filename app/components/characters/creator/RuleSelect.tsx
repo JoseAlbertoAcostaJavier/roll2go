@@ -176,7 +176,7 @@ export default function RuleSelect({
           aria-activedescendant={open && filtered[active] ? optionId(active) : undefined}
           autoComplete="off"
           disabled={disabled}
-          className={`w-full rounded-md border bg-surface py-2.5 pl-3 pr-10 text-fg transition-colors placeholder:text-muted focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`w-full rounded-md border bg-surface-inset py-2.5 pl-3 pr-10 text-fg transition-colors placeholder:text-muted focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
             selected && !open ? "border-brand-soft/50 bg-brand-soft/5 font-medium" : "border-line-strong"
           }`}
           placeholder={selected ? displayName(selected) : placeholder}
@@ -214,7 +214,7 @@ export default function RuleSelect({
           role="listbox"
           aria-label={label}
           style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }}
-          className="animate-pop fixed z-[60] overflow-y-auto rounded-xl border border-line bg-panel py-2 shadow-[0_10px_40px_rgba(0,0,0,0.5)]"
+          className="animate-pop fixed z-[60] overflow-y-auto rounded-xl border border-line bg-overlay py-2 shadow-overlay"
         >
           {loading && filtered.length === 0 && (
             <li className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-muted">

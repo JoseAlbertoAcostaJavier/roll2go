@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
+import { classFacets, filterGroups } from "@/lib/rules/dnd2024/optionFilters";
 import { classIdOf, groupByBook } from "@/lib/rules/catalog/catalogPages";
-import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
+import { ABILITY_ABBR, ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import type { ClassData } from "@/lib/rules/types";
-import { portraitSrc } from "@/lib/utils/icons";
+import { bannerSrc } from "@/lib/utils/icons";
 import { systemById } from "@/lib/utils/systems";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import BookGroups, { type CatalogGroup } from "@/app/components/systems/BookGroups";
 import CatalogCard from "@/app/components/systems/CatalogCard";
-import { catalogButton } from "@/app/components/systems/catalogStyles";
-import { pageTitle } from "@/app/components/ui/formStyles";
+import CatalogHeader from "@/app/components/systems/CatalogHeader";
 
 export const metadata: Metadata = { title: "Clases" };
 
@@ -39,33 +37,37 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
       return {
         key: `${e.ref.book}:${e.ref.key}`,
         search: `${name} ${e.name}`,
+        facets: classFacets(e),
         node: (
           <CatalogCard
             title={name}
             book={g.bookName}
             blurb={blurbFor("class", e.name)?.card ?? null}
-            portrait={portraitSrc("class", e.identifier || classId)}
+            banner={bannerSrc("class", e.identifier || classId)}
             icon={<RoundIcon kind="class" id={e.identifier || classId} label={name} size={40} />}
-            action={<Link href={href} className={catalogButton}>Ver detalles<span className="sr-only"> de {name}</span></Link>}
-          >
-            <dl className="space-y-0.5">
-              <div><dt className="inline font-semibold text-fg">{data.primaryAbility.length > 1 ? "Características principales" : "Característica principal"}: </dt><dd className="inline">{list(data.primaryAbility.map((a) => ABILITY_NAMES[a]))}</dd></div>
-              <div><dt className="inline font-semibold text-fg">Dado de golpe: </dt><dd className="inline">d{data.hitDie}</dd></div>
-              <div><dt className="inline font-semibold text-fg">Salvaciones: </dt><dd className="inline">{list(data.saves.map((a) => ABILITY_NAMES[a]))}</dd></div>
-            </dl>
-          </CatalogCard>
+            href={href}
+            tags={[
+              `Dado de golpe d${data.hitDie}`,
+              list(data.primaryAbility.map((a) => ABILITY_NAMES[a])),
+              `Salvaciones ${data.saves.map((a) => ABILITY_ABBR[a]).join(" · ")}`,
+            ]}
+          />
         ),
       };
     }),
   }));
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
-      <Link href={base} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
-        <ChevronLeft size={16} aria-hidden="true" /> {systemById(id)?.name}
-      </Link>
-      <h1 className={`mb-6 ${pageTitle}`}>Clases</h1>
-      <BookGroups groups={groups} searchLabel="Buscar clases" empty="No hay clases en tus libros." />
+    <div className="mx-auto max-w-310 px-5 py-10 sm:py-12">
+      <CatalogHeader
+        systemHref={base}
+        systemName={systemById(id)?.name ?? id}
+        title="Clases"
+        subtitle="Lo que tu personaje sabe hacer: su papel en el grupo, sus dados de golpe y sus salvaciones."
+      />
+      <BookGroups groups={groups} searchLabel="Buscar clases" empty="No hay clases en tus libros." noun={["clase", "clases"]}
+        filterGroups={filterGroups("class", groups.flatMap((g) => g.items.map((i) => i.facets ?? {})))}
+      />
     </div>
   );
 }

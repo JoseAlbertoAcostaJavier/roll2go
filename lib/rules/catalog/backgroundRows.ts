@@ -1,0 +1,63 @@
+// Filas de la página de Trasfondos de la sección Sistemas: lo que se enseña de cada uno y sus facetas para los mismos
+// filtros que el creador (libro, habilidades, características que mejora y dote de origen). Módulo puro.
+import type { CatalogEntry } from "@/lib/rules/catalog/types";
+import { equipmentOptionText } from "@/lib/rules/catalog/catalogPages";
+import { backgroundFacets, isEdition2024, type Facets } from "@/lib/rules/dnd2024/optionFilters";
+import { ABILITY_NAMES, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
+import type { BackgroundData, Ref } from "@/lib/rules/types";
+
+export type BackgroundRow = {
+  key: string;
+  name: string;
+  /** Nombre original, para buscar también en inglés (vacío si es el mismo). */
+  nameEn: string;
+  book: string;
+  is2024: boolean;
+  feat: string | null;
+  skills: string[];
+  abilities: string[];
+  tools: string[];
+  /** Opciones de equipo: «(A) …», «(B) 50 po». */
+  equipment: string[];
+  description: string;
+  translated: boolean;
+  /** Presentación narrativa del trasfondo (de 5etools, en inglés); vacía si no hay. */
+  lore: string;
+  facets: Facets;
+};
+
+export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): BackgroundRow {
+  const data = e.data as BackgroundData;
+  const name = e.nameEs ?? e.name;
+  return {
+    key: `${e.ref.book}:${e.ref.key}`,
+    name,
+    nameEn: name === e.name ? "" : e.name,
+    book: e.bookName,
+    is2024: isEdition2024(e.ref.key),
+    feat: data.feat ? nameOf(data.feat) : null,
+    skills: data.skills.map(skillName),
+    // Los trasfondos de antes de 2024 no mejoran características concretas (traen las seis): no se listan
+    abilities: data.abilities.length >= 6 ? [] : data.abilities.map((a) => ABILITY_NAMES[a]),
+    tools: data.tools.map(toolName),
+    equipment: Object.keys(data.equipment ?? {})
+      .sort()
+      .map((letter) => `(${letter}) ${equipmentOptionText(data.equipment[letter], nameOf)}`),
+    // Si la descripción es solo la lista de resumen (los de 2024), repetiría lo que ya enseñan la fila y el equipo: no
+    // se muestra. Los antiguos traen después sus rasgos y su ambientación, y esos sí
+    description: onlySummaryList(e.descriptionEs || e.description) ? "" : e.descriptionEs || e.description,
+    translated: !!e.descriptionEs || !e.description,
+    lore: e.lore ?? "",
+    facets: backgroundFacets(e),
+  };
+}
+
+/** Si el texto es una única lista BBCode y nada más (el resumen de los trasfondos de 2024). */
+export const onlySummaryList = (bbcode: string) => /^\s*\[list\](?:(?!\[list\])[\s\S])*\[\/list\]\s*$/i.test(bbcode);
+
+/** Por nombre visible, sin distinguir tildes; a igual nombre, los de 2024 primero y luego por libro. */
+export function sortBackgroundRows(rows: BackgroundRow[]): BackgroundRow[] {
+  return [...rows].sort(
+    (a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }) || Number(b.is2024) - Number(a.is2024) || a.book.localeCompare(b.book, "es"),
+  );
+}

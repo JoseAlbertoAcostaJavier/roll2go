@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import { ChevronDown, ImagePlus, LoaderCircle, X } from "lucide-react";
 import BbcodeEditor from "@/app/components/ui/BbcodeEditor";
 import ImageCropper from "@/app/components/ui/ImageCropper";
-import { CORE_BOOK_KEY } from "@/lib/rules/catalog/pickBooks";
+import BookPicker from "@/app/components/campaigns/BookPicker";
 import type { BookOption } from "@/lib/rules/catalog/types";
 
 type Option = { id: string; name: string };
@@ -22,6 +23,10 @@ const FIELD_ORDER: (keyof Errors)[] = [
   "systemId", "name", "status", "image", "logo", "shortDescription", "description", "books", "characters",
   "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
 ];
+// Campos que, al crear, quedan plegados hasta pulsar «Configurar ahora»
+const LATER_FIELDS = new Set<keyof Errors>([
+  "description", "books", "characters", "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
+]);
 const FIELD_ID: Partial<Record<keyof Errors, string>> = { books: "restrictBooks", characters: "allowCharacters" };
 
 // Valores de partida al editar una campaña que ya existe
@@ -43,9 +48,9 @@ export type CampaignInitial = {
 };
 
 const field =
-  "w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-fg placeholder:text-muted focus:border-brand focus:outline-none";
+  "w-full rounded-md border border-line-strong bg-surface-inset px-3 py-2.5 text-fg placeholder:text-muted focus:border-brand focus:outline-none";
 const labelClass = "mb-1.5 block text-sm font-semibold";
-const sectionClass = "rounded-xl border border-line bg-panel p-5 sm:p-6";
+const sectionClass = "scroll-mt-24 rounded-xl border border-line bg-panel p-5 sm:p-6";
 const sectionTitle = "mb-4 font-heading text-xl font-bold";
 // Rojo brasa: el rojo legible como texto pequeño sobre el panel (DESIGN.md)
 const errorClass = "mt-1 text-xs font-semibold text-brand-soft";
@@ -267,6 +272,9 @@ export default function CampaignForm({
   const [loading, setLoading] = useState(false);
   // Hay cambios sin guardar: se avisa antes de salir. `saved` evita el aviso al irse tras guardar.
   const [dirty, setDirty] = useState(false);
+  // Al crear solo se pide lo imprescindible; el resto se configura ahora (si se quiere) o después, desde Ajustes
+  const [showMore, setShowMore] = useState(false);
+  const quick = !editing && !showMore;
   const saved = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -280,6 +288,13 @@ export default function CampaignForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // Enlaces como …/edit#sec-safety (desde el resumen): la página llega tras la pantalla de carga, cuando el navegador
+  // ya ha intentado saltar al ancla sin encontrarla, así que se hace aquí
+  useEffect(() => {
+    const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+    target?.closest("section")?.scrollIntoView({ block: "start" });
+  }, []);
+
   // Libros del sistema elegido que el usuario puede ver (oficiales y propios)
   const available = books.filter((b) => b.systemId === systemId);
 
@@ -287,8 +302,6 @@ export default function CampaignForm({
     setSystemId(id);
     setSelectedBooks([]); // los libros elegidos eran de otro sistema
   }
-  const toggleBook = (id: string) =>
-    setSelectedBooks((cur) => (cur.includes(id) ? cur.filter((b) => b !== id) : [...cur, id]));
 
   function validate(): Errors {
     const e: Errors = {};
@@ -304,6 +317,7 @@ export default function CampaignForm({
   function focusFirstError(found: Errors) {
     const key = FIELD_ORDER.find((k) => found[k]);
     if (!key) return;
+    if (quick && LATER_FIELDS.has(key)) flushSync(() => setShowMore(true));
     const el = formRef.current?.querySelector<HTMLElement>(`#${FIELD_ID[key] ?? key}`);
     el?.focus();
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -362,6 +376,27 @@ export default function CampaignForm({
     }
   }
 
+  const shortDescriptionField = (
+    <div className={editing ? "mb-5" : ""}>
+      <label htmlFor="shortDescription" className={labelClass}>Descripción corta</label>
+      <textarea
+        id="shortDescription"
+        rows={2}
+        maxLength={300}
+        value={shortDescription}
+        onChange={(e) => setShortDescription(e.target.value)}
+        aria-invalid={!!errors.shortDescription}
+        aria-describedby={describedBy("shortDescription", true, errors.shortDescription)}
+        className={field}
+      />
+      <p id="shortDescription-hint" className="mt-1 flex justify-between gap-3 text-xs text-muted">
+        <span>Una o dos frases: salen en la tarjeta del listado y en la invitación.</span>
+        <span aria-hidden="true">{shortDescription.length}/300</span>
+      </p>
+      <FieldError id="shortDescription" text={errors.shortDescription} />
+    </div>
+  );
+
   const cancelHref = editing ? `/campaigns/${campaignId}` : "/campaigns";
   const errorCount = Object.values(errors).filter(Boolean).length;
 
@@ -417,42 +452,51 @@ export default function CampaignForm({
           <FieldError id="name" text={errors.name} />
         </div>
 
-        <fieldset>
-          <legend className={labelClass}>Estado</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {([
-              ["active", "Activa", "Se muestra en el listado principal de campañas."],
-              ["inactive", "Inactiva", "En pausa o terminada: solo aparece al filtrar por inactivas."],
-            ] as const).map(([value, title, desc]) => (
-              <label
-                key={value}
-                className={`flex cursor-pointer gap-3 rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
-                  status === value ? "border-brand bg-brand/10" : "border-line hover:border-line-strong"
-                }`}
-              >
-                <input
-                  type="radio"
-                  id={value === "active" ? "status" : undefined}
-                  name="status"
-                  value={value}
-                  checked={status === value}
-                  onChange={() => setStatus(value)}
-                  className="mt-1 accent-brand"
-                />
-                <span>
-                  <span className="block font-semibold">{title}</span>
-                  <span className="block text-sm text-muted">{desc}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {editing ? (
+          <fieldset>
+            <legend className={labelClass}>Estado</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([
+                ["active", "Activa", "Se muestra en el listado principal de campañas."],
+                ["inactive", "Inactiva", "En pausa o terminada: solo aparece al filtrar por inactivas."],
+              ] as const).map(([value, title, desc]) => (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer gap-3 rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+                    status === value ? "border-brand bg-brand/10" : "border-line hover:border-line-strong"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    id={value === "active" ? "status" : undefined}
+                    name="status"
+                    value={value}
+                    checked={status === value}
+                    onChange={() => setStatus(value)}
+                    className="mt-1 accent-brand"
+                  />
+                  <span>
+                    <span className="block font-semibold">{title}</span>
+                    <span className="block text-sm text-muted">{desc}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          shortDescriptionField
+        )}
       </section>
 
       {/* Presentación: lo que ven los jugadores */}
       <section className={sectionClass} aria-labelledby="sec-presentation">
-        <h2 id="sec-presentation" className={sectionTitle}>Presentación</h2>
-        <div className="mb-6 grid gap-6 sm:grid-cols-2">
+        <h2 id="sec-presentation" className={quick ? "mb-1 font-heading text-xl font-bold" : sectionTitle}>
+          {quick ? "Portada" : "Presentación"}
+        </h2>
+        {quick && (
+          <p className="mb-4 text-sm text-muted">Opcional. Se ve en el listado y en la cabecera de la campaña.</p>
+        )}
+        <div className={`grid gap-6 sm:grid-cols-2 ${quick ? "" : "mb-6"}`}>
           <ImagePicker
             id="image"
             label="Banner"
@@ -477,179 +521,168 @@ export default function CampaignForm({
           />
         </div>
 
-        <div className="mb-5">
-          <label htmlFor="shortDescription" className={labelClass}>Descripción corta</label>
-          <textarea
-            id="shortDescription"
-            rows={2}
-            maxLength={300}
-            value={shortDescription}
-            onChange={(e) => setShortDescription(e.target.value)}
-            aria-invalid={!!errors.shortDescription}
-            aria-describedby={describedBy("shortDescription", true, errors.shortDescription)}
-            className={field}
-          />
-          <p id="shortDescription-hint" className="mt-1 flex justify-between gap-3 text-xs text-muted">
-            <span>Una o dos frases: salen en la tarjeta del listado y en la invitación.</span>
-            <span aria-hidden="true">{shortDescription.length}/300</span>
-          </p>
-          <FieldError id="shortDescription" text={errors.shortDescription} />
-        </div>
+        {editing && shortDescriptionField}
 
-        <div>
-          <label htmlFor="description" className={labelClass}>Sobre la campaña</label>
-          <BbcodeEditor id="description" value={description} onChange={(v) => { setDescription(v); setDirty(true); }} />
-          <FieldError id="description" text={errors.description} />
-        </div>
-      </section>
-
-      {/* Reglas de mesa */}
-      <section className={sectionClass} aria-labelledby="sec-rules">
-        <h2 id="sec-rules" className={sectionTitle}>Reglas de mesa</h2>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            id="restrictBooks"
-            type="checkbox"
-            checked={restrictBooks}
-            onChange={(e) => setRestrictBooks(e.target.checked)}
-            aria-describedby={describedBy("restrictBooks", true, errors.books)}
-            className="mt-1 h-4 w-4 accent-brand"
-          />
-          <span>
-            <span className="block font-semibold">Limitar los libros de reglas</span>
-            <span id="restrictBooks-hint" className="block text-sm text-muted">
-              Al crear un personaje en la campaña, los jugadores solo verán los libros que apruebes. Sin límite, pueden
-              usar cualquier libro.
-            </span>
-          </span>
-        </label>
-
-        {restrictBooks && (
-          <div className="mt-4 rounded-md border border-line bg-surface p-4">
-            {!systemId ? (
-              <p className="text-sm text-muted">Elige primero un sistema de rol.</p>
-            ) : available.length === 0 ? (
-              <p className="text-sm text-muted">No hay libros disponibles de este sistema.</p>
-            ) : (
-              <fieldset>
-                <legend className="mb-2 text-sm text-muted">Libros de este sistema</legend>
-                <div className="space-y-1">
-                  {available.map((b) => {
-                    const core = b.key === CORE_BOOK_KEY;
-                    return (
-                      <label key={b.id} className={`flex min-h-9 items-center gap-2 text-sm ${core ? "" : "cursor-pointer"}`}>
-                        <input
-                          type="checkbox"
-                          checked={core || selectedBooks.includes(b.id)}
-                          disabled={core}
-                          onChange={() => toggleBook(b.id)}
-                          className="h-4 w-4 accent-brand"
-                        />
-                        {b.name}
-                        {core && <span className="text-xs text-muted">(reglas básicas, siempre incluidas)</span>}
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
+        {!quick && (
+          <div>
+            <label htmlFor="description" className={labelClass}>Sobre la campaña</label>
+            <BbcodeEditor id="description" value={description} onChange={(v) => { setDescription(v); setDirty(true); }} />
+            <FieldError id="description" text={errors.description} />
           </div>
         )}
-        <FieldError id="restrictBooks" text={errors.books} />
-
-        <div className="mt-6 border-t border-line pt-5">
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              id="allowCharacters"
-              type="checkbox"
-              checked={allowCharacters}
-              onChange={(e) => setAllowCharacters(e.target.checked)}
-              aria-describedby={describedBy("allowCharacters", true, errors.characters)}
-              className="mt-1 h-4 w-4 accent-brand"
-            />
-            <span>
-              <span className="block font-semibold">Permitir añadir personajes</span>
-              <span id="allowCharacters-hint" className="block text-sm text-muted">Elige de dónde pueden venir los personajes.</span>
-            </span>
-          </label>
-
-          {allowCharacters && (
-            <div className="mt-4 space-y-3 rounded-md border border-line bg-surface p-4">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={allowInternal} onChange={(e) => setAllowInternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
-                <span>
-                  <span className="block text-sm font-semibold">Creados en la campaña</span>
-                  <span className="block text-sm text-muted">Se crean desde la campaña, con los libros que hayas aprobado.</span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={allowExternal} onChange={(e) => setAllowExternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
-                <span>
-                  <span className="block text-sm font-semibold">Traídos de fuera</span>
-                  <span className="block text-sm text-muted">
-                    Personajes que el jugador ya tenía; pueden usar libros que no hayas aprobado. Tendrás que aceptarlos.
-                  </span>
-                </span>
-              </label>
-            </div>
-          )}
-          <FieldError id="allowCharacters" text={errors.characters} />
-        </div>
       </section>
 
-      {/* Sesión 0 */}
-      <section className={sectionClass} aria-labelledby="sec-safety">
-        <h2 id="sec-safety" className="mb-1 font-heading text-xl font-bold">Sesión 0</h2>
-        <p className="mb-4 text-sm text-muted">
-          Lo que se acuerda antes de empezar a jugar. Lo ven todos los participantes en el resumen de la campaña. Todo es opcional.
-        </p>
-        {([
-          ["safetyTone", "Tono", "Por ejemplo: terror gótico, poco humor, combates duros.", tone, setTone, 300, 2],
-          ["safetyLines", "Líneas", "Temas que no aparecerán nunca en la partida.", lines, setLines, 1000, 3],
-          ["safetyVeils", "Velos", "Temas que pueden existir, pero pasan «fuera de cámara», sin describirse.", veils, setVeils, 1000, 3],
-        ] as const).map(([id, label, hint, value, set, max, rows]) => (
-          <div key={id} className="mb-4 last:mb-0">
-            <label htmlFor={id} className={labelClass}>{label}</label>
+      {quick && (
+        <div className="rounded-xl border border-dashed border-line-strong p-5">
+          <p className="text-sm text-muted">
+            Con esto basta para crear la campaña. Mientras no lo cambies, se permiten todos los libros y personajes
+            creados en la campaña o traídos de fuera (los de fuera los aceptas tú). La historia, las reglas de mesa, la
+            sesión 0 y tus notas puedes prepararlas después desde la propia campaña.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowMore(true)}
+            className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline"
+          >
+            <ChevronDown size={16} aria-hidden="true" /> Configurarlo todo ahora
+          </button>
+        </div>
+      )}
+
+      {!quick && (
+        <>
+
+          {/* Reglas de mesa */}
+          <section className={sectionClass} aria-labelledby="sec-rules">
+            <h2 id="sec-rules" className={sectionTitle}>Reglas de mesa</h2>
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                id="restrictBooks"
+                type="checkbox"
+                checked={restrictBooks}
+                onChange={(e) => setRestrictBooks(e.target.checked)}
+                aria-describedby={describedBy("restrictBooks", true, errors.books)}
+                className="mt-1 h-4 w-4 accent-brand"
+              />
+              <span>
+                <span className="block font-semibold">Limitar los libros de reglas</span>
+                <span id="restrictBooks-hint" className="block text-sm text-muted">
+                  Al crear un personaje en la campaña, los jugadores solo verán los libros que apruebes. Sin límite, pueden
+                  usar cualquier libro.
+                </span>
+              </span>
+            </label>
+
+            {restrictBooks && (
+              <div className="mt-4 rounded-md border border-line bg-surface p-4">
+                {!systemId ? (
+                  <p className="text-sm text-muted">Elige primero un sistema de rol.</p>
+                ) : available.length === 0 ? (
+                  <p className="text-sm text-muted">No hay libros disponibles de este sistema.</p>
+                ) : (
+                  <BookPicker books={available} selected={selectedBooks} onChange={(ids) => { setSelectedBooks(ids); setDirty(true); }} />
+                )}
+              </div>
+            )}
+            <FieldError id="restrictBooks" text={errors.books} />
+
+            <div className="mt-6 border-t border-line pt-5">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  id="allowCharacters"
+                  type="checkbox"
+                  checked={allowCharacters}
+                  onChange={(e) => setAllowCharacters(e.target.checked)}
+                  aria-describedby={describedBy("allowCharacters", true, errors.characters)}
+                  className="mt-1 h-4 w-4 accent-brand"
+                />
+                <span>
+                  <span className="block font-semibold">Permitir añadir personajes</span>
+                  <span id="allowCharacters-hint" className="block text-sm text-muted">Elige de dónde pueden venir los personajes.</span>
+                </span>
+              </label>
+
+              {allowCharacters && (
+                <div className="mt-4 space-y-3 rounded-md border border-line bg-surface p-4">
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input type="checkbox" checked={allowInternal} onChange={(e) => setAllowInternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
+                    <span>
+                      <span className="block text-sm font-semibold">Creados en la campaña</span>
+                      <span className="block text-sm text-muted">Se crean desde la campaña, con los libros que hayas aprobado.</span>
+                    </span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input type="checkbox" checked={allowExternal} onChange={(e) => setAllowExternal(e.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
+                    <span>
+                      <span className="block text-sm font-semibold">Traídos de fuera</span>
+                      <span className="block text-sm text-muted">
+                        Personajes que el jugador ya tenía; pueden usar libros que no hayas aprobado. Tendrás que aceptarlos.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              )}
+              <FieldError id="allowCharacters" text={errors.characters} />
+            </div>
+          </section>
+
+          {/* Sesión 0 */}
+          <section className={sectionClass} aria-labelledby="sec-safety">
+            <h2 id="sec-safety" className="mb-1 font-heading text-xl font-bold">Sesión 0</h2>
+            <p className="mb-4 text-sm text-muted">
+              Lo que se acuerda antes de empezar a jugar. Lo ven todos los participantes en el resumen de la campaña. Todo es opcional.
+            </p>
+            {([
+              ["safetyTone", "Tono", "Por ejemplo: terror gótico, poco humor, combates duros.", tone, setTone, 300, 2],
+              ["safetyLines", "Líneas", "Temas que no aparecerán nunca en la partida.", lines, setLines, 1000, 3],
+              ["safetyVeils", "Velos", "Temas que pueden existir, pero pasan «fuera de cámara», sin describirse.", veils, setVeils, 1000, 3],
+            ] as const).map(([id, label, hint, value, set, max, rows]) => (
+              <div key={id} className="mb-4 last:mb-0">
+                <label htmlFor={id} className={labelClass}>{label}</label>
+                <textarea
+                  id={id}
+                  rows={rows}
+                  maxLength={max}
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
+                  aria-invalid={!!errors[id]}
+                  aria-describedby={describedBy(id, true, errors[id])}
+                  className={field}
+                />
+                <p id={`${id}-hint`} className="mt-1 text-xs text-muted">{hint}</p>
+                <FieldError id={id} text={errors[id]} />
+              </div>
+            ))}
+          </section>
+
+          {/* Notas del DM */}
+          <section className={sectionClass} aria-labelledby="sec-notes">
+            <h2 id="sec-notes" className="mb-1 font-heading text-xl font-bold">Notas del DM</h2>
+            <p id="privateNotes-hint" className="mb-3 text-sm text-muted">
+              Solo las ves tú. También puedes editarlas desde el resumen de la campaña.
+            </p>
             <textarea
-              id={id}
-              rows={rows}
-              maxLength={max}
-              value={value}
-              onChange={(e) => set(e.target.value)}
-              aria-invalid={!!errors[id]}
-              aria-describedby={describedBy(id, true, errors[id])}
+              id="privateNotes"
+              rows={6}
+              maxLength={20000}
+              value={privateNotes}
+              onChange={(e) => setPrivateNotes(e.target.value)}
+              aria-labelledby="sec-notes"
+              aria-invalid={!!errors.privateNotes}
+              aria-describedby={describedBy("privateNotes", true, errors.privateNotes)}
               className={field}
             />
-            <p id={`${id}-hint`} className="mt-1 text-xs text-muted">{hint}</p>
-            <FieldError id={id} text={errors[id]} />
-          </div>
-        ))}
-      </section>
-
-      {/* Notas del DM */}
-      <section className={sectionClass} aria-labelledby="sec-notes">
-        <h2 id="sec-notes" className="mb-1 font-heading text-xl font-bold">Notas del DM</h2>
-        <p id="privateNotes-hint" className="mb-3 text-sm text-muted">
-          Solo las ves tú. También puedes editarlas desde el resumen de la campaña.
-        </p>
-        <textarea
-          id="privateNotes"
-          rows={6}
-          maxLength={20000}
-          value={privateNotes}
-          onChange={(e) => setPrivateNotes(e.target.value)}
-          aria-labelledby="sec-notes"
-          aria-invalid={!!errors.privateNotes}
-          aria-describedby={describedBy("privateNotes", true, errors.privateNotes)}
-          className={field}
-        />
-        <FieldError id="privateNotes" text={errors.privateNotes} />
-      </section>
+            <FieldError id="privateNotes" text={errors.privateNotes} />
+          </section>
+        </>
+      )}
 
       {formError && <p className="text-sm text-brand-soft" role="alert">{formError}</p>}
 
-      {/* Barra de acciones fija abajo: con seis secciones, «Guardar» siempre a mano */}
-      <div className="sticky bottom-0 z-20 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-3 sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+      {/* Barra de acciones: fija abajo cuando el formulario es largo, para tener «Guardar» siempre a mano */}
+      <div
+        className={`${quick ? "" : "sticky bottom-0 z-20 "}-mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-3 sm:mx-0 sm:rounded-xl sm:border sm:px-4`}
+      >
         <button
           type="submit"
           disabled={loading}

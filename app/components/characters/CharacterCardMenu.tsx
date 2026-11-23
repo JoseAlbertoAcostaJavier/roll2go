@@ -48,7 +48,7 @@ export default function CharacterCardMenu({ characterId, characterName, canLevel
   }
 
   return (
-    <div ref={root} className="absolute right-1.5 top-1.5 z-20" {...(open ? { "data-menu-open": "" } : {})}>
+    <div ref={root} className="absolute right-2 top-2 z-20" {...(open ? { "data-menu-open": "" } : {})}>
       <button
         ref={button}
         type="button"
@@ -57,7 +57,7 @@ export default function CharacterCardMenu({ characterId, characterName, canLevel
         aria-label={`Acciones de ${characterName}`}
         title="Acciones"
         onClick={() => setOpen((o) => !o)}
-        className="flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg"
+        className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/10 hover:text-fg aria-expanded:bg-white/10 aria-expanded:text-fg"
       >
         <EllipsisVertical size={18} aria-hidden="true" />
       </button>
@@ -72,7 +72,7 @@ export default function CharacterCardMenu({ characterId, characterName, canLevel
             role="menu"
             aria-label={`Acciones de ${characterName}`}
             onKeyDown={onKeyDown}
-            className="absolute right-0 top-10 w-44 animate-pop rounded-md border border-line-strong bg-panel p-1 shadow-[0_12px_30px_rgba(0,0,0,0.5)]"
+            className="absolute right-0 top-10 w-44 animate-pop rounded-md border border-line-strong bg-overlay p-1 shadow-overlay"
           >
             {canLevelUp && (
               <Link role="menuitem" href={`/characters/${characterId}/level-up`} className={item}>

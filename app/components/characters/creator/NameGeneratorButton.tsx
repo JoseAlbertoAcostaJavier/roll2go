@@ -49,7 +49,7 @@ export default function NameGeneratorButton({
         <span
           id="name-generator-tip"
           role="tooltip"
-          className="pointer-events-none invisible absolute right-0 top-full z-20 mt-2 w-56 rounded-md border border-line bg-surface px-3 py-2 text-xs text-muted opacity-0 shadow-lg transition-opacity group-focus-within/name:visible group-focus-within/name:opacity-100 group-hover/name:visible group-hover/name:opacity-100"
+          className="pointer-events-none invisible absolute right-0 top-full z-20 mt-2 w-56 rounded-md border border-line bg-overlay px-3 py-2 text-xs text-muted opacity-0 shadow-overlay transition-opacity group-focus-within/name:visible group-focus-within/name:opacity-100 group-hover/name:visible group-hover/name:opacity-100"
         >
           <strong className="text-fg">Nombre al azar</strong> según la especie y los pronombres elegidos.
         </span>

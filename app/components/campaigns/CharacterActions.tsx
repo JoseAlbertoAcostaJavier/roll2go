@@ -169,7 +169,7 @@ export function CharacterMenu({ campaignId, characterId, name, isDm, isOwn, pend
           onKeyDown={(e) => {
             if (e.key === "Escape") button.current?.focus();
           }}
-          className="absolute right-0 top-full z-30 mt-1 w-56 animate-pop overflow-hidden rounded-lg border border-line bg-panel shadow-[0_12px_30px_rgba(0,0,0,0.6)]"
+          className="absolute right-0 top-full z-30 mt-1 w-56 animate-pop overflow-hidden rounded-lg border border-line bg-overlay shadow-overlay"
         >
           <button
             type="button"

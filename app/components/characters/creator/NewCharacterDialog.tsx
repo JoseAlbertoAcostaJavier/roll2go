@@ -11,6 +11,9 @@ import { field, labelClass, primaryButton, secondaryButton } from "@/app/compone
 import NativeSelect from "@/app/components/ui/NativeSelect";
 import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
 
+// Con «Seleccionar todos» la lista de marcados se haría muy larga: se ven estos y «+N más»
+const MAX_CHIPS = 8;
+
 type Props = {
   systems: { id: string; name: string; creator: boolean }[];
   campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[] }[];
@@ -70,6 +73,13 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   }
 
+  // Cuántos de los disponibles están marcados: todos, ninguno o algunos (la casilla «Seleccionar todos» queda a medias)
+  const pickedAvailable = extraBooks.filter((b) => picked.includes(b.id)).length;
+  const allPicked = extraBooks.length > 0 && pickedAvailable === extraBooks.length;
+  function toggleAll() {
+    setPicked(allPicked ? [] : extraBooks.map((b) => b.id));
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const params = new URLSearchParams({ system: systemId });
@@ -86,7 +96,7 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+        className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 font-heading text-sm font-bold text-white transition-all hover:bg-brand-hover"
       >
         <Plus size={16} aria-hidden="true" /> Crear personaje
       </button>
@@ -100,7 +110,7 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
             aria-modal="true"
             aria-labelledby={`${uid}-title`}
             onSubmit={submit}
-            className="flex max-h-full w-full max-w-xl animate-pop flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+            className="flex max-h-full w-full max-w-xl animate-pop flex-col overflow-hidden rounded-xl border border-line bg-overlay shadow-overlay"
           >
             <div className="border-b border-line bg-surface/50 p-6">
               <h3 id={`${uid}-title`} ref={titleRef} tabIndex={-1} className="font-heading text-2xl font-extrabold text-fg outline-none">
@@ -199,12 +209,23 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                         />
                       </div>
                     )}
+                    <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md border border-line bg-panel/60 px-2 py-1.5 text-sm transition-colors hover:bg-surface/60">
+                      <input
+                        type="checkbox"
+                        checked={allPicked}
+                        ref={(el) => { if (el) el.indeterminate = pickedAvailable > 0 && !allPicked; }}
+                        onChange={toggleAll}
+                        className="size-4 shrink-0 accent-brand"
+                      />
+                      <span className="min-w-0 flex-1 font-semibold text-fg">Seleccionar todos</span>
+                      <span className="shrink-0 text-xs text-muted">{extraBooks.length} libros</span>
+                    </label>
                     {/* Lo marcado, siempre arriba: se ve y se quita sin buscarlo en su grupo */}
                     {listed.selected.length > 0 && (
                       <div>
                         <p className="px-1 text-xs font-semibold text-muted">Seleccionados ({listed.selected.length})</p>
                         <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Libros seleccionados">
-                          {listed.selected.map((b) => (
+                          {listed.selected.slice(0, MAX_CHIPS).map((b) => (
                             <li key={b.id}>
                               <button
                                 type="button"
@@ -216,6 +237,9 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                               </button>
                             </li>
                           ))}
+                          {listed.selected.length > MAX_CHIPS && (
+                            <li className="flex min-h-8 items-center px-2 text-xs font-semibold text-muted">+{listed.selected.length - MAX_CHIPS} más</li>
+                          )}
                         </ul>
                       </div>
                     )}

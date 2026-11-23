@@ -25,6 +25,9 @@ export const fieldBox = "flex min-h-9 flex-wrap items-center gap-1 rounded-md bo
 // Interruptor (casilla nativa con forma de palanca): para equipar objetos
 export const switchTrack = "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-line transition-colors has-checked:bg-fg/80 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";
 // Activado: pista clara y botón oscuro, sin rojo (preparar o equipar es un estado, no una tirada)
+/** Botón de icono que se enciende (equipar, sintonizar): apagado, borde neutro; encendido, rojo de marca. Va con `aria-pressed`. */
+export const toggleIcon =
+  "grid size-8 shrink-0 place-items-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white aria-[pressed=false]:border-line-strong aria-[pressed=false]:bg-surface aria-[pressed=false]:text-muted aria-[pressed=false]:enabled:hover:border-brand-soft aria-[pressed=false]:enabled:hover:text-fg";
 export const switchThumb = "pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-fg transition-[transform,background-color] peer-checked:translate-x-4 peer-checked:bg-surface";
 
 /** Texto llano de una descripción (sin etiquetas BBCode), para el resumen de dos líneas de las filas. */

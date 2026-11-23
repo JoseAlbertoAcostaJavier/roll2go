@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { hpRatio, hpTone } from "@/lib/rules/dnd2024/sheet/hpTone";
 import { LoaderCircle } from "lucide-react";
 import MaskIcon from "@/app/components/ui/MaskIcon";
 import { sheetUiSrc } from "@/lib/utils/icons";
@@ -20,10 +21,23 @@ export const REST_EVENT = "roll2go:rest";
 export const HP_EVENT = "roll2go:hp";
 
 // Barra de vida: los PG actuales en verde, amarillo o rojo según lo que queda y, a continuación, los temporales
+const TONE_BAR = { healthy: "bg-success", wounded: "bg-warning", critical: "bg-brand" } as const;
+const TONE_FILL = { healthy: "bg-success/15", wounded: "bg-warning/15", critical: "bg-brand/20" } as const;
+
+/** Relleno de fondo de la caja de PG: ocupa la parte de la caja que corresponde a la vida que queda, en su tono. */
+export function HpFill({ current, max }: { current: number; max: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`absolute inset-y-0 left-0 -z-10 transition-[width,background-color] duration-300 print:hidden ${TONE_FILL[hpTone(current, max)]}`}
+      style={{ width: `${hpRatio(current, max) * 100}%` }}
+    />
+  );
+}
+
 export function HpBar({ current, max, temp }: Hp & { max: number }) {
   const total = Math.max(max, current + temp, 1);
-  const ratio = max > 0 ? current / max : 0;
-  const color = ratio <= 0.25 ? "bg-brand" : ratio <= 0.5 ? "bg-yellow-500" : "bg-success";
+  const color = TONE_BAR[hpTone(current, max)];
   return (
     <div aria-hidden="true" className="flex h-1 overflow-hidden bg-surface print:hidden">
       <div className={`transition-[width] duration-300 ${color}`} style={{ width: `${(current / total) * 100}%` }} />
@@ -33,7 +47,7 @@ export function HpBar({ current, max, temp }: Hp & { max: number }) {
 }
 
 const numberField =
-  "h-12 w-14 rounded-md border border-line-strong bg-surface px-1 text-center font-heading text-lg font-bold text-fg focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+  "h-12 w-14 rounded-md border border-line-strong bg-surface-inset px-1 text-center font-heading text-lg font-bold text-fg focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 const bigField =
   "h-9 min-w-8 rounded-md border border-transparent bg-transparent px-1 text-center font-heading text-xl font-bold text-fg hover:border-line focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 const actionButton =
@@ -206,7 +220,8 @@ export default function HpEditor({ characterId, max, current, temp, version, res
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 print:hidden">
         {/* Actuales / Máximos y Temporales */}
         <div className="grid min-w-56 flex-1 grid-cols-[minmax(10rem,1fr)_auto] gap-x-2">
-          <div className="relative flex h-12 items-center justify-center gap-3 overflow-hidden rounded-md border border-line-strong bg-surface pb-1">
+          <div className="relative isolate flex h-12 items-center justify-center gap-3 overflow-hidden rounded-md border border-line-strong bg-surface pb-1">
+            <HpFill current={hp.current} max={max} />
             <Stepper big label="PG actuales" value={hp.current} max={max} onChange={(v) => update({ current: v })} />
             <span aria-hidden="true" className="text-muted">/</span>
             <span className="min-w-8 text-center font-heading text-xl font-bold text-fg"><span className="sr-only">máximos: </span>{max}</span>

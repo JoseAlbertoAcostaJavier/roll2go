@@ -91,3 +91,12 @@ export function inventoryGroups(items: InventoryItem[], info: Info, section: str
     .map((g) => ({ ...g, lines: g.lines.filter((l) => matchesItem(l, info[l.id], q)) }))
     .filter((g) => g.lines.length > 0);
 }
+
+/** Carga para la barra del inventario: proporción ocupada (0-1, tope 1) y su nivel (holgada, cerca del límite o pasada). */
+export function loadLevel(carried: number, capacity: number): { ratio: number; tone: "ok" | "near" | "over" } {
+  const ratio = capacity > 0 ? carried / capacity : carried > 0 ? Infinity : 0;
+  return { ratio: Math.min(1, Math.max(0, ratio)), tone: ratio > 1 ? "over" : ratio >= 0.8 ? "near" : "ok" };
+}
+
+/** Si el código de tipo de 5etools es de armadura o escudo (`LA`, `MA`, `HA`, `S`, con o sin `|libro`): se equipa con un escudo y no con una espada. */
+export const isArmorType = (type: string | null | undefined) => !!type && /^(LA|MA|HA|S)(\||$)/.test(type);

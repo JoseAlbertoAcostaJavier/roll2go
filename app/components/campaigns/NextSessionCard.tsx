@@ -210,7 +210,12 @@ export default function NextSessionCard({
   // Sin sesión fijada
   if (!session) {
     return (
-      <section id={anchor} aria-labelledby={`${uid}-title`} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+      // Al jugador no le sirve de nada una tarjeta grande vacía: una línea basta
+      <section
+        id={anchor}
+        aria-labelledby={`${uid}-title`}
+        className={isDm ? "rounded-xl border border-line bg-panel p-5 sm:p-6" : "rounded-xl border border-line px-5 py-4"}
+      >
         {heading}
         <p className="mt-2 text-sm text-muted">
           {isDm

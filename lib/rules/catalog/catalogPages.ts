@@ -1,6 +1,6 @@
 // Las páginas de Especies y Clases de la sección Sistemas: agrupar por libro, sacar los rasgos de una descripción y elegir la
 // clase pedida cuando está en varios libros. Módulo puro.
-import type { Ability, Pack, Ref } from "@/lib/rules/types";
+import type { Ability, LevelFeature, Pack, Ref } from "@/lib/rules/types";
 import { parseBbcode, plainText } from "@/lib/utils/bbcode";
 import type { CatalogEntry } from "./types";
 
@@ -36,15 +36,59 @@ export function traitNames(description: string, own = ""): string[] {
   return [...new Set(names)];
 }
 
+// Rasgos que casi todas las especies comparten o que solo anuncian una elección: dicen poco en la tarjeta
+const COMMON_TRAIT = /^(visión en la oscuridad|darkvision|linaje|lineage|ancestr|herencia)/i;
+const TAG_MAX_CHARS = 22;
+
 /**
- * La clase `classId` (clave `class:<id>|<libro>`) del libro pedido; sin libro, la de las reglas básicas y si no la primera.
- * null si no hay ninguna (o no está en el libro pedido).
+ * Las etiquetas de rasgos de una tarjeta del catálogo: hasta `max` nombres cortos, los propios de la especie primero y los
+ * comunes (visión en la oscuridad, la elección de linaje) solo para completar.
  */
-export function pickClassEntry(entries: CatalogEntry[], classId: string, book: string | null, firstBooks: string[]): CatalogEntry | null {
-  const prefix = `class:${classId.toLowerCase()}|`;
-  const matches = entries.filter((e) => e.ref.key.startsWith(prefix));
+export function cardTraits(traits: string[], max = 3): string[] {
+  const short = traits.filter((t) => t.length <= TAG_MAX_CHARS);
+  const own = short.filter((t) => !COMMON_TRAIT.test(t));
+  return [...own, ...short.filter((t) => COMMON_TRAIT.test(t))].slice(0, max);
+}
+
+/**
+ * La entrada `id` de un tipo (clave `<tipo>:<id>|<libro>`) del libro pedido; sin libro, la de las reglas básicas y si no la
+ * primera. null si no hay ninguna (o no está en el libro pedido).
+ */
+export function pickEntryById(entries: CatalogEntry[], kind: string, id: string, book: string | null, firstBooks: string[]): CatalogEntry | null {
+  const prefix = `${kind}:${id.toLowerCase()}|`;
+  return pickByBook(entries.filter((e) => e.ref.key.startsWith(prefix)), book, firstBooks);
+}
+
+/** La clase `classId` (clave `class:<id>|<libro>`): ver `pickEntryById`. */
+export const pickClassEntry = (entries: CatalogEntry[], classId: string, book: string | null, firstBooks: string[]) =>
+  pickEntryById(entries, "class", classId, book, firstBooks);
+
+/** La subclase `subclassId` de la clase `classId` (por su clave padre), del libro pedido o de las reglas básicas. */
+export function pickSubclassEntry(entries: CatalogEntry[], classId: string, subclassId: string, book: string | null, firstBooks: string[]): CatalogEntry | null {
+  const matches = entries.filter((e) => entryIdOf(e.ref.key).toLowerCase() === subclassId.toLowerCase() && !!e.parent && entryIdOf(e.parent.key).toLowerCase() === classId.toLowerCase());
+  return pickByBook(matches, book, firstBooks);
+}
+
+function pickByBook(matches: CatalogEntry[], book: string | null, firstBooks: string[]): CatalogEntry | null {
   if (book) return matches.find((e) => e.ref.book === book) ?? null;
   return matches.find((e) => firstBooks.includes(e.ref.book)) ?? matches[0] ?? null;
+}
+
+/** Los legados de una especie: las entradas cuyo padre es ella (en su mismo libro, si el padre no dice el libro). */
+export function lineagesOf<T extends { parent: Ref | null }>(lineages: T[], species: { ref: Ref }): T[] {
+  return lineages.filter((l) => l.parent?.key === species.ref.key && (l.parent.book || species.ref.book) === species.ref.book);
+}
+
+/**
+ * La presentación de una subclase: el rasgo que se llama como ella (5etools guarda ahí su texto) y el resto de rasgos, sin
+ * él, para la tabla. `nameOf` da los nombres (inglés y español) de un rasgo; sin él, no hay presentación.
+ */
+export function splitSubclassIntro(
+  features: LevelFeature[], nameOf: (f: LevelFeature) => (string | null | undefined)[], subclassNames: string[],
+): { intro: LevelFeature | null; rest: LevelFeature[] } {
+  const wanted = subclassNames.filter(Boolean).map((n) => n.toLowerCase());
+  const intro = features.find((f) => nameOf(f).some((n) => !!n && wanted.includes(n.toLowerCase()))) ?? null;
+  return { intro, rest: features.filter((f) => f !== intro) };
 }
 
 const COPPER_PER_GOLD = 100;
@@ -81,5 +125,7 @@ export function featureSummary(bbcode: string): string {
   return first.length <= SUMMARY_MAX ? first : `${first.slice(0, SUMMARY_MAX).replace(/\s+\S*$/, "")}…`;
 }
 
-/** El id de una clase en la dirección (`class:barbarian|xphb` → `barbarian`). */
-export const classIdOf = (key: string) => key.slice(key.indexOf(":") + 1, key.indexOf("|"));
+/** El id de una entrada en la dirección (`class:barbarian|xphb` → `barbarian`, `subclass:champion|fighter|xphb` → `champion`). */
+export const entryIdOf = (key: string) => key.slice(key.indexOf(":") + 1).split("|")[0];
+/** El id de una clase en la dirección: ver `entryIdOf`. */
+export const classIdOf = entryIdOf;

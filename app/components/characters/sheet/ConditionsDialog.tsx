@@ -80,7 +80,7 @@ export default function ConditionsDialog({ conditions, exhaustion, onCondition, 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-4 print:hidden"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/75 p-4 backdrop-blur-[2px] print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -91,7 +91,7 @@ export default function ConditionsDialog({ conditions, exhaustion, onCondition, 
         aria-labelledby={`${uid}-title`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-lg animate-pop overflow-y-auto rounded-xl border border-line bg-panel p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] outline-none sm:p-6"
+        className="max-h-full w-full max-w-lg animate-pop overflow-y-auto rounded-xl border border-line-strong/70 bg-overlay p-5 shadow-overlay outline-none ring-1 ring-black/40 sm:p-6"
       >
         <div className="mb-4 flex items-start gap-3">
           <h3 id={`${uid}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">Gestionar estados</h3>

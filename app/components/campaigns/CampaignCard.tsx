@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, Hourglass, User as UserIcon, Users } from "lucide-react";
+import { CalendarClock, CalendarPlus, Hourglass, User as UserIcon, Users } from "lucide-react";
 import { initialsOf } from "@/lib/utils/initials";
 import Avatar from "@/app/components/ui/Avatar";
 import SessionDate from "@/app/components/campaigns/SessionDate";
@@ -70,7 +70,7 @@ export default function CampaignCard({
         )}
         {c.logoId && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/images/${c.logoId}`} alt="" loading="lazy" className="absolute bottom-2 left-2 h-14 w-14 rounded-lg bg-surface object-cover shadow-md" />
+          <img src={`/api/images/${c.logoId}`} alt="" loading="lazy" className="absolute bottom-2 left-2 h-14 w-14 rounded-lg bg-surface object-cover shadow-sm" />
         )}
         {home ? (
           <span className="absolute right-2 top-2 flex gap-1.5">
@@ -109,12 +109,17 @@ export default function CampaignCard({
         {/* El pie queda por encima del enlace estirado para que sus enlaces se puedan pulsar */}
         <div className="pointer-events-none relative z-10 mt-auto space-y-3 pt-4 [&_a]:pointer-events-auto">
           {c.mine ? (
-            c.pending > 0 && (
-              <Link href={`${base}/characters`} className="flex items-center gap-2 text-sm font-semibold text-brand-soft hover:underline">
+            // Próxima acción del DM: primero lo que espera respuesta, luego poner fecha a la siguiente partida
+            c.pending > 0 ? (
+              <Link href={`${base}/characters`} className="flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-soft hover:underline">
                 <Hourglass size={14} aria-hidden="true" />
                 {c.pending} {c.pending === 1 ? "personaje por aprobar" : "personajes por aprobar"}
               </Link>
-            )
+            ) : !c.nextSessionAt && c.status !== "inactive" ? (
+              <Link href={`${base}#proxima-sesion`} className="flex min-h-10 items-center gap-2 text-sm text-muted hover:text-fg">
+                <CalendarPlus size={14} aria-hidden="true" /> Sin próxima sesión · <span className="font-semibold text-brand-soft">Fijarla</span>
+              </Link>
+            ) : null
           ) : c.character ? (
             <Link
               href={c.character.pending ? `${base}/characters` : `/characters/${c.character.id}`}
