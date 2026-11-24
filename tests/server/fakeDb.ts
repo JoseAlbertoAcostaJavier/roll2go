@@ -12,6 +12,11 @@ export function createFakeDb() {
       then: (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => Promise.resolve(value).then(ok, ko),
     };
     for (const step of ["select", "sort", "collation", "limit", "skip"]) q[step] = () => q;
+    // `.lean().cursor()`: recorre el resultado (una lista) uno a uno
+    q.cursor = async function* () {
+      for (const item of Array.isArray(value) ? value : []) yield item;
+    };
+    q.lean = () => Object.assign(Promise.resolve(value), { cursor: q.cursor });
     return q;
   };
 

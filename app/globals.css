@@ -67,13 +67,13 @@
 /* Tipografías (cargadas con next/font en layout.tsx): font-heading y font-body.
    "inline" hace que la variable se lea en cada elemento, donde next/font la define. */
 @theme inline {
-  /* Atkinson Hyperlegible Next: interfaz, títulos y números (distingue 1, l e I, y 0 y O: +1, −1, 11) */
-  --font-heading: var(--font-atkinson), system-ui, sans-serif;
-  --font-body: var(--font-atkinson), system-ui, sans-serif;
+  /* Plus Jakarta Sans: interfaz, títulos (800 página, 700 tarjeta), botones y números (700, cifras tabulares) */
+  --font-heading: var(--font-sans-face), system-ui, sans-serif;
+  --font-body: var(--font-sans-face), system-ui, sans-serif;
   /* Literata: prosa de reglas, descripciones, diario y foro */
   --font-prose: var(--font-literata), Georgia, serif;
   /* Lilita One: solo el logotipo y los nombres de sistema (no las cifras de la ficha ni los titulares de página) */
-  --font-display: var(--font-display-face), var(--font-atkinson), sans-serif;
+  --font-display: var(--font-display-face), var(--font-sans-face), sans-serif;
 }
 
 @layer base {
@@ -105,7 +105,7 @@
   body {
     background: var(--color-surface);
     color: var(--color-fg);
-    font-family: var(--font-atkinson), system-ui, sans-serif;
+    font-family: var(--font-sans-face), system-ui, sans-serif;
     line-height: 1.6;
     caret-color: var(--color-brand-soft);
   }

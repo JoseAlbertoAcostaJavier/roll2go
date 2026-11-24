@@ -40,6 +40,7 @@ export async function listNotifications(userId: string, limit: number) {
           text: n.text,
           post: n.post ? String(n.post) : undefined,
           character: n.character ? String(n.character) : undefined,
+          news: n.news ? String(n.news) : undefined,
         },
         a ? { username: a.username, displayName: a.displayName || a.username } : null,
         c ? { id: String(c._id), name: c.name } : null,

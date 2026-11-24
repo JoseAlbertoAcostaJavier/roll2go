@@ -27,32 +27,32 @@ colors:
   warning-bg: "#e0a33a1a"
 typography:
   hero:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "clamp(2.5rem, 4vw, 3.5rem)"
     fontWeight: 800
     lineHeight: 1.1
   display:
-    fontFamily: "Lilita One, Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Lilita One, Plus Jakarta Sans, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 400
     lineHeight: 1.25
   headline:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "2rem"
     fontWeight: 800
     lineHeight: 1.2
   title:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.4
   body:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   body-compact:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
@@ -62,17 +62,17 @@ typography:
     fontWeight: 400
     lineHeight: 1.7
   meta:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 700
     lineHeight: 1.4
   label:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 700
     lineHeight: 1.4
   micro:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
+    fontFamily: "Plus Jakarta Sans, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 700
     lineHeight: 1.4
@@ -149,7 +149,7 @@ El jugador puede preparar en escritorio, jugar desde móvil o portátil y consul
 **Características invariantes:**
 - Tema oscuro para la interfaz (`color-scheme: dark`); impresión en claro.
 - Paleta de pizarra con un acento rojo reconocible y colores semánticos independientes.
-- Atkinson Hyperlegible Next para interfaz y números; Lilita One para identidad; Literata para lectura extensa.
+- Plus Jakarta Sans para interfaz y números; Lilita One para identidad; Literata para lectura extensa.
 - Profundidad por tono, borde y composición; sombras discretas reservadas a elementos flotantes.
 - Movimiento breve, informativo y compatible con `prefers-reduced-motion`.
 - Objetivo de accesibilidad: **WCAG 2.1 AA**, verificado por componente y flujo; los tokens por sí solos no garantizan conformidad.
@@ -238,11 +238,11 @@ Blanco sobre `brand`: 5,0:1; sobre `brand-hover`: 6,3:1. `surface-inset` y `surf
 
 ## 3. Typography
 
-- **Display / identidad:** Lilita One (respaldo Atkinson), solo para el logotipo y los nombres de sistema. No se usa en cifras de la ficha ni en titulares de página.
-- **Interfaz, encabezados y números:** Atkinson Hyperlegible Next.
+- **Display / identidad:** Lilita One (respaldo Plus Jakarta Sans), solo para el logotipo y los nombres de sistema. No se usa en cifras de la ficha ni en titulares de página.
+- **Interfaz, encabezados y números:** Plus Jakarta Sans.
 - **Prosa prolongada:** Literata (`prose` / `font-prose` en `Bbcode` y otras vistas de lectura).
 
-Atkinson mejora la identificación de caracteres parecidos en estadísticas y modificadores (`+1`, `−1`, `11`), además de resultar adecuada para una interfaz densa.
+Plus Jakarta Sans es variable (200-800): títulos de página en 800, títulos de tarjeta en 700, botones y navegación en 600-700 y números en 700 con cifras tabulares (`tabular-nums`) para alinear PV, CA y bonificadores. Sus formas más suaves aligeran los títulos y las negritas frente a Atkinson Hyperlegible Next, la fuente anterior.
 
 ### 3.1 Escala tipográfica
 
@@ -343,7 +343,7 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.1 Buttons & actions
 
-- **Primary:** `brand`, texto blanco, Atkinson 700 de 14px (16px cuando el contexto lo necesite), esquinas de 6px y padding habitual de 10 × 20px. Una acción principal por unidad de decisión.
+- **Primary:** `brand`, texto blanco, Plus Jakarta Sans 700 de 14px (16px cuando el contexto lo necesite), esquinas de 6px y padding habitual de 10 × 20px. Una acción principal por unidad de decisión.
 - **Secondary:** `panel`, borde `line-strong`, texto `fg`, 14px, con versión compacta de 6 × 12px cuando proceda.
 - **Ghost / tertiary:** acción de bajo énfasis, sin caja permanente, pero con foco y área interactiva reconocibles.
 - **Destructive:** color y lenguaje explícitos de peligro; requerir confirmación solo cuando el daño no sea fácilmente reversible.
@@ -355,7 +355,7 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 ### 7.2 Inputs & forms
 
 - **Campo:** fondo `surface-inset` (o `surface` en componentes existentes hasta su migración), borde de 1px `line-strong`, radio 6px, padding 10 × 12px, altura mínima de 44px.
-- **Etiqueta:** encima del campo, Atkinson 700 de 14px (`label`), vinculada con `htmlFor` / `id` o equivalente.
+- **Etiqueta:** encima del campo, Plus Jakarta Sans 700 de 14px (`label`), vinculada con `htmlFor` / `id` o equivalente.
 - **Ayuda contextual:** debajo y antes del error, en lenguaje claro; no depender de placeholder para explicar el campo.
 - **Focus:** conservar el anillo global de foco y usar también un cambio de borde a `brand` si mejora la localización.
 - **Error:** mensaje concreto debajo del campo, icono o texto de error y `aria-describedby`/`aria-invalid`; no expresar el fallo solo con rojo.
@@ -384,7 +384,7 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.5 Navigation
 
-- **Escritorio:** Atkinson 700 de 13px en mayúsculas con tracking. Activo en `fg` con subrayado `brand` de 3px; hover discreto.
+- **Escritorio:** Plus Jakarta Sans 700 de 13px en mayúsculas con tracking. Activo en `fg` con subrayado `brand` de 3px; hover discreto.
 - **Móvil:** menú accesible con filas cómodas de pulsar, icono opcional y activo mediante barra roja izquierda. Debe cerrarse al navegar, con Escape y al gestionar el foco cuando corresponda.
 - **Jerarquía:** navegación global separada de navegación de sistema, campaña o ficha; no presentar varias barras de navegación compitiendo por atención.
 - **Contexto:** breadcrumbs o enlace «Volver» cuando el recorrido tenga más de un nivel y la ubicación no sea evidente.
@@ -453,6 +453,39 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 - **Controles en cabecera:** botones `‹` y `›` de 32 × 32px visuales (área de 44 × 44px) con borde `line-strong`, con nombre accesible («Anteriores» / «Siguientes»), alineados a la derecha del título de sección. En los extremos se desactivan con el atributo `disabled` (no basta `pointer-events: none`: el botón seguiría activándose con el teclado) y se atenúan a `opacity: 0.35`.
 - **Máscaras de desbordamiento:** degradados laterales dinámicos desde `surface` hacia transparente en los bordes izquierdo y derecho únicamente cuando existan tarjetas ocultas en esa dirección.
 - **Teclado:** las tarjetas siguen siendo enfocables en orden; al recibir foco, la fila se desplaza para mostrarlas completas.
+- **Componente compartido:** `app/components/ui/Carousel.tsx` (región con `aria-roledescription="carrusel"`, flechas con nombre «Ver {lo que contiene} anteriores / siguientes», ← y → mueven el foco entre tarjetas). El ancho de cada elemento lo fija `itemClass`: ~4,5 portadas en escritorio para sistemas, 3 noticias, ~1,2 en móvil. Nunca avanza solo y respeta `prefers-reduced-motion` (desplazamiento instantáneo).
+- **«Ver todos»:** si existe una página de listado, el enlace va junto a las flechas, en `brand-soft`.
+
+### 7.14 Portadas públicas (hero)
+
+- **Panorámica a todo el ancho**, 560–650px de alto en escritorio (`PublicHero`). La ilustración va al fondo con los personajes a la derecha; una máscara de `surface` de izquierda a derecha (opaca hasta ~30 %, ~75 % hasta la mitad, casi transparente al final) garantiza el contraste del texto. Otra máscara inferior funde la portada con la página.
+- **Texto a la izquierda**, ancho máximo ~600px: etiqueta corta en mayúsculas (`text-meta`, tracking amplio, `brand-soft`), titular de 52–68px en Plus Jakarta Sans 800 (no Lilita One), subtítulo de 16–18px y dos acciones: la principal en rojo y la secundaria con borde.
+- **Móvil:** la ilustración pasa a ser una franja superior (las caras deben quedar dentro, ajustando `object-position`) que se funde de arriba abajo; el texto va delante, sobre el final de la franja. Nunca texto encima de caras.
+- La ilustración es decorativa (`alt=""`) y se precarga (`preload`); nada que importe vive dentro de la imagen.
+
+### 7.15 Tarjetas de funcionalidad
+
+- Tres tarjetas ilustradas grandes (`FeatureCards`), de 288–384px de alto, que montan 56–64px sobre el borde inferior de la portada (`-mt-14`/`-mt-16`, `z-10`). En móvil se apilan.
+- Ilustración a sangre con un degradado inferior desde `surface` que cubre al menos el 45 % de abajo; encima, área en mayúsculas, título (24px, 800), una frase y el enlace en mayúsculas `brand-soft` con flecha.
+- Cada tarjeta puede tener un **color de ambiente** que solo tiñe la parte alta de la ilustración (violeta, rojo oscuro, verde profundo, al 70 % y desvanecido a mitad de la tarjeta). El ambiente nunca colorea botones, enlaces ni texto: siguen siendo de la marca.
+- Toda la tarjeta es un único enlace; hover: borde más claro y zoom de la ilustración ≤3 % (sin zoom con movimiento reducido).
+
+### 7.16 Tarjetas de portada (CoverCard)
+
+- Tarjeta vertical 3:4 para carruseles de descubrimiento (`app/components/ui/CoverCard.tsx`): sistemas hoy, creaciones de la comunidad en el futuro. Ilustración a sangre, degradado inferior y, abajo, nombre (logotipo o Lilita One), línea secundaria (`text-meta`), descripción de 3 líneas como máximo y una etiqueta de estado arriba a la izquierda.
+- **Disponible:** enlace, etiqueta roja «Disponible», borde `line-strong`. **Próximamente:** sin enlace, ilustración atenuada (opacidad ~55 %, saturación reducida), etiqueta neutra con borde. Lo que no se puede usar no debe parecer usable.
+
+### 7.17 Noticias y publicaciones oficiales
+
+- **NewsCard:** portada 16:9 arriba con borde inferior `line`, fecha (`text-meta`), título (18px, 700, 2 líneas), resumen (3 líneas) y «Leer más» en `brand-soft`. Toda la tarjeta es un enlace.
+- **Sin portada:** presentación de marca fija (pizarra con trama de cuadrícula muy tenue, d20 en trazo `line-strong`, logotipo y trazo rojo de 64 × 4px). Nunca una imagen al azar ni de stock.
+- **Encuadre:** la portada admite arriba, centro o abajo (`object-position`) para no cortar lo importante.
+- **Página de la noticia (Read):** columna de ~68 caracteres, título de 30–44px, fecha y portada a todo el ancho del artículo; el cuerpo en Literata a 17px mediante `Bbcode`. Navegación de vuelta arriba y al final.
+- El bloque «Noticias y actualizaciones» del Inicio se oculta si no hay publicaciones reales; nunca tarjetas de relleno.
+
+### 7.18 Bandas editoriales
+
+- Para cambiar de ritmo en una landing se permite una banda a todo el ancho en `#22292c` (pizarra un punto más clara que `panel`; nunca blanco ni tonos cálidos), con texto a la izquierda y una ilustración grande a la derecha con radio 12px y borde `line`. Una por página como máximo.
 
 ## 8. Accessibility & Interaction
 
@@ -489,6 +522,8 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 ### Inicio público (Explore)
 
 Explicar qué es Roll2Go, para quién es y qué puede hacer la persona. Priorizar propuesta de valor, CTA principal y muestra de capacidades, sin convertir el inicio en una cuadrícula uniforme de paneles. Permitir una ilustración protagonista, muestras visuales y accesos al catálogo. La densidad es menor que en la ficha.
+
+Orden actual (`app/(main)/page.tsx`): `PublicHero` → `FeatureCards` → `SystemsCarousel` → `EditorialSection` → `DiceDemo` («Prueba una tirada») → `PlatformUpdates` (solo con noticias publicadas) → `FAQSection` (acordeones `details` con ilustración lateral en escritorio) → `FinalCTA`. Las ilustraciones salen de `public/assets` (fondos de sistemas y retratos de clase); si falta una adecuada, se deja el hueco preparado en lugar de recurrir a arte ajeno nuevo. Quien tiene sesión no ve esta portada: ve su tablero.
 
 ### Inicio con sesión (Explore + Operate)
 

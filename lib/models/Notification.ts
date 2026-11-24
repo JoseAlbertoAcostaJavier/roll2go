@@ -8,6 +8,7 @@ const NotificationSchema = new Schema({
   campaign: { type: Schema.Types.ObjectId, ref: "Campaign" },
   post: { type: Schema.Types.ObjectId }, // mensaje del foro al que se refiere (para enlazar directo al hilo)
   character: { type: Schema.Types.ObjectId, ref: "Character" }, // personaje al que se refiere (para enlazar a su ficha)
+  news: { type: Schema.Types.ObjectId, ref: "NewsPost" }, // publicación oficial que anuncia (enlaza a su página)
   text: { type: String, maxlength: 500 }, // solo en avisos de Roll2Go
   count: { type: Number, default: 1 }, // mensajes seguidos agrupados en una sola notificación
   read: { type: Boolean, default: false },

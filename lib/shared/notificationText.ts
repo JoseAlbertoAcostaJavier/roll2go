@@ -92,7 +92,7 @@ type CampaignRef = { id: string; name: string } | null;
 
 // Texto y enlace de una notificación (se usan en la campana y en el correo)
 export function describeNotification(
-  n: { type: NotificationType; count?: number; text?: string; post?: string; character?: string },
+  n: { type: NotificationType; count?: number; text?: string; post?: string; character?: string; news?: string },
   actor: Actor,
   campaign: CampaignRef,
 ): { text: string; href: string } {
@@ -117,7 +117,8 @@ export function describeNotification(
         href: actor ? `/messages/${actor.username}` : "/messages",
       };
     case "system":
-      return { text: n.text ?? "Aviso de Roll2Go", href: "/notifications" };
+      // Las de una publicación oficial llevan a su página; los avisos de solo texto, a la lista de notificaciones
+      return { text: n.text ?? "Aviso de Roll2Go", href: n.news ? `/news/${n.news}` : "/notifications" };
     case "campaign_joined":
       return {
         text: `${who} se ha unido a ${where}`,

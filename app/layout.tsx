@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next, Literata, Lilita_One } from "next/font/google";
+import { Plus_Jakarta_Sans, Literata, Lilita_One } from "next/font/google";
 import "./globals.css";
 
-// Tipografías (DESIGN.md): Atkinson Hyperlegible Next para la interfaz y los números, Literata para leer reglas y
-// Lilita One solo para el logotipo y los nombres de sistema. Las tres variables, con `latin-ext` por las tildes y la ñ.
-// Next no tiene las métricas de Atkinson para generar la fuente de reserva ajustada (avisaba en cada compilación): sin
-// ella, mientras carga se usa la del sistema que ya indica `--font-heading`/`--font-body`
-const atkinson = Atkinson_Hyperlegible_Next({ subsets: ["latin", "latin-ext"], variable: "--font-atkinson", adjustFontFallback: false });
+// Tipografías (DESIGN.md): Plus Jakarta Sans (variable, 200-800) para la interfaz, los títulos y los números; Literata
+// para leer reglas, la crónica y el foro; Lilita One solo para el logotipo y los nombres de sistema. Las tres con
+// `latin-ext` por las tildes y la ñ.
+const sans = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-sans-face" });
 const literata = Literata({ subsets: ["latin", "latin-ext"], variable: "--font-literata" });
 const display = Lilita_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-display-face" });
 export const metadata: Metadata = {
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className={`${atkinson.variable} ${literata.variable} ${display.variable}`}>
+      <body className={`${sans.variable} ${literata.variable} ${display.variable}`}>
         {children}
       </body>
     </html>
