@@ -2,15 +2,16 @@
 
 import { useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Bold, CircleHelp, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, Video } from "lucide-react";
+import { Bold, CircleHelp, Heading, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, Video } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 
-type Action = "bold" | "italic" | "list" | "ordered-list" | "link" | "image" | "video";
+type Action = "bold" | "italic" | "heading" | "list" | "ordered-list" | "link" | "image" | "video";
 type Tool = { label: string; shortcut?: string; icon: LucideIcon; action: Action };
 
 const TOOLS: Tool[] = [
   { label: "Negrita", shortcut: "B", icon: Bold, action: "bold" },
   { label: "Cursiva", shortcut: "I", icon: Italic, action: "italic" },
+  { label: "Título de sección", icon: Heading, action: "heading" },
   { label: "Lista", icon: List, action: "list" },
   { label: "Lista numerada", icon: ListOrdered, action: "ordered-list" },
   { label: "Enlace", shortcut: "K", icon: LinkIcon, action: "link" },
@@ -21,6 +22,7 @@ const TOOLS: Tool[] = [
 const GUIDE = [
   ["[b]texto[/b]", "Negrita (Ctrl+B)"],
   ["[i]texto[/i]", "Cursiva (Ctrl+I)"],
+  ["[h]Título[/h]", "Título de sección, en su propia línea"],
   ["[url=https://…]texto[/url]", "Enlace (Ctrl+K)"],
   ["[img=qué se ve]https://…[/img]", "Imagen, con una descripción para quien no puede verla"],
   ["[video]https://youtube.com/watch?v=…[/video]", "Vídeo de YouTube, Twitch, Vimeo o Dailymotion"],
@@ -74,6 +76,7 @@ export default function BbcodeEditor({
     switch (action) {
       case "bold": return wrap("[b]", "[/b]", "texto");
       case "italic": return wrap("[i]", "[/i]", "texto");
+      case "heading": return wrap("[h]", "[/h]", "Título de sección");
       case "list": return list(false);
       case "ordered-list": return list(true);
       case "link": return wrap("[url=https://]", "[/url]", "texto del enlace");

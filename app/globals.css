@@ -58,6 +58,12 @@
     from { opacity: 0; }
     to { opacity: 1; }
   }
+  /* Zoom lento de la portada del Inicio (HeroSlideshow): la duración la pone el componente con su intervalo */
+  --animate-ken-burns: ken-burns 7s linear forwards;
+  @keyframes ken-burns {
+    from { transform: translate3d(0, 0, 0) scale(1.09); }
+    to { transform: translate3d(2%, -1%, 0) scale(1.18); }
+  }
   @keyframes pop {
     from { opacity: 0; transform: scale(0.94); }
     to { opacity: 1; transform: none; }
@@ -121,6 +127,94 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-soft);
     outline-offset: 2px;
+  }
+}
+
+/* Tarjetas ilustradas del Inicio (FeatureCards, DESIGN.md §7.15). Los colores llegan por variables desde homeImages.ts:
+   --fc-base (fondo), --fc-light (brillo arriba a la derecha), --fc-shade («R G B» de la sombra bajo el texto) y
+   --fc-accent (enlace y borde al pasar). --fc-delay desfasa la deriva entre tarjetas. */
+@layer components {
+  .feature-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    /* Ancho explícito: sin él, aspect-ratio + min-height ensanchan la tarjeta más allá de su columna */
+    width: 100%;
+    min-width: 0;
+    min-height: 16.5rem;
+    aspect-ratio: 1.82;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    /* El borde va por encima del contenido (outline interior) para que la ilustración no lo tape */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    color: #fff;
+    background: radial-gradient(ellipse at 90% 15%, var(--fc-light), transparent 80%), var(--fc-base);
+    transition: outline-color 0.2s ease;
+  }
+  .feature-card:hover {
+    outline-color: var(--fc-accent);
+  }
+  .feature-card:focus-visible {
+    outline: 2px solid var(--fc-accent);
+    outline-offset: 4px;
+  }
+  /* La máscara está en coordenadas de la tarjeta: los bordes de la ilustración se funden con el fondo en los cuatro lados */
+  .feature-card__media {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 92%, transparent), linear-gradient(0deg, transparent, #000 24%, #000 90%, transparent);
+    mask-composite: intersect;
+    scale: 1;
+    transition: scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .feature-card__art {
+    position: absolute;
+    top: -6%;
+    right: -4%;
+    width: 112%;
+    max-width: none;
+    height: 114%;
+    object-fit: cover;
+    filter: brightness(1.08) saturate(1.06);
+    transform-origin: 70% 40%;
+    animation: feature-art-drift 18s ease-in-out infinite alternate;
+    animation-delay: var(--fc-delay, 0s);
+  }
+  .feature-card__shade {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgb(var(--fc-shade) / 0.94), rgb(var(--fc-shade) / 0.48) 35%, transparent 72%),
+      linear-gradient(0deg, rgb(var(--fc-shade) / 0.96), rgb(var(--fc-shade) / 0.3) 25%, transparent 60%);
+  }
+  @media (hover: hover) {
+    .feature-card:hover .feature-card__media {
+      scale: 1.025;
+    }
+  }
+  /* Entre móvil y escritorio va una por fila a todo el ancho: más apaisada */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .feature-card {
+      aspect-ratio: 2.6;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .feature-card__art {
+      animation: none;
+    }
+    .feature-card:hover .feature-card__media {
+      scale: 1;
+    }
+  }
+  @keyframes feature-art-drift {
+    from { translate: 0 0; scale: 1; }
+    to { translate: -1% -0.5%; scale: 1.035; }
   }
 }
 

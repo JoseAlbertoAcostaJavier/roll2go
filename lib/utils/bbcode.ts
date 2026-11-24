@@ -4,8 +4,8 @@ export type BbNode =
   // Referencia a una regla: [ref=tipo:clave]texto[/ref]
   | { type: "ref"; target: string; children: BbNode[] };
 
-// Etiquetas admitidas: [b] [i] [url] [img] [video] [ref] [list] y [*] (elemento de lista)
-const TOKEN = /\[(\/?)(b|i|url|img|video|ref|list|\*)(?:=([^\]\n]*))?\]/gi;
+// Etiquetas admitidas: [b] [i] [h] (título de sección) [url] [img] [video] [ref] [list] y [*] (elemento de lista)
+const TOKEN = /\[(\/?)(b|i|h|url|img|video|ref|list|\*)(?:=([^\]\n]*))?\]/gi;
 
 // Convierte el texto BBCode en un árbol. Etiquetas sin cerrar se cierran solas, y las desconocidas se dejan como texto.
 export function parseBbcode(src: string): BbNode[] {
@@ -158,6 +158,7 @@ export function bbcodeToText(src: string): string {
         if (n.type === "ref") return walk(n.children);
         if (n.tag === "img" || n.tag === "video") return "";
         if (n.tag === "*") return `\n- ${walk(n.children).trim()}`;
+        if (n.tag === "h") return `\n${walk(n.children).trim()}\n`;
         return walk(n.children);
       })
       .join("");

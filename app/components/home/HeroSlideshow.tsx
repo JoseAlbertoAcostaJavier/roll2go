@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { HERO_INTERVAL, HERO_STONE, type HeroSlide } from "@/app/components/home/homeImages";
+
+/** Lo que dura el fundido entre imágenes; debe coincidir con `duration-[1200ms]` de abajo. */
+const FADE_MS = 1200;
+
+/* Fondo rotatorio de las portadas del Inicio (DESIGN.md §7.19). Cada imagen hace un zoom lento (Ken Burns) durante
+   `interval`; al terminar, la siguiente aparece encima con un fundido de 1,2 s mientras la anterior se apaga. La que se
+   va conserva su zoom final hasta ser invisible y solo entonces se desmonta, así que nunca da un salto.
+   Solo se montan la imagen visible, la que se está yendo y la siguiente (para que ya esté cargada al aparecer).
+   - Con la pestaña oculta no avanza; al volver pasa a la siguiente con un zoom nuevo.
+   - Con movimiento reducido no hay zoom: las imágenes solo se funden (más rápido, por la regla global).
+   Las imágenes son decorativas (alt=""). */
+export default function HeroSlideshow({
+  slides,
+  interval = HERO_INTERVAL,
+  sizes = "100vw",
+  className,
+}: {
+  slides: HeroSlide[];
+  interval?: number;
+  sizes?: string;
+  /** Caja del fondo (posición y alto); las imágenes la llenan. */
+  className: string;
+}) {
+  const [{ current, previous }, setShow] = useState<{ current: number; previous: number | null }>({ current: 0, previous: null });
+  const count = slides.length;
+
+  // Avance: al acabar el zoom de la actual, pasa a la siguiente
+  useEffect(() => {
+    if (count < 2) return;
+    let timer: number | undefined;
+    const advance = () => setShow((s) => ({ current: (s.current + 1) % count, previous: s.current }));
+    const onVisibility = () => {
+      window.clearTimeout(timer);
+      // De vuelta a la pestaña: la imagen ya terminó su zoom mientras tanto, así que se pasa a la siguiente
+      if (!document.hidden) advance();
+    };
+    if (!document.hidden) timer = window.setTimeout(advance, interval);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [current, count, interval]);
+
+  // La anterior se desmonta cuando ya es invisible
+  useEffect(() => {
+    if (previous === null) return;
+    const timer = window.setTimeout(() => setShow((s) => ({ ...s, previous: null })), FADE_MS + 100);
+    return () => window.clearTimeout(timer);
+  }, [previous]);
+
+  if (!count) return null;
+  const next = (current + 1) % count;
+
+  return (
+    <div className={className}>
+      {slides.map((slide, i) => {
+        const active = i === current;
+        const leaving = i === previous;
+        if (!active && !leaving && !(count > 1 && i === next)) return null;
+        return (
+          <Image
+            key={slide.src}
+            src={slide.src}
+            alt=""
+            fill
+            preload={i === 0}
+            loading={i === 0 ? undefined : "eager"}
+            sizes={sizes}
+            style={{ animationDuration: `${interval}ms` }}
+            className={`object-cover ${slide.position} transition-opacity duration-[1200ms] ease-in-out [transform:scale(1.09)] ${
+              active ? "z-[1] opacity-100" : "opacity-0"
+            } ${active || leaving ? "motion-safe:animate-ken-burns" : ""}`}
+          />
+        );
+      })}
+      {/* Velo diagonal como en las portadas de referencia: oscuro arriba a la izquierda (donde va el texto) y
+          transparente abajo a la derecha, para que la ilustración ocupe toda la portada. En móvil, donde el texto
+          cubre casi todo el ancho, un velo uniforme más. */}
+      <div aria-hidden="true" className="absolute inset-0 z-[2] bg-surface/45 sm:bg-transparent" />
+      <div aria-hidden="true" className="absolute inset-0 z-[2] bg-linear-to-br from-surface/95 via-surface/40 to-surface/0" />
+      {/* Remate de piedra en el borde inferior: separa la portada del resto y las tarjetas montan encima */}
+      <div aria-hidden="true" className="absolute inset-x-0 -bottom-2 z-[3] h-9">
+        <Image src={HERO_STONE} alt="" fill sizes="100vw" className="object-cover" />
+      </div>
+    </div>
+  );
+}

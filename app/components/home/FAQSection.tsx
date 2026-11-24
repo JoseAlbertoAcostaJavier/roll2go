@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
+import { HOME_IMAGES } from "@/app/components/home/homeImages";
 
 // Solo lo que la app hace hoy: nada de precios ni promesas sin fecha
 const FAQ = [
@@ -32,7 +33,7 @@ export default function FAQSection() {
     <section aria-labelledby="faq-title" className="mx-auto max-w-320 px-5 py-14 sm:py-20">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
         <div className="relative hidden overflow-hidden rounded-xl border border-line lg:block">
-          <Image src="/assets/class-portraits/cleric.webp" alt="" fill sizes="35vw" className="object-cover object-top" />
+          <Image src={HOME_IMAGES.faq.src} alt="" fill sizes="35vw" className={`object-cover ${HOME_IMAGES.faq.position}`} />
           <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-surface/70 to-transparent to-50%" />
         </div>
         <div>

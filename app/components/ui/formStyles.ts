@@ -18,6 +18,10 @@ export const primaryButton =
 /** Acción secundaria (buscar, enviar mensaje): sin rojo, para que el rojo señale solo la acción principal. */
 export const secondaryButton =
   "flex items-center justify-center gap-2 rounded-md border border-line-strong bg-panel px-5 py-2.5 font-heading font-bold text-fg transition-colors not-disabled:hover:border-fg disabled:opacity-50";
+/** Secundaria sobre una ilustración (portadas del Inicio): cristal translúcido con desenfoque, que se lee sobre cualquier
+    imagen sin tapar la ilustración. */
+export const glassButton =
+  "flex items-center justify-center gap-2 rounded-md bg-white/10 px-5 py-2.5 font-heading font-bold text-fg ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-white/15 hover:ring-white/35";
 /** Variante compacta de `secondaryButton` para las acciones en línea. */
 export const secondaryButtonSm =
   "flex items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 py-1.5 text-sm font-semibold text-fg transition-colors hover:border-fg disabled:hover:border-line-strong disabled:opacity-50";

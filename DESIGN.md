@@ -458,17 +458,19 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 ### 7.14 Portadas públicas (hero)
 
-- **Panorámica a todo el ancho**, 560–650px de alto en escritorio (`PublicHero`). La ilustración va al fondo con los personajes a la derecha; una máscara de `surface` de izquierda a derecha (opaca hasta ~30 %, ~75 % hasta la mitad, casi transparente al final) garantiza el contraste del texto. Otra máscara inferior funde la portada con la página.
-- **Texto a la izquierda**, ancho máximo ~600px: etiqueta corta en mayúsculas (`text-meta`, tracking amplio, `brand-soft`), titular de 52–68px en Plus Jakarta Sans 800 (no Lilita One), subtítulo de 16–18px y dos acciones: la principal en rojo y la secundaria con borde.
-- **Móvil:** la ilustración pasa a ser una franja superior (las caras deben quedar dentro, ajustando `object-position`) que se funde de arriba abajo; el texto va delante, sobre el final de la franja. Nunca texto encima de caras.
+- **Panorámica a todo el ancho**, 560–650px de alto en escritorio (`PublicHero`). La ilustración ocupa toda la portada (también en móvil), bajo un velo diagonal de `surface` (95 % arriba a la izquierda, 40 % en el centro, transparente abajo a la derecha); en móvil se añade un velo uniforme del 45 %. El texto lleva una sombra suave (`0 1px 12px` negro al 45 %) para leerse sobre cualquier imagen. En el borde inferior, el **remate de piedra** (`public/assets/home/stone.png`, franja de 36px a todo el ancho) separa la portada del resto; las tarjetas montan encima.
+- **Ilustraciones rotatorias** (`HeroSlideshow`, imágenes en `public/assets/home/hero/` y lista en `homeImages.ts`): cada imagen hace un zoom lento (Ken Burns, `animate-ken-burns`: de 1,09 a 1,18 con un 2 % de deriva) durante `HERO_INTERVAL` (7 s); al terminar, la siguiente aparece encima con un fundido de 1,2 s y la anterior conserva su zoom final hasta ser invisible, sin saltos. Solo se montan la visible, la que se va y la siguiente. Con la pestaña oculta no avanza. Con movimiento reducido no hay zoom, solo el fundido.
+- **Texto a la izquierda**, ancho máximo ~600px: etiqueta corta en mayúsculas (`text-meta`, tracking amplio, `brand-soft`), titular de 52–68px en Plus Jakarta Sans 800 (no Lilita One), subtítulo de 16–18px y dos acciones: la principal en rojo y la secundaria de cristal (`glassButton`: blanco al 10 %, anillo blanco al 20 % y desenfoque), que se lee sobre cualquier imagen.
 - La ilustración es decorativa (`alt=""`) y se precarga (`preload`); nada que importe vive dentro de la imagen.
 
 ### 7.15 Tarjetas de funcionalidad
 
-- Tres tarjetas ilustradas grandes (`FeatureCards`), de 288–384px de alto, que montan 56–64px sobre el borde inferior de la portada (`-mt-14`/`-mt-16`, `z-10`). En móvil se apilan.
-- Ilustración a sangre con un degradado inferior desde `surface` que cubre al menos el 45 % de abajo; encima, área en mayúsculas, título (24px, 800), una frase y el enlace en mayúsculas `brand-soft` con flecha.
-- Cada tarjeta puede tener un **color de ambiente** que solo tiñe la parte alta de la ilustración (violeta, rojo oscuro, verde profundo, al 70 % y desvanecido a mitad de la tarjeta). El ambiente nunca colorea botones, enlaces ni texto: siguen siendo de la marca.
-- Toda la tarjeta es un único enlace; hover: borde más claro y zoom de la ilustración ≤3 % (sin zoom con movimiento reducido).
+- Tres tarjetas apaisadas (`FeatureCards`, estilos en `globals.css` → `.feature-card`) que montan 40–48px sobre el borde inferior de la portada (`-mt-10`/`-mt-12`, `z-10`). Proporción 1,82:1 en escritorio (tres por fila), 2,6:1 entre 640 y 1023px y alto mínimo de 264px en móvil (una por fila). La rejilla usa `grid-cols-1` en móvil: con columna implícita, `aspect-ratio` + `min-height` ensancharían la tarjeta.
+- **Color propio por tarjeta** (`theme` en `homeImages.ts`): fondo `base` con un brillo `light` elíptico arriba a la derecha (violeta para personajes, rojo profundo para campañas, verde para comunidad). La ilustración es apaisada, con el personaje a la derecha y la izquierda lisa del mismo color que `base`.
+- **Ilustración** anclada a la derecha, algo mayor que la tarjeta, con una máscara que funde sus cuatro bordes; encima, una sombra del color `shade` desde la izquierda (94 % → transparente al 72 %) y desde abajo (96 % → transparente al 60 %) para el texto.
+- **Texto abajo a la izquierda:** el área como título (28–36px, Plus Jakarta Sans 800, mayúsculas, blanco), el dato propio si lo hay (`text-meta`, 700), una frase corta (14px, blanco al 85 %) y la llamada en mayúsculas de 12px con el color `accent` y una flecha en un círculo de 32px con borde.
+- **Movimiento:** la ilustración deriva muy despacio (1 % y 3,5 % de zoom en 18 s, ida y vuelta), desfasada 6 s entre tarjetas. Al pasar el ratón la ilustración crece un 2,5 %, la flecha se adelanta 2px y el borde interior se enciende en `accent`. Con movimiento reducido, sin deriva ni zoom.
+- Toda la tarjeta es un único enlace; el foco es un contorno de 2px en `accent` separado 4px.
 
 ### 7.16 Tarjetas de portada (CoverCard)
 
@@ -482,6 +484,7 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 - **Encuadre:** la portada admite arriba, centro o abajo (`object-position`) para no cortar lo importante.
 - **Página de la noticia (Read):** columna de ~68 caracteres, título de 30–44px, fecha y portada a todo el ancho del artículo; el cuerpo en Literata a 17px mediante `Bbcode`. Navegación de vuelta arriba y al final.
 - El bloque «Noticias y actualizaciones» del Inicio se oculta si no hay publicaciones reales; nunca tarjetas de relleno.
+- **Títulos de sección en BBCode** (`[h]…[/h]`, en todos los editores): Plus Jakarta Sans 800 en mayúsculas, 20px, con el trazo rojo de 24 × 2px debajo. Sirven para estructurar textos largos (noticias, diario, foro); no sustituyen a los títulos de la página.
 
 ### 7.18 Bandas editoriales
 
@@ -523,11 +526,13 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 Explicar qué es Roll2Go, para quién es y qué puede hacer la persona. Priorizar propuesta de valor, CTA principal y muestra de capacidades, sin convertir el inicio en una cuadrícula uniforme de paneles. Permitir una ilustración protagonista, muestras visuales y accesos al catálogo. La densidad es menor que en la ficha.
 
-Orden actual (`app/(main)/page.tsx`): `PublicHero` → `FeatureCards` → `SystemsCarousel` → `EditorialSection` → `DiceDemo` («Prueba una tirada») → `PlatformUpdates` (solo con noticias publicadas) → `FAQSection` (acordeones `details` con ilustración lateral en escritorio) → `FinalCTA`. Las ilustraciones salen de `public/assets` (fondos de sistemas y retratos de clase); si falta una adecuada, se deja el hueco preparado en lugar de recurrir a arte ajeno nuevo. Quien tiene sesión no ve esta portada: ve su tablero.
+Orden actual (`app/(main)/page.tsx`): `PublicHero` → `FeatureCards` → `SystemsCarousel` → `EditorialSection` → `DiceDemo` («Prueba una tirada») → `PlatformUpdates` (solo con noticias publicadas) → `FAQSection` (acordeones `details` con ilustración lateral en escritorio) → `FinalCTA`. Las ilustraciones salen de `public/assets` (portadas rotatorias y tarjetas en `public/assets/home/`, fondos de sistemas y retratos de clase), configuradas en `app/components/home/homeImages.ts`; si falta una adecuada, se deja el hueco preparado en lugar de recurrir a arte ajeno nuevo. Quien tiene sesión no ve esta portada: ve su tablero.
 
 ### Inicio con sesión (Explore + Operate)
 
 Priorizar continuar tareas: personajes recientes, campañas activas, invitaciones o acciones pendientes. Puede incluir descubrimiento debajo, pero el primer bloque responde «¿qué quiero hacer ahora?». No replicar sin más el landing público.
+
+Comparte el lenguaje visual de la portada pública, no su contenido (`HomeHub`): portada panorámica más baja (`HubHero`, ~480px) con el saludo, el **recordatorio de la próxima sesión** (fecha, campaña, lugar y tu respuesta; si no hay ninguna fijada no se dice nada) y las acciones de crear. El saludo usa el mismo tamaño que el titular público y todo va en blanco salvo «Crear personaje», la única acción en rojo; montadas sobre ella, las mismas tarjetas apaisadas con tus datos (Personajes, Comunidad y Campañas, cada una con su recuento o sus pendientes). Debajo sigue el tablero útil (tarjeta de sesión con «¿Asistirás?», lo reciente, tus campañas y «Tu actividad») y, al final, «Noticias y actualizaciones». Un usuario nuevo ve los primeros pasos en lugar de las tarjetas.
 
 ### Catálogos y detalle de sistema (Explore + Read)
 

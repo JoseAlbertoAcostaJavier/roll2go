@@ -43,3 +43,12 @@ describe("bbcode [img]", () => {
     expect(plainText(n.type === "el" ? n.children : [])).toBe("https://ejemplo.es/dragon.png");
   });
 });
+
+describe("títulos de sección", () => {
+  it("[h] se lee como título y el texto plano lo separa del resto", () => {
+    expect(parseBbcode("[h]Novedades[/h]")[0]).toMatchObject({ type: "el", tag: "h" });
+    expect(bbcodeToText("[h]Novedades[/h]Texto")).toBe("Novedades\nTexto");
+    // Sin el cierre de corchete justo detrás no es una etiqueta
+    expect(parseBbcode("[hola]")[0]).toEqual({ type: "text", text: "[hola]" });
+  });
+});

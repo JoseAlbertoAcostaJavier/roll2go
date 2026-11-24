@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import Carousel from "@/app/components/ui/Carousel";
 import NewsCard from "@/app/components/news/NewsCard";
 import type { NewsCardData } from "@/lib/shared/news";
 
-/* «Noticias y actualizaciones» del Inicio público: las publicaciones oficiales más recientes en un carrusel. Sin
-   noticias publicadas no se pinta nada (nunca tarjetas de relleno). */
+/* «Noticias y actualizaciones» del Inicio (público y con sesión): las publicaciones oficiales más recientes en un
+   carrusel con flechas siempre a la vista, como forma de recorrerlas (el listado completo sigue en
+   /news, enlazado desde cada noticia). Sin noticias publicadas no se pinta nada (nunca tarjetas de relleno). */
 export default function PlatformUpdates({ items }: { items: NewsCardData[] }) {
   if (!items.length) return null;
   return (
@@ -19,11 +18,7 @@ export default function PlatformUpdates({ items }: { items: NewsCardData[] }) {
             <p className="mt-1 text-muted">Lo último de Roll2Go: novedades, mejoras y avisos.</p>
           </>
         }
-        action={
-          <Link href="/news" className="mr-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline">
-            Ver todas <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        }
+        controls="always"
       >
         {items.map((n) => <NewsCard key={n.id} news={n} />)}
       </Carousel>

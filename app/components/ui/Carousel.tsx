@@ -6,12 +6,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 /* Carrusel horizontal de una fila (DESIGN.md §7.13): CSS scroll-snap con imán suave, táctil, sin avance automático.
    Las flechas de la cabecera se apagan en los extremos (con `disabled`, también para el teclado) y un degradado avisa
    de lo que queda oculto a cada lado. Con el foco dentro de la fila, ← y → pasan a la tarjeta anterior o siguiente.
-   `itemClass` fija cuántas tarjetas se ven (ancho de cada elemento); `label` nombra la región y las flechas. */
+   `itemClass` fija cuántas tarjetas se ven (ancho de cada elemento); `label` nombra la región y las flechas.
+   `controls="always"` deja las flechas a la vista aunque todo quepa (desactivadas). */
 export default function Carousel({
   label,
   heading,
   action,
   itemClass = "w-[82%] sm:w-[43%] lg:w-[calc(25%-12px)]",
+  controls = "auto",
   children,
 }: {
   /** Qué contiene, en minúscula («noticias», «sistemas»): da nombre a la región y a las flechas. */
@@ -21,6 +23,8 @@ export default function Carousel({
   /** Enlace o acción junto a las flechas («Ver todas»). */
   action?: ReactNode;
   itemClass?: string;
+  /** «auto»: flechas solo si hay algo oculto; «always»: siempre (apagadas si todo cabe). */
+  controls?: "auto" | "always";
   children: ReactNode;
 }) {
   const track = useRef<HTMLUListElement>(null);
@@ -68,9 +72,11 @@ export default function Carousel({
     target.closest("li")?.scrollIntoView({ behavior: smooth(), block: "nearest", inline: "nearest" });
   }
 
+  const scrollable = !(edges.start && edges.end);
+
   const nav =
     "grid size-11 place-items-center rounded-md text-muted transition-colors hover:text-fg disabled:opacity-35 [&>span]:grid [&>span]:size-8 [&>span]:place-items-center [&>span]:rounded-md [&>span]:border [&>span]:border-line-strong hover:[&>span]:border-fg";
-  const scrollable = !(edges.start && edges.end);
+  const showControls = controls === "always" || scrollable;
 
   return (
     <div role="region" aria-roledescription="carrusel" aria-label={label[0].toUpperCase() + label.slice(1)}>
@@ -78,7 +84,7 @@ export default function Carousel({
         <div className="min-w-0">{heading}</div>
         <div className="flex items-center gap-1">
           {action}
-          {scrollable && (
+          {showControls && (
             <>
               <button type="button" onClick={() => go(-1)} disabled={edges.start} aria-label={`Ver ${label} anteriores`} className={nav}>
                 <span><ChevronLeft size={18} aria-hidden="true" /></span>

@@ -14,9 +14,17 @@ function trimItem(nodes: BbNode[]): BbNode[] {
 
 const linkClass = "text-brand-soft underline hover:text-fg";
 
+const isHeading = (n: BbNode | undefined) => n?.type === "el" && n.tag === "h";
+
 function render(nodes: BbNode[]): ReactNode[] {
   return nodes.map((n, i) => {
-    if (n.type === "text") return n.text;
+    // Un título ya separa por sí mismo: se quitan los saltos de línea que lo rodean para no duplicar el espacio
+    if (n.type === "text") {
+      let text = n.text;
+      if (isHeading(nodes[i - 1])) text = text.replace(/^[ \t]*\n/, "");
+      if (isHeading(nodes[i + 1])) text = text.replace(/\n\s*$/, "");
+      return text;
+    }
     if (n.type === "ref")
       return <span key={i} className="font-semibold text-brand-soft">{render(n.children)}</span>;
 
@@ -25,6 +33,16 @@ function render(nodes: BbNode[]): ReactNode[] {
         return <strong key={i}>{render(n.children)}</strong>;
       case "i":
         return <em key={i}>{render(n.children)}</em>;
+      // Título de sección: Plus Jakarta Sans en mayúsculas con el trazo rojo de la marca (24 × 2 px) debajo
+      case "h":
+        return (
+          <h2
+            key={i}
+            className="mb-3 mt-8 font-heading text-xl font-extrabold uppercase leading-snug tracking-wide text-fg after:mt-2 after:block after:h-0.5 after:w-6 after:bg-brand"
+          >
+            {plainText(n.children).trim()}
+          </h2>
+        );
 
       case "url": {
         const label = plainText(n.children);

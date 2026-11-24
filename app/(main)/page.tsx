@@ -13,13 +13,17 @@ import { listPublicNews } from "@/lib/server/news/news";
 import type { Metadata } from "next";
 export const metadata: Metadata = { title: "Inicio" };
 
-/* Inicio. Con sesión, el tablero personal (próxima sesión, lo último que has tocado, campañas y tu actividad); sin
+/* Inicio. Con sesión, el tablero personal (portada con la próxima sesión, tus personajes, borradores y campañas, tu
+   actividad y las noticias oficiales); sin
    sesión, la portada pública: portada panorámica, las tres áreas en tarjetas ilustradas, el carrusel de sistemas, el
    bloque editorial, el lanzador de dados, las noticias oficiales (solo si hay alguna publicada), las preguntas
    frecuentes y la llamada final. */
 export default async function Page() {
   const user = await getCurrentUser();
-  if (user) return <HomeHub user={user} home={await loadHome(user.id)} />;
+  if (user) {
+    const [home, news] = await Promise.all([loadHome(user.id), listPublicNews(9)]);
+    return <HomeHub user={user} home={home} news={news} />;
+  }
 
   const news = await listPublicNews(9);
   return (

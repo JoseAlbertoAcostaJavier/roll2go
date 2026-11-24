@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
+import { HOME_IMAGES } from "@/app/components/home/homeImages";
 
 const POINTS = [
   "Un creador guiado con las reglas de D&D 5.5: si lo dejas a medias, se guarda como borrador.",
@@ -34,11 +35,11 @@ export default function EditorialSection() {
         </div>
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line lg:aspect-[5/4]">
           <Image
-            src="/assets/systems/dnd2024.webp"
+            src={HOME_IMAGES.editorial.src}
             alt=""
             fill
             sizes="(min-width: 1024px) 55vw, 100vw"
-            className="object-cover object-[40%_center]"
+            className={`object-cover ${HOME_IMAGES.editorial.position}`}
           />
         </div>
       </div>

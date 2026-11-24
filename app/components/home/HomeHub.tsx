@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CircleCheck, Plus, Swords, UserPlus } from "lucide-react";
+import { ArrowRight, CircleCheck, Plus, Swords, UserPlus } from "lucide-react";
 import CampaignCard from "@/app/components/campaigns/CampaignCard";
 import CampaignInvites from "@/app/components/campaigns/CampaignInvites";
 import JoinByCode from "@/app/components/campaigns/JoinByCode";
@@ -8,11 +8,16 @@ import SessionDate from "@/app/components/campaigns/SessionDate";
 import CharacterCard from "@/app/components/characters/CharacterCard";
 import DraftCard from "@/app/components/characters/DraftCard";
 import NewCharacterDialog from "@/app/components/characters/creator/NewCharacterDialog";
+import FeatureCards, { type Feature } from "@/app/components/home/FeatureCards";
 import HomeNews from "@/app/components/home/HomeNews";
+import HubHero from "@/app/components/home/HubHero";
+import { HOME_IMAGES } from "@/app/components/home/homeImages";
+import PlatformUpdates from "@/app/components/home/PlatformUpdates";
 import SystemsGrid from "@/app/components/layout/SystemsGrid";
 import Avatar from "@/app/components/ui/Avatar";
-import { secondaryButton } from "@/app/components/ui/formStyles";
-import { homeActivity, homeIndicators, type HomeData } from "@/lib/shared/home";
+import { glassButton, secondaryButton } from "@/app/components/ui/formStyles";
+import { homeActivity, type HomeData } from "@/lib/shared/home";
+import type { NewsCardData } from "@/lib/shared/news";
 import { RSVP_LABELS } from "@/lib/shared/campaignSession";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
@@ -26,97 +31,113 @@ const moreLink =
 const moreArrow = "transition-transform group-hover/more:translate-x-0.5 group-focus-visible/more:translate-x-0.5 motion-reduce:transition-none";
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-5";
 
-/* Inicio con sesión: un tablero para llegar a la mesa. Arriba, la próxima sesión con «¿Asistirás?»; después, lo último
-   que has tocado y tus campañas; al lado, «Tu actividad» (lo que espera algo de ti). En el móvil, la columna lateral
-   baja al final. Un usuario nuevo ve en su lugar los tres primeros pasos y el catálogo de sistemas. */
-export default function HomeHub({ user, home }: { user: { id: string; displayName: string }; home: Home }) {
+/* Inicio con sesión: un tablero para llegar a la mesa, con el lenguaje visual de la portada pública. Arriba, la portada
+   panorámica con el saludo y el recordatorio de la próxima sesión; montadas sobre ella, tres tarjetas ilustradas (tus
+   personajes, tus borradores y tus campañas) con su recuento. Después, la tarjeta de la sesión con «¿Asistirás?», lo
+   último que has tocado y tus campañas; al lado, «Tu actividad». Al final, las noticias oficiales. Un usuario nuevo ve
+   en lugar de las tarjetas los tres primeros pasos y el catálogo de sistemas. */
+export default function HomeHub({
+  user,
+  home,
+  news = [],
+}: {
+  user: { id: string; displayName: string };
+  home: Home;
+  /** Noticias oficiales publicadas (el carrusel no sale si no hay ninguna). */
+  news?: NewsCardData[];
+}) {
   const systems = rpgSystems.map((s) => ({ id: s.id, name: s.name, creator: s.creator }));
   const newCharacter = <NewCharacterDialog systems={systems} campaigns={home.newCharacter.campaigns} books={home.newCharacter.books} />;
   const { totals } = home;
   const isNew = totals.characters === 0 && totals.drafts === 0 && totals.campaigns === 0 && home.invites.length === 0;
 
   return (
-    <div className="mx-auto max-w-320 px-5 py-8 sm:py-10">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-extrabold text-fg wrap-anywhere">Hola, {user.displayName}</h1>
-          {isNew ? (
-            <p className="mt-1 text-sm text-muted">Te ayudamos a preparar tu primera partida.</p>
-          ) : (
-            <nav aria-label="Tu resumen" className="mt-3">
-              <ul className="flex flex-wrap gap-2">
-                {homeIndicators(totals).map((i) => (
-                  <li key={i.key}>
-                    <Link
-                      href={i.href}
-                      className="inline-flex min-h-9 items-center rounded-full border border-line px-3 text-sm text-muted transition-colors hover:border-line-strong hover:text-fg focus-visible:text-fg"
-                    >
-                      {i.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-        </div>
-        {!isNew && (
-          <div className="flex flex-wrap items-center gap-3">
+    <>
+      <HubHero
+        name={user.displayName}
+        session={home.featuredSession}
+        welcome={isNew}
+        actions={
+          <>
             {newCharacter}
-            <Link href="/campaigns/new" className={`${secondaryButton} px-4 py-2 text-sm`}>
+            <Link href="/campaigns/new" className={`${glassButton} px-4 py-2 text-sm`}>
               <Plus size={16} aria-hidden="true" /> Crear campaña
             </Link>
+          </>
+        }
+      />
+      {!isNew && <FeatureCards items={hubFeatures(home)} label="Tus secciones" />}
+
+      <div className="mx-auto max-w-320 px-5 pb-8 pt-10 sm:pb-10 sm:pt-12">
+        {isNew ? (
+          <FirstSteps newCharacter={newCharacter} />
+        ) : (
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="min-w-0 space-y-10">
+              {home.invites.length > 0 && (
+                <div id="home-invites" className="scroll-mt-6">
+                  <CampaignInvites invites={home.invites} />
+                </div>
+              )}
+              <Sessions home={home} userId={user.id} />
+              <Recent home={home} />
+              <Campaigns home={home} />
+            </div>
+            <Activity home={home} />
           </div>
         )}
-      </header>
-
-      {isNew ? (
-        <FirstSteps newCharacter={newCharacter} />
-      ) : (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-10">
-            {home.invites.length > 0 && (
-              <div id="home-invites" className="scroll-mt-6">
-                <CampaignInvites invites={home.invites} />
-              </div>
-            )}
-            <Sessions home={home} userId={user.id} />
-            <Recent home={home} />
-            <Campaigns home={home} />
-          </div>
-          <Activity home={home} />
-        </div>
-      )}
-    </div>
+      </div>
+      <PlatformUpdates items={news} />
+    </>
   );
+}
+
+/* Las tres tarjetas ilustradas del tablero: tus personajes, la comunidad y tus campañas, cada una con su recuento y
+   su enlace. Mismo lenguaje que las de la portada pública, pero con tus datos. */
+function hubFeatures(home: Home): Feature[] {
+  const { totals } = home;
+  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  return [
+    {
+      area: "Personajes",
+      stat: n(totals.activeCharacters, "activo", "activos"),
+      text: "Abre su ficha, sube de nivel o prepara la próxima partida.",
+      cta: "Ver mis personajes",
+      href: "/characters",
+      art: HOME_IMAGES.hubCards.characters,
+    },
+    {
+      area: "Comunidad",
+      stat: home.friendRequests
+        ? n(home.friendRequests, "solicitud de amistad", "solicitudes de amistad")
+        : home.messages.unread
+          ? n(home.messages.unread, "mensaje sin leer", "mensajes sin leer")
+          : "Al día",
+      text: "Tus amigos, tus mensajes y tu perfil.",
+      cta: "Ir a Social",
+      href: "/social",
+      art: HOME_IMAGES.hubCards.community,
+    },
+    {
+      area: "Campañas",
+      stat: totals.campaigns ? (totals.dmCampaigns ? `${totals.campaigns} · diriges ${totals.dmCampaigns}` : `${totals.campaigns}`) : "Ninguna",
+      text: totals.campaigns
+        ? "Sesiones, grupo, diario y foro de cada campaña."
+        : "Crea una campaña o únete con el código de tu DM.",
+      cta: totals.campaigns ? "Ver mis campañas" : "Crear campaña",
+      href: totals.campaigns ? "/campaigns" : "/campaigns/new",
+      art: HOME_IMAGES.hubCards.campaigns,
+    },
+  ];
 }
 
 function Sessions({ home, userId }: { home: Home; userId: string }) {
   const s = home.featuredSession;
-  if (!s) {
-    // Sin campañas no hay nada que convocar: lo dice la sección de campañas
-    if (home.campaigns.length === 0) return null;
-    // Si diriges varias, la que tiene más jugadores (la que más necesita la fecha)
-    const dmCampaign = home.campaigns.filter((c) => c.mine).sort((a, b) => b.players - a.players)[0];
-    return (
-      <section aria-labelledby="home-session" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
-        <h2 id="home-session" className={`${h2} flex items-center gap-2`}>
-          <CalendarClock size={18} className="text-muted" aria-hidden="true" /> Próxima sesión
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          Ninguna de tus campañas tiene la próxima sesión fijada.
-          {dmCampaign ? " Fíjala desde tu campaña y el grupo podrá decir si viene." : " Te avisaremos cuando el DM la fije."}
-        </p>
-        {dmCampaign && (
-          <Link href={`/campaigns/${dmCampaign.id}`} className={`${moreLink} mt-2`}>
-            Ir a {dmCampaign.name} <ArrowRight size={14} aria-hidden="true" className={moreArrow} />
-          </Link>
-        )}
-      </section>
-    );
-  }
+  // Sin sesión fijada no hay tarjeta: el aviso (y a qué campaña ir para fijarla) está en la portada
+  if (!s) return null;
 
   return (
-    <div className="space-y-3">
+    <div id="home-session-card" className="scroll-mt-6 space-y-3">
       <NextSessionCard
         campaignId={s.campaignId}
         campaign={{ id: s.campaignId, name: s.campaignName }}
