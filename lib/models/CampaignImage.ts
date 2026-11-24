@@ -5,7 +5,8 @@ const CampaignImageSchema = new Schema(
     data: { type: Buffer, required: true },
     contentType: {
       type: String,
-      enum: ["image/png", "image/jpeg", "image/webp"],
+      // GIF: solo portadas de perfil (`detectBannerType`); el resto de subidas sigue sin admitirlo
+      enum: ["image/png", "image/jpeg", "image/webp", "image/gif"],
       required: true,
     },
     owner: {

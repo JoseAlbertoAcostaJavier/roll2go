@@ -510,6 +510,13 @@ Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros
 
 Las portadas e identidades de campaña pueden ser expresivas. Los formularios de creación e invitación siguen Create. El diario y el foro siguen Read. El contenido social debe distinguir estados de relación, mensajes, permisos y privacidad sin códigos visuales ambiguos.
 
+- **Social** se divide en tres apartados enlazados (`?tab=`): *Mi círculo* (amigos y disponibilidad propia), *Explorar jugadores* (buscador con resultados en la página) y *Solicitudes* (recibidas y enviadas). Un bloque que solo mostraría un vacío («ningún amigo busca grupo») no se pinta.
+- **Social es para personas; Explorar será para campañas y libros.** «Busco grupo» es del jugador; «Busco jugadores», de la campaña. Ver `docs/explorar-y-biblioteca.md`.
+
+### Ajustes (Create)
+
+Los formularios largos se dividen en apartados que se muestran **de uno en uno** (navegación lateral en escritorio, chips en móvil) sobre un único formulario: los cambios de todos los apartados se conservan y una sola `SaveBar` los guarda. Los apartados con cambios pendientes se marcan. Las decisiones con efecto visual llevan **vista previa en vivo** (cabecera del perfil) y las de privacidad, una tabla de qué ve cada público (desconocidos, amigos, tú) calculada con las mismas reglas que el servidor.
+
 ## 10. Do's and Don'ts
 
 ### Do

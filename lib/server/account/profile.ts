@@ -7,7 +7,7 @@ import { storeImage, type NewImage } from "@/lib/server/campaigns/campaignInput"
 import { officialBookIds } from "@/lib/server/catalog/books";
 import { fail, type Result } from "@/lib/server/result";
 
-import { BANNER_NONE, BANNER_ROTATE, type ProfilePrivacy } from "@/lib/shared/profile";
+import { BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, type BannerFocus, type ProfilePrivacy } from "@/lib/shared/profile";
 import { Character } from "@/lib/models/Character";
 
 /** Lo que se edita del perfil (ya validado). Las preferencias y la privacidad, si vienen, también se guardan. */
@@ -20,9 +20,14 @@ export type ProfileInput = {
   favoriteSystems?: string[];
   playingSince?: number | null;
   privacy?: ProfilePrivacy;
-  /** Portada (`bannerOf`): un id de personaje solo vale si es suyo y tiene retrato. */
+  /** Portada (`bannerOf`): un id de personaje solo vale si es suyo y tiene retrato; «custom», si tiene imagen propia. */
   banner?: string;
+  /** Encuadre de la portada (ya acotado con `bannerFocusOf`). */
+  bannerFocus?: BannerFocus;
 };
+
+/** Cambios en la imagen propia de portada: una nueva (sustituye a la anterior) o quitarla. */
+export type BannerImageChange = { image?: NewImage & { animated: boolean }; remove?: boolean };
 
 /* Guarda el perfil (ya validado). Con `newAvatar` sustituye la foto; con `removeAvatar`, la quita. La foto antigua se
    borra después de guardar; si el guardado falla, se borra la nueva. */
@@ -31,9 +36,10 @@ export async function updateProfile(
   fields: ProfileInput,
   newAvatar: NewImage | undefined,
   removeAvatar: boolean,
+  bannerImage: BannerImageChange = {},
 ): Promise<Result> {
   await connectDB();
-  const user = await User.findById(userId).select("avatarId");
+  const user = await User.findById(userId).select("avatarId bannerImageId");
   if (!user) return fail(401, "Inicia sesión.");
 
   const { displayName, pronouns, location, bio } = fields;
@@ -48,18 +54,35 @@ export async function updateProfile(
   if (fields.favoriteSystems !== undefined) set.favoriteSystems = fields.favoriteSystems;
   if (fields.playingSince !== undefined) set.playingSince = fields.playingSince;
   if (fields.privacy !== undefined) set.privacy = fields.privacy;
-  if (fields.banner !== undefined) {
+  if (fields.bannerFocus !== undefined) set.bannerFocus = fields.bannerFocus;
+  // Imagen propia: con una nueva o con la que ya tiene (si no la está quitando)
+  const hasCustom = !!bannerImage.image || (!!user.bannerImageId && !bannerImage.remove);
+  if (fields.banner === BANNER_CUSTOM && !hasCustom) return fail(400, "Sube una imagen para usarla como portada.");
+  if (fields.banner !== undefined && fields.banner !== BANNER_CUSTOM) {
     if (fields.banner !== BANNER_ROTATE && fields.banner !== BANNER_NONE) {
       const own = await Character.exists({ _id: fields.banner, owner: userId, portraitId: { $exists: true, $ne: null } });
       if (!own) return fail(400, "Elige como portada uno de tus personajes con retrato.");
     }
-    set.banner = fields.banner;
   }
+  if (fields.banner !== undefined) set.banner = fields.banner;
   const unset: Record<string, ""> = {};
   let createdId: unknown;
+  let createdBanner: unknown;
   let oldAvatar: unknown;
+  let oldBanner: unknown;
 
   try {
+    if (bannerImage.image) {
+      const { animated, ...img } = bannerImage.image;
+      createdBanner = await storeImage(img, userId);
+      oldBanner = user.bannerImageId;
+      set.bannerImageId = createdBanner;
+      set.bannerAnimated = animated;
+    } else if (bannerImage.remove && user.bannerImageId) {
+      oldBanner = user.bannerImageId;
+      unset.bannerImageId = "";
+      set.bannerAnimated = false;
+    }
     if (newAvatar) {
       createdId = await storeImage(newAvatar, userId);
       oldAvatar = user.avatarId;
@@ -71,15 +94,17 @@ export async function updateProfile(
     await User.updateOne({ _id: user._id }, Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set });
   } catch (err) {
     if (createdId) await CampaignImage.deleteOne({ _id: createdId });
+    if (createdBanner) await CampaignImage.deleteOne({ _id: createdBanner });
     console.error("Error al guardar el perfil:", err);
     return fail(500, "No se pudo guardar el perfil. Inténtalo de nuevo.");
   }
 
-  if (oldAvatar) {
+  for (const old of [oldAvatar, oldBanner]) {
+    if (!old) continue;
     try {
-      await CampaignImage.deleteOne({ _id: oldAvatar });
+      await CampaignImage.deleteOne({ _id: old });
     } catch (err) {
-      console.error("No se pudo borrar la foto antigua:", err);
+      console.error("No se pudo borrar la imagen antigua:", err);
     }
   }
   return { ok: true };

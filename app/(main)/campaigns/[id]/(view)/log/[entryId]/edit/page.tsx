@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import LogEntryForm from "@/app/components/campaigns/LogEntryForm";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
-import { logEntryForEdit, nextSessionNumber } from "@/lib/server/campaigns/queries";
+import { logEntryForEdit, nextSessionNumber, sessionOptions } from "@/lib/server/campaigns/queries";
 
 export default async function EditLogEntryPage({ params }: { params: Promise<{ id: string; entryId: string }> }) {
   const { id, entryId } = await params;
-  const { session, campaign } = await getCampaignAccess(id);
+  const { session, campaign, isDm } = await getCampaignAccess(id);
 
   // Solo el autor puede editar su nota
   const entry = await logEntryForEdit(id, entryId, session.id);
@@ -23,6 +23,9 @@ export default async function EditLogEntryPage({ params }: { params: Promise<{ i
         campaignId={id}
         entryId={entryId}
         suggestedNumber={await nextSessionNumber(campaign)}
+        // Un resumen no puede ligarse a sí mismo
+        sessions={(await sessionOptions(campaign, session.id, isDm)).filter((o) => o.id !== entryId)}
+        initialSession={entry.relatedSession ? String(entry.relatedSession) : ""}
         initial={{
           title: entry.title,
           content: entry.content,

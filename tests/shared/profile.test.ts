@@ -48,6 +48,22 @@ describe("bannerOf", () => {
     expect(bannerOf("6adb02ef2fc06b6407554d06")).toBe("6adb02ef2fc06b6407554d06");
     expect(bannerOf("../hack")).toBe("rotate");
     expect(bannerOf(undefined)).toBe("rotate");
+    expect(bannerOf("custom")).toBe("custom");
+  });
+});
+
+describe("encuadre de la portada", () => {
+  it("acota posición (0–100) y zoom (1–3) y usa el valor por defecto en lo que falte", async () => {
+    const { bannerFocusOf, DEFAULT_BANNER_FOCUS } = await import("@/lib/shared/profile");
+    expect(bannerFocusOf(undefined)).toEqual(DEFAULT_BANNER_FOCUS);
+    expect(bannerFocusOf({ x: -5, y: 140, zoom: 9 })).toEqual({ x: 0, y: 100, zoom: 3 });
+    expect(bannerFocusOf({ x: "33.6", y: "nope", zoom: 1.234 })).toEqual({ x: 34, y: DEFAULT_BANNER_FOCUS.y, zoom: 1.23 });
+  });
+
+  it("se aplica con object-position y escala desde el mismo punto", async () => {
+    const { bannerImageStyle } = await import("@/lib/shared/profile");
+    expect(bannerImageStyle({ x: 10, y: 80, zoom: 1 })).toEqual({ objectPosition: "10% 80%", transformOrigin: "10% 80%", transform: undefined });
+    expect(bannerImageStyle({ x: 10, y: 80, zoom: 1.5 }).transform).toBe("scale(1.5)");
   });
 });
 

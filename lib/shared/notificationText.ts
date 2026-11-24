@@ -102,7 +102,7 @@ export function describeNotification(
 
   switch (n.type) {
     case "friend_request":
-      return { text: `Solicitud de amistad de ${who}`, href: "/social" };
+      return { text: `Solicitud de amistad de ${who}`, href: "/social?tab=solicitudes" };
     case "friend_accepted":
       return {
         text: `${who} ha aceptado tu solicitud de amistad`,

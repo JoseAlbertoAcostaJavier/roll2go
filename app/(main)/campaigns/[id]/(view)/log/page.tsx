@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, Lock, Pencil, Plus } from "lucide-react";
+import { ChevronLeft, Globe, Link2, Lock, NotebookPen, Pencil, Plus } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -31,11 +31,18 @@ export default async function CampaignLogPage({
   const page = pageFrom(sp.page, 1000);
 
   // El DM ve todas las notas; un jugador, las públicas y las suyas
-  const { pages, entries, authors, sessions } = await listLogEntries(campaign, session.id, isDm, v, page);
+  // Con ?sesion=…, solo ese resumen y las notas ligadas a él
+  const sessionParam = first(sp.sesion);
+  const { pages, entries, authors, sessions, timeline, focused, filtered } =
+    await listLogEntries(campaign, session.id, isDm, v, page, sessionParam);
+  const sessionById = new Map(timeline.map((t) => [t.id, t]));
+  const sessionName = (t: { number: number | null; title: string }) =>
+    `${t.number !== null ? `Sesión ${t.number}` : "Sesión"}: ${t.title}`;
 
   const href = (p: number, viewKey: string) => {
     const q = new URLSearchParams();
-    if (viewKey !== "all") q.set("v", viewKey);
+    if (filtered && sessionParam) q.set("sesion", sessionParam);
+    else if (viewKey !== "all") q.set("v", viewKey);
     if (p > 1) q.set("page", String(p));
     const s = q.toString();
     return `/campaigns/${id}/log${s ? `?${s}` : ""}`;
@@ -63,9 +70,9 @@ export default async function CampaignLogPage({
           <Link
             key={key}
             href={href(1, key)}
-            aria-current={v === key ? "true" : undefined}
+            aria-current={!filtered && v === key ? "true" : undefined}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
-              v === key ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
+              !filtered && v === key ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
             }`}
           >
             {label}
@@ -76,7 +83,31 @@ export default async function CampaignLogPage({
         ))}
       </nav>
 
+      <div className={timeline.length > 0 ? "grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]" : ""}>
+      <div className="min-w-0">
+      {filtered && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+          <div className="min-w-0">
+            <Link href={`/campaigns/${id}/log`} className="mb-1 inline-flex min-h-8 items-center gap-1 text-xs text-muted hover:text-fg">
+              <ChevronLeft size={14} aria-hidden="true" /> Todo el diario
+            </Link>
+            <p className="font-heading font-bold">
+              {focused ? <>{sessionName(focused)} <span className="font-normal text-muted">· resumen y notas</span></> : "Esa sesión no existe o no puedes verla."}
+            </p>
+          </div>
+          {focused && (
+            <Link
+              href={`/campaigns/${id}/log/new?sesion=${focused.id}`}
+              className="flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-fg"
+            >
+              <NotebookPen size={14} aria-hidden="true" /> Añadir nota a esta sesión
+            </Link>
+          )}
+        </div>
+      )}
+
       {entries.length === 0 ? (
+        filtered ? null : (
         <div className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
           {v === "all" ? (
             <>
@@ -92,6 +123,7 @@ export default async function CampaignLogPage({
             "No has escrito ninguna nota."
           )}
         </div>
+        )
       ) : (
         <div className="space-y-4">
           {entries.map((e) => {
@@ -99,9 +131,18 @@ export default async function CampaignLogPage({
             const mine = String(e.author) === session.id;
             const isPublic = e.visibility === "public";
             const isSession = e.kind === "session";
+            const linked = e.relatedSession ? sessionById.get(String(e.relatedSession)) : undefined;
+            const notes = isSession ? (sessionById.get(String(e._id))?.notes ?? 0) : 0;
             const edited = new Date(e.updatedAt).getTime() - new Date(e.createdAt).getTime() > 1000;
             return (
-              <article key={String(e._id)} id={`entrada-${e._id}`} className="scroll-mt-24 rounded-xl border border-line bg-surface p-5">
+              <article
+                key={String(e._id)}
+                id={`entrada-${e._id}`}
+                // Los resúmenes de sesión son la historia de la campaña: destacan sobre las notas sueltas
+                className={`scroll-mt-24 rounded-xl border transition-colors target:border-brand ${
+                  isSession ? "border-line-strong border-l-4 border-l-brand-soft/70 bg-panel p-5 sm:p-6" : "border-line bg-surface p-4 sm:p-5"
+                }`}
+              >
                 <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     {isSession && (
@@ -113,6 +154,14 @@ export default async function CampaignLogPage({
                       </p>
                     )}
                     <h3 className="break-words font-heading text-lg font-bold">{e.title}</h3>
+                    {!isSession && linked && !filtered && (
+                      <Link
+                        href={`/campaigns/${id}/log?sesion=${linked.id}`}
+                        className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-brand-soft hover:underline"
+                      >
+                        <Link2 size={12} aria-hidden="true" /> {sessionName(linked)}
+                      </Link>
+                    )}
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                       {author ? <UserLink user={author} size={20} /> : <span>Participante eliminado</span>}
                       <span aria-hidden="true">·</span>
@@ -132,8 +181,26 @@ export default async function CampaignLogPage({
 
                 <Bbcode source={e.content} className="text-sm" />
 
-                {(mine || isDm) && (
+                {(mine || isDm || isSession) && (
                   <footer className="mt-4 flex flex-wrap items-center gap-5 border-t border-line pt-3">
+                    {/* Un resumen reúne las notas de su sesión */}
+                    {isSession && !filtered && (
+                      <Link
+                        href={`/campaigns/${id}/log?sesion=${e._id}`}
+                        className="-my-2.5 inline-flex min-h-10 items-center gap-1 py-2.5 text-sm font-semibold text-fg hover:underline"
+                      >
+                        <NotebookPen size={14} aria-hidden="true" />
+                        {notes === 0 ? "Sin notas" : notes === 1 ? "1 nota" : `${notes} notas`}
+                      </Link>
+                    )}
+                    {isSession && (
+                      <Link
+                        href={`/campaigns/${id}/log/new?sesion=${e._id}`}
+                        className="-my-2.5 inline-flex min-h-10 items-center gap-1 py-2.5 text-sm text-muted hover:text-fg"
+                      >
+                        <Plus size={14} aria-hidden="true" /> Añadir nota
+                      </Link>
+                    )}
                     {mine && (
                       <Link
                         href={`/campaigns/${id}/log/${e._id}/edit`}
@@ -142,13 +209,14 @@ export default async function CampaignLogPage({
                         <Pencil size={14} aria-hidden="true" /> Editar
                       </Link>
                     )}
-                    <ConfirmAction
+                    {(mine || isDm) && <ConfirmAction
                       url={`/api/campaigns/${id}/log/${e._id}`}
-                      label="Borrar"
-                      question={mine ? "¿Borrar esta nota?" : "¿Borrar la nota de otro participante?"}
+                      // El DM puede retirar notas ajenas (moderación): se dice así y se confirma aparte
+                      label={mine ? "Borrar" : "Borrar como DM"}
+                      question={mine ? "¿Borrar esta nota?" : "¿Borrar la nota de otro participante? Su autor la perderá."}
                       confirmLabel="Sí, borrar"
                       tone="danger"
-                    />
+                    />}
                   </footer>
                 )}
               </article>
@@ -164,6 +232,35 @@ export default async function CampaignLogPage({
         prevLabel={v === "sessions" ? "Sesiones más recientes" : "Más recientes"}
         nextLabel={v === "sessions" ? "Sesiones anteriores" : "Más antiguas"}
       />
+      </div>
+
+      {timeline.length > 0 && (
+        <aside aria-labelledby="timeline-title" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <h3 id="timeline-title" className="mb-3 font-heading font-bold">Cronología</h3>
+          <ol className="relative space-y-1 border-l-2 border-line pl-4">
+            {timeline.map((t) => (
+              <li key={t.id} className="relative">
+                <span className="absolute -left-[1.4rem] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-brand-soft bg-surface" aria-hidden="true" />
+                {/* Cada sesión abre su resumen junto con las notas ligadas: «¿qué pasó en la sesión 3?» */}
+                <Link
+                  href={`/campaigns/${id}/log?sesion=${t.id}`}
+                  aria-current={focused?.id === t.id ? "page" : undefined}
+                  className="block rounded-md px-2 py-1.5 transition-colors hover:bg-panel aria-[current=page]:bg-panel"
+                >
+                  <span className="block text-xs font-semibold text-brand-soft">
+                    {t.number !== null ? `Sesión ${t.number}` : "Sesión"} · <LocalDate iso={t.playedAt} withTime={false} />
+                  </span>
+                  <span className="block truncate text-sm text-fg">{t.title}</span>
+                  {t.notes > 0 && (
+                    <span className="block text-xs text-muted">{t.notes === 1 ? "1 nota" : `${t.notes} notas`}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )}
+      </div>
     </section>
   );
 }

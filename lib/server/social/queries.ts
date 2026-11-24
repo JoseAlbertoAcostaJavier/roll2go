@@ -12,7 +12,11 @@ import { escapeRegex } from "@/lib/utils/utils";
 
 /** `lookingForGroup`: ha marcado «Buscando grupo» en su perfil. En listas (Social, buscador) solo se indica de los
     amigos: «Buscando grupo» no sirve para descubrir a desconocidos (sí se ve al visitar su perfil). */
-export type SocialPerson = { username: string; displayName: string; avatarUrl: string | null; relation: Relation; lookingForGroup: boolean };
+export type SocialPerson = {
+  username: string; displayName: string; avatarUrl: string | null; relation: Relation; lookingForGroup: boolean;
+  /** Juegos favoritos: son públicos en el perfil (no dependen de la privacidad), así que pueden mostrarse en el buscador. */
+  favoriteSystems?: string[];
+};
 
 /* Usuarios verificados cuyo @usuario o nombre visible empieza por `q` (nunca por correo), sin ti ni nadie con quien
    haya un bloqueo, con tu relación con cada uno. Como mucho 8. Si busca grupo solo se dice de tus amigos. */
@@ -26,7 +30,7 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
       _id: { $nin: [meId, ...hidden] },
       $or: [{ usernameLower: prefix }, { displayNameLower: prefix }],
     })
-      .select("username displayName avatarId lookingForGroup")
+      .select("username displayName avatarId lookingForGroup favoriteSystems")
       .sort({ usernameLower: 1 })
       .limit(8)
       .lean();
@@ -42,6 +46,7 @@ export async function searchUsers(meId: string, q: string): Promise<Result<{ use
           avatarUrl: u.avatarId ? `/api/images/${u.avatarId}` : null,
           relation,
           lookingForGroup: relation === "friend" && !!u.lookingForGroup,
+          favoriteSystems: Array.isArray(u.favoriteSystems) ? u.favoriteSystems.slice(0, 6) : [],
         };
       }),
     };
@@ -79,6 +84,6 @@ export async function socialOverview(meId: string) {
   const blocks = await Block.find({ blocker: meId }).sort({ createdAt: -1 }).limit(200).lean();
   const blockedCards = await loadUserCards(blocks.map((b) => b.blocked));
   const blockedUsers = blocks.map((b) => blockedCards.get(String(b.blocked))).filter((u) => !!u);
-  const me = await User.findById(meId).select("lookingForGroup").lean<{ lookingForGroup?: boolean }>();
-  return { people, blockedUsers, lookingForGroup: !!me?.lookingForGroup };
+  const me = await User.findById(meId).select("lookingForGroup favoriteSystems").lean<{ lookingForGroup?: boolean; favoriteSystems?: string[] }>();
+  return { people, blockedUsers, lookingForGroup: !!me?.lookingForGroup, favoriteSystems: me?.favoriteSystems ?? [] };
 }

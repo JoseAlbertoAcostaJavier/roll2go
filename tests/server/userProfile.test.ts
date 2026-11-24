@@ -163,6 +163,22 @@ describe("portada del perfil", () => {
     expect(p).toMatchObject({ characters: null, bannerUrl: `/api/images/${P2}` });
     expect(db.callsOf("Character", "findOne")[0][0]).toEqual({ _id: "c00000000000000000000009", owner: OWNER });
   });
+
+  it("la imagen propia se ve con su encuadre; si es un GIF, se marca como animada", async () => {
+    const IMG = "e00000000000000000000001";
+    db.results["User.findOne"] = user(
+      { characters: "nobody", friends: "nobody", location: "nobody" },
+      { banner: "custom", bannerImageId: IMG, bannerAnimated: true, bannerFocus: { x: 120, y: 40, zoom: 2 } },
+    );
+    const p = await loadProfilePage(VIEWER, "ana");
+    expect(p).toMatchObject({ bannerUrl: `/api/images/${IMG}`, bannerAnimated: true, bannerFocus: { x: 100, y: 40, zoom: 2 } });
+    expect(db.callsOf("Character", "findOne")).toHaveLength(0);
+  });
+
+  it("«imagen propia» sin imagen guardada no muestra portada", async () => {
+    db.results["User.findOne"] = user({ characters: "nobody", friends: "nobody", location: "nobody" }, { banner: "custom" });
+    expect(await loadProfilePage(VIEWER, "ana")).toMatchObject({ bannerUrl: null, bannerAnimated: false });
+  });
 });
 
 describe("ver como visitante", () => {

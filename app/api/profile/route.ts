@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
-import { detectImageType } from "@/lib/server/account/images";
+import { detectBannerType, detectImageType } from "@/lib/server/account/images";
 import { updateProfile } from "@/lib/server/account/profile";
 import { failureResponse } from "@/lib/server/result";
-import { playingSinceOf, privacyOf, bannerOf } from "@/lib/shared/profile";
+import { playingSinceOf, privacyOf, bannerOf, bannerFocusOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
 const MAX_AVATAR = 512 * 1024; // el navegador ya la reduce a 256x256, así que pesa muy poco
+// Portada propia: las imágenes fijas las reduce el navegador (WebP de 1920 px como mucho); los GIF van tal cual
+const MAX_BANNER = 2 * 1024 * 1024;
+const MAX_BANNER_GIF = 4 * 1024 * 1024;
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
 // Campos de una línea: sin saltos ni caracteres de control
@@ -66,14 +69,35 @@ export async function PATCH(req: NextRequest) {
       else newAvatar = { data, contentType };
     }
   }
+  let bannerFocus;
+  try {
+    bannerFocus = bannerFocusOf(JSON.parse(text(form.get("bannerFocus")) || "{}"));
+  } catch {
+    bannerFocus = bannerFocusOf(null);
+  }
+
+  let newBanner: { data: Buffer; contentType: string; animated: boolean } | undefined;
+  const bannerEntry = form.get("bannerImage");
+  if (bannerEntry instanceof File && bannerEntry.size > 0) {
+    if (bannerEntry.size > MAX_BANNER_GIF) errors.banner = "La imagen de portada no puede pesar más de 4 MB.";
+    else {
+      const data = Buffer.from(await bannerEntry.arrayBuffer());
+      const contentType = detectBannerType(data);
+      if (!contentType) errors.banner = "Usa una imagen PNG, JPG, WebP o GIF.";
+      else if (contentType !== "image/gif" && data.length > MAX_BANNER) errors.banner = "La imagen de portada es demasiado grande.";
+      else newBanner = { data, contentType, animated: contentType === "image/gif" };
+    }
+  }
+
   if (Object.keys(errors).length > 0)
     return NextResponse.json({ errors }, { status: 400 });
 
   const result = await updateProfile(
     session.id,
-    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy, banner },
+    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy, banner, bannerFocus },
     newAvatar,
     text(form.get("removeAvatar")) === "true",
+    { image: newBanner, remove: text(form.get("removeBannerImage")) === "true" },
   );
   if (!result.ok) return failureResponse(result);
   return NextResponse.json({ ok: true });

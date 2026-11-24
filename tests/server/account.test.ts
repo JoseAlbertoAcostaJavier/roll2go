@@ -174,6 +174,32 @@ describe("perfil", () => {
     expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: NEW_IMG }]]);
   });
 
+  it("portada propia: una imagen nueva (GIF) sustituye a la anterior, que se borra después", async () => {
+    db.results["User.findById"] = { _id: USER, bannerImageId: OLD_IMG };
+    const gif = { data: Buffer.from("GIF89a"), contentType: "image/gif", animated: true };
+    expect(await updateProfile(USER, { ...fields, banner: "custom" }, undefined, false, { image: gif })).toEqual({ ok: true });
+    expect(db.callsOf("User", "updateOne")[0][1]).toMatchObject({ $set: { banner: "custom", bannerImageId: NEW_IMG, bannerAnimated: true } });
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: OLD_IMG }]]);
+  });
+
+  it("portada propia: no se puede elegir sin imagen, ni quitándola", async () => {
+    db.results["User.findById"] = { _id: USER };
+    expect(await updateProfile(USER, { ...fields, banner: "custom" }, undefined, false)).toMatchObject({ ok: false, status: 400 });
+    db.results["User.findById"] = { _id: USER, bannerImageId: OLD_IMG };
+    expect(await updateProfile(USER, { ...fields, banner: "custom" }, undefined, false, { remove: true })).toMatchObject({ ok: false, status: 400 });
+    expect(db.callsOf("User", "updateOne")).toEqual([]);
+  });
+
+  it("quitar la imagen propia la borra y desmarca la animación", async () => {
+    db.results["User.findById"] = { _id: USER, bannerImageId: OLD_IMG };
+    expect(await updateProfile(USER, { ...fields, banner: "rotate" }, undefined, false, { remove: true })).toEqual({ ok: true });
+    expect(db.callsOf("User", "updateOne")[0][1]).toEqual({
+      $set: { displayName: "Ana", displayNameLower: "ana", pronouns: "", location: "", bio: "", banner: "rotate", bannerAnimated: false },
+      $unset: { bannerImageId: "" },
+    });
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: OLD_IMG }]]);
+  });
+
   it("«Buscando grupo» desde Social solo cambia ese dato", async () => {
     await setLookingForGroup(USER, true);
     expect(db.callsOf("User", "updateOne")[0]).toEqual([{ _id: USER }, { $set: { lookingForGroup: true } }]);

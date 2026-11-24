@@ -45,7 +45,7 @@ export default function LfgToggle({ initial }: { initial: boolean }) {
             {loading && <LoaderCircle size={14} className="animate-spin text-muted" aria-hidden="true" />}
           </span>
           <span className="block text-sm text-muted" aria-live="polite">
-            {on ? "Tus amigos te ven en su lista de «Buscando grupo»." : "Actívalo si quieres unirte a una partida."}
+            {on ? "Activado: se muestra en tu perfil y a tus amigos." : "Desactivado: nadie ve que buscas partida."}
           </span>
         </span>
         <input

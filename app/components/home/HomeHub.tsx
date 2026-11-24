@@ -285,7 +285,7 @@ function Activity({ home }: { home: Home }) {
               )}
               {friendRequests > 0 && (
                 <li>
-                  <Link href="/social" className={row}>
+                  <Link href="/social?tab=solicitudes" className={row}>
                     <UserPlus size={16} className="text-brand-soft" aria-hidden="true" />
                     {friendRequests === 1 ? "1 solicitud de amistad" : `${friendRequests} solicitudes de amistad`}
                   </Link>

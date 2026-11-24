@@ -1,6 +1,7 @@
 import "server-only";
 // Datos de las páginas de campañas. Las de una campaña reciben lo que da getCampaignAccess (que ya ha comprobado que
 // quien mira es miembro): la campaña y si es el DM.
+import { Types } from "mongoose";
 import { connectDB } from "@/lib/models/mongodb";
 import { Campaign } from "@/lib/models/Campaign";
 import { CampaignInvite } from "@/lib/models/CampaignInvite";
@@ -147,6 +148,7 @@ export function campaignCardOf(
 /* Lo que necesita la cabecera común de la campaña: cuántos personajes hay (aprobados), cuántos esperan al DM (solo
    para el DM) y tu personaje aprobado, para el acceso directo «Mi ficha». */
 export async function campaignHeader(campaign: AccessCampaign, userId: string, isDm: boolean) {
+  const nsAt = (campaign.nextSession as { at?: Date } | undefined)?.at;
   const [approved, pending, mine] = await Promise.all([
     Character.countDocuments({ campaign: campaign._id, campaignStatus: { $ne: "pending" } }),
     isDm ? Character.countDocuments({ campaign: campaign._id, campaignStatus: "pending" }) : Promise.resolve(0),
@@ -159,6 +161,8 @@ export async function campaignHeader(campaign: AccessCampaign, userId: string, i
     characters: approved,
     pending,
     myCharacter: mine ? { id: String(mine._id), name: mine.name as string } : null,
+    // Próxima sesión, con el mismo margen que el resumen (unas horas por si se está jugando ahora)
+    nextSessionAt: nsAt && new Date(nsAt).getTime() > Date.now() - 6 * 60 * 60 * 1000 ? new Date(nsAt).toISOString() : null,
   };
 }
 
@@ -363,21 +367,27 @@ export type LogView = "all" | "sessions" | "mine";
 const visibleLog = (userId: string, isDm: boolean) => (isDm ? {} : { $or: [{ visibility: "public" }, { author: userId }] });
 
 /* Notas del diario. view: "all" (todas, de la más reciente a la más antigua), "sessions" (solo los resúmenes de
-   sesión, por número de sesión) o "mine" (las que has escrito tú). */
+   sesión, por número de sesión) o "mine" (las que has escrito tú). Con `sessionId`, solo ese resumen y las notas
+   ligadas a él: lo que pasó en esa sesión, primero el resumen y luego las notas en orden. */
 export async function listLogEntries(
   campaign: AccessCampaign,
   userId: string,
   isDm: boolean,
   view: LogView,
   page: number,
+  sessionId?: string,
 ) {
-  const filter = {
-    campaign: campaign._id,
-    ...visibleLog(userId, isDm),
-    ...(view === "sessions" ? { kind: "session" } : view === "mine" ? { author: userId } : {}),
-  };
-  const sort: Record<string, 1 | -1> =
-    view === "sessions" ? { sessionNumber: -1, playedAt: -1, createdAt: -1 } : { createdAt: -1 };
+  const bySession = sessionId && isValidId(sessionId) ? sessionId : null;
+  const filter = bySession
+    ? { campaign: campaign._id, $and: [visibleLog(userId, isDm), { $or: [{ _id: bySession }, { relatedSession: bySession }] }] }
+    : {
+        campaign: campaign._id,
+        ...visibleLog(userId, isDm),
+        ...(view === "sessions" ? { kind: "session" } : view === "mine" ? { author: userId } : {}),
+      };
+  const sort: Record<string, 1 | -1> = bySession
+    ? { kind: -1, createdAt: 1 } // «session» va antes que «note»
+    : view === "sessions" ? { sessionNumber: -1, playedAt: -1, createdAt: -1 } : { createdAt: -1 };
 
   const [total, sessions] = await Promise.all([
     CampaignLogEntry.countDocuments(filter),
@@ -391,7 +401,40 @@ export async function listLogEntries(
     .lean();
 
   const authors = await loadUserCards(entries.map((e) => e.author));
-  return { pages, entries, authors, sessions };
+
+  // Cronología: todos los resúmenes de sesión visibles, de la primera a la última, con la página de la vista
+  // «Sesiones» en la que sale cada uno (esa vista los ordena de la última a la primera)
+  const sessionRows = await CampaignLogEntry.find({ campaign: campaign._id, ...visibleLog(userId, isDm), kind: "session" })
+    .sort({ sessionNumber: -1, playedAt: -1, createdAt: -1 })
+    .select("title sessionNumber playedAt createdAt")
+    .limit(500)
+    .lean();
+  // Cuántas notas visibles tiene cada sesión
+  const counts = await CampaignLogEntry.aggregate<{ _id: unknown; n: number }>([
+    // aggregate no convierte los ids como find: el autor va como ObjectId
+    {
+      $match: {
+        campaign: campaign._id,
+        relatedSession: { $exists: true },
+        ...(isDm ? {} : { $or: [{ visibility: "public" }, { author: new Types.ObjectId(userId) }] }),
+      },
+    },
+    { $group: { _id: "$relatedSession", n: { $sum: 1 } } },
+  ]);
+  const noteCount = new Map(counts.map((c) => [String(c._id), c.n]));
+  const timeline = sessionRows
+    .map((e) => ({
+      id: String(e._id),
+      title: e.title as string,
+      number: (e.sessionNumber as number | undefined) ?? null,
+      playedAt: new Date((e.playedAt ?? e.createdAt) as Date).toISOString(),
+      notes: noteCount.get(String(e._id)) ?? 0,
+    }))
+    .reverse();
+  // La sesión filtrada, si existe y se ve (si no, la página lo dice)
+  const focused = bySession ? (timeline.find((t) => t.id === bySession) ?? null) : null;
+
+  return { pages, entries, authors, sessions, timeline, focused, filtered: !!bySession };
 }
 
 /** El último resumen de sesión que puede ver quien mira (para «Previamente en…» del resumen de la campaña). */
@@ -420,6 +463,19 @@ export async function nextSessionNumber(campaign: AccessCampaign) {
 }
 
 // Una nota del diario para editarla: solo la ve aquí su autor (si no, null)
+/** Resúmenes de sesión que quien escribe puede elegir para ligar una nota (el más reciente primero). */
+export async function sessionOptions(campaign: AccessCampaign, userId: string, isDm: boolean) {
+  const rows = await CampaignLogEntry.find({ campaign: campaign._id, kind: "session", ...visibleLog(userId, isDm) })
+    .sort({ sessionNumber: -1, playedAt: -1, createdAt: -1 })
+    .select("title sessionNumber")
+    .limit(500)
+    .lean();
+  return rows.map((r) => ({
+    id: String(r._id),
+    label: `${typeof r.sessionNumber === "number" ? `Sesión ${r.sessionNumber}` : "Sesión"} · ${r.title as string}`,
+  }));
+}
+
 export async function logEntryForEdit(campaignId: string, entryId: string, userId: string) {
   if (!isValidId(entryId)) return null;
   return CampaignLogEntry.findOne({ _id: entryId, campaign: campaignId, author: userId }).lean();

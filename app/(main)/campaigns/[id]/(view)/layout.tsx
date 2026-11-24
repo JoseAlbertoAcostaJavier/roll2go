@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ScrollText, Settings, Table2, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ScrollText, Settings, Table2, Users } from "lucide-react";
+import SessionDate from "@/app/components/campaigns/SessionDate";
 import CampaignTabs from "@/app/components/campaigns/CampaignTabs";
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -27,6 +28,7 @@ export default async function CampaignLayout({
   const systemName = rpgSystems.find((s) => s.id === campaign.systemId)?.name ?? campaign.systemId;
   const header = await campaignHeader(campaign, session.id, isDm);
   const players = Math.max(0, (campaign.members?.length ?? 1) - 1);
+  const nextAt = header.nextSessionAt;
 
   return (
     <div className="mx-auto max-w-280 px-5 py-8">
@@ -35,16 +37,17 @@ export default async function CampaignLayout({
       </Link>
 
       <header className="relative mb-6">
-        {/* El banner se funde con la mesa (máscara de degradado, el gesto de la marca) en vez de ocupar la portada */}
+        {/* El banner se funde con la mesa (máscara de degradado, el gesto de la marca), pero se deja ver: es la
+            presentación de la campaña, no un fondo. El título queda sobre su parte baja. */}
         {campaign.imageId && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={`/api/images/${campaign.imageId}`}
             alt=""
-            className="pointer-events-none absolute inset-x-0 -top-2 h-36 w-full rounded-xl object-cover opacity-45 [mask-image:linear-gradient(to_bottom,black_20%,transparent)] sm:h-40"
+            className="pointer-events-none absolute inset-x-0 -top-2 h-48 w-full rounded-xl object-cover opacity-75 [mask-image:linear-gradient(to_bottom,black_45%,transparent)] sm:h-56"
           />
         )}
-        <div className={`relative flex flex-wrap items-end justify-between gap-4 ${campaign.imageId ? "pt-16 sm:pt-20" : ""}`}>
+        <div className={`relative flex flex-wrap items-end justify-between gap-4 ${campaign.imageId ? "pt-28 sm:pt-36" : ""}`}>
           <div className="flex min-w-0 items-center gap-4">
             {campaign.logoId && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -63,6 +66,14 @@ export default async function CampaignLayout({
                     <span aria-hidden="true">·</span>
                     <span>Diriges tú</span>
                   </>
+                )}
+                <span aria-hidden="true">·</span>
+                {nextAt ? (
+                  <span className="inline-flex items-center gap-1 text-fg">
+                    <CalendarClock size={14} className="text-brand-soft" aria-hidden="true" /> <SessionDate iso={nextAt} />
+                  </span>
+                ) : (
+                  <span>Sin próxima sesión</span>
                 )}
                 {campaign.status === "inactive" && (
                   <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg">Inactiva</span>

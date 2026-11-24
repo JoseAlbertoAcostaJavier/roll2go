@@ -1,5 +1,5 @@
 // Tipos de usuario compartidos entre servidor y componentes (sin código de servidor)
-import type { ProfilePreview, ProfilePrivacy, Viewer } from "./profile";
+import type { BannerFocus, ProfilePreview, ProfilePrivacy, Viewer } from "./profile";
 
 export type UserCard = {
   id: string;
@@ -46,8 +46,12 @@ export type ProfilePage = {
   characterCount: number | null;
   characters: ProfileCharacter[] | null;
   friends: UserCard[] | null;
-  /** Portada del perfil (ver `ProfileBanner`): un retrato de personaje, o null sin portada. */
+  /** Portada del perfil (ver `ProfileBanner`): un retrato de personaje o la imagen propia, o null sin portada. */
   bannerUrl: string | null;
+  /** Encuadre de la portada (`bannerImageStyle`). */
+  bannerFocus: BannerFocus;
+  /** La portada es un GIF propio: con «reducir movimiento» no se muestra. */
+  bannerAnimated: boolean;
   /** El dueño viendo su perfil como lo vería un visitante (`viewer` y `relation` son los simulados). */
   preview: ProfilePreview | null;
 };

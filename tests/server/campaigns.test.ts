@@ -184,24 +184,44 @@ describe("listLogEntries", () => {
   beforeEach(() => {
     db.results["CampaignLogEntry.countDocuments"] = 0;
     db.results["CampaignLogEntry.find"] = [];
+    db.results["CampaignLogEntry.aggregate"] = [];
   });
+
+  const playerSees = { $or: [{ visibility: "public" }, { author: PLAYER }] };
+  // Cada listado hace dos find: las entradas de la página y la cronología de sesiones (con la misma visibilidad)
+  const entriesQueries = () => db.callsOf("CampaignLogEntry", "find").map((a) => a[0]).filter((_, i) => i % 2 === 0);
+  const timelineQueries = () => db.callsOf("CampaignLogEntry", "find").map((a) => a[0]).filter((_, i) => i % 2 === 1);
 
   it("un jugador ve las públicas y las suyas; el DM, todas", async () => {
     await queries.listLogEntries(campaign(), PLAYER, false, "all", 1);
     await queries.listLogEntries(campaign(), DM, true, "all", 1);
-    expect(db.callsOf("CampaignLogEntry", "find").map((a) => a[0])).toEqual([
-      { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }] },
-      { campaign: CAMPAIGN },
+    expect(entriesQueries()).toEqual([{ campaign: CAMPAIGN, ...playerSees }, { campaign: CAMPAIGN }]);
+    expect(timelineQueries()).toEqual([
+      { campaign: CAMPAIGN, ...playerSees, kind: "session" },
+      { campaign: CAMPAIGN, kind: "session" },
     ]);
   });
 
   it("filtra los resúmenes de sesión y las notas propias sin saltarse la visibilidad", async () => {
     await queries.listLogEntries(campaign(), PLAYER, false, "sessions", 1);
     await queries.listLogEntries(campaign(), PLAYER, false, "mine", 1);
-    expect(db.callsOf("CampaignLogEntry", "find").map((a) => a[0])).toEqual([
-      { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }], kind: "session" },
-      { campaign: CAMPAIGN, $or: [{ visibility: "public" }, { author: PLAYER }], author: PLAYER },
+    expect(entriesQueries()).toEqual([
+      { campaign: CAMPAIGN, ...playerSees, kind: "session" },
+      { campaign: CAMPAIGN, ...playerSees, author: PLAYER },
     ]);
+  });
+
+  it("una sesión reúne su resumen y sus notas, sin saltarse la visibilidad", async () => {
+    await queries.listLogEntries(campaign(), PLAYER, false, "all", 1, ENTRY);
+    expect(entriesQueries()).toEqual([
+      { campaign: CAMPAIGN, $and: [playerSees, { $or: [{ _id: ENTRY }, { relatedSession: ENTRY }] }] },
+    ]);
+  });
+
+  it("un id de sesión no válido se ignora", async () => {
+    const res = await queries.listLogEntries(campaign(), PLAYER, false, "all", 1, "sesion-3");
+    expect(res.filtered).toBe(false);
+    expect(entriesQueries()).toEqual([{ campaign: CAMPAIGN, ...playerSees }]);
   });
 });
 

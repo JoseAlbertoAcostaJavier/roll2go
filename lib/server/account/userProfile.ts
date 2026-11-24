@@ -11,7 +11,7 @@ import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
 import {
-  BANNER_NONE, BANNER_ROTATE, bannerOf, bannerSeed, canSee, privacyOf, stablePick, type ProfilePreview, type Viewer,
+  BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, bannerFocusOf, bannerOf, bannerSeed, canSee, privacyOf, stablePick, type ProfilePreview, type Viewer,
 } from "@/lib/shared/profile";
 import type { ProfileCharacter, ProfilePage, Relation, UserCard } from "@/lib/shared/users";
 import { system as rpgSystems } from "@/lib/utils/systems";
@@ -23,7 +23,7 @@ export const PROFILE_LIST_LIMIT = 60;
 type UserDoc = {
   _id: unknown; username: string; displayName?: string; pronouns?: string; location?: string; bio?: string; avatarId?: unknown;
   lookingForGroup?: boolean; favoriteSystems?: string[]; playingSince?: number | null; privacy?: unknown; createdAt?: Date;
-  banner?: string;
+  banner?: string; bannerImageId?: unknown; bannerAnimated?: boolean; bannerFocus?: unknown;
 };
 
 const avatarOf = (id: unknown) => (id ? `/api/images/${id}` : null);
@@ -42,7 +42,7 @@ export async function loadProfilePage(
 ): Promise<ProfilePage | null> {
   await connectDB();
   const u = await User.findOne({ usernameLower: username.toLowerCase(), verified: true })
-    .select("username displayName pronouns location bio avatarId lookingForGroup favoriteSystems playingSince privacy createdAt banner")
+    .select("username displayName pronouns location bio avatarId lookingForGroup favoriteSystems playingSince privacy createdAt banner bannerImageId bannerAnimated bannerFocus")
     .lean<UserDoc>();
   if (!u) return null;
   const ownerId = String(u._id);
@@ -78,7 +78,9 @@ export async function loadProfilePage(
   // durante todo el día (`bannerSeed`)
   const banner = bannerOf(u.banner);
   let bannerUrl: string | null = null;
-  if (banner !== BANNER_NONE && banner !== BANNER_ROTATE) {
+  // Imagen propia: como un personaje elegido, es una elección pública y la ve cualquiera que vea el perfil
+  if (banner === BANNER_CUSTOM) bannerUrl = u.bannerImageId ? avatarOf(u.bannerImageId) : null;
+  else if (banner !== BANNER_NONE && banner !== BANNER_ROTATE) {
     const chosen = await Character.findOne({ _id: banner, owner: u._id }).select("portraitId").lean();
     bannerUrl = chosen?.portraitId ? avatarOf(chosen.portraitId) : null;
   }
@@ -114,6 +116,9 @@ export async function loadProfilePage(
     characters,
     friends: friendList ? friendList.slice(0, PROFILE_LIST_LIMIT) : null,
     bannerUrl,
+    bannerFocus: bannerFocusOf(u.bannerFocus),
+    // Solo cuenta si la portada que se ve es la imagen propia (un GIF): se oculta con «reducir movimiento»
+    bannerAnimated: banner === BANNER_CUSTOM && !!u.bannerImageId && !!u.bannerAnimated,
     preview,
   };
 }

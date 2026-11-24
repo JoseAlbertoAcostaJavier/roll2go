@@ -35,6 +35,14 @@ const UserSchema = new mongoose.Schema(
     // Portada del perfil (lib/shared/profile.ts): "rotate" (un retrato de sus personajes al azar en cada visita), "none"
     // o el id de uno de sus personajes con retrato
     banner: { type: String, default: "rotate" },
+    // Portada propia (banner = "custom"): imagen subida por el usuario, que puede ser un GIF animado
+    bannerImageId: { type: mongoose.Schema.Types.ObjectId, ref: "CampaignImage" },
+    bannerAnimated: { type: Boolean, default: false },
+    // Encuadre de la portada (`BannerFocus`): punto visible en % y zoom; se aplica con CSS, no recorta la imagen
+    bannerFocus: {
+      type: new mongoose.Schema({ x: Number, y: Number, zoom: Number }, { _id: false }),
+      default: undefined,
+    },
     // Quién ve cada apartado del perfil (lib/shared/profile.ts): todos, solo amigos o solo uno mismo
     privacy: {
       characters: { type: String, enum: ["everyone", "friends", "nobody"], default: "friends" },

@@ -58,13 +58,43 @@ export function experienceText(since: number, now = new Date()) {
   return `Juega desde ${since} · ${years} ${years === 1 ? "año" : "años"}`;
 }
 
-/** Portada del perfil: un retrato de sus personajes que va rotando, ninguna, o el id de un personaje concreto. */
-export type ProfileBanner = "rotate" | "none" | string;
+/** Portada del perfil: un retrato de sus personajes que va rotando, ninguna, una imagen propia (`custom`, que puede ser
+    un GIF) o el id de un personaje concreto. */
+export type ProfileBanner = "rotate" | "none" | "custom" | string;
 export const BANNER_ROTATE = "rotate";
 export const BANNER_NONE = "none";
-/** Valor de portada válido (el id de personaje se comprueba después contra los suyos); lo demás vale «rotar». */
+export const BANNER_CUSTOM = "custom";
+/** Valor de portada válido (el id de personaje y la imagen propia se comprueban después); lo demás vale «rotar». */
 export const bannerOf = (raw: unknown): ProfileBanner =>
-  raw === BANNER_NONE || (typeof raw === "string" && /^[a-f0-9]{24}$/.test(raw)) ? (raw as string) : BANNER_ROTATE;
+  raw === BANNER_NONE || raw === BANNER_CUSTOM || (typeof raw === "string" && /^[a-f0-9]{24}$/.test(raw)) ? (raw as string) : BANNER_ROTATE;
+
+/* Encuadre de la portada: el punto de la imagen que queda a la vista (x, y en %) y el zoom. No recorta la imagen: se
+   aplica con CSS (object-position + scale), así vale igual para retratos, imágenes propias y GIF animados (recortar
+   un GIF en el navegador perdería la animación). */
+export type BannerFocus = { x: number; y: number; zoom: number };
+export const DEFAULT_BANNER_FOCUS: BannerFocus = { x: 50, y: 20, zoom: 1 };
+export const BANNER_MAX_ZOOM = 3;
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+/** Encuadre guardado o recibido, acotado y redondeado; lo que no sea válido toma el valor por defecto. */
+export function bannerFocusOf(raw: unknown): BannerFocus {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const num = (v: unknown, fallback: number, min: number, max: number) => {
+    const n = typeof v === "string" ? Number(v) : v;
+    return typeof n === "number" && Number.isFinite(n) ? clamp(n, min, max) : fallback;
+  };
+  return {
+    x: Math.round(num(r.x, DEFAULT_BANNER_FOCUS.x, 0, 100)),
+    y: Math.round(num(r.y, DEFAULT_BANNER_FOCUS.y, 0, 100)),
+    zoom: Math.round(num(r.zoom, DEFAULT_BANNER_FOCUS.zoom, 1, BANNER_MAX_ZOOM) * 100) / 100,
+  };
+}
+
+/** Estilo de la <img> de portada para un encuadre (con `object-cover` y un contenedor con `overflow-hidden`). */
+export function bannerImageStyle(f: BannerFocus) {
+  const origin = `${f.x}% ${f.y}%`;
+  return { objectPosition: origin, transformOrigin: origin, transform: f.zoom > 1 ? `scale(${f.zoom})` : undefined };
+}
 
 /* «Ir rotando»: el retrato se elige con una semilla por dueño, visitante y día, así que no cambia al pasar de una
    pestaña del perfil a otra ni al recargar; cambia al día siguiente. Solo se elige entre lo que el visitante ya puede

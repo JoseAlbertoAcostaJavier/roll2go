@@ -1,6 +1,8 @@
 import "server-only";
 // Valida los datos de una nota del diario (el servidor repite las comprobaciones del navegador).
 // kind "session": resumen de una sesión jugada, con su número y el día en que se jugó (los dos opcionales).
+// kind "note": puede ir ligada a un resumen de sesión (relatedSession); que exista y se pueda ver lo comprueba
+// logEntries, que tiene la campaña.
 export function parseLogBody(body: {
   title?: unknown;
   content?: unknown;
@@ -8,6 +10,7 @@ export function parseLogBody(body: {
   kind?: unknown;
   sessionNumber?: unknown;
   playedAt?: unknown;
+  relatedSession?: unknown;
 }) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const content = typeof body.content === "string" ? body.content : "";
@@ -39,6 +42,13 @@ export function parseLogBody(body: {
     }
   }
 
+  let relatedSession: string | undefined;
+  if (kind === "note" && body.relatedSession !== undefined && body.relatedSession !== null && body.relatedSession !== "") {
+    if (typeof body.relatedSession !== "string" || !/^[0-9a-f]{24}$/i.test(body.relatedSession))
+      errors.relatedSession = "Elige una sesión de la lista.";
+    else relatedSession = body.relatedSession;
+  }
+
   return {
     errors,
     value: {
@@ -48,6 +58,8 @@ export function parseLogBody(body: {
       kind: kind as "session" | "note",
       sessionNumber,
       playedAt,
+      // Siempre presente: en un resumen (o sin elegir), undefined quita el vínculo al editar
+      relatedSession,
     },
   };
 }

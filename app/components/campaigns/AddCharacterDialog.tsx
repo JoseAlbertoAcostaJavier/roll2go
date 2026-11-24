@@ -12,7 +12,7 @@ export type AddableCharacter = {
   reason: string | null;
 };
 
-/* «Añadir personaje»: los personajes de quien mira, del sistema de la campaña y sin campaña. Los que no cumplen las
+/* «Vincular personaje existente»: los personajes de quien mira, del sistema de la campaña y sin campaña. Los que no cumplen las
    reglas salen desactivados con el motivo. Al elegir uno se envía la solicitud (el DM lo une al momento). */
 export default function AddCharacterDialog({ campaignId, characters, isDm, systemName }: {
   campaignId: string;
@@ -46,11 +46,11 @@ export default function AddCharacterDialog({ campaignId, characters, isDm, syste
         aria-haspopup="dialog"
         className="flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-fg"
       >
-        <UserPlus size={14} aria-hidden="true" /> Añadir personaje
+        <UserPlus size={14} aria-hidden="true" /> Vincular personaje existente
       </button>
 
       {opener && (
-        <CampaignDialog title="Añadir personaje" opener={opener} onClose={() => !loading && setOpener(null)}>
+        <CampaignDialog title="Vincular personaje existente" opener={opener} onClose={() => !loading && setOpener(null)}>
           <p className="mb-4 text-sm text-muted">
             {isDm
               ? "Elige uno de tus personajes sin campaña. Como eres el DM, se unirá al momento."

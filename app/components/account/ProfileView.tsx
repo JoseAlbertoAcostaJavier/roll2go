@@ -24,6 +24,7 @@ import { classGlyphSrc } from "@/lib/utils/icons";
 import { initialsOf } from "@/lib/utils/initials";
 import {
   VISIBILITIES,
+  bannerImageStyle,
   experienceOf,
   type ProfilePreview,
   type Visibility,
@@ -114,27 +115,30 @@ export default function ProfileView({
 
       <section
         aria-labelledby="profile-name"
-        className="relative isolate overflow-hidden rounded-xl border border-line bg-panel shadow-sm animate-fade-up"
+        className="relative overflow-hidden rounded-xl border border-line bg-panel shadow-sm animate-fade-up"
       >
-      {/* Portada decorativa: conserva el fundido original */}
-      {p.bannerUrl && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-0 w-3/5 sm:w-[55%]"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={p.bannerUrl}
-            alt=""
-            className="
-              h-full w-full object-cover object-[center_20%]
-              opacity-40 sm:opacity-80
-              [mask-composite:intersect]
-              [mask-image:linear-gradient(to_right,transparent,black_45%),linear-gradient(to_top,transparent,black_35%)]
-            "
-          />
-        </div>
-      )}
+        {/* Identidad: la portada solo ocupa esta franja, así nunca queda detrás de la biografía ni de los datos */}
+        <div className="relative isolate">
+          {p.bannerUrl && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-0 right-0 z-0 w-full overflow-hidden sm:w-[60%] ${p.bannerAnimated ? "motion-reduce:hidden" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.bannerUrl}
+                alt=""
+                style={bannerImageStyle(p.bannerFocus)}
+                className="
+                  h-full w-full object-cover
+                  opacity-30 sm:opacity-85
+                  [mask-image:linear-gradient(to_right,transparent,black_50%)]
+                "
+              />
+              {/* Velo lateral: garantiza contraste del texto que pueda quedar sobre el arte */}
+              <span className="absolute inset-0 bg-linear-to-r from-panel via-panel/40 to-transparent sm:via-transparent" />
+            </div>
+          )}
 
         <div className={`relative z-10 ${compact ? "p-5 sm:p-6" : "p-5 sm:p-7 lg:p-8"}`}>
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
@@ -243,20 +247,23 @@ export default function ProfileView({
             </div>
           </div>
 
-          {/* Biografía */}
+        </div>
+        </div>
+
+        {/* Información adicional del jugador, en su propia franja (sin arte detrás): biografía y perfil de jugador */}
+        {(p.bio || hasPlayerInfo || (self && !p.preview && !p.lookingForGroup)) && (
+        <div className="relative z-10 border-t border-line bg-surface/40 px-5 py-5 sm:px-7 lg:px-8">
+          <div className={p.bio && hasPlayerInfo ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-8" : ""}>
           {p.bio && (
-            <div className="mt-6 max-w-3xl border-t border-line/80 pt-5">
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg sm:text-base">
-                {p.bio}
-              </p>
-            </div>
+            <p className="max-w-[68ch] whitespace-pre-wrap break-words leading-relaxed text-fg">
+              {p.bio}
+            </p>
           )}
 
-          {/* Información del jugador */}
           {hasPlayerInfo ? (
-            <PlayerInfo profile={p} />
+            <PlayerInfo profile={p} stacked={!!p.bio} />
           ) : self && !p.preview && !p.lookingForGroup ? (
-            <div className="mt-6 flex flex-col gap-2 border-t border-line/80 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${p.bio ? "mt-5 border-t border-line pt-4" : ""}`}>
               <p className="text-sm text-muted">
                 Cuenta a otros jugadores a qué te gusta jugar y si buscas grupo.
               </p>
@@ -270,7 +277,9 @@ export default function ProfileView({
               </Link>
             </div>
           ) : null}
+          </div>
         </div>
+        )}
       </section>
 
       {/* ------------------------------------------------------------------ */}
@@ -417,12 +426,13 @@ export default function ProfileView({
 // Información del jugador
 // -----------------------------------------------------------------------------
 
-function PlayerInfo({ profile: p }: { profile: ProfilePage }) {
+/** `stacked`: junto a la biografía, en una columna estrecha (una tarjeta bajo otra desde `lg`). */
+function PlayerInfo({ profile: p, stacked = false }: { profile: ProfilePage; stacked?: boolean }) {
   const experience = p.playingSince !== null ? experienceOf(p.playingSince) : null;
   return (
-    <dl className="mt-6 grid gap-3 border-t border-line/80 pt-5 sm:grid-cols-2">
+    <dl className={`grid gap-3 sm:grid-cols-2 ${stacked ? "lg:grid-cols-1" : ""}`}>
       {p.favoriteSystems.length > 0 && (
-        <div className="rounded-xl border border-line bg-surface/50 p-3.5">
+        <div className="rounded-xl border border-line bg-panel p-3.5">
           <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
             <Sparkles size={14} aria-hidden="true" />
             Juegos favoritos
@@ -443,7 +453,7 @@ function PlayerInfo({ profile: p }: { profile: ProfilePage }) {
       )}
 
       {experience && (
-        <div className="rounded-xl border border-line bg-surface/50 p-3.5">
+        <div className="rounded-xl border border-line bg-panel p-3.5">
           <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
             <Dices size={14} aria-hidden="true" />
             Experiencia

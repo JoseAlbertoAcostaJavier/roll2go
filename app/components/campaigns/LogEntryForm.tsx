@@ -9,7 +9,8 @@ import { errorClass, field, labelClass } from "@/app/components/ui/formStyles";
 
 type Visibility = "public" | "private";
 type Kind = "session" | "note";
-type Errors = Partial<Record<"title" | "content" | "visibility" | "sessionNumber" | "playedAt", string>>;
+type Errors = Partial<Record<"title" | "content" | "visibility" | "sessionNumber" | "playedAt" | "relatedSession", string>>;
+type SessionOption = { id: string; label: string };
 
 const today = () => {
   const d = new Date();
@@ -28,12 +29,18 @@ export default function LogEntryForm({
   initial,
   initialKind = "note",
   suggestedNumber = 1,
+  sessions = [],
+  initialSession = "",
 }: {
   campaignId: string;
   entryId?: string; // si existe, se está editando
   initial?: { title: string; content: string; visibility: Visibility; kind: Kind; sessionNumber: number | null; playedAt: string };
   initialKind?: Kind;
   suggestedNumber?: number;
+  /** Resúmenes de sesión a los que se puede ligar una nota. */
+  sessions?: SessionOption[];
+  /** Sesión ya elegida (al editar, o al llegar desde «Añadir nota» de una sesión). */
+  initialSession?: string;
 }) {
   const router = useRouter();
   const editing = !!entryId;
@@ -47,6 +54,7 @@ export default function LogEntryForm({
   const [sessionNumber, setSessionNumber] = useState(
     initial?.sessionNumber != null ? String(initial.sessionNumber) : startKind === "session" ? String(suggestedNumber) : "",
   );
+  const [relatedSession, setRelatedSession] = useState(sessions.some((o) => o.id === initialSession) ? initialSession : "");
   const [playedAt, setPlayedAt] = useState(initial?.playedAt || (startKind === "session" ? today() : ""));
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
@@ -89,6 +97,7 @@ export default function LogEntryForm({
             sessionNumber: kind === "session" ? sessionNumber : undefined,
             // Mediodía local: el día no cambia al pasar a UTC
             playedAt: kind === "session" && playedAt ? new Date(`${playedAt}T12:00:00`).toISOString() : undefined,
+            relatedSession: kind === "note" && relatedSession ? relatedSession : undefined,
           }),
         },
       );
@@ -98,7 +107,12 @@ export default function LogEntryForm({
         else setFormError(data?.error ?? `El servidor ha respondido con un error (${res.status}).`);
         return;
       }
-      router.push(`/campaigns/${campaignId}/log${kind === "session" ? "?v=sessions" : ""}`);
+      // Una nota de una sesión vuelve a esa sesión, donde se lee junto a su resumen
+      router.push(
+        `/campaigns/${campaignId}/log${
+          kind === "session" ? "?v=sessions" : relatedSession ? `?sesion=${relatedSession}` : ""
+        }`,
+      );
       router.refresh();
     } catch {
       setFormError("No se pudo conectar con el servidor.");
@@ -161,6 +175,31 @@ export default function LogEntryForm({
             />
             {errors.playedAt && <p id="playedAt-error" className={errorClass}>{errors.playedAt}</p>}
           </div>
+        </div>
+      )}
+
+      {kind === "note" && sessions.length > 0 && (
+        <div>
+          <label htmlFor="relatedSession" className={labelClass}>
+            Sesión <span className="font-normal text-muted">(opcional)</span>
+          </label>
+          <select
+            id="relatedSession"
+            value={relatedSession}
+            onChange={(e) => setRelatedSession(e.target.value)}
+            aria-invalid={!!errors.relatedSession}
+            aria-describedby={`relatedSession-hint${errors.relatedSession ? " relatedSession-error" : ""}`}
+            className={field}
+          >
+            <option value="">Ninguna: es una nota general</option>
+            {sessions.map((o) => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+          <p id="relatedSession-hint" className="mt-1 text-xs text-muted">
+            La nota aparecerá junto al resumen de esa sesión.
+          </p>
+          {errors.relatedSession && <p id="relatedSession-error" className={errorClass}>{errors.relatedSession}</p>}
         </div>
       )}
 

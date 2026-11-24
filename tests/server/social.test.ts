@@ -170,9 +170,15 @@ describe("buscador e invitaciones", () => {
   it("la búsqueda excluye a uno mismo y a los bloqueados, con la relación de cada uno", async () => {
     db.results["User.find"] = [other];
     expect(await searchUsers(ME, "lu")).toEqual({
-      ok: true, users: [{ username: "luis", displayName: "luis", avatarUrl: null, relation: "outgoing", lookingForGroup: false }],
+      ok: true, users: [{ username: "luis", displayName: "luis", avatarUrl: null, relation: "outgoing", lookingForGroup: false, favoriteSystems: [] }],
     });
     expect(db.callsOf("User", "find")[0][0]).toMatchObject({ verified: true, _id: { $nin: [ME, "bloqueado"] } });
+  });
+
+  it("los juegos favoritos (públicos en el perfil) se incluyen, como mucho seis", async () => {
+    db.results["User.find"] = [{ ...other, favoriteSystems: ["a", "b", "c", "d", "e", "f", "g"] }];
+    const res = (await searchUsers(ME, "lu")) as { users: { favoriteSystems: string[] }[] };
+    expect(res.users[0].favoriteSystems).toEqual(["a", "b", "c", "d", "e", "f"]);
   });
 
   it("«Buscando grupo» solo se indica de los amigos: la búsqueda no sirve para descubrir a desconocidos", async () => {

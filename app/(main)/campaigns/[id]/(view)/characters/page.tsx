@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MessageSquare, Plus } from "lucide-react";
+import { LayoutGrid, MessageSquare, Plus, Table2 } from "lucide-react";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { listCampaignCharacters } from "@/lib/server/campaigns/queries";
 import { partyOf } from "@/lib/server/campaigns/party";
@@ -44,15 +44,16 @@ export default async function CampaignCharactersPage({
   const help = !rules.allowed
     ? "Esta campaña no admite personajes."
     : rules.internal && rules.external
-      ? "Crea un personaje para esta campaña o añade uno que ya tengas."
+      ? "Crea un personaje nuevo para esta campaña o vincula uno que ya tengas."
       : rules.internal
         ? "Crea tu personaje desde aquí: la campaña no admite personajes creados fuera de ella."
-        : "Añade un personaje que ya tengas: la campaña no admite crearlos desde aquí.";
-  const reviewed = rules.allowed && rules.external && !isDm ? " El DM tiene que aceptar los que se añaden." : "";
+        : "Vincula un personaje que ya tengas: la campaña no admite crearlos desde aquí.";
+  const reviewed = rules.allowed && rules.external && !isDm ? " El DM tiene que aceptar los que se vinculan." : "";
 
-  const tabClass = (active: boolean) =>
-    `inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-semibold transition-colors ${
-      active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
+  // Tabla o tarjetas son dos formas de ver lo mismo, no dos categorías: un selector de icono basta
+  const viewClass = (active: boolean) =>
+    `flex size-9 items-center justify-center rounded-md transition-colors ${
+      active ? "bg-panel text-fg shadow-sm" : "text-muted hover:text-fg"
     }`;
 
   return (
@@ -70,7 +71,7 @@ export default async function CampaignCharactersPage({
                 // Rojo solo si es lo que toca hacer: un jugador sin personaje
                 className={!isDm && !hasOwn ? primaryButton : "flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-fg"}
               >
-                <Plus size={14} aria-hidden="true" /> Crear personaje
+                <Plus size={14} aria-hidden="true" /> Crear personaje nuevo
               </Link>
             )}
           </div>
@@ -94,13 +95,30 @@ export default async function CampaignCharactersPage({
         )}
 
         {isDm && approved.length > 0 && (
-          <div className="mb-4 mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Vista de los personajes">
-            <Link href={`/campaigns/${id}/characters`} aria-current={view === "grupo" ? "true" : undefined} className={tabClass(view === "grupo")}>
-              Pantalla del DM
-            </Link>
-            <Link href={`/campaigns/${id}/characters?vista=tarjetas`} aria-current={view === "tarjetas" ? "true" : undefined} className={tabClass(view === "tarjetas")}>
-              Tarjetas
-            </Link>
+          <div className="mb-3 mt-4 flex items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {view === "grupo" ? "Valores de mesa de todo el grupo" : `${approved.length} ${approved.length === 1 ? "personaje" : "personajes"}`}
+            </p>
+            <div className="flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="Vista de los personajes">
+              <Link
+                href={`/campaigns/${id}/characters`}
+                aria-current={view === "grupo" ? "true" : undefined}
+                aria-label="Tabla (pantalla del DM)"
+                title="Tabla (pantalla del DM)"
+                className={viewClass(view === "grupo")}
+              >
+                <Table2 size={16} aria-hidden="true" />
+              </Link>
+              <Link
+                href={`/campaigns/${id}/characters?vista=tarjetas`}
+                aria-current={view === "tarjetas" ? "true" : undefined}
+                aria-label="Tarjetas"
+                title="Tarjetas"
+                className={viewClass(view === "tarjetas")}
+              >
+                <LayoutGrid size={16} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         )}
 
@@ -123,8 +141,8 @@ export default async function CampaignCharactersPage({
 
         {party && party.without.length > 0 && (
           <section aria-labelledby="without-title" className="mt-8 border-t border-line pt-5">
-            <h3 id="without-title" className="mb-1 font-heading text-base font-bold">Sin personaje</h3>
-            <p className="mb-3 text-sm text-muted">Estos jugadores aún no han traído ni creado su personaje.</p>
+            <h3 id="without-title" className="mb-1 font-heading text-base font-bold">Pendientes de personaje</h3>
+            <p className="mb-3 text-sm text-muted">Aún no han creado ni vinculado su personaje. Puedes escribirles para recordárselo.</p>
             <ul className="flex flex-wrap gap-2">
               {party.without.map((u) => (
                 <li key={u.id} className="flex items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1 text-sm">

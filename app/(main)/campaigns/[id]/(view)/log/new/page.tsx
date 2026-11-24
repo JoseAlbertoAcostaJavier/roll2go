@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import LogEntryForm from "@/app/components/campaigns/LogEntryForm";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
-import { nextSessionNumber } from "@/lib/server/campaigns/queries";
+import { nextSessionNumber, sessionOptions } from "@/lib/server/campaigns/queries";
 import { first } from "@/lib/utils/utils";
 
 export default async function NewLogEntryPage({
@@ -14,9 +14,9 @@ export default async function NewLogEntryPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { campaign } = await getCampaignAccess(id); // cualquier miembro puede escribir notas
+  const { session, campaign, isDm } = await getCampaignAccess(id); // cualquier miembro puede escribir notas
   const isSession = first(sp.tipo) === "sesion";
-  const suggested = await nextSessionNumber(campaign);
+  const [suggested, sessions] = await Promise.all([nextSessionNumber(campaign), sessionOptions(campaign, session.id, isDm)]);
 
   return (
     <section aria-labelledby="new-log-title">
@@ -26,7 +26,13 @@ export default async function NewLogEntryPage({
       <h2 id="new-log-title" className="mb-5 font-heading text-xl font-bold">
         {isSession ? "Nuevo resumen de sesión" : "Nueva nota"}
       </h2>
-      <LogEntryForm campaignId={id} initialKind={isSession ? "session" : "note"} suggestedNumber={suggested} />
+      <LogEntryForm
+        campaignId={id}
+        initialKind={isSession ? "session" : "note"}
+        suggestedNumber={suggested}
+        sessions={sessions}
+        initialSession={first(sp.sesion) ?? ""}
+      />
     </section>
   );
 }

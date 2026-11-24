@@ -6,11 +6,12 @@ import type { MemberContext } from "@/lib/server/campaigns/campaignApi";
 import type { parseLogBody } from "@/lib/server/campaigns/logInput";
 import { isValidId } from "@/lib/server/ids";
 import { notify } from "@/lib/server/notifications/notify";
-import { fail, type Result } from "@/lib/server/result";
+import { fail, invalid, type Result } from "@/lib/server/result";
 
 type Parsed = ReturnType<typeof parseLogBody>["value"];
-// kind, sessionNumber y playedAt son opcionales: sin ellos, es una nota normal
-type LogValue = Omit<Parsed, "kind" | "sessionNumber" | "playedAt"> & Partial<Pick<Parsed, "kind" | "sessionNumber" | "playedAt">>;
+// kind, sessionNumber, playedAt y relatedSession son opcionales: sin ellos, es una nota normal
+type Optional = "kind" | "sessionNumber" | "playedAt" | "relatedSession";
+type LogValue = Omit<Parsed, Optional> & Partial<Pick<Parsed, Optional>>;
 
 const notFound = () => fail(404, "Nota no encontrada.");
 
@@ -27,12 +28,30 @@ async function loadVisible(ctx: MemberContext, entryId: string) {
   return visible ? entry : null;
 }
 
+// Una nota solo puede ligarse a un resumen de sesión de la misma campaña que quien escribe pueda ver
+async function sessionMissing(ctx: MemberContext, sessionId: string | undefined) {
+  if (!sessionId) return false;
+  const found = await CampaignLogEntry.exists({
+    _id: sessionId,
+    campaign: ctx.campaign._id,
+    kind: "session",
+    ...(ctx.isDm ? {} : { $or: [{ visibility: "public" }, { author: ctx.session.id }] }),
+  });
+  return !found;
+}
+const noSession = () => invalid({ relatedSession: "Esa sesión ya no existe o no puedes verla." });
+
+// Si un resumen deja de serlo (se borra o pasa a nota), sus notas se quedan sin sesión
+const unlinkNotesOf = (entryId: unknown) =>
+  CampaignLogEntry.updateMany({ relatedSession: entryId }, { $unset: { relatedSession: 1 } });
+
 export async function createLogEntry(
   ctx: MemberContext,
   campaignId: string,
   value: LogValue,
 ): Promise<Result<{ id: string }>> {
   try {
+    if (await sessionMissing(ctx, value.relatedSession)) return noSession();
     const entry = await CampaignLogEntry.create({
       campaign: ctx.campaign._id,
       author: ctx.session.id,
@@ -69,8 +88,11 @@ export async function updateLogEntry(ctx: MemberContext, entryId: string, value:
     if (!entry) return notFound();
     if (String(entry.author) !== ctx.session.id)
       return fail(403, "Solo el autor puede editar la nota.");
+    if (value.relatedSession === String(entry._id) || (await sessionMissing(ctx, value.relatedSession))) return noSession();
+    const wasSession = entry.kind === "session";
     entry.set(value);
     await entry.save(); // actualiza updatedAt
+    if (wasSession && entry.kind !== "session") await unlinkNotesOf(entry._id);
     return { ok: true };
   } catch (err) {
     console.error("Error al editar la nota:", err);
@@ -85,6 +107,7 @@ export async function deleteLogEntry(ctx: MemberContext, entryId: string): Promi
     if (String(entry.author) !== ctx.session.id && !ctx.isDm)
       return fail(403, "No puedes borrar esta nota.");
     await entry.deleteOne();
+    if (entry.kind === "session") await unlinkNotesOf(entry._id);
     return { ok: true };
   } catch (err) {
     console.error("Error al borrar la nota:", err);
