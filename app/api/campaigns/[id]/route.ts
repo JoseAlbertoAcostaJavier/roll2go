@@ -4,6 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { deleteCampaign, updateCampaign } from "@/lib/server/campaigns/manageCampaign";
 import { isValidId } from "@/lib/server/ids";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 type Ctx = { params: Promise<{ id: string }> };
 
 const notFound = () =>
@@ -47,7 +48,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
 
   let body: { confirmName?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

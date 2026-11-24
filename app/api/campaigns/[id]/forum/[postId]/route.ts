@@ -3,6 +3,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { requireMember } from "@/lib/server/campaigns/campaignApi";
 import { deleteForumPost, editForumPost } from "@/lib/server/forum/posts";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ id: string; postId: string }> };
 
@@ -18,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   let body: { title?: unknown; content?: unknown; pinned?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

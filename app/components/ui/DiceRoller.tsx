@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DICE_EXAMPLES, idleDiceMessage } from "@/lib/shared/dice";
 /*
   Roll define la estructura de un lanzamiento de dados. 
@@ -14,6 +14,7 @@ type Roll = { id: string; dice: string; sides: number; rolls: number[]; modifier
 const QUICK = ["1d4", "1d6", "1d8", "1d10", "1d12", "1d20", "1d100"];
 
 export default function DiceRoller() {
+  const titleId = useId(); // único aunque haya varias en la página (la portada ya tiene su propio «dice-title»)
   const [expr, setExpr] = useState("1d20");
   const [history, setHistory] = useState<Roll[]>([]);
   const [error, setError] = useState("");
@@ -43,8 +44,8 @@ export default function DiceRoller() {
         : { box: "border-line", num: "text-fg" };
 
   return (
-    <section aria-labelledby="dice-title" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
-      <h2 id="dice-title" className="mb-3.5 font-heading text-lg font-bold">Tirar dados</h2>
+    <section aria-labelledby={titleId} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+      <h2 id={titleId} className="mb-3.5 font-heading text-lg font-bold">Tirar dados</h2>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {QUICK.map((d) => (

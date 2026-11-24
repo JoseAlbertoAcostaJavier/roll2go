@@ -3,6 +3,7 @@ import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit"
 import { registerUser } from "@/lib/server/auth/credentials";
 import { failureResponse } from "@/lib/server/result";
 import { validateSignUp } from "@/lib/shared/authRules";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   // Máximo 10 registros por hora y por IP
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
 
   let body: { username?: unknown; email?: unknown; password?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

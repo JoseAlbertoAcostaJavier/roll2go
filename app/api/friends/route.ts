@@ -3,6 +3,7 @@ import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { sendFriendRequest } from "@/lib/server/social/relations";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   const session = await sessionOf(req);
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
 
   let body: { username?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

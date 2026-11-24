@@ -3,6 +3,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { requireDm } from "@/lib/server/campaigns/campaignApi";
 import { inviteFriend } from "@/lib/server/campaigns/invites";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(
   req: NextRequest,
@@ -22,7 +23,7 @@ export async function POST(
 
   let body: { username?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

@@ -23,15 +23,32 @@ export function getClientIp(req: Request) {
   return forwarded?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
+/* Contadores de emergencia, en la memoria de este servidor, para cuando MongoDB falla: así el límite sigue funcionando
+   (por instancia) en vez de dejar pasar todo, sin bloquear tampoco a todo el mundo. */
+const EMERGENCY_MAX = 10_000;
+const emergency = new Map<string, { count: number; until: number }>();
+
+function emergencyLimit(key: string, limit: number, until: number) {
+  const now = Date.now();
+  if (emergency.size >= EMERGENCY_MAX) {
+    for (const [k, v] of emergency) if (v.until <= now) emergency.delete(k);
+    if (emergency.size >= EMERGENCY_MAX) emergency.clear();
+  }
+  const entry = emergency.get(key);
+  const count = entry && entry.until > now ? entry.count + 1 : 1;
+  emergency.set(key, { count, until });
+  return count <= limit;
+}
+
 /* Permite como máximo "limit" peticiones por IP cada "windowSec" segundos.
    Los contadores viven en MongoDB, así que valen aunque haya varias instancias del servidor. */
 export async function rateLimit(name: string, ip: string, limit: number, windowSec: number) {
+  const windowMs = windowSec * 1000;
+  const slot = Math.floor(Date.now() / windowMs);
+  const key = `${name}:${ip}:${slot}`;
+  const retryAfter = Math.max(1, Math.ceil(((slot + 1) * windowMs - Date.now()) / 1000));
   try {
     await connectDB();
-    const windowMs = windowSec * 1000;
-    const slot = Math.floor(Date.now() / windowMs);
-    const key = `${name}:${ip}:${slot}`;
-    const retryAfter = Math.max(1, Math.ceil(((slot + 1) * windowMs - Date.now()) / 1000));
     const update = {
       $inc: { count: 1 },
       $setOnInsert: { expiresAt: new Date((slot + 1) * windowMs) },
@@ -47,9 +64,9 @@ export async function rateLimit(name: string, ip: string, limit: number, windowS
     }
     return { ok: (doc?.count ?? 1) <= limit, retryAfter };
   } catch (err) {
-    // Si el contador falla, no se bloquea a nadie
+    // Si el contador falla, se cuenta en memoria con el mismo límite
     console.error("Error en el límite de peticiones:", err);
-    return { ok: true, retryAfter: 0 };
+    return { ok: emergencyLimit(key, limit, (slot + 1) * windowMs), retryAfter };
   }
 }
 

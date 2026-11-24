@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resetPassword } from "@/lib/server/auth/emailTokens";
 import { failureResponse } from "@/lib/server/result";
+import { passwordError } from "@/lib/shared/authRules";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   // Máximo 10 intentos cada 15 minutos por IP
@@ -10,7 +12,7 @@ export async function POST(req: NextRequest) {
 
   let body: { token?: unknown; password?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }
@@ -25,12 +27,9 @@ export async function POST(req: NextRequest) {
   }
 
   const password = typeof body.password === "string" ? body.password : "";
-  if (password.length < 8 || password.length > 72) {
-    return NextResponse.json(
-      { error: "La contraseña debe tener entre 8 y 72 caracteres." },
-      { status: 400 },
-    );
-  }
+  // Las mismas reglas que el registro y los ajustes
+  const invalid = passwordError(password);
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
   const result = await resetPassword(token, password);
   if (!result.ok) return failureResponse(result);

@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/models/mongodb";
 import { User } from "@/lib/models/User";
 import { createResetToken, createVerificationToken, hashToken, VERIFY_TTL_MS } from "@/lib/server/auth/verification";
 import { sendVerificationEmail } from "@/lib/server/notifications/mail";
+import { forgetBan, sessionsValidNow } from "@/lib/server/auth/ban";
 import { fail, type Result } from "@/lib/server/result";
 
 const COOLDOWN_MS = 60 * 1000; // mínimo entre dos envíos al mismo correo
@@ -107,7 +108,8 @@ export async function requestPasswordReset(
 }
 
 /* Cambia la contraseña con el token del correo. Operación atómica: solo una petición puede gastar el token, y solo si
-   no ha caducado. verified: true, porque abrir el enlace del correo demuestra que el correo es suyo. */
+   no ha caducado. verified: true, porque abrir el enlace del correo demuestra que el correo es suyo. Cierra todas las
+   sesiones abiertas (como el cambio desde Ajustes): quien recupera la cuenta puede estar echando a un intruso. */
 export async function resetPassword(token: string, password: string): Promise<Result> {
   try {
     await connectDB();
@@ -115,11 +117,12 @@ export async function resetPassword(token: string, password: string): Promise<Re
     const user = await User.findOneAndUpdate(
       { resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } },
       {
-        $set: { passwordHash, verified: true },
+        $set: { passwordHash, verified: true, sessionsValidFrom: sessionsValidNow() },
         $unset: { resetTokenHash: "", resetTokenExpires: "", verifyTokenHash: "", verifyTokenExpires: "" },
       },
     );
     if (!user) return fail(400, "El enlace es inválido o ha expirado. Pide uno nuevo.");
+    forgetBan(String(user._id));
     return { ok: true };
   } catch (error) {
     console.error("Error en reset_password:", error);

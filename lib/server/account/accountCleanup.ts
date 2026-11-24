@@ -4,6 +4,7 @@ import { CampaignImage } from "@/lib/models/CampaignImage";
 import { CampaignLogEntry } from "@/lib/models/CampaignLogEntry";
 import { HomebrewEntry } from "@/lib/models/HomebrewEntry";
 import { Character } from "@/lib/models/Character";
+import { CharacterDraft } from "@/lib/models/CharacterDraft";
 import { Friendship } from "@/lib/models/Friendship";
 import { User } from "@/lib/models/User";
 import { Message } from "@/lib/models/Message";
@@ -43,7 +44,8 @@ export async function deleteCampaignData(campaign: {
   }
 }
 
-// Borra una cuenta y sus datos personales (derecho de supresión)
+/* Borra una cuenta y sus datos personales (derecho de supresión). La cuenta se borra la última: si algo falla a medias,
+   volver a intentarlo termina el trabajo. */
 export async function deleteUserData(userId: string) {
   // 1. Sus campañas, con todo su contenido
   const owned = await Campaign.find({ owner: userId }).select("imageId logoId");
@@ -54,12 +56,15 @@ export async function deleteUserData(userId: string) {
     { members: userId },
     { $pull: { members: userId } },
   );
+  // y su respuesta a la próxima sesión (también si ya había salido de la campaña)
+  await Campaign.updateMany({ "nextSession.rsvp.user": userId }, { $pull: { "nextSession.rsvp": { user: userId } } });
   await CampaignLogEntry.deleteMany({ author: userId });
 
   // 3. Sus personajes y sus amistades
   const myCharacters = await Character.find({ owner: userId }).select("_id").lean();
   await Notification.deleteMany({ character: { $in: myCharacters.map((c) => c._id) } });
   await Character.deleteMany({ owner: userId });
+  await CharacterDraft.deleteMany({ owner: userId });
   await Friendship.deleteMany({
     $or: [{ requester: userId }, { recipient: userId }],
   });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { setLookingForGroup } from "@/lib/server/account/profile";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 // Activar o desactivar «Buscando grupo» sin pasar por el formulario del perfil (desde Social)
 export async function PATCH(req: NextRequest) {
@@ -13,7 +14,7 @@ export async function PATCH(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

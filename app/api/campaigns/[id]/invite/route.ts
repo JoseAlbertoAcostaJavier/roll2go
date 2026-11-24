@@ -3,6 +3,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { requireDm } from "@/lib/server/campaigns/campaignApi";
 import { clearInviteLink, setInviteLink } from "@/lib/server/campaigns/invites";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   let expiresIn = "never";
   try {
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (typeof body.expiresIn === "string") expiresIn = body.expiresIn;
   } catch {
     // sin cuerpo: el enlace no caduca

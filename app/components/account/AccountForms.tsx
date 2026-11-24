@@ -6,6 +6,7 @@ import { Check, CircleAlert, LoaderCircle, MailCheck, X } from "lucide-react";
 import PasswordInput from "@/app/components/ui/PasswordInput";
 import { cardTitle, field, labelClass, primaryButton, successClass } from "@/app/components/ui/formStyles";
 import { USERNAME_RULE, type UsernameCheck } from "@/lib/shared/account";
+import { PASSWORD_MAX_BYTES, passwordError } from "@/lib/shared/authRules";
 
 const card = "rounded-xl border border-line bg-panel p-5 sm:p-6";
 
@@ -144,7 +145,7 @@ function PasswordForm() {
   const { loading, error, success, run } = useAction();
   const [localError, setLocalError] = useState("");
   const tooShort = next.length > 0 && next.length < 8;
-  const tooLong = next.length > 72;
+  const tooLong = new TextEncoder().encode(next).length > PASSWORD_MAX_BYTES; // bcrypt cuenta bytes, no letras
   const mismatch = confirm.length > 0 && next !== confirm;
   const matches = confirm.length > 0 && next === confirm && !tooShort && !tooLong;
   return (
@@ -155,8 +156,8 @@ function PasswordForm() {
         e.preventDefault();
         setLocalError("");
         if (!current) return setLocalError("Escribe tu contraseña actual.");
-        if (next.length < 8) return setLocalError("La contraseña nueva debe tener al menos 8 caracteres.");
-        if (tooLong) return setLocalError("La contraseña nueva puede tener como mucho 72 caracteres.");
+        const invalid = passwordError(next); // las mismas reglas que el registro (el servidor compara además con el nombre)
+        if (invalid) return setLocalError(invalid);
         if (next !== confirm) return setLocalError("Las contraseñas nuevas no coinciden.");
         run(
           { kind: "password", currentPassword: current, newPassword: next },
@@ -181,7 +182,7 @@ function PasswordForm() {
         <label htmlFor="pw-new" className={labelClass}>Contraseña nueva</label>
         <PasswordInput id="pw-new" value={next} onChange={setNext} autoComplete="new-password" describedBy="pw-new-help" invalid={tooShort || tooLong} />
         <p id="pw-new-help" aria-live="polite" className={`mt-1 text-xs ${tooShort || tooLong ? "text-danger" : "text-muted"}`}>
-          {tooLong ? "Como mucho 72 caracteres." : tooShort ? `Mínimo 8 caracteres (llevas ${next.length}).` : "Mínimo 8 caracteres."}
+          {tooLong ? "Como mucho 72 caracteres (menos si lleva tildes o emojis)." : tooShort ? `Mínimo 8 caracteres (llevas ${next.length}).` : "Mínimo 8 caracteres."}
         </p>
       </div>
       <div>

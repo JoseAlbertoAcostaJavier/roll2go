@@ -4,6 +4,7 @@ import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { deleteAccount, updateAccount } from "@/lib/server/account/settings";
 import { failureResponse } from "@/lib/server/result";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 const bad = (error: string, status = 400) =>
   NextResponse.json({ error }, { status });
@@ -23,7 +24,7 @@ export async function PATCH(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return bad("Petición no válida.");
   }
@@ -63,7 +64,7 @@ export async function DELETE(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return bad("Petición no válida.");
   }

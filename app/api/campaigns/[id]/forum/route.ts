@@ -4,6 +4,7 @@ import { requireMember } from "@/lib/server/campaigns/campaignApi";
 import { createReply, createThread } from "@/lib/server/forum/posts";
 import { failureResponse } from "@/lib/server/result";
 import { parseForumBody } from "@/lib/shared/forum";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   let body: { title?: unknown; content?: unknown; parent?: unknown; replyTo?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

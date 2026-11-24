@@ -3,6 +3,7 @@ import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit"
 import { requestPasswordReset } from "@/lib/server/auth/emailTokens";
 import { sendPasswordResetEmail } from "@/lib/server/notifications/mail";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   // Límite más estricto: 3 peticiones por hora para evitar spam masivo de correos
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
 
   let body: { email?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

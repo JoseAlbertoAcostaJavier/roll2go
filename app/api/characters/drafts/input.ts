@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server";
 import type { DraftInput } from "@/lib/server/characters/drafts";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 /** Cuerpo JSON de un borrador; null si no es un objeto. El servicio comprueba cada campo. */
 export async function draftInputOf(req: NextRequest): Promise<DraftInput | null> {
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return null;
   }

@@ -18,7 +18,10 @@ vi.mock("@/lib/server/notifications/mail", () => ({
     if (state.mailFails) throw new Error("smtp");
   },
 }));
-vi.mock("@/lib/server/auth/ban", () => ({ forgetBan: (id: string) => void state.forgotten.push(id) }));
+vi.mock("@/lib/server/auth/ban", () => ({
+  forgetBan: (id: string) => void state.forgotten.push(id),
+  sessionsValidNow: () => new Date(Math.floor(Date.now() / 1000) * 1000),
+}));
 vi.mock("@/lib/server/account/accountCleanup", () => ({ deleteUserData: async (id: string) => void state.deleted.push(id) }));
 vi.mock("@/lib/server/campaigns/campaignInput", () => ({ storeImage: async () => NEW_IMG }));
 vi.mock("@/lib/server/catalog/books", () => ({ officialBookIds: async (ids: string[]) => ids.filter((id) => id !== "ajeno") }));
@@ -68,6 +71,16 @@ describe("cuenta", () => {
     expect(await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "nueva1234" })).toEqual({
       ok: true, sessionsClosed: true,
     });
+  });
+
+  it("la contraseña nueva sigue las reglas del registro: 72 bytes como mucho y nada de contraseñas muy usadas", async () => {
+    db.results["User.findById"] = { _id: USER, username: "Ana", email: "ana@x.es", passwordHash: HASH };
+    // 37 caracteres pero 73 bytes: bcrypt ignoraría el último
+    const long = await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "é".repeat(36) + "A" });
+    expect(long).toMatchObject({ ok: false, status: 400 });
+    const common = await updateAccount(USER, "password", { currentPassword: "secreto123", newPassword: "password1" });
+    expect(common).toMatchObject({ ok: false, status: 400 });
+    expect(db.callsOf("User", "updateOne")).toEqual([]);
   });
 
   it("cambiar la contraseña cierra las demás sesiones: guarda desde cuándo valen y olvida la caché", async () => {

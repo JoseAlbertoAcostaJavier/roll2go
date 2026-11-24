@@ -3,6 +3,7 @@ import { COOKIE_NAME, signSession, sessionCookieOptions } from "@/lib/server/aut
 import { signIn } from "@/lib/server/auth/credentials";
 import { failureResponse } from "@/lib/server/result";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   // Máximo 10 intentos cada 15 minutos por IP
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
 
   let body: { identifier?: unknown; password?: unknown; remember?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

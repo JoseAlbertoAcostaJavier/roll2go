@@ -4,6 +4,7 @@ import { requireMember } from "@/lib/server/campaigns/campaignApi";
 import { toggleReaction } from "@/lib/server/forum/posts";
 import { failureResponse } from "@/lib/server/result";
 import { REACTION_EMOJIS } from "@/lib/shared/forum";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 // POST { emoji }: pone la reacción, o la quita si ya la tenías. Devuelve { active, count }.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; postId: string }> }) {
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   let body: { emoji?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

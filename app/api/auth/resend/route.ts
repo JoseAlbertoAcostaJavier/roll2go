@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resendVerification } from "@/lib/server/auth/emailTokens";
 import { failureResponse } from "@/lib/server/result";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 //Permite pedir otro enlace.
 //Espera 1 minuto entre dos envios al mismo correo. Crea un token nuevo y lo guarda encima del anterior
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest) {
 
   let body: { email?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

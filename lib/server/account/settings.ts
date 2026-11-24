@@ -8,12 +8,13 @@ import { Character } from "@/lib/models/Character";
 import { Campaign } from "@/lib/models/Campaign";
 import { Book } from "@/lib/models/Book";
 import { Friendship } from "@/lib/models/Friendship";
-import { forgetBan } from "@/lib/server/auth/ban";
+import { forgetBan, sessionsValidNow } from "@/lib/server/auth/ban";
 import { deleteUserData } from "@/lib/server/account/accountCleanup";
 import { createVerificationToken } from "@/lib/server/auth/verification";
 import { sendVerificationEmail } from "@/lib/server/notifications/mail";
 import { fail, type Result } from "@/lib/server/result";
 import { CAMPAIGN_EMAIL_PREFS, type EmailPrefs } from "@/lib/shared/notificationText";
+import { passwordError } from "@/lib/shared/authRules";
 import { USERNAME_RULE, type DeletionImpact, type UsernameCheck } from "@/lib/shared/account";
 import { privacyOf, BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, bannerFocusOf, bannerOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
@@ -162,10 +163,12 @@ export async function updateAccount(
 
     if (kind === "password") {
       const next = str(body.newPassword);
-      if (next.length < 8 || next.length > 72) return fail(400, "La contraseña nueva debe tener entre 8 y 72 caracteres.");
+      // Las mismas reglas que el registro (bytes para bcrypt, contraseñas muy usadas, nombre o correo)
+      const invalid = passwordError(next, { username: user.username, email: user.email });
+      if (invalid) return fail(400, invalid);
       if (await bcrypt.compare(next, user.passwordHash)) return fail(400, "La contraseña nueva es igual que la actual.");
       // Cierra las demás sesiones: los tokens anteriores a este segundo dejan de valer (la ruta renueva el de esta)
-      const sessionsValidFrom = new Date(Math.floor(Date.now() / 1000) * 1000);
+      const sessionsValidFrom = sessionsValidNow();
       await User.updateOne({ _id: user._id }, { $set: { passwordHash: await bcrypt.hash(next, 10), sessionsValidFrom } });
       forgetBan(userId);
       return { ok: true, sessionsClosed: true };
@@ -215,6 +218,7 @@ export async function deleteAccount(userId: string, password: string, confirmUse
 
   try {
     await deleteUserData(userId);
+    forgetBan(userId); // sus tokens dejan de valer ya en este servidor (en los demás, al caducar la caché)
     return { ok: true };
   } catch (err) {
     console.error("Error al borrar la cuenta:", err);

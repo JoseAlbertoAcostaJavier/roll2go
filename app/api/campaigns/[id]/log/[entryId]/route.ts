@@ -4,6 +4,7 @@ import { requireMember } from "@/lib/server/campaigns/campaignApi";
 import { parseLogBody } from "@/lib/server/campaigns/logInput";
 import { deleteLogEntry, updateLogEntry } from "@/lib/server/campaigns/logEntries";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ id: string; entryId: string }> };
 
@@ -18,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   let body: { title?: unknown; content?: unknown; visibility?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

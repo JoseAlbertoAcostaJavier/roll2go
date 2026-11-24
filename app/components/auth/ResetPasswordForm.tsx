@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { passwordError } from "@/lib/shared/authRules";
 
 export default function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
@@ -42,8 +43,9 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       setError("Enlace inválido o incompleto.");
       return;
     }
-    if (password.length < 8 || password.length > 72) {
-      setError("La contraseña debe tener entre 8 y 72 caracteres.");
+    const invalid = passwordError(password); // las mismas reglas que el registro y el servidor
+    if (invalid) {
+      setError(invalid);
       return;
     }
     if (password !== confirm) {

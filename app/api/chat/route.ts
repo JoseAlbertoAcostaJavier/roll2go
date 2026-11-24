@@ -5,31 +5,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { systemPromptFor } from "@/lib/server/chat/rolAssistant";
 import { system as rpgSystems } from "@/lib/utils/systems";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export const maxDuration = 30;
 
-// 3 modelos x 9 s = 27 s en el peor caso, dentro de los 30 s de maxDuration
+// Cada modelo tiene 9 s; si no responde, se cancela su petición y se pasa al siguiente. Todo el intento (con los
+// modelos de reserva) tiene además un presupuesto global que cabe en los 30 s de maxDuration con margen para lo demás.
 const TIMEOUT_MS = 9000;
+const TOTAL_BUDGET_MS = 24_000;
+// Respuestas de chat: con esto sobra y acota el gasto por pregunta
+const MAX_OUTPUT_TOKENS = 1024;
+// Como mucho se miran tantos mensajes del historial que manda el navegador (luego se quedan los 10 últimos)
+const MAX_HISTORY = 50;
 
-// Si el modelo tarda más de 9 s, se considera saturado y se pasa al siguiente
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const t = setTimeout(
-      () => reject(Object.assign(new Error("Timeout"), { status: 503 })),
-      ms,
-    );
-    p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
-    );
-  });
-}
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Se prueban en orden: si el primero está saturado, pasa al siguiente
@@ -57,28 +45,38 @@ async function generate(
 ): Promise<string> {
   let lastErr: unknown;
   let sawBusy = false;
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
   for (const model of MODELS) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 1000) break; // no queda tiempo para otro intento
+    // Al vencer el plazo se aborta la petición de verdad: no sigue trabajando (ni gastando) mientras se prueba otra
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(TIMEOUT_MS, remaining));
     try {
-      const r = await withTimeout(
-        ai.models.generateContent({
-          model,
-          contents,
-          config: { systemInstruction: instruction, temperature: 0.6 },
-        }),
-        TIMEOUT_MS,
-      );
+      const r = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: instruction,
+          temperature: 0.6,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          abortSignal: controller.signal,
+        },
+      });
       return r.text ?? "No he podido generar una respuesta.";
     } catch (err) {
-      lastErr = err;
+      lastErr = controller.signal.aborted ? Object.assign(new Error("Timeout"), { status: 503 }) : err;
       if (statusOf(err) === 404) {
         console.warn(
           `Modelo no disponible: ${model}. Revisa GEMINI_MODEL / GEMINI_FALLBACK_MODELS.`,
         );
         continue;
       }
-      if (!isBusy(err)) throw err;
+      if (!controller.signal.aborted && !isBusy(err)) throw err;
       sawBusy = true;
       console.warn(`Gemini lento o saturado con ${model}`);
+    } finally {
+      clearTimeout(timer);
     }
   }
   if (sawBusy)
@@ -98,9 +96,9 @@ export async function POST(req: NextRequest) {
   const limited = await rateLimit("chat", getClientIp(req), 20, 10 * 60);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
-  let body: { messages?: Msg[]; systemId?: unknown; campaignId?: unknown };
+  let body: { messages?: unknown; systemId?: unknown; campaignId?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }
@@ -136,14 +134,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const contents: Content[] = (
-    Array.isArray(body.messages) ? body.messages : []
-  )
+  // El historial llega del navegador: cada elemento se comprueba (puede venir `null` o cualquier otra cosa)
+  const history = Array.isArray(body.messages) ? body.messages.slice(-MAX_HISTORY) : [];
+  const contents: Content[] = history
     .filter(
-      (m) =>
-        (m.role === "user" || m.role === "model") &&
-        typeof m.text === "string" &&
-        m.text.trim(),
+      (m): m is Msg =>
+        !!m &&
+        typeof m === "object" &&
+        ((m as Msg).role === "user" || (m as Msg).role === "model") &&
+        typeof (m as Msg).text === "string" &&
+        !!(m as Msg).text.trim(),
     )
     .slice(-10)
     .map((m) => ({ role: m.role, parts: [{ text: m.text.slice(0, 1000) }] }));

@@ -4,6 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { loadConversation, sendMessage } from "@/lib/server/social/messages";
 import { failureResponse } from "@/lib/server/result";
 import { cleanText } from "@/lib/utils/utils";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ username: string }> };
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   let body: { text?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

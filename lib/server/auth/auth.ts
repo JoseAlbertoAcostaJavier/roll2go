@@ -20,7 +20,7 @@ export async function signSession(user: { id: string; username: string }, rememb
     .sign(secret());
 }
 
-// Devuelve el usuario si el token es válido, no ha caducado, la cuenta no está baneada y la sesión no se ha cerrado
+// Devuelve el usuario si el token es válido, no ha caducado, la cuenta existe, no está baneada y la sesión no se ha cerrado
 // (al cambiar la contraseña se cierran las sesiones anteriores); si no, null.
 // Todas las páginas y rutas pasan por aquí, así que un baneo cierra todas las sesiones abiertas.
 export async function verifySession(token: string) {
@@ -34,7 +34,7 @@ export async function verifySession(token: string) {
     return null;
   }
   const state = await sessionState(session.id);
-  if (state.banned) return null;
+  if (state.banned || state.missing) return null;
   if (state.validFrom !== null && issuedAt < state.validFrom) return null;
   return session;
 }

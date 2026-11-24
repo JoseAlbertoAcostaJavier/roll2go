@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 
 // Cerrar las demás sesiones al cambiar la contraseña: un token emitido antes de `sessionsValidFrom` deja de valer
-const state = vi.hoisted(() => ({ banned: false, validFrom: null as number | null }));
-vi.mock("@/lib/server/auth/ban", () => ({ sessionState: async () => ({ banned: state.banned, validFrom: state.validFrom }) }));
+const state = vi.hoisted(() => ({ banned: false, validFrom: null as number | null, missing: false }));
+vi.mock("@/lib/server/auth/ban", () => ({
+  sessionState: async () => ({ banned: state.banned, validFrom: state.validFrom, missing: state.missing }),
+}));
 process.env.AUTH_SECRET = "secreto-de-prueba-con-longitud-suficiente";
 
 const { verifySession, rememberedSession, signSession } = await import("@/lib/server/auth/auth");
@@ -14,6 +16,7 @@ const tokenAt = (iat: number, ttl = "1d") =>
 beforeEach(() => {
   state.banned = false;
   state.validFrom = null;
+  state.missing = false;
 });
 
 describe("sesiones", () => {
@@ -30,6 +33,11 @@ describe("sesiones", () => {
 
   it("un baneo cierra todas las sesiones", async () => {
     state.banned = true;
+    expect(await verifySession(await tokenAt(Math.floor(Date.now() / 1000)))).toBeNull();
+  });
+
+  it("el token de una cuenta borrada no vale, aunque la firma sea buena", async () => {
+    state.missing = true;
     expect(await verifySession(await tokenAt(Math.floor(Date.now() / 1000)))).toBeNull();
   });
 

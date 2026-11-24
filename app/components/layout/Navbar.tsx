@@ -378,7 +378,8 @@ export default function Navbar({
             >
               <CircleUser size={18} aria-hidden="true" />
 
-              <span className="hidden sm:inline">
+              {/* En móvil solo se ve el icono, pero el texto sigue ahí para los lectores de pantalla */}
+              <span className="sr-only sm:not-sr-only">
                 Iniciar sesión
               </span>
             </Link>

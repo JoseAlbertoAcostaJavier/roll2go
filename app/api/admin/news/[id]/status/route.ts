@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/server/admin/adminApi";
 import { setNewsStatus, type StatusAction } from "@/lib/server/news/news";
 import { failureResponse } from "@/lib/server/result";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 const ACTIONS: StatusAction[] = ["publish", "archive", "draft"];
 
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   let body: { action?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

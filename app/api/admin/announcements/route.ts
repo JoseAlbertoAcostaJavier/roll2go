@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/server/admin/adminApi";
 import { sendAnnouncement } from "@/lib/server/admin/moderation";
 import { failureResponse } from "@/lib/server/result";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 export async function POST(req: NextRequest) {
   // La comprobación del rol se hace en la base de datos, no en el token. A quien no es admin le da 404.
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
 
   let body: { text?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

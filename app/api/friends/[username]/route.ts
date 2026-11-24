@@ -3,6 +3,7 @@ import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { answerFriendRequest, removeFriend } from "@/lib/server/social/relations";
 import { failureResponse } from "@/lib/server/result";
+import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ username: string }> };
 
@@ -18,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   let body: { action?: unknown };
   try {
-    body = await req.json();
+    body = await readJsonObject(req);
   } catch {
     return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
   }

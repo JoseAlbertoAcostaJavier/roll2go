@@ -209,4 +209,18 @@ describe("enlaces del correo", () => {
       ok: false, status: 400, error: "El enlace es inválido o ha expirado. Pide uno nuevo.",
     });
   });
+
+  it("recuperar la contraseña cierra todas las sesiones abiertas y gasta el token", async () => {
+    db.results["User.findOneAndUpdate"] = { _id: USER };
+    const before = Date.now();
+    expect(await resetPassword(TOKEN, "nueva-frase-larga")).toEqual({ ok: true });
+    const [filter, update] = db.callsOf("User", "findOneAndUpdate")[0] as [
+      Record<string, unknown>,
+      { $set: { sessionsValidFrom: Date }; $unset: Record<string, unknown> },
+    ];
+    expect(filter).toHaveProperty("resetTokenHash");
+    expect(update.$unset).toHaveProperty("resetTokenHash");
+    expect(update.$set.sessionsValidFrom.getTime()).toBeLessThanOrEqual(before);
+    expect(update.$set.sessionsValidFrom.getTime()).toBeGreaterThan(before - 1000);
+  });
 });
