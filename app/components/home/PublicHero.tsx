@@ -16,17 +16,16 @@ export default function PublicHero() {
         <h1 id="hero-title" className="mt-3 max-w-[15ch] font-heading text-[clamp(2.5rem,5.4vw,4.25rem)] font-extrabold leading-[1.04] text-fg">
           Toda aventura comienza con un personaje.
         </h1>
-        <p className="mt-5 max-w-[46ch] text-base text-fg/85 sm:text-lg">
-          Crea personajes, organiza tus campañas y comparte historias con tu grupo. Todo lo que necesitas para llevar tus
-          aventuras a la mesa.
+        <p className="mt-6 max-w-[34rem] text-base leading-relaxed text-fg/90 sm:text-lg">
+          Crea personajes, organiza campañas y comparte aventuras con tu grupo. Todo lo que necesitas para jugar al rol, en
+          un solo lugar.
         </p>
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link href="/sign_up" className={`${primaryButton} min-h-12`}>
-            Empieza a crear <ArrowRight size={16} aria-hidden="true" />
+            Empieza tu aventura <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <Link href="/systems" className={`${glassButton} min-h-12`}>Explorar sistemas</Link>
         </div>
-        
       </div>
     </section>
   );

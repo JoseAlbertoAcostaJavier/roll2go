@@ -13,8 +13,8 @@ import { listPublicNews } from "@/lib/server/news/news";
 import type { Metadata } from "next";
 export const metadata: Metadata = { title: "Inicio" };
 
-/* Inicio. Con sesión, el tablero personal (portada con la próxima sesión, tus personajes, borradores y campañas, tu
-   actividad y las noticias oficiales); sin
+/* Inicio. Con sesión, el tablero personal (portada con el saludo, tus personajes, borradores y campañas, tu próxima
+   sesión, lo pendiente de ti solo si hay algo y las noticias oficiales); sin
    sesión, la portada pública: portada panorámica, las tres áreas en tarjetas ilustradas, el carrusel de sistemas, el
    bloque editorial, el lanzador de dados, las noticias oficiales (solo si hay alguna publicada), las preguntas
    frecuentes y la llamada final. */

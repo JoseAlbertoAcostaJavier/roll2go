@@ -55,7 +55,7 @@ export const HOME_IMAGES = {
   /** Tarjetas del Inicio con sesión. */
   hubCards: {
     characters: character,
-    community,
+    drafts: community,
     campaigns: campaign,
   },
 

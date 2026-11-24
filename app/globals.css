@@ -191,7 +191,7 @@
     pointer-events: none;
     background:
       linear-gradient(90deg, rgb(var(--fc-shade) / 0.94), rgb(var(--fc-shade) / 0.48) 35%, transparent 72%),
-      linear-gradient(0deg, rgb(var(--fc-shade) / 0.96), rgb(var(--fc-shade) / 0.3) 25%, transparent 60%);
+      linear-gradient(0deg, rgb(var(--fc-shade) / 0.97), rgb(var(--fc-shade) / 0.55) 30%, transparent 65%);
   }
   @media (hover: hover) {
     .feature-card:hover .feature-card__media {

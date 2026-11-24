@@ -11,7 +11,8 @@ const rank = (id: string) => (UPCOMING_ORDER.includes(id) ? UPCOMING_ORDER.index
 const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold";
 
 /* «Explora los sistemas»: un carrusel de portadas. Solo los sistemas disponibles enlazan a su página; los que llegarán
-   más adelante se muestran atenuados y con «Próximamente», sin enlace. */
+   más adelante conservan su ilustración (apenas atenuada) y llevan «Próximamente», sin enlace. Se asoma solo un
+   borde de la siguiente tarjeta, para invitar a deslizar sin dejar texto cortado a la vista. */
 export default function SystemsCarousel() {
   const available = system.filter(isSystemAvailable);
   const upcoming = system
@@ -21,7 +22,7 @@ export default function SystemsCarousel() {
     <section aria-labelledby="systems-title" className="mx-auto max-w-320 px-5 pt-16 sm:pt-20">
       <Carousel
         label="sistemas"
-        itemClass="w-[78%] sm:w-[38%] lg:w-[calc((100%-4rem)/4.5)]"
+        itemClass="w-[80%] sm:w-[42%] lg:w-[calc((100%-4rem)/4.18)]"
         heading={
           <>
             <h2 id="systems-title" className="font-heading text-2xl font-bold sm:text-3xl">Explora los sistemas</h2>

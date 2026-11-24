@@ -88,7 +88,7 @@ export default function FeatureCards({
                     {f.area}
                   </span>
                   {f.stat && <span className="mt-2 block text-meta font-bold text-white/90">{f.stat}</span>}
-                  <span className={`block max-w-[18rem] text-sm leading-snug text-white/85 ${f.stat ? "mt-1" : "mt-2.5"} mb-4`}>{f.text}</span>
+                  <span className={`line-clamp-2 max-w-[18rem] text-sm leading-snug text-white/85 ${f.stat ? "mt-1" : "mt-2.5"} mb-4`}>{f.text}</span>
                   <span className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.06em] text-(--fc-accent)">
                     {f.cta}
                     <span className="grid size-8 shrink-0 place-items-center rounded-full border border-current transition-colors group-hover:bg-white/10 group-focus-visible:bg-white/10">

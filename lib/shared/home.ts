@@ -94,6 +94,8 @@ export type HomeData = {
     conversations: { pair: string; username: string; displayName: string; avatarUrl: string | null; mine: boolean; preview: string; unread: number; at: string }[];
   };
   friendRequests: number;
+  /** Personajes que esperan tu aprobación en las campañas que diriges, por campaña. */
+  pendingApprovals: { campaignId: string; campaignName: string; count: number }[];
 };
 
 type Totals = HomeData["totals"];

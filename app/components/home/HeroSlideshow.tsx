@@ -79,11 +79,14 @@ export default function HeroSlideshow({
           />
         );
       })}
-      {/* Velo diagonal como en las portadas de referencia: oscuro arriba a la izquierda (donde va el texto) y
-          transparente abajo a la derecha, para que la ilustración ocupe toda la portada. En móvil, donde el texto
-          cubre casi todo el ancho, un velo uniforme más. */}
+      {/* Velo de izquierda a derecha: muy oscuro bajo el texto (≈90 % → 75 %), más ligero en el centro (≈40 %) y casi
+          transparente a la derecha (≈15 %), donde la ilustración se ve entera. En móvil, donde el texto cubre casi todo
+          el ancho, un velo uniforme más. */}
       <div aria-hidden="true" className="absolute inset-0 z-[2] bg-surface/45 sm:bg-transparent" />
-      <div aria-hidden="true" className="absolute inset-0 z-[2] bg-linear-to-br from-surface/95 via-surface/40 to-surface/0" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-[2] bg-[linear-gradient(90deg,rgb(20_24_26/0.9)_0%,rgb(20_24_26/0.75)_32%,rgb(20_24_26/0.4)_58%,rgb(20_24_26/0.15)_100%)]"
+      />
       {/* Remate de piedra en el borde inferior: separa la portada del resto y las tarjetas montan encima */}
       <div aria-hidden="true" className="absolute inset-x-0 -bottom-2 z-[3] h-9">
         <Image src={HERO_STONE} alt="" fill sizes="100vw" className="object-cover" />

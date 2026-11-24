@@ -3,8 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /* Tarjeta vertical tipo portada (3:4) para los carruseles de descubrimiento: la ilustración llena la tarjeta y el texto
-   va abajo, sobre un degradado. Con `href` toda la tarjeta es un enlace; sin él es solo informativa (y se atenúa con
-   `muted`: lo que aún no se puede usar no debe parecer disponible). Pensada para sistemas y, más adelante, para las
+   va abajo, sobre un degradado. Con `href` toda la tarjeta es un enlace; sin él es solo informativa (con `muted` se
+   apaga un poco, sin parecer deshabilitada: el estado lo cuenta la etiqueta). Pensada para sistemas y, más adelante, para las
    creaciones de la comunidad. */
 export default function CoverCard({
   image,
@@ -36,7 +36,7 @@ export default function CoverCard({
         fill
         sizes="(min-width: 1024px) 22vw, (min-width: 640px) 38vw, 80vw"
         className={`object-cover ${imagePosition} transition-transform duration-500 ease-out motion-reduce:transition-none ${
-          muted ? "opacity-55 saturate-50" : "group-hover:scale-[1.04]"
+          muted ? "opacity-85 saturate-[0.8]" : "group-hover:scale-[1.04]"
         }`}
       />
       <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-surface from-20% via-surface/75 via-50% to-transparent" />
@@ -44,7 +44,7 @@ export default function CoverCard({
       <span className="relative mt-auto flex flex-col p-4">
         <h3 className="text-fg">{title}</h3>
         {subtitle && <span className="mt-1 block text-meta font-semibold text-muted">{subtitle}</span>}
-        {text && <span className="mt-2 line-clamp-3 block text-sm text-fg/80">{text}</span>}
+        {text && <span className="mt-2 line-clamp-2 block text-sm text-fg/85">{text}</span>}
       </span>
     </>
   );

@@ -141,5 +141,9 @@ export async function loadHome(userId: string): Promise<HomeData> {
       conversations: conversations.conversations.filter((c) => c.unread > 0).slice(0, 3),
     },
     friendRequests,
+    pendingApprovals: campaigns.flatMap((c) => {
+      const count = pendingByCampaign.get(String(c._id)) ?? 0;
+      return count ? [{ campaignId: String(c._id), campaignName: c.name, count }] : [];
+    }),
   };
 }
