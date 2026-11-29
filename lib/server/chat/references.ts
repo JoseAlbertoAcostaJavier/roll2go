@@ -1,0 +1,71 @@
+import "server-only";
+import { getEntries, listNameIndex } from "@/lib/server/catalog/catalog";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
+import { findMentions, type NameRow } from "@/lib/rules/catalog/mentions";
+import { classHref, speciesHref } from "@/lib/rules/catalog/slugs";
+import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
+import { markReferences, stripRefTokens, type ChatRef, type RefCandidate } from "@/lib/shared/references";
+import type { HelpRoute } from "@/lib/shared/help/routes";
+
+const MAX_REFS = 8;
+// Solo se enlazan los tipos que se consultan como entrada propia (no las acciones básicas: «Ataque», «Ayudar»…)
+const LINKED_KINDS = new Set(["spell", "feat", "class", "subclass", "species", "lineage", "background", "item", "condition", "optionalFeature"]);
+
+/**
+ * Referencias de una respuesta del asistente (fase 4): solo entradas reales de `books` (los libros que el usuario puede
+ * usar en ese sistema, edición y campaña, los mismos de la búsqueda del catálogo). Primero las recuperadas para la
+ * pregunta; después, las que la respuesta nombra. Lo que escribió el modelo entre `[[…]]` se borra.
+ */
+export async function referencesFor(
+  reply: string,
+  /** `pages`: páginas reales de Roll2Go de los artículos de ayuda usados (se enlazan por su nombre). */
+  opts: { books: string[]; systemId: string; retrieved: NameRow[]; pages?: HelpRoute[] },
+): Promise<{ text: string; refs: ChatRef[] }> {
+  const text = stripRefTokens(reply);
+  const pages: RefCandidate[] = [...new Map((opts.pages ?? []).map((p) => [p.href, p])).values()].map((p) => ({
+    name: p.label, names: [p.label, ...(p.aliases ?? [])], kind: "page", book: "", key: p.href, href: p.href,
+  }));
+  if (!opts.books.length) return pages.length ? markReferences(text, pages, MAX_REFS) : { text, refs: [] };
+  try {
+    // Los libros básicos primero: si un nombre está en varios, se enlaza el de las reglas básicas
+    const core = new Set(await coreBookIds());
+    const rows = (await listNameIndex(opts.books))
+      .filter((r) => LINKED_KINDS.has(r.kind))
+      .sort((a, b) => Number(core.has(b.ref.book)) - Number(core.has(a.ref.book)));
+    const allowed = new Set(opts.books);
+    const seen = new Set<string>();
+    // Objetos de una sola palabra («Dados», «Cuerda», «Antorcha») solo si se recuperaron para la pregunta: en una
+    // respuesta suelen ser palabras corrientes, no la entrada del compendio
+    // Lo que solo nombra la respuesta (sin haberse recuperado), solo de los libros básicos: en otros libros hay nombres
+    // que chocan con palabras corrientes o con criaturas («goblins» → la especie Goblin de un libro de terceros)
+    const mentioned = findMentions(text, rows.filter((r) => core.has(r.ref.book)), 12)
+      .filter((r) => r.kind !== "item" || /\s/.test((r.nameEs || r.name).trim()));
+    const rowsFound = [...opts.retrieved.filter((r) => allowed.has(r.ref.book) && LINKED_KINDS.has(r.kind)), ...mentioned]
+      .filter((r) => !seen.has(refKey(r.ref)) && !!seen.add(refKey(r.ref)));
+    if (!rowsFound.length && !pages.length) return { text, refs: [] };
+
+    // Página propia: especies y clases (las demás se abren como vista previa)
+    const withPage = rowsFound.filter((r) => r.kind === "species" || r.kind === "class");
+    const [entries, keys] = await Promise.all([
+      withPage.length ? getEntries(withPage.map((r) => r.ref)) : [],
+      bookKeysOf(rowsFound.map((r) => r.ref.book)),
+    ]);
+    const byKey = new Map(entries.map((e) => [refKey(e.ref), e]));
+    const candidates: RefCandidate[] = rowsFound.map((r) => {
+      const e = byKey.get(refKey(r.ref));
+      const href = e ? (r.kind === "species" ? speciesHref(opts.systemId, e, keys) : classHref(opts.systemId, e, keys)) : null;
+      return {
+        name: r.nameEs || r.name,
+        names: [r.nameEs, r.name].filter((n): n is string => !!n),
+        kind: r.kind,
+        book: r.ref.book,
+        key: r.ref.key,
+        href,
+      };
+    });
+    return markReferences(text, [...pages, ...candidates], MAX_REFS);
+  } catch (err) {
+    console.warn("Asistente sin referencias:", err);
+    return pages.length ? markReferences(text, pages, MAX_REFS) : { text, refs: [] };
+  }
+}

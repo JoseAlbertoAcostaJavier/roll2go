@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, RotateCcw } from "lucide-react";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import { loadCharacterFor } from "@/lib/server/characters/characterAccess";
+import { campaignRefOf } from "@/lib/server/characters/queries";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { parsePronouns } from "@/lib/rules/dnd2024/creation/names";
 import CharacterEditForm from "@/app/components/characters/CharacterEditForm";
 import DeleteCharacter from "@/app/components/characters/DeleteCharacter";
+import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 
 export const metadata: Metadata = { title: "Editar personaje" };
 
@@ -18,12 +20,20 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
   const found = await loadCharacterFor(user.id, id, "write");
   if (!found) notFound();
   const { character: c, sheet, entries } = found;
+  // Campaña cuyas reglas puede aplicar el asistente («Adaptar a campaña»): la del personaje, si está aprobado
+  const assistantCampaign = c.campaignStatus === "pending" ? null : await campaignRefOf(c);
   // Identificador de la especie para el generador de nombres ("species:dwarf|xphb" → "dwarf" si ya no está)
   const speciesIdentifier = entries.get(refKey(sheet.species.ref))?.identifier
     || bareName(sheet.species.ref.key);
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
+      <AssistantContextScope
+        scope={{
+          mode: "character", stage: "edition", characterId: id, systemId: c.systemId, title: c.name,
+          ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
+        }}
+      />
       <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Volver a la ficha
       </Link>

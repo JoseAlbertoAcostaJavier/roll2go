@@ -35,6 +35,7 @@ import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024
 import type { ActionData, BackgroundData, ItemData, SpeciesData } from "@/lib/rules/types";
 import type { JoinableCampaign } from "@/app/components/characters/sheet/JoinCampaignDialog";
 import SheetTabs from "@/app/components/characters/sheet/SheetTabs";
+import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { SheetPanel } from "@/app/components/characters/sheet/SheetTabContext";
 import { SHEET_TABS, type SheetTab } from "@/app/components/characters/sheet/sheetTabsList";
 import SheetLayout, { type SheetData } from "@/app/components/characters/sheet/SheetLayout";
@@ -261,6 +262,13 @@ export default async function CharacterPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-280 px-4 py-8 sm:px-5 xl:max-w-360">
+      {/* Asistente en modo personaje (el servidor comprueba el acceso con el id) */}
+      <AssistantContextScope
+        scope={{
+          mode: "character", stage: "sheet", characterId: id, systemId: c.systemId, title: c.name,
+          ...(campaign && !campaign.pending ? { campaign: { id: campaign.id, name: campaign.name } } : {}),
+        }}
+      />
       {d.missing.length > 0 && (
         <p role="status" className="mb-6 flex items-start gap-2 rounded-md border border-line bg-surface p-3 text-sm text-muted">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />

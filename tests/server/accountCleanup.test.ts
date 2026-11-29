@@ -7,10 +7,11 @@ const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb(
 const MODELS = [
   "Campaign", "CampaignImage", "CampaignLogEntry", "HomebrewEntry", "Character", "CharacterDraft", "Friendship", "User",
   "Message", "Notification", "Block", "CampaignInvite", "ForumPost", "ForumReaction", "Book", "BookEntry",
+  "AssistantConversation",
 ];
 for (const name of MODELS) vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 
-const { deleteUserData } = await import("@/lib/server/account/accountCleanup");
+const { deleteUserData, deleteCampaignData } = await import("@/lib/server/account/accountCleanup");
 
 beforeEach(() => {
   db.reset();
@@ -21,6 +22,16 @@ describe("borrado de la cuenta", () => {
   it("borra sus borradores de personajes", async () => {
     await deleteUserData(USER);
     expect(db.callsOf("CharacterDraft", "deleteMany")).toEqual([[{ owner: USER }]]);
+  });
+
+  it("borra su historial del Asistente de Rol", async () => {
+    await deleteUserData(USER);
+    expect(db.callsOf("AssistantConversation", "deleteMany")).toEqual([[{ user: USER }]]);
+  });
+
+  it("borrar una campaña borra las conversaciones del Asistente de Rol que la usaban", async () => {
+    await deleteCampaignData({ _id: "c1" });
+    expect(db.callsOf("AssistantConversation", "deleteMany")).toEqual([[{ campaign: "c1" }]]);
   });
 
   it("quita su respuesta a la próxima sesión de cualquier campaña", async () => {

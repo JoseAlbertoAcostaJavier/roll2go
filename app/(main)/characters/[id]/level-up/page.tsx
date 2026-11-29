@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/server/auth/currentUser";
+import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { OUTDATED_SHEET_ERROR, loadCharacterFor } from "@/lib/server/characters/characterAccess";
+import { campaignRefOf } from "@/lib/server/characters/queries";
 import { getEntries, listEntries, listMasteryWeapons, type CatalogEntry } from "@/lib/server/catalog/catalog";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
@@ -27,6 +29,8 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
   if (!found) notFound();
   const { character: c, sheet, books, entries } = found;
   if (sheet.levels.length >= MAX_LEVEL) redirect(`/characters/${id}`);
+  // Campaña cuyas reglas puede aplicar el asistente («Adaptar a campaña»): la del personaje, si está aprobado
+  const assistantCampaign = c.campaignStatus === "pending" ? null : await campaignRefOf(c);
 
   const back = (
     <Link href={`/characters/${id}`} className="mb-4 flex w-max items-center gap-1 text-sm text-muted hover:text-fg">
@@ -96,6 +100,12 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="mx-auto max-w-300 px-5 py-8">
+      <AssistantContextScope
+        scope={{
+          mode: "character", stage: "level-up", characterId: id, systemId: c.systemId, title: c.name,
+          ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
+        }}
+      />
       <LevelUpWizard
         characterId={id}
         characterName={c.name}

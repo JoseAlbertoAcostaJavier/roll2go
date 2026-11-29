@@ -89,3 +89,9 @@ export async function booksByIds(ids: string[]): Promise<BookOption[]> {
   const docs = await Book.find({ _id: { $in: valid } }).lean();
   return docs.map(toOption);
 }
+
+/** Sigla en minúsculas de cada libro (vacía en los de usuario), para las direcciones de la sección Sistemas (`slugs.ts`). */
+export async function bookKeysOf(ids: string[]): Promise<Map<string, string>> {
+  const books = await booksByIds([...new Set(ids)]);
+  return new Map(books.map((b) => [b.id, b.key.toLowerCase()]));
+}

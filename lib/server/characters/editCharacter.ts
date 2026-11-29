@@ -2,6 +2,7 @@ import "server-only";
 // Editar los datos de un personaje y borrarlo. Solo el dueño (loadCharacterFor en modo "write").
 import { Character } from "@/lib/models/Character";
 import { Notification } from "@/lib/models/Notification";
+import { AssistantConversation } from "@/lib/models/AssistantConversation";
 import { CampaignImage } from "@/lib/models/CampaignImage";
 import { OUTDATED_SHEET_ERROR, loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { MAX_IMAGE, readImage, storeImage } from "@/lib/server/campaigns/campaignInput";
@@ -130,6 +131,8 @@ export async function deleteCharacter(userId: string, id: string): Promise<Resul
     // Los avisos de subida de nivel enlazan a la ficha: se borran antes, para que un fallo no los deje colgando
     await Notification.deleteMany({ character: id });
     await Character.deleteOne({ _id: id, owner: userId });
+    // Las conversaciones del Asistente de Rol sobre este personaje (las del dueño y las de su DM)
+    await AssistantConversation.deleteMany({ character: id });
     const images = [character.portraitId, character.imageId].filter(Boolean);
     if (images.length) await CampaignImage.deleteMany({ _id: { $in: images } });
     return { ok: true };

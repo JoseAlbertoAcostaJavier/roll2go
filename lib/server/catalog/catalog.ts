@@ -15,6 +15,7 @@ import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
 import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
 import type { CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
+import type { NameRow } from "@/lib/rules/catalog/mentions";
 
 export { pickBooks };
 export type { CatalogEntry, EntryOption, SpellOption };
@@ -207,6 +208,24 @@ export async function listFullEntries(books: string[], kind: "species" | "lineag
     return docs
       .filter((d) => names.has(String(d.book)) && validateEntryData(kind, d.data).ok)
       .map((d) => toEntry(d, names.get(String(d.book))!));
+  });
+}
+
+// Tipos que el Asistente de Rol busca por su nombre en las preguntas (sin rasgos de clase, idiomas ni tablas de nombres)
+const NAME_INDEX_KINDS: EntryKind[] = [
+  "condition", "action", "spell", "feat", "class", "subclass", "species", "lineage", "background", "optionalFeature", "item", "monster",
+];
+
+/** Nombre, tipo y referencia de las entradas de los libros dados que el Asistente de Rol puede citar. */
+export async function listNameIndex(books: string[]): Promise<NameRow[]> {
+  const ids = validIds(books);
+  return cachedList("rules-name-index-v1", [], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: { $in: NAME_INDEX_KINDS }, ...NOT_SUPERSEDED })
+      .select("book key kind name nameEs")
+      .lean()) as unknown as (EntryDoc & { kind: EntryKind })[];
+    return docs
+      .filter((d) => names.has(String(d.book)))
+      .map((d) => ({ ref: { book: String(d.book), key: d.key }, kind: d.kind, name: d.name, nameEs: d.nameEs || null }));
   });
 }
 

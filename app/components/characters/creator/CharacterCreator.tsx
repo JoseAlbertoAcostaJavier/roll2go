@@ -59,6 +59,7 @@ import StatusField from "../fields/StatusField";
 import { LIMITS, STATUSES, type Status } from "../fields/constants";
 import TextSkeleton from "@/app/components/ui/TextSkeleton";
 import NativeSelect from "@/app/components/ui/NativeSelect";
+import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 
 type Size = "S" | "M" | "L";
 type Base = Record<Ability, number | null>;
@@ -1121,6 +1122,25 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-24 space-y-6">
+      {/* Asistente en modo personaje con la etapa, el paso actual y el borrador. Rehacer la creación es editar un
+          personaje que ya existe (el asistente usa su ficha guardada). */}
+      <AssistantContextScope
+        scope={recreate
+          ? { mode: "character", stage: "edition", characterId: recreate.characterId, systemId: props.systemId, title: form.name.trim() || "Tu personaje" }
+          : {
+              mode: "character", stage: "creation", systemId: props.systemId,
+              ...(campaign ? { campaignId: campaign.id, campaign: { id: campaign.id, name: campaign.name } } : {}),
+              step: current.id, stepLabel: current.label, title: form.name.trim() || "Nuevo personaje",
+              // Solo las elecciones que cambian las reglas; el servidor lo valida y lo trata como provisional
+              draft: {
+                name: form.name.trim().slice(0, 80),
+                species: form.species, lineage: form.lineage, size: form.size, speciesSkills: form.speciesSkills.filter(Boolean),
+                background: form.background, bonus: form.bonus, bgFeat: form.bgFeat,
+                klass: form.klass, subclass: form.subclass, classSkills: (form.classChoices[SKILLS_SOURCE] ?? []).filter(Boolean),
+                method: form.method, base: form.base, missing: orderedMissing.map((m) => m.label).slice(0, 20),
+              },
+            }}
+      />
       <CreatorStepper steps={steps} current={current.id} onGo={goToStep} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

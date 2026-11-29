@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarClock, ChevronLeft, ScrollText, Settings, Table2, Users } from "lucide-react";
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import CampaignTabs from "@/app/components/campaigns/CampaignTabs";
+import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { campaignHeader } from "@/lib/server/campaigns/queries";
@@ -32,6 +33,10 @@ export default async function CampaignLayout({
 
   return (
     <div className="mx-auto max-w-280 px-5 py-8">
+      {/* Asistente en modo campaña: el rol que se muestra es el de la sesión; el servidor lo vuelve a decidir */}
+      <AssistantContextScope
+        scope={{ mode: "campaign", campaignId: id, systemId: campaign.systemId, title: campaign.name, role: isDm ? "dm" : "player" }}
+      />
       <Link href="/campaigns" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Mis campañas
       </Link>

@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
-for (const name of ["Campaign", "Character", "CampaignImage", "Notification"]) {
+for (const name of ["Campaign", "Character", "CampaignImage", "Notification", "AssistantConversation"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 vi.mock("@/lib/server/characters/characterAccess", () => ({
@@ -206,6 +206,12 @@ describe("alta y edición", () => {
     expect(await updateCharacter(DM, CHAR, new FormData())).toEqual(notFound);
     expect(await deleteCharacter(DM, CHAR)).toEqual(notFound);
     expect(db.callsOf("Character", "deleteOne")).toEqual([]);
+  });
+
+  it("borrar el personaje borra también sus conversaciones del Asistente de Rol", async () => {
+    state.found = { character: character(), outdated: false };
+    expect(await deleteCharacter(OWNER, CHAR)).toEqual({ ok: true });
+    expect(db.callsOf("AssistantConversation", "deleteMany")).toEqual([[{ character: CHAR }]]);
   });
 
   it("errores por campo en orden; y la hoja antigua no se escribe", async () => {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Navbar from "@/app/components/layout/Navbar";
 import ChatAssistant from "@/app/components/chat/ChatAssistant";
+import { AssistantProvider } from "@/app/components/assistant/AssistantProvider";
 import { countUnread } from "@/lib/server/notifications/notify";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { countUnreadMessages } from "@/lib/server/social/messages";
@@ -17,41 +18,44 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const timeZone = timeZoneOrDefault((await cookies()).get(TIME_ZONE_COOKIE)?.value);
   return (
     <TimeZoneProvider zone={timeZone}>
-      <div data-app-shell className="flex min-h-dvh flex-col print:block print:min-h-0">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
-        >
-          Saltar al contenido
-        </a>
-        <Navbar user={user} unread={unread} unreadMessages={unreadMessages} />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-22 focus:outline-none sm:pb-0 print:pb-0">
-          {children}
-        </main>
-        {/* Pie: unos pocos enlaces útiles. Deja sitio abajo para el botón flotante del asistente, que si no taparía el
-            último enlace al llegar al final de la página. */}
-        <footer className="border-t border-line bg-surface pb-24 pt-8 text-sm text-muted">
-          <div className="mx-auto flex max-w-320 flex-wrap items-start justify-between gap-x-10 gap-y-6 px-5">
-            <div className="max-w-[36ch]">
-              <p className="font-heading font-bold text-fg">Roll2Go</p>
-              <p className="mt-1">Personajes, campañas y dados para jugar al rol en español.</p>
+      {/* Las páginas registran su contexto (personaje o campaña) y el asistente lo lee */}
+      <AssistantProvider>
+        <div data-app-shell className="flex min-h-dvh flex-col print:block print:min-h-0">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
+          >
+            Saltar al contenido
+          </a>
+          <Navbar user={user} unread={unread} unreadMessages={unreadMessages} />
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-22 focus:outline-none sm:pb-0 print:pb-0">
+            {children}
+          </main>
+          {/* Pie: unos pocos enlaces útiles. Deja sitio abajo para el botón flotante del asistente, que si no taparía el
+              último enlace al llegar al final de la página. */}
+          <footer className="border-t border-line bg-surface pb-24 pt-8 text-sm text-muted">
+            <div className="mx-auto flex max-w-320 flex-wrap items-start justify-between gap-x-10 gap-y-6 px-5">
+              <div className="max-w-[36ch]">
+                <p className="font-heading font-bold text-fg">Roll2Go</p>
+                <p className="mt-1">Personajes, campañas y dados para jugar al rol en español.</p>
+              </div>
+              <nav aria-label="Pie de página" className="flex flex-wrap gap-x-10 gap-y-6">
+                <ul className="flex flex-wrap gap-x-6">
+                  {footerLinks(!!user).map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="inline-flex min-h-10 items-center underline-offset-4 transition-colors hover:text-fg hover:underline focus-visible:text-fg">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {/* Aquí irá «Aviso legal» (y lo que haga falta junto a él) cuando exista su página */}
+              </nav>
             </div>
-            <nav aria-label="Pie de página" className="flex flex-wrap gap-x-10 gap-y-6">
-              <ul className="flex flex-wrap gap-x-6">
-                {footerLinks(!!user).map((l) => (
-                  <li key={l.href}>
-                    <Link href={l.href} className="inline-flex min-h-10 items-center underline-offset-4 transition-colors hover:text-fg hover:underline focus-visible:text-fg">
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {/* Aquí irá «Aviso legal» (y lo que haga falta junto a él) cuando exista su página */}
-            </nav>
-          </div>
-        </footer>
-        <ChatAssistant />
-      </div>
+          </footer>
+          <ChatAssistant />
+        </div>
+      </AssistantProvider>
     </TimeZoneProvider>
   );
 }

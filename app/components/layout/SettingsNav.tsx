@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, KeyRound, Trash2, User } from "lucide-react";
+import { Bell, KeyRound, MessageCircle, Trash2, User } from "lucide-react";
 import { PROFILE_SECTIONS, useProfileSection } from "@/app/components/account/profileSections";
 
 const ITEMS = [
   { label: "Perfil", href: "/settings/profile", icon: User },
   { label: "Cuenta", href: "/settings/account", icon: KeyRound },
   { label: "Notificaciones", href: "/settings/notifications", icon: Bell },
+  { label: "Asistente de Rol", href: "/settings/assistant", icon: MessageCircle },
 ];
 const DANGER = { label: "Borrar cuenta", href: "/settings/delete", icon: Trash2 };
 
