@@ -8,6 +8,7 @@ import type { SpellData } from "@/lib/rules/types";
 import Bbcode from "@/app/components/ui/Bbcode";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import { useViewNav, useViewParams } from "@/app/components/ui/viewParams";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 
 // "libro:spell:clave" → referencia (la clave también lleva ":")
 const refFromKey = (k: string) => ({ book: k.slice(0, k.indexOf(":")), key: k.slice(k.indexOf(":") + 1) });
@@ -20,7 +21,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-semibold text-muted">{label}</dt>
-      <dd className="text-sm">{value}</dd>
+      <dd className="text-sm"><Dist>{value}</Dist></dd>
     </div>
   );
 }

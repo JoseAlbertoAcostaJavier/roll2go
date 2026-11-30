@@ -11,6 +11,7 @@ import { spellSchoolName } from "@/lib/rules/dnd2024/spells/spellTextClient";
 import type { ClassData, SpellData } from "@/lib/rules/types";
 import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import { RefIcon } from "./refIcons";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 
 type Entry = { name: string; nameEs?: string | null; bookName?: string; description?: string; descriptionEs?: string; data?: unknown };
 
@@ -134,7 +135,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-muted">{label}</dt>
-      <dd className="font-semibold text-fg">{value}</dd>
+      <dd className="font-semibold text-fg"><Dist>{value}</Dist></dd>
     </div>
   );
 }

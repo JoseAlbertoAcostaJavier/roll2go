@@ -13,7 +13,7 @@ export default function NewsArticle({ article, isAdmin }: { article: NewsArticle
   const preview = article.status !== "published" || !article.showInNews;
   const edited = new Date(article.updatedAt).getTime() - new Date(article.date).getTime() > 60 * 60 * 1000;
   return (
-    <article className="mx-auto max-w-3xl px-5 py-8 sm:py-10">
+    <article className="mx-auto max-w-read px-5 py-8 sm:py-10">
       <nav aria-label="Volver" className="flex flex-wrap items-center justify-between gap-2">
         <Link href={article.showInNews && article.status === "published" ? "/news" : "/"} className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted hover:text-fg">
           <ArrowLeft size={15} aria-hidden="true" /> {article.showInNews && article.status === "published" ? "Todas las noticias" : "Volver a Inicio"}

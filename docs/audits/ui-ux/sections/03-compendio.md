@@ -76,11 +76,12 @@ Plantilla única de catálogo: `PageHeader` (miga + título + descripción) → 
 
 ## 10. Checklist
 
-- [ ] P1 COMP-01 Distinguir/filtrar contenido sin traducir (Medio)
+- [x] P1 COMP-01 Distinguir/filtrar contenido sin traducir (Medio) — hecho (Fase 1, 30-11-2026) · «EN» y «Solo en español» (desactivado por defecto)
 - [ ] P1 COMP-02 Agrupar y paginar dotes y trasfondos (Medio)
 - [ ] P1 COMP-03 Renderizar tablas de especie (Medio)
 - [ ] P2 COMP-04 Plantilla única de catálogo (Bajo)
 - [x] P2 COMP-06 Disponibles primero y «Todos los sistemas» en el menú (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 COMP-08 404 real en sistemas desconocidos (Bajo) — hecho (Fase 0, 30-11-2026)
-- [ ] P2 COMP-05, COMP-07 (Bajo)
+- [x] P2 COMP-07 Insignia «2024» neutra (Bajo) — hecho (Fase 1, 30-11-2026)
+- [ ] P2 COMP-05 (Bajo)
 - [ ] P3 COMP-09, COMP-10 (Bajo)

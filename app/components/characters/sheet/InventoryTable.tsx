@@ -127,7 +127,7 @@ function Row({ line: l, data, where, readOnly, actions, onOpen }: {
         <button
           type="button"
           onClick={(e) => onOpen(l.id, e.currentTarget)}
-          className="inline-block rounded-sm text-left font-semibold text-fg underline-offset-2 hover:text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="inline-block rounded-sm text-left font-semibold text-fg underline-offset-2 hover:text-brand-soft hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
         >
           {l.name}
         </button>

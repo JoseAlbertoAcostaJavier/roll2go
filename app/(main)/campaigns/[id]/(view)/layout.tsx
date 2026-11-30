@@ -33,7 +33,7 @@ export default async function CampaignLayout({
   const nextAt = header.nextSessionAt;
 
   return (
-    <div className="mx-auto max-w-320 px-5 py-8">
+    <div className="mx-auto max-w-app px-5 py-8">
       {/* Asistente en modo campaña: el rol que se muestra es el de la sesión; el servidor lo vuelve a decidir */}
       <AssistantContextScope
         scope={{

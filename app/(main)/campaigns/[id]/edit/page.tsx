@@ -21,7 +21,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
   const { campaign: full, books } = found;
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    <div className="mx-auto max-w-read px-5 py-10">
       <PageHeader back={{ href: `/campaigns/${id}`, label: "Volver a la campaña" }} title="Ajustes de la campaña" />
 
       <CampaignForm

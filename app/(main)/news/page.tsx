@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Noticias y actualizaciones" };
 export default async function NewsListPage() {
   const items = await listPublicNews(60);
   return (
-    <div className="mx-auto max-w-320 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <PageHeader back={{ href: "/", label: "Inicio" }} title="Noticias y actualizaciones" description="Novedades, mejoras y avisos oficiales de Roll2Go." />
       {items.length ? (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -28,7 +28,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
     || bareName(sheet.species.ref.key);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    <div className="mx-auto max-w-read px-5 py-10">
       <AssistantContextScope
         scope={{
           mode: "character", stage: "edition", characterId: id, systemId: c.systemId, title: c.name,

@@ -6,13 +6,15 @@ import type { BackgroundRow } from "@/lib/rules/catalog/backgroundRows";
 import { filterGroups, matchesFilters, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
+import OnlySpanish from "@/app/components/systems/OnlySpanish";
 import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar";
 import StatDialog from "@/app/components/characters/sheet/StatDialog";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 // Columnas de escritorio: nombre y libro, dote, habilidades, características y la flecha
 const cols = "md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_1.25rem] md:items-center md:gap-4";
-const tag2024 = <span className="rounded bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="Pensado para las reglas de 2024">2024</span>;
+// Etiqueta neutra: el rojo de marca queda para las acciones (auditoría UI/UX 30-11, G-08)
+const tag2024 = <span className="rounded border border-line-strong px-1.5 py-0.5 text-xs font-semibold leading-none text-muted" title="Pensado para las reglas de 2024">2024</span>;
 
 /* Trasfondos de los libros del usuario con el buscador y los filtros del creador (libro, habilidades, características que
    mejora y dote de origen). Cada fila abre la ficha del trasfondo en un panel, como los objetos y las acciones de la ficha
@@ -21,9 +23,12 @@ export default function BackgroundBrowser({ rows }: { rows: BackgroundRow[] }) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterState>({});
   const [open, setOpen] = useState<{ row: BackgroundRow; opener: HTMLElement } | null>(null);
+  // «Solo en español»: oculta los trasfondos cuyo texto solo existe en inglés (G-06)
+  const [onlyEs, setOnlyEs] = useState(false);
+  const untranslated = rows.filter((r) => !r.translated).length;
   const groups = useMemo(() => filterGroups("background", rows.map((r) => r.facets)), [rows]);
   const q = fold(query.trim());
-  const shown = rows.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters));
+  const shown = rows.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
 
   if (rows.length === 0) return <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No hay trasfondos en tus libros.</p>;
 
@@ -39,11 +44,12 @@ export default function BackgroundBrowser({ rows }: { rows: BackgroundRow[] }) {
         shown={shown.length}
         total={rows.length}
       />
+      {untranslated > 0 && <OnlySpanish checked={onlyEs} onChange={setOnlyEs} hidden={untranslated} />}
 
       {shown.length === 0 ? (
         <p className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line p-6 text-sm text-muted">
           <SearchX size={16} aria-hidden="true" /> Ningún trasfondo coincide.
-          <button type="button" onClick={() => { setQuery(""); setFilters({}); }} className="font-semibold text-brand-soft hover:underline">
+          <button type="button" onClick={() => { setQuery(""); setFilters({}); setOnlyEs(false); }} className="font-semibold text-brand-soft hover:underline">
             Quitar búsqueda y filtros
           </button>
         </p>
@@ -70,6 +76,7 @@ export default function BackgroundBrowser({ rows }: { rows: BackgroundRow[] }) {
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-heading font-bold text-fg group-hover:underline">{r.name}</span>
                         {r.is2024 && tag2024}
+                        {!r.translated && <UntranslatedTag />}
                       </span>
                       <span className="block truncate text-xs text-muted">{r.book}</span>
                     </span>

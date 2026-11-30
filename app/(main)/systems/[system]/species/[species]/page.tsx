@@ -11,7 +11,8 @@ import { entryIdOf, lineagesOf, pickEntryById } from "@/lib/rules/catalog/catalo
 import { findBySlug, keptQuery, speciesHref } from "@/lib/rules/catalog/slugs";
 import { creatureTypeName } from "@/lib/rules/dnd2024/optionFilters";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import { metersText, sizeName } from "@/lib/rules/dnd2024/sheet/labels";
+import { sizeName } from "@/lib/rules/dnd2024/sheet/labels";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 import type { SpeciesData } from "@/lib/rules/types";
 import { portraitSrc } from "@/lib/utils/icons";
 import { first } from "@/lib/utils/utils";
@@ -66,7 +67,7 @@ export default async function SpeciesPage(props: Props) {
   const here = canonical;
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <Link href={`${base}/species`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
         <ChevronLeft size={16} aria-hidden="true" /> Especies
       </Link>
@@ -100,8 +101,8 @@ export default async function SpeciesPage(props: Props) {
               <div><dt className="inline font-semibold text-fg">Origen: </dt><dd className="inline text-brand-soft">{entry.bookName}</dd></div>
               <div><dt className="inline font-semibold text-fg">Tipo de criatura: </dt><dd className="inline">{creatureTypeName(data.creatureType)}</dd></div>
               <div><dt className="inline font-semibold text-fg">Tamaño: </dt><dd className="inline">{data.size.map(sizeName).join(" o ")}</dd></div>
-              <div><dt className="inline font-semibold text-fg">Velocidad: </dt><dd className="inline">{metersText(data.speed)}</dd></div>
-              {data.darkvision > 0 && <div><dt className="inline font-semibold text-fg">Visión en la oscuridad: </dt><dd className="inline">{metersText(data.darkvision)}</dd></div>}
+              <div><dt className="inline font-semibold text-fg">Velocidad: </dt><dd className="inline"><Dist>{`${data.speed} pies`}</Dist></dd></div>
+              {data.darkvision > 0 && <div><dt className="inline font-semibold text-fg">Visión en la oscuridad: </dt><dd className="inline"><Dist>{`${data.darkvision} pies`}</Dist></dd></div>}
             </dl>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link href={`/characters/new?system=${encodeURIComponent(system)}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-soft hover:underline">

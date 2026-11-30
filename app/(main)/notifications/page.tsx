@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Notificaciones" };
 export default async function NotificationsPage() {
   await requireUser("/notifications");
   return (
-    <div className="mx-auto max-w-2xl px-5 py-10">
+    <div className="mx-auto max-w-read px-5 py-10">
       <PageHeader title="Notificaciones" />
       <NotificationList />
     </div>

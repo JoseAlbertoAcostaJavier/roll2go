@@ -23,9 +23,9 @@ export type ItemOwnerControls = {
 };
 
 const stepButton =
-  "flex h-8 w-8 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-fg disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "flex h-8 w-8 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-fg disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 const smallButton =
-  "rounded-md border border-line px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md border border-line px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 
 // Columnas de las fichas según cuántas haya (un objeto sin daño ni alcance solo tiene peso y coste)
 const STAT_COLS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2 sm:grid-cols-4"];

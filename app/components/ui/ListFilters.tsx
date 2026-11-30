@@ -146,17 +146,17 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
               const empty = o.count === 0;
               const look = !tabLevels
                 ? (active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg")
-                : active ? "border-brand bg-brand text-white"
+                : active ? "border-brand bg-brand/10 text-fg"
                 : empty ? "border-line/60 text-muted hover:text-fg"
                 : "border-line-strong/60 bg-panel text-fg/85 hover:border-line-strong hover:text-fg";
               return (
                 <label
                   key={o.value}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${look}`}
+                  className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${look}`}
                 >
                   <input type="radio" name={s.name} className="sr-only" checked={active} onChange={() => onSelect(s, o.value)} />
                   {o.label}
-                  {o.count !== undefined && <span className={`text-xs font-bold ${active ? (tabLevels ? "text-white/85" : "text-brand-soft") : "text-muted"}`}>{o.count}</span>}
+                  {o.count !== undefined && <span className={`text-xs font-bold ${active ? "text-brand-soft" : "text-muted"}`}>{o.count}</span>}
                 </label>
               );
             })}

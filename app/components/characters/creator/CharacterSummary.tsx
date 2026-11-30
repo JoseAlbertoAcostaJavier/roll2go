@@ -9,6 +9,7 @@ import { fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import { requirementsText } from "@/lib/rules/dnd2024/creation/progress";
 import RoundIcon from "../../ui/RoundIcon";
 import { StepAnchor } from "./CreatorSteps";
+import { useLocalizeDistances } from "@/app/components/ui/DistanceUnit";
 
 /** `focusId`: control concreto que falta; sin él, el foco va al primer control de la sección. */
 export type MissingItem = {
@@ -90,6 +91,7 @@ function Avatar({ url, classIcon, name, size }: { url?: string | null; classIcon
 
 function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, missing, onMissing, progress }: Parameters<typeof CharacterSummary>[0]) {
   const d = useMemo(() => derive(sheet, entries), [sheet, entries]);
+  const localize = useLocalizeDistances();
   const pct = missing.length === 0 ? 100 : progress.total ? (progress.done / progress.total) * 100 : 0;
 
   return (
@@ -118,7 +120,7 @@ function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, m
         <dl className="mt-3 grid grid-cols-3 text-center">
           {[
             { label: "Iniciativa", value: fmtMod(d.initiative), icon: Zap },
-            { label: "Velocidad", value: hasSpecies ? `${d.speed} pies` : "—", icon: Footprints },
+            { label: "Velocidad", value: hasSpecies ? localize(`${d.speed} pies`) : "—", icon: Footprints },
             { label: "Competencia", value: fmtMod(d.proficiencyBonus), icon: Star },
           ].map((s) => (
             <div key={s.label} className="flex flex-col-reverse">

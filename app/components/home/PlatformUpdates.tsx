@@ -26,7 +26,7 @@ export default function PlatformUpdates({ items }: { items: NewsCardData[] }) {
     </>
   );
   return (
-    <section aria-labelledby="updates-title" className="mx-auto max-w-320 px-5 py-14">
+    <section aria-labelledby="updates-title" className="mx-auto max-w-app px-5 py-14">
       {items.length >= 3 ? (
         <Carousel label="noticias" itemClass="w-[85%] sm:w-[46%] lg:w-[calc((100%-2rem)/3)]" heading={heading} action={all}>
           {items.map((n) => <NewsCard key={n.id} news={n} />)}

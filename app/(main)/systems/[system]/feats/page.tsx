@@ -17,7 +17,7 @@ export default async function FeatsPage({ params }: { params: Promise<{ system: 
   const rows = (await listFullEntries(books, "feat")).map(featRow);
 
   return (
-    <div className="mx-auto max-w-320 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <PageHeader back={{ href: `/systems/${encodeURIComponent(id)}`, label: systemById(id)?.name ?? "Sistema" }} title="Dotes" description="Las de tus libros de reglas: busca por nombre, filtra por libro o categoría y ordénalas por nombre o por nivel." />
       <FeatBrowser rows={rows} />
     </div>

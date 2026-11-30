@@ -59,7 +59,7 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
   }));
 
   return (
-    <div className="mx-auto max-w-310 px-5 py-10 sm:py-12">
+    <div className="mx-auto max-w-app px-5 py-10 sm:py-12">
       <CatalogHeader
         systemHref={base}
         systemName={systemById(id)?.name ?? id}

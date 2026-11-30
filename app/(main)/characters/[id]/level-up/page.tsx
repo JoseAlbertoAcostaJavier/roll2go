@@ -42,7 +42,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
   );
   if (found.outdated) {
     return (
-      <div className="mx-auto max-w-3xl px-5 py-10">
+      <div className="mx-auto max-w-read px-5 py-10">
         {back}
         <p role="alert" className="rounded-md border border-line bg-surface p-4 text-sm text-danger">{OUTDATED_SHEET_ERROR}</p>
       </div>
@@ -103,7 +103,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
   // (las listas de conjuros las pide el asistente al llegar a cada paso de conjuros)
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-8">
+    <div className="mx-auto max-w-app px-5 py-8">
       <AssistantContextScope
         scope={{
           mode: "character", stage: "level-up", characterId: id, systemId: c.systemId, title: c.name,

@@ -30,7 +30,7 @@ export default async function BackgroundsPage({ params }: { params: Promise<{ sy
   const rows = sortBackgroundRows(entries.map((e) => backgroundRow(e, nameOf)));
 
   return (
-    <div className="mx-auto max-w-320 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <PageHeader back={{ href: `/systems/${encodeURIComponent(id)}`, label: systemById(id)?.name ?? "Sistema" }} title="Trasfondos" description="Los de tus libros de reglas: busca por nombre o filtra por libro, habilidades, características que mejoran y dote de origen." />
       <BackgroundBrowser rows={rows} />
     </div>

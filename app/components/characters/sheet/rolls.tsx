@@ -161,7 +161,7 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
         <label
           key={m.id}
           title={overridden && attack.mode === m.id ? `Así saldrán los ataques: ${attack.reasons.join(", ")}` : undefined}
-          className={`flex cursor-pointer items-center rounded-md font-heading text-xs font-bold uppercase transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
+          className={`flex cursor-pointer items-center rounded-md font-heading text-xs font-bold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
             compact ? "h-10 px-1.5" : "px-2.5 py-1"
           } ${
             // «Normal» activo es neutro; ventaja o desventaja se marcan en rojo porque cambian todas las tiradas

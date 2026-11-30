@@ -1,6 +1,7 @@
 import { Shield, TriangleAlert } from "lucide-react";
 import { boxTitle, sheetBox, statButton } from "./statUi";
 import type { SheetData, ShowStat } from "./types";
+import { FeetNumber, UnitLabel } from "@/app/components/ui/DistanceUnit";
 
 // Clase de armadura y velocidad; cada una abre su desglose
 export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armorWarning" | "speed">; show: ShowStat }) {
@@ -30,8 +31,8 @@ export default function CombatBox({ d, show }: { d: Pick<SheetData, "ac" | "armo
         onClick={show({ kind: "speed" })}
         className={`${statButton} flex flex-1 items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left`}
       >
-        <span className="text-xs font-bold text-fg">Velocidad <span className="font-normal text-muted">(pies)</span></span>
-        <span className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-line-strong font-heading text-lg font-extrabold text-fg">{d.speed}</span>
+        <span className="text-xs font-bold text-fg">Velocidad <span className="font-normal text-muted">(<UnitLabel />)</span></span>
+        <span className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-line-strong font-heading text-lg font-extrabold text-fg"><FeetNumber feet={d.speed} /></span>
       </button>
     </section>
   );

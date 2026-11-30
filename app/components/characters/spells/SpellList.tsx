@@ -7,6 +7,7 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { spellLevelLabel, spellSchoolName } from "@/lib/rules/dnd2024/spells/spellTextClient";
 import type { Ref } from "@/lib/rules/types";
 import RoundIcon from "@/app/components/ui/RoundIcon";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 
 export type SpellRowItem = {
   ref: Ref;
@@ -45,7 +46,7 @@ function Meta({ label, value, icon: Icon }: { label: string; value: string; icon
     <span className="flex min-w-0 items-center gap-1" title={label}>
       <Icon size={12} aria-hidden="true" className="shrink-0" />
       <span className="sr-only">{label}: </span>
-      {value}
+      <Dist>{value}</Dist>
     </span>
   );
 }

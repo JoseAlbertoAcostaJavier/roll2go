@@ -24,6 +24,22 @@ Implementada salvo 0.8. Verificación: 1843 tests pasan, `tsc` y ESLint limpios,
 | 0.11 | ✅ | El H1 contiene solo el nombre; el pronombre sigue al lado con «Pronombres:» para lectores. |
 | 0.12 | ✅ | Menú Sistemas: D&D 5.5 primero y «Todos los sistemas» al final; diálogo de nuevo personaje con D&D 5.5 primero. |
 
+## Estado de la Fase 1 (30-11-2026)
+
+Decisiones del usuario: **pies por defecto** con ajuste a metros; cabeceras **compactas con retrato**; la **navegación superior sigue en MAYÚSCULAS** (solo pestañas y botones pasan a minúscula); DESIGN.md actualizado con cada regla. Verificación: 1849 tests, `tsc` y ESLint limpios, comprobación en navegador a 1440 y 390 con capturas `after-*`.
+
+| # | Estado | Resultado medido |
+|---|---|---|
+| 1.1 | ✅ | `lib/utils/distance.ts` (6 tests) + `DistanceUnitProvider` desde la cookie `dist` + Ajustes › Preferencias. Ficha, conjuros (alcance y área), referencias del asistente, resumen del creador, diálogo de velocidad y página de especie: en pies no queda ningún «m» y en metros ningún «pies»; nunca las dos ([pies](screenshots/character-sheet/after-1440x900-spells-feet.png), [metros](screenshots/character-sheet/after-1440x900-spells-meters.png), [ajuste](screenshots/settings/after-1440x900-preferences.png)). Pendiente: el texto largo de reglas (descripciones). |
+| 1.2 | ✅ parcial | «EN» junto al nombre en dotes, trasfondos y clases de la subida de nivel; interruptor «Solo en español» (dotes: 280 → 20). **Desactivado por defecto** para no esconder contenido sin avisar. El creador muestra la presentación propia en español de especies y clases y deja el original plegado y marcado. Pendiente: glosario en el prompt del asistente (ASIS-12). |
+| 1.3 | ✅ | Tokens `max-w-read/form/app/operate`; 34 contenedores en `max-w-app`, la ficha en `max-w-operate`, lectura en `max-w-read`. Los catálogos siguen con tres tarjetas por fila. |
+| 1.4 | ✅ | Cabecera de sección de 153 px (antes ≈300) sin piedra: primer personaje en y=413 a 1440 (objetivo de 0.4 cumplido) y en y=643 a 390 ([1440](screenshots/characters/after-1440x900-list-p1.png), [390](screenshots/characters/after-390x844-list.png)). Pendiente: migas y buscador comunes del compendio (COMP-04). |
+| 1.5 | ✅ | Un único estilo activo (borde rojo + tinte 10 %) en personajes, campañas, diario y orden de dotes; vacíos sin opacidad. Pendiente: portada por defecto de campaña y fusionar sus dos filtros (CAMP-06). |
+| 1.6 | ✅ | «2024» neutro en compendio y creador; «Te toca» en tono aviso. Ataque y daño de la ficha **se mantienen** en `brand-soft`: son botones que tiran dados (regla documentada en DESIGN.md §2.4). |
+| 1.7 | ✅ parcial | Pestañas de la ficha, Inspiración, Iniciativa, Normal/Ventaja/Desventaja y botones de objetos en minúscula; navegación superior intacta. Pendiente: delimitar Literata en «Sobre la campaña» y fichas de especie (CAMP-07, COMP-10). |
+| 1.8 | ✅ parcial | Foco unificado en `brand-soft` (66 `outline` + 15 `ring`). Pendiente: auditar los 38 controles <24 px de la ficha, muchos ya amplían su área con un pseudoelemento (G-14). |
+| 1.9 | ✅ | El Inicio con sesión ya no reutiliza el arte de Comunidad para «Borradores»: tarjetas Personajes (con «· 6 borradores» y «sigue con Aodh»), Campañas y Comunidad ([captura](screenshots/home/after-1440x900-auth-full.png)). El acceso directo al último borrador vuelve con el bloque «Continuar» de la Fase 2 (2.3). |
+
 ## Fase 0 — Victorias rápidas (1–2 días)
 
 | # | Mejora | IDs | Prioridad | Impacto | Esfuerzo | Tipo | Componentes | Criterio de aceptación |

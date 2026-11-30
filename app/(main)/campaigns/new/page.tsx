@@ -17,7 +17,7 @@ export default async function NewCampaignPage() {
   const books = await visibleBooksOf(session.id);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    <div className="mx-auto max-w-read px-5 py-10">
       <PageHeader back={{ href: "/campaigns", label: "Mis campañas" }} title="Crear campaña" />
       <CampaignForm
         systems={rpgSystems.map((s) => ({ id: s.id, name: s.name }))}

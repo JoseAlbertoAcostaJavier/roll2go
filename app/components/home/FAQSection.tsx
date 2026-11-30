@@ -32,7 +32,7 @@ const FAQ = [
    decorativo. Su alto tiene tope para no ampliarlo por encima de su tamaño real (la imagen mide 340 × 699). */
 export default function FAQSection() {
   return (
-    <section aria-labelledby="faq-title" className="relative isolate mx-auto max-w-320 px-5 py-14 sm:py-20">
+    <section aria-labelledby="faq-title" className="relative isolate mx-auto max-w-app px-5 py-14 sm:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-[4%] -z-10 hidden h-[calc(100%+8rem)] max-h-[44rem] w-[min(30%,22rem)] lg:block">
         <Image
           src={HOME_IMAGES.faq.src}

@@ -98,7 +98,7 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
               />
               {/* Pensada para las reglas de 2024 (también las de libros posteriores, como World of Warcraft) */}
               {isEdition2024(o.ref.key) && (
-                <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded-md bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white shadow-sm">2024</span>
+                <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded-md border border-line-strong bg-surface/85 px-1.5 py-0.5 text-xs font-semibold leading-none text-fg shadow-sm">2024</span>
               )}
               {selected && (
                 <span className="absolute right-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-brand text-white shadow-sm">

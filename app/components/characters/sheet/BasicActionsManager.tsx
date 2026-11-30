@@ -73,7 +73,7 @@ export default function BasicActionsManager({ characterId, title, options }: { c
         aria-label={`Gestionar ${title}`}
         title="Gestionar acciones"
         onClick={(e) => setOpener(e.currentTarget)}
-        className="relative rounded-md p-0.5 text-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand print:hidden"
+        className="relative rounded-md p-0.5 text-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft print:hidden"
       >
         <Settings size={16} aria-hidden="true" />
       </button>

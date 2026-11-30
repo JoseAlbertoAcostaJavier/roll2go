@@ -9,6 +9,8 @@ import {
   ArrowLeft, Check, ChevronDown, ChevronLeft, CircleAlert, FileCheck, Save, ChevronRight, Coins, ListChecks, LoaderCircle, Package, Trash2,
   TriangleAlert, Wand2, X,
 } from "lucide-react";
+import { blurbFor } from "@/lib/rules/catalog/blurbs";
+import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
 import { field, labelClass, primaryButton, secondaryButton, secondaryButtonSm } from "@/app/components/ui/formStyles";
@@ -304,8 +306,26 @@ const asEntry = (o: EntryOption): CatalogEntry => ({
 
 /* Descripción de lo elegido, sin caja con scroll propio (un scroll dentro de la página): se ven las primeras líneas y
    «Leer más» la despliega ahí mismo. Se vuelve a plegar al cambiar de elección. */
-function Description({ entry }: { entry: CatalogEntry | null | undefined }) {
+/* Descripción de una opción. Sin traducción del manual, en especies y clases se enseña la presentación propia en español
+   (es-blurbs.json) y el texto original queda plegado y marcado «EN» (auditoría UI/UX 30-11, CRE-05). */
+function Description({ entry, kind }: { entry: CatalogEntry | null | undefined; kind?: "species" | "class" }) {
   if (entry === undefined) return <TextSkeleton label="Cargando descripción…" className="mt-4" />;
+  const blurb = entry && kind && !entry.descriptionEs ? blurbFor(kind, entry.name) : null;
+  if (entry && blurb?.intro) {
+    return (
+      <div className="mt-4">
+        <p className="text-sm leading-relaxed text-muted">{blurb.intro}</p>
+        {entry.description && (
+          <details className="group mt-3">
+            <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-2 text-xs font-semibold text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+              Texto completo del manual <UntranslatedTag />
+            </summary>
+            <ExpandableText key={refKey(entry.ref)} text={entry.description} />
+          </details>
+        )}
+      </div>
+    );
+  }
   const text = entry ? entry.descriptionEs || entry.description : "";
   if (entry === null || !text) return <p className="mt-4 text-sm text-muted">{entry === null ? "Contenido no disponible." : "Sin descripción."}</p>;
   return <ExpandableText key={refKey(entry.ref)} text={text} />;
@@ -1336,7 +1356,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               {/* Las elecciones obligatorias van antes; la descripción larga, al final y plegada */}
               {form.species && (
                 <StepBlock title={`Sobre ${speciesOpt ? nameOf(speciesOpt) : "la especie"}`}>
-                  <Description entry={cache[refKey(form.species)]} />
+                  <Description entry={cache[refKey(form.species)]} kind="species" />
                 </StepBlock>
               )}
             </div>
@@ -1468,7 +1488,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
             {/* Las decisiones de nivel 1 y el equipo, siempre a la vista; la descripción larga, al final y plegada */}
             {form.klass && (
               <StepBlock title={`Sobre ${classOpt ? nameOf(classOpt) : "la clase"}`}>
-                <Description entry={cache[refKey(form.klass)]} />
+                <Description entry={cache[refKey(form.klass)]} kind="class" />
               </StepBlock>
             )}
           </StepSection>

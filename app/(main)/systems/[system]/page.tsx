@@ -19,7 +19,7 @@ export default async function SystemPage({ params }: Props) {
   const links = SYSTEM_QUICK_LINKS(id);
   const pending = links.filter((l) => !l.href).map((l) => l.label);
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <h1 className={`mb-6 ${pageTitle}`}>{system.name}</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="animate-fade-up overflow-hidden rounded-xl border border-line bg-panel shadow-sm">

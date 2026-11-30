@@ -69,7 +69,7 @@ export default function SheetTabs({ tabs }: { tabs: SheetTab[] }) {
             tabIndex={current ? 0 : -1}
             onClick={() => select(id)}
             onKeyDown={onKeyDown}
-            className={`-mb-px min-h-11 whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold uppercase transition-colors ${
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-[3px] px-3 py-2.5 font-heading text-sm font-bold transition-colors ${
               current ? "border-brand text-fg" : "border-transparent text-muted hover:text-fg"
             }`}
           >

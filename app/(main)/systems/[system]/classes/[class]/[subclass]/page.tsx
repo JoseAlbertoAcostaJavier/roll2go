@@ -96,7 +96,7 @@ export default async function SubclassPage(props: Props) {
   const translated = entry.descriptionEs || (!entry.description && intro?.descriptionEs);
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
+    <div className="mx-auto max-w-app px-5 py-10">
       <Link href={classHref} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
         <ChevronLeft size={16} aria-hidden="true" /> {parentName}
       </Link>

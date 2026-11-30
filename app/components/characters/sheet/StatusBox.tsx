@@ -261,7 +261,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
           aria-label="Gestionar estados"
           title="Gestionar estados"
           onClick={(e) => setManaging(e.currentTarget)}
-          className="absolute right-9 top-[22px] z-10 rounded-md p-1 text-muted after:absolute after:-inset-1.5 after:content-[''] md:top-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand md:right-2 print:hidden"
+          className="absolute right-9 top-[22px] z-10 rounded-md p-1 text-muted after:absolute after:-inset-1.5 after:content-[''] md:top-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft md:right-2 print:hidden"
         >
           <Settings size={16} aria-hidden="true" />
         </button>

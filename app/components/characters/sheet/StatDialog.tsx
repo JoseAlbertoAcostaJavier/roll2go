@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { Breakdown } from "@/lib/rules/dnd2024/derive";
 import { partText, totalText, type BreakdownUnit } from "@/lib/rules/dnd2024/sheet/statTexts";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 
 // Detalle de un valor de la pestaña Información (spec §3): qué es y de dónde sale su número. Mismo comportamiento que
 // la ficha de conjuro: foco atrapado, Escape cierra y el foco vuelve al botón que lo abrió.
@@ -98,12 +99,12 @@ export default function StatDialog({ title, subject, description, breakdown, uni
                 {breakdown.parts.map((p, i) => (
                   <tr key={`${p.label}-${i}`}>
                     <th scope="row" className="py-1.5 pr-3 text-left font-normal">{p.label}</th>
-                    <td className="py-1.5 text-right font-heading font-bold">{partText(p.value, i, unit)}</td>
+                    <td className="py-1.5 text-right font-heading font-bold"><Dist>{partText(p.value, i, unit)}</Dist></td>
                   </tr>
                 ))}
                 <tr className="border-t-2 border-line">
                   <th scope="row" className="py-1.5 pr-3 text-left font-bold">Total</th>
-                  <td className="py-1.5 text-right font-heading font-extrabold">{totalText(breakdown.total, unit)}</td>
+                  <td className="py-1.5 text-right font-heading font-extrabold"><Dist>{totalText(breakdown.total, unit)}</Dist></td>
                 </tr>
               </tbody>
             </table>

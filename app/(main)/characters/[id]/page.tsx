@@ -262,7 +262,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
   );
 
   return (
-    <div className="mx-auto max-w-280 px-4 py-8 sm:px-5 xl:max-w-360">
+    <div className="mx-auto max-w-app px-4 py-8 sm:px-5 xl:max-w-operate">
       {/* Asistente en modo personaje (el servidor comprueba el acceso con el id) */}
       <AssistantContextScope
         scope={{

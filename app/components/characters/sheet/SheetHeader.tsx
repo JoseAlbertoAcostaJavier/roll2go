@@ -21,7 +21,7 @@ const sideButton =
   "flex items-center justify-center gap-1 rounded-md border border-line-strong px-1 py-2 font-heading text-xs font-bold transition-colors print:hidden";
 // Imprimir, editar y borrar nivel: 44 px en pantallas táctiles
 const iconButton =
-  "inline-flex items-center justify-center rounded-md p-1.5 text-muted transition-colors pointer-coarse:size-11 hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand";
+  "inline-flex items-center justify-center rounded-md p-1.5 text-muted transition-colors pointer-coarse:size-11 hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft";
 
 export type SheetHeaderProps = {
   id: string;
@@ -244,7 +244,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 data-print="text"
                 onClick={p.show({ kind: "initiative" })}
                 // Mismo marco que Inspiración: solo el número (lo que se tira) va en rojo
-                className="h-10 w-full rounded-md border border-line-strong px-3 font-heading text-sm font-bold uppercase text-fg transition-colors hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
+                className="h-10 w-full rounded-md border border-line-strong px-3 font-heading text-sm font-bold text-fg transition-colors hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
               >
                 Iniciativa <span className="text-brand-soft">{fmtMod(p.initiative)}</span>
               </button>

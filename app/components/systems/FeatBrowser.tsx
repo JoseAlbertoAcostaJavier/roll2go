@@ -6,13 +6,15 @@ import { sortFeatRows, type FeatRow, type FeatSort } from "@/lib/rules/catalog/f
 import { FEAT_CATEGORY_NAMES, filterGroups, matchesFilters, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
+import OnlySpanish from "@/app/components/systems/OnlySpanish";
 import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar";
 import StatDialog from "@/app/components/characters/sheet/StatDialog";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 // Columnas de escritorio: nombre y libro, categoría, requisito, nivel y la flecha
 const cols = "md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_4rem_1.25rem] md:items-center md:gap-4";
-const tag2024 = <span className="rounded bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="Pensado para las reglas de 2024">2024</span>;
+// Etiqueta neutra: el rojo de marca queda para las acciones (auditoría UI/UX 30-11, G-08)
+const tag2024 = <span className="rounded border border-line-strong px-1.5 py-0.5 text-xs font-semibold leading-none text-muted" title="Pensado para las reglas de 2024">2024</span>;
 const SORTS: { id: FeatSort; label: string }[] = [{ id: "name", label: "Nombre" }, { id: "level", label: "Nivel" }];
 const levelText = (r: FeatRow) => (r.level ? `${r.level}+` : null);
 
@@ -22,11 +24,14 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<FilterState>({});
   const [sort, setSort] = useState<FeatSort>("name");
+  // «Solo en español»: oculta las dotes cuyo texto solo existe en inglés (G-06)
+  const [onlyEs, setOnlyEs] = useState(false);
+  const untranslated = rows.filter((r) => !r.translated).length;
   const [open, setOpen] = useState<{ row: FeatRow; opener: HTMLElement } | null>(null);
   const groups = useMemo(() => filterGroups("feat", rows.map((r) => r.facets)), [rows]);
   const sorted = useMemo(() => sortFeatRows(rows, sort), [rows, sort]);
   const q = fold(query.trim());
-  const shown = sorted.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters));
+  const shown = sorted.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
 
   if (rows.length === 0) return <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No hay dotes en tus libros.</p>;
 
@@ -43,6 +48,7 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
         total={rows.length}
       />
 
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
       {/* Orden: control segmentado, aparte de la barra de filtros */}
       <div role="group" aria-label="Ordenar por" className="flex items-center gap-2 text-xs font-semibold text-muted">
         <span aria-hidden="true">Ordenar por</span>
@@ -53,18 +59,20 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
               type="button"
               aria-pressed={sort === s.id}
               onClick={() => setSort(s.id)}
-              className={`rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-soft ${sort === s.id ? "bg-brand text-white" : "text-fg hover:bg-line"}`}
+              className={`rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-soft ${sort === s.id ? "bg-brand/10 text-fg ring-1 ring-brand" : "text-muted hover:bg-line hover:text-fg"}`}
             >
               {s.label}
             </button>
           ))}
         </span>
       </div>
+      {untranslated > 0 && <OnlySpanish checked={onlyEs} onChange={setOnlyEs} hidden={untranslated} />}
+      </div>
 
       {shown.length === 0 ? (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line p-6 text-sm text-muted">
           <SearchX size={16} aria-hidden="true" /> Ninguna dote coincide.
-          <button type="button" onClick={() => { setQuery(""); setFilters({}); }} className="font-semibold text-brand-soft hover:underline">
+          <button type="button" onClick={() => { setQuery(""); setFilters({}); setOnlyEs(false); }} className="font-semibold text-brand-soft hover:underline">
             Quitar búsqueda y filtros
           </button>
         </p>
@@ -91,6 +99,7 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-heading font-bold text-fg group-hover:underline">{r.name}</span>
                         {r.is2024 && tag2024}
+                        {!r.translated && <UntranslatedTag />}
                       </span>
                       <span className="block truncate text-xs text-muted">{r.book}</span>
                     </span>

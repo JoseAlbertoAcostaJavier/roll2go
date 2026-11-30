@@ -42,7 +42,8 @@ Sin desbordes a 390/768 en mensajes ([390](../screenshots/social/r2-390x844-mess
 Calidad visual 6,5 · Jerarquía 6 · Coherencia 6 · Usabilidad 6,5 · Accesibilidad 7,5 · Responsive 7,5 · Identidad 6,5 · Acabado 6,5. Funciona; le falta la capa de «comunidad».
 
 ### 10. Checklist
-- [ ] P2 SOC-01 (fase 1 Bajo / fase 2 Alto), SOC-02, menú móvil con gestión de foco
+- [x] P2 SOC-02 Cabecera compacta (Bajo) — hecho (Fase 1, 30-11-2026)
+- [ ] P2 SOC-01 (fase 1 Bajo / fase 2 Alto), menú móvil con gestión de foco
 - [ ] P3 SOC-03, SOC-04, SOC-05
 
 ---
@@ -119,5 +120,6 @@ Sin desbordes a 390/768; 2–3 controles <24 px ([390](../screenshots/settings/r
 Calidad visual 7,5 · Jerarquía 8 · Coherencia 7 · Usabilidad 8 · Accesibilidad 8 · Responsive 8 · Identidad 6,5 · Acabado 7,5.
 
 ### 10. Checklist
-- [ ] P2 SET-01 (Bajo), SET-02 (Medio)
+- [x] P2 SET-02 Sección «Preferencias» con la unidad de distancia (Medio) — hecho (Fase 1, 30-11-2026)
+- [ ] P2 SET-01 (Bajo)
 - [ ] P3 SET-03 (Bajo)

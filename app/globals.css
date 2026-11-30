@@ -6,6 +6,14 @@
 @theme {
   /* Ancho mínimo para mostrar el menú completo; por debajo, se usa la hamburguesa */
   --breakpoint-nav: 78rem; /* 1248px */
+  /* Anchos de página (max-w-read, max-w-form, max-w-app, max-w-operate): uno por tipo de contenido en lugar de uno
+     distinto en cada página (auditoría UI/UX 30-11, G-04). read: lectura y formularios de una columna; form: Ajustes y
+     formularios con columna lateral; app: listas, rejillas, catálogos, campañas y asistentes paso a paso; operate: la
+     ficha, que aprovecha más ancho. */
+  --container-read: 48rem; /* 768px */
+  --container-form: 64rem; /* 1024px */
+  --container-app: 80rem; /* 1280px */
+  --container-operate: 90rem; /* 1440px */
   /* Mesa nocturna: fondo general */
   --color-surface: #14181a;
   /* Hueco: inputs y áreas hundidas. Casi igual que surface (1,03:1): el campo se reconoce por su borde */

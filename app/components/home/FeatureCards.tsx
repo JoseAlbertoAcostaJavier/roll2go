@@ -57,7 +57,7 @@ export default function FeatureCards({
   label?: string;
 }) {
   return (
-    <section className="relative z-10 mx-auto mt-8 max-w-320 px-5 sm:mt-10">
+    <section className="relative z-10 mx-auto mt-8 max-w-app px-5 sm:mt-10">
       <h2 className="sr-only">{label}</h2>
       <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
         {items.map((f, i) => {

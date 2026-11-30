@@ -4,7 +4,7 @@
 export default function SystemsLoading() {
   const bar = "animate-pulse rounded-md bg-panel";
   return (
-    <div role="status" aria-live="polite" className="mx-auto max-w-300 space-y-6 px-5 py-10">
+    <div role="status" aria-live="polite" className="mx-auto max-w-app space-y-6 px-5 py-10">
       <span className="sr-only">Cargando el catálogo…</span>
       <div className={`${bar} h-9 w-64`} />
       <div className={`${bar} h-10 w-full max-w-md`} />

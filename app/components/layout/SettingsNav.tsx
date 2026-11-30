@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, KeyRound, LogOut, MessageCircle, Trash2, User } from "lucide-react";
+import { Bell, KeyRound, LogOut, MessageCircle, SlidersHorizontal, Trash2, User } from "lucide-react";
 import Avatar from "@/app/components/ui/Avatar";
 import { PROFILE_SECTIONS, useProfileSection } from "@/app/components/account/profileSections";
 
@@ -10,6 +10,7 @@ const ITEMS = [
   { label: "Perfil", href: "/settings/profile", icon: User },
   { label: "Cuenta y seguridad", href: "/settings/account", icon: KeyRound },
   { label: "Notificaciones", href: "/settings/notifications", icon: Bell },
+  { label: "Preferencias", href: "/settings/preferences", icon: SlidersHorizontal },
   { label: "Asistente de Rol", href: "/settings/assistant", icon: MessageCircle },
 ];
 const DANGER = { label: "Borrar cuenta", href: "/settings/delete", icon: Trash2 };

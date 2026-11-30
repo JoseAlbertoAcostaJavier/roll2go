@@ -393,7 +393,7 @@ function PoolChip({ value, used, dice }: { value: number; used: boolean; dice?: 
   const label = `${value}: dados ${dice.join(", ")}; se descarta el ${dice[dropped]}`;
   return (
     <span className="group relative">
-      <span tabIndex={0} aria-label={label} className={`${chip} cursor-help focus-visible:outline-2 focus-visible:outline-brand`}>
+      <span tabIndex={0} aria-label={label} className={`${chip} cursor-help focus-visible:outline-2 focus-visible:outline-brand-soft`}>
         {value}
       </span>
       <span

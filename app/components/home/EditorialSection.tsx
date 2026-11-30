@@ -14,7 +14,7 @@ const POINTS = [
 export default function EditorialSection() {
   return (
     <section aria-labelledby="editorial-title" className="mt-16 bg-[#22292c] sm:mt-20">
-      <div className="mx-auto grid max-w-320 items-center gap-10 px-5 py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-20">
+      <div className="mx-auto grid max-w-app items-center gap-10 px-5 py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-20">
         <div>
           <p className="text-meta font-bold uppercase tracking-[0.16em] text-brand-soft">Tu aventura, a tu manera</p>
           <h2 id="editorial-title" className="mt-3 max-w-[18ch] font-heading text-[clamp(1.9rem,3.6vw,2.75rem)] font-extrabold leading-tight text-fg">

@@ -6,6 +6,7 @@ import type { multiclassRequirementRows } from "@/lib/rules/dnd2024/levels/pendi
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import RoundIcon from "@/app/components/ui/RoundIcon";
+import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 
 export type ClassChoice = {
   key: string;
@@ -60,7 +61,10 @@ export default function ClassStep({ options, value, onChange }: {
             />
             <ClassIcon entry={o.entry} size={44} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-heading text-sm font-bold text-fg">{o.entry.nameEs ?? o.entry.name}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate font-heading text-sm font-bold text-fg">{o.entry.nameEs ?? o.entry.name}</span>
+                {!o.entry.nameEs && <UntranslatedTag />}
+              </span>
               <span className="block text-meta text-muted">
                 {o.nextLevel > 1 ? `Nivel ${o.nextLevel - 1} → ${o.nextLevel}` : "Nivel 1"}
               </span>

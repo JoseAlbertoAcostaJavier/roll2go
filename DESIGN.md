@@ -186,6 +186,8 @@ Paleta de pizarra mate con un leve matiz verde azulado, texto de alto contraste 
 2. **Estado:** selección activa o mecánica de ficha que necesite énfasis.
 3. **Identidad:** trazo fino, detalle de catálogo o elemento de marca, sin competir con CTA o alertas.
 
+**Lo que no es rojo:** metadatos y etiquetas informativas (edición «2024», libro, «Próximamente»), recordatorios y tareas pendientes («Te toca»: tono `warning`), filtros y pestañas activos (borde `brand` y tinte al 10 %, nunca relleno rojo) ni subrayados decorativos de títulos. Si todo es rojo, nada destaca.
+
 **La regla del dado único:** dentro de una **unidad de decisión** (un formulario, un diálogo, un bloque de acciones relacionadas) hay como máximo un botón primario rojo. Se permiten primarios en secciones independientes de una página. No pintar de rojo acciones secundarias por mera importancia visual.
 
 ### 2.2 Neutral y superficies
@@ -263,7 +265,7 @@ La prosa de reglas, foro y diario utiliza un tamaño no inferior a 16px, interli
 
 ### 3.2 Reglas
 
-- Las mayúsculas con tracking se reservan a la navegación y controles muy compactos. Los títulos de sección y etiquetas normales se escriben con capitalización habitual.
+- Las mayúsculas con tracking se reservan a la **navegación superior** (seña de identidad) y a etiquetas diminutas tipo «eyebrow». Pestañas (las de la ficha incluidas) y botones («Inspiración», «Iniciativa», «Normal / Ventaja / Desventaja») van con capitalización habitual, como títulos y etiquetas.
 - No añadir etiquetas redundantes («FILTROS DE BÚSQUEDA») encima de un grupo que ya tiene un título claro.
 - Los números de recursos y modificadores tienen jerarquía visual propia; considerar cifras tabulares (`font-variant-numeric: tabular-nums`) en tablas, contadores y estadísticas.
 - Evitar romper títulos y cifras en líneas arbitrarias. Las abreviaturas deben tener nombre accesible o información contextual.
@@ -288,7 +290,12 @@ Evitar valores fuera de la escala (`p-[18px]`, `gap-7`) salvo para alinear con u
 
 ### 4.2 Contenedores y rejillas
 
-- Contenedores centrados de referencia: ~1120px en Inicio y ~1200–1280px en Sistemas y catálogos, con un mínimo de 20px de margen lateral cuando el ancho lo permita.
+- **Cuatro anchos de página** (tokens `--container-*` de `globals.css`, utilidades `max-w-*`), con 20px de margen lateral:
+  - `max-w-read` (768px): lectura y formularios de una columna (notificaciones, crear o editar campaña o personaje).
+  - `max-w-form` (1024px): Ajustes y formularios con columna lateral.
+  - `max-w-app` (1280px): listas, rejillas, catálogos, campañas, creador, subida de nivel, perfil, mensajes y el pie.
+  - `max-w-operate` (1440px): la ficha de personaje.
+  No se crean anchos nuevos por página (`max-w-300`, `max-w-[1100px]`…). En `max-w-app` los catálogos siguen dando tres tarjetas por fila.
 - En una landing de Explore se permiten cabeceras o banners más anchos que el contenido normal, respetando alineaciones y legibilidad.
 - Rejillas de 1–3 columnas según contenido y espacio disponible; preferir puntos de ruptura basados en ancho útil de tarjeta y no solo en dispositivo.
 - Detalle de un sistema: contenido principal + columna de accesos rápidos de hasta 20rem; sticky en escritorio si no tapa contenido, debajo o reordenada en móvil.
@@ -365,7 +372,8 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 ### 7.3 Chips, filters & tabs
 
 - **Chip:** borde `line`, texto `muted`, redondo; contador compacto cuando haga falta.
-- **Activo:** borde `brand`, fondo `brand-bg` (rojo al 10 %), texto `fg`, contador `brand-soft`, y un icono de marca (✓) o `aria-pressed` para no depender del color.
+- **Activo:** borde `brand`, fondo `brand-bg` (rojo al 10 %), texto `fg`, contador `brand-soft`, y un icono de marca (✓) o `aria-pressed` para no depender del color. Es el mismo estilo en todos los listados (personajes, campañas, diario, compendio) y en los controles segmentados de orden: nunca relleno rojo pleno.
+- **Vacío** (contador 0): sin fondo, borde `line` atenuado y texto `muted`; nunca opacidad reducida, que deja el texto por debajo de 4,5:1.
 - El chip mide unos 28px de alto; en táctil, ampliar su área interactiva hasta 44px con padding vertical o un pseudo-elemento, sin cambiar su tamaño visual.
 - Los filtros de selección exclusiva pueden usar `radiogroup`; los de selección múltiple deben usar semántica de checkbox/toggle según interacción real.
 - Las pestañas implementan semántica `tablist` / `tab` / `tabpanel`, navegación por teclado y estados activos claros. Una navegación de enlaces no debe fingir ser una pestaña ARIA.
@@ -395,11 +403,11 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 único, descripción opcional, enlace «‹ Volver» o migas y una acción primaria si la pantalla la necesita. Sin etiquetas encima del título: la orientación la da el enlace de vuelta. Tres variantes:
 
-- **`banner`** — secciones de primer nivel (Mis personajes, Mis campañas, Social, Sistemas). El Inicio en pequeño: banda a todo el ancho (unos 288px en escritorio) con el color y la ilustración de la tarjeta de esa sección en el Inicio (`SECTION_ART` en `homeImages.ts`: violeta, rojo profundo, verde; pizarra para Sistemas), la ilustración en una caja de proporción 2,6:1 alineada con el borde derecho del contenido (1280px, no con el de la ventana) y encuadrada por arriba, para que se vea el personaje de la cabeza al pecho como en su tarjeta, fundida por los lados y por abajo, sombra del color `shade` bajo el texto y el remate de piedra abajo. Título de 36–52px en 800, descripción de 16–18px y acciones. En móvil la ilustración queda detrás con un velo uniforme. Va fuera del contenedor de la página.
+- **`banner`** — secciones de primer nivel (Mis personajes, Mis campañas, Social, Sistemas). **Compacta**: banda a todo el ancho de unos 140px en escritorio (título de 32px, una línea de descripción y las acciones a la derecha, junto al retrato), para que el contenido empiece en el primer pliegue. Sin remate de piedra: es la firma de las portadas del Inicio. El resto como antes: con el color y la ilustración de la tarjeta de esa sección en el Inicio (`SECTION_ART` en `homeImages.ts`: violeta, rojo profundo, verde; pizarra para Sistemas), la ilustración en una caja de proporción 2,6:1 alineada con el borde derecho del contenido (1280px, no con el de la ventana) y encuadrada por arriba, para que se vea el personaje de la cabeza al pecho como en su tarjeta, fundida por los lados y por abajo, sombra del color `shade` bajo el texto. En móvil la ilustración queda detrás con un velo uniforme. Va fuera del contenedor de la página.
 - **`standard`** — subpáginas, formularios, catálogos y administración: título de 32px (`headline`), descripción en `muted` de 60ch como máximo y acciones a la derecha.
 - **`compact`** — Operate (mensajes, ficha): título de 24px en una línea, sin descripción.
 
-**Contenedor** (`PageShell` en el mismo archivo): `wide` 1280px (`max-w-320`, el del Inicio) para listas, rejillas y catálogos; `form` 1024px para formularios y Ajustes; `read` 672px para listas de lectura de una columna. Después de una banda la página empieza a 32px.
+**Contenedor** (`PageShell` en el mismo archivo): `wide` (`max-w-app`, 1280px) para listas, rejillas y catálogos; `form` (`max-w-form`, 1024px) para formularios y Ajustes; `read` (`max-w-read`, 768px) para listas de lectura de una columna. Ver 4.2. Después de una banda la página empieza a 32px.
 
 ### 7.7 EmptyState
 
@@ -517,6 +525,7 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 - Transiciones habituales de 150–300ms (`motion.fast` para hover y foco, `motion.base` para menús, `motion.slow` como máximo para diálogos y drawers); entradas existentes: fade-up ~0,35s, fade-in ~0,2s, pop ~0,16s, solo cuando el contenido aparece.
 - Animar estados, no retrasar interacciones. No animar indiscriminadamente cada tarjeta de una lista larga.
+- **Nada de entradas que partan de opacidad 0 en Operate y Create** (ficha, creador, subida de nivel, edición): el HTML del servidor se pintaba transparente mientras la hidratación ocupaba el hilo principal y la ficha «no estaba» durante segundos. Ahí se usa `animate-rise` (solo desplazamiento de 6px, 0,25s) o ninguna. `fade-up` y `fade-in` quedan para Explore y para contenido que aparece tras una acción.
 - Con `prefers-reduced-motion: reduce`, eliminar desplazamientos, escalados y movimiento no esencial; puede permanecer un cambio instantáneo o fundido breve si no genera molestias.
 
 ### 8.4 Impresión y exportación
@@ -551,6 +560,10 @@ Pasos reconocibles, validación próxima al campo, explicaciones accesibles, bor
 ### Ficha de personaje (Operate)
 
 Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros, estados y recursos. La densidad es deliberada, pero las áreas táctiles y etiquetas siguen siendo accesibles. El arte no compite con los números.
+
+**Distancias:** una sola unidad en pantalla, la que elija el usuario en Ajustes › Preferencias (**pies por defecto**, metros opcional), en la ficha, el creador, los conjuros y el compendio. Nunca «9 metros (30 pies)». Todo texto con distancias pasa por `localizeDistances` (`lib/utils/distance.ts`) o los componentes `Dist` / `FeetNumber` (`app/components/ui/DistanceUnit.tsx`). El texto largo de reglas (descripciones) aún no se convierte.
+
+**Contenido sin traducir:** se marca con «EN» (`UntranslatedTag`) junto al nombre en listados y selectores; los listados del compendio ofrecen «Solo en español». En especies y clases sin traducción del manual se muestra la presentación propia en español (`es-blurbs.json`) y el texto original queda plegado.
 
 ### Campañas y comunidad (Explore + Create + Read)
 

@@ -8,6 +8,8 @@ import { countUnreadMessages } from "@/lib/server/social/messages";
 import { cookies } from "next/headers";
 import { TimeZoneProvider } from "@/app/components/ui/TimeZone";
 import { TIME_ZONE_COOKIE, timeZoneOrDefault } from "@/lib/utils/timeZone";
+import { DISTANCE_UNIT_COOKIE, distanceUnitOrDefault } from "@/lib/utils/distance";
+import { DistanceUnitProvider } from "@/app/components/ui/DistanceUnit";
 
 /* Layout de la página principal: enlace de salto, Navbar, contenido, pie y asistente de IA.
    El contenedor ocupa al menos toda la altura de la ventana para que el pie quede abajo
@@ -15,9 +17,12 @@ import { TIME_ZONE_COOKIE, timeZoneOrDefault } from "@/lib/utils/timeZone";
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   const [unread, unreadMessages] = user ? await Promise.all([countUnread(user.id), countUnreadMessages(user.id)]) : [0, 0];
-  const timeZone = timeZoneOrDefault((await cookies()).get(TIME_ZONE_COOKIE)?.value);
+  const cookieStore = await cookies();
+  const timeZone = timeZoneOrDefault(cookieStore.get(TIME_ZONE_COOKIE)?.value);
+  const distanceUnit = distanceUnitOrDefault(cookieStore.get(DISTANCE_UNIT_COOKIE)?.value);
   return (
     <TimeZoneProvider zone={timeZone}>
+    <DistanceUnitProvider unit={distanceUnit}>
       {/* Las páginas registran su contexto (personaje o campaña) y el asistente lo lee */}
       <AssistantProvider>
         <div data-app-shell className="flex min-h-dvh flex-col print:block print:min-h-0">
@@ -34,7 +39,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           {/* Pie: unos pocos enlaces útiles. Deja sitio abajo para el botón flotante del asistente, que si no taparía el
               último enlace al llegar al final de la página. */}
           <footer className="border-t border-line bg-surface pb-24 pt-8 text-sm text-muted">
-            <div className="mx-auto flex max-w-320 flex-wrap items-start justify-between gap-x-10 gap-y-6 px-5">
+            <div className="mx-auto flex max-w-app flex-wrap items-start justify-between gap-x-10 gap-y-6 px-5">
               <div className="max-w-[36ch]">
                 <p className="font-heading font-bold text-fg">Roll2Go</p>
                 <p className="mt-1">Personajes, campañas y dados para jugar al rol en español.</p>
@@ -56,6 +61,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
           <ChatAssistant />
         </div>
       </AssistantProvider>
+    </DistanceUnitProvider>
     </TimeZoneProvider>
   );
 }

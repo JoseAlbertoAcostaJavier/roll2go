@@ -16,6 +16,7 @@ import { switchThumb, switchTrack } from "../sheet/statUi";
 import { Uses } from "./LimitedUses";
 import SpellSlotBoxes from "./SpellSlotBoxes";
 import { type SpellOpener } from "./SpellList";
+import { Dist, useLocalizeDistances } from "@/app/components/ui/DistanceUnit";
 
 type Props = {
   /** Todas las filas: el filtro solo decide qué se ve en pantalla, la hoja impresa sale completa. */
@@ -82,6 +83,7 @@ function PrepareSwitch({ row, block, props }: { row: SpellRow; block: CasterBloc
 
 function RowView({ row, block, props }: { row: SpellRow; block: CasterBlock | null; props: Props }) {
   const { isOwner, busy } = props;
+  const localize = useLocalizeDistances();
   const limitedUsed = row.limited ? (props.limitedUsed[row.limited.key] ?? row.limited.used) : 0;
   // En la fila basta con «V, S, M»: el material (aún sin traducir, en inglés) se lee en la ficha del conjuro
   const components = row.components.replace(/M \(.*?\)(?=, R$|$)/, "M");
@@ -120,12 +122,12 @@ function RowView({ row, block, props }: { row: SpellRow; block: CasterBlock | nu
         </span>
       </div>
       <span className="text-muted sm:order-none">
-        <span className="block">{row.range}</span>
+        <span className="block"><Dist>{row.range}</Dist></span>
         {row.area && (
-          <span className="flex items-center gap-1 text-xs" title={`${row.area.name} de ${row.area.size}`}>
+          <span className="flex items-center gap-1 text-xs" title={`${row.area.name} de ${localize(row.area.size)}`}>
             <MaskIcon src={spellAreaSrc(row.area.shape)} size={12} label={row.area.name} />
             {!spellAreaSrc(row.area.shape) && <span className="capitalize">{row.area.name}</span>}
-            {row.area.size}
+            <Dist>{row.area.size}</Dist>
           </span>
         )}
       </span>

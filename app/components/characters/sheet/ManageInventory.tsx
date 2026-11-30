@@ -11,9 +11,9 @@ import { NotesField, QuantityField } from "./InventoryFields";
 import { containerTitle, fmt, type InventoryActions } from "./InventoryTable";
 
 const smallButton =
-  "rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 const iconButton =
-  "rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 
 type Props = {
   inv: Inventory;

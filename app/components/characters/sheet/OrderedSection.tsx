@@ -36,7 +36,7 @@ export async function customOp(characterId: string, op: object): Promise<string 
   }
 }
 
-const iconButton = "relative rounded-md p-0.5 text-muted after:absolute after:-inset-2 after:content-[''] print:after:hidden transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand print:hidden";
+const iconButton = "relative rounded-md p-0.5 text-muted after:absolute after:-inset-2 after:content-[''] print:after:hidden transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft print:hidden";
 
 // Sección de una pestaña de la ficha: barra con candado y «+». Abierto el candado, las filas se arrastran (o se mueven con
 // las flechas sobre el asa) y se quitan: las personalizadas se borran y las demás se ocultan, con vuelta atrás. El orden y
@@ -173,7 +173,7 @@ export default function OrderedSection({ id, title, extra, columns, rows, custom
                     const next = place(r.key, i + (e.key === "ArrowUp" ? -1 : 1));
                     void save({ op: "order", section: id, keys: next });
                   }}
-                  className="flex shrink-0 cursor-grab items-center pl-1 text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"
+                  className="flex shrink-0 cursor-grab items-center pl-1 text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft"
                 >
                   <GripVertical size={16} aria-hidden="true" />
                 </button>
@@ -185,7 +185,7 @@ export default function OrderedSection({ id, title, extra, columns, rows, custom
                   aria-label={r.customId ? `Borrar ${r.label}` : `Ocultar ${r.label}`}
                   title={r.customId ? "Borrar" : "Ocultar"}
                   onClick={() => remove(r)}
-                  className="mx-1 flex size-6 shrink-0 items-center justify-center self-center rounded-full border border-danger text-danger transition-colors hover:bg-danger/15 focus-visible:outline-2 focus-visible:outline-brand"
+                  className="mx-1 flex size-6 shrink-0 items-center justify-center self-center rounded-full border border-danger text-danger transition-colors hover:bg-danger/15 focus-visible:outline-2 focus-visible:outline-brand-soft"
                 >
                   <Minus size={14} aria-hidden="true" />
                 </button>

@@ -106,7 +106,7 @@ export default function ProfileView({
   const compact = !p.bio && !hasPlayerInfo;
 
   return (
-    <div className="mx-auto w-full max-w-275 px-4 py-6 sm:px-5 sm:py-10">
+    <div className="mx-auto w-full max-w-app px-4 py-6 sm:px-5 sm:py-10">
       {p.preview && <PreviewBar preview={p.preview} tab={tab} />}
 
       {/* ------------------------------------------------------------------ */}
@@ -147,7 +147,7 @@ export default function ProfileView({
               {self && !p.preview ? (
                 <Link
                   href="/settings/profile"
-                  className="group relative block w-fit rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 focus-visible:ring-offset-panel"
+                  className="group relative block w-fit rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-soft focus-visible:ring-offset-4 focus-visible:ring-offset-panel"
                   aria-label="Cambiar foto de perfil"
                 >
                   <AvatarRing
@@ -229,7 +229,7 @@ export default function ProfileView({
                 </Link>
                 <Link
                   href="/settings/profile"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 font-heading text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 font-heading text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
                 >
                   <Pencil size={15} aria-hidden="true" />
                   Editar perfil
@@ -309,7 +309,7 @@ export default function ProfileView({
                 aria-current={current ? "page" : undefined}
                 className={[
                   "-mb-px inline-flex items-center gap-2 border-b-[3px] px-4 py-3 font-heading text-sm font-bold transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-soft",
                   current
                     ? "border-brand text-fg"
                     : "border-transparent text-muted hover:border-line-strong hover:text-fg",
@@ -443,7 +443,7 @@ function PlayerInfo({ profile: p, stacked = false }: { profile: ProfilePage; sta
               <Link
                 key={system.id}
                 href={`/systems/${system.id}`}
-                className="rounded-full border border-line-strong bg-panel px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:border-brand-soft hover:text-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="rounded-full border border-line-strong bg-panel px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:border-brand-soft hover:text-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft"
               >
                 {system.name}
               </Link>
@@ -782,7 +782,7 @@ function FriendRow({ friend }: { friend: UserCard }) {
   return (
     <Link
       href={`/users/${friend.username}`}
-      className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft"
     >
       <Avatar
         url={friend.avatarUrl}
@@ -916,7 +916,7 @@ function CharacterCard({
     "group flex min-w-0 gap-3 rounded-xl border border-line bg-panel p-3.5",
     "transition-all duration-200",
     linked
-      ? " hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      ? " hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft"
       : "hover:border-line-strong",
   ].join(" ");
 
@@ -949,7 +949,7 @@ function FriendGrid({ list }: { list: UserCard[] }) {
         <li key={friend.id}>
           <Link
             href={`/users/${friend.username}`}
-            className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3 transition-all duration-200 hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3 transition-all duration-200 hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft"
           >
             <Avatar
               url={friend.avatarUrl}

@@ -81,7 +81,7 @@ El Inicio público es la página más cuidada de Roll2Go: ilustración a sangre,
 ## 10. Checklist
 
 - [ ] P1 HOME-01 Hub con contenido propio (Medio)
-- [ ] P2 HOME-02 Una imagen y un color por sección (Bajo)
+- [x] P2 HOME-02 Una imagen y un color por sección (Bajo) — hecho (Fase 1, 30-11-2026) · «Borradores» pasa a la tarjeta Personajes y entra Comunidad
 - [ ] P2 HOME-03 Widget de sesión sin preselección arbitraria (Bajo)
 - [ ] P2 HOME-04 Acortar la portada pública (Bajo)
 - [ ] P2 HOME-05 D&D 5.5 destacado frente a «Próximamente» (Bajo)

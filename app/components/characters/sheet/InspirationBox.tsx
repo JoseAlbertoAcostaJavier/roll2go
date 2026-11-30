@@ -50,7 +50,7 @@ export default function InspirationBox({ characterId, initial, isOwner, classNam
     }
   };
 
-  const frame = `flex h-10 w-full items-center justify-center gap-2 rounded-md border px-3 font-heading text-sm font-bold uppercase transition-colors print:hidden ${
+  const frame = `flex h-10 w-full items-center justify-center gap-2 rounded-md border px-3 font-heading text-sm font-bold transition-colors print:hidden ${
     on ? "border-brand bg-brand/15 text-fg" : "border-line-strong text-fg"
   }`;
   const content = (
@@ -69,7 +69,7 @@ export default function InspirationBox({ characterId, initial, isOwner, classNam
           aria-pressed={on}
           onClick={toggle}
           aria-label="Inspiración heroica"
-          className={`${frame} cursor-pointer hover:border-fg focus-visible:outline-2 focus-visible:outline-brand`}
+          className={`${frame} cursor-pointer hover:border-fg focus-visible:outline-2 focus-visible:outline-brand-soft`}
         >
           {content}
         </button>

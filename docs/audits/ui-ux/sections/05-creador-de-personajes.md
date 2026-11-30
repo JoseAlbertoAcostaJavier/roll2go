@@ -78,7 +78,7 @@ Layout 3 zonas en escritorio: stepper vertical compacto (izquierda, 200 px) · p
 - [x] P1 CRE-01 Quitar opacidad 0 inicial (Bajo) — hecho (Fase 0, 30-11-2026) · falta confirmarlo en build de producción
 - [ ] P1 CRE-02 Paso de revisión (Medio)
 - [ ] P1 CRE-03 Chips para habilidades y maestrías (Medio)
-- [ ] P1 CRE-05 Traducir descripciones de clase (Medio)
+- [x] P1 CRE-05 Descripciones de clase y especie en español (Medio) — hecho (Fase 1, 30-11-2026) · presentación propia (es-blurbs) y original plegado con «EN»
 - [ ] P1 CRE-06 Barra de pasos fija en móvil (Medio)
-- [ ] P1 CRE-08 Unidades (Bajo)
+- [x] P1 CRE-08 Unidades (Bajo) — hecho (Fase 1, 30-11-2026) · pies por defecto, metros en Ajustes
 - [ ] P2 CRE-04, CRE-07 (Bajo), CRE-09 (Medio)

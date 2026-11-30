@@ -109,7 +109,7 @@ export default function ImageCropper({ src, fileName, opener, onCancel, onDone, 
               onPointerUp={end}
               onPointerCancel={end}
               onKeyDown={onKeyDown}
-              className="absolute cursor-move touch-none border border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] focus-visible:outline-2 focus-visible:outline-brand"
+              className="absolute cursor-move touch-none border border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] focus-visible:outline-2 focus-visible:outline-brand-soft"
               style={{ left: percent(crop.x, size.width), top: percent(crop.y, size.height), width: percent(crop.size, size.width), height: percent(crop.size, size.height) }}
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/3 h-1/3 border-y border-dashed border-white/60" />

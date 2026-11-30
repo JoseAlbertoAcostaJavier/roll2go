@@ -63,7 +63,7 @@ export default function HomeHub({
       {!isNew && <FeatureCards items={hubFeatures(home)} label="Tus secciones" />}
 
       {isNew ? (
-        <div className="mx-auto max-w-320 px-5 pb-8 pt-10 sm:pb-10 sm:pt-12">
+        <div className="mx-auto max-w-app px-5 pb-8 pt-10 sm:pb-10 sm:pt-12">
           <FirstSteps newCharacter={newCharacter} />
         </div>
       ) : (
@@ -94,21 +94,14 @@ function hubFeatures(home: Home): Feature[] {
   return [
     {
       area: "Personajes",
-      stat: n(totals.activeCharacters, "personaje activo", "personajes activos"),
-      text: "Abre su ficha, sube de nivel o prepara la próxima partida.",
+      stat: n(totals.activeCharacters, "personaje activo", "personajes activos") + (totals.drafts ? ` · ${n(totals.drafts, "borrador", "borradores")}` : ""),
+      // Los borradores viven aquí: su tarjeta propia reutilizaba la ilustración de Comunidad (auditoría UI/UX 30-11, G-10)
+      text: lastDraft
+        ? `Abre una ficha o sigue con ${lastDraft.name || "tu último borrador"} donde lo dejaste.`
+        : "Abre su ficha, sube de nivel o prepara la próxima partida.",
       cta: "Ver mis personajes",
       href: "/characters",
       art: HOME_IMAGES.hubCards.characters,
-    },
-    {
-      area: "Borradores",
-      stat: totals.drafts ? n(totals.drafts, "en progreso", "en progreso") : "Ninguno a medias",
-      text: lastDraft
-        ? `Sigue con ${lastDraft.name || "tu último borrador"} donde lo dejaste.`
-        : "Lo que dejes a medias en el creador se guarda aquí.",
-      cta: lastDraft ? "Retomar último borrador" : "Ver borradores",
-      href: lastDraft ? lastDraft.href : "/characters#drafts-title",
-      art: HOME_IMAGES.hubCards.drafts,
     },
     {
       area: "Campañas",
@@ -119,6 +112,18 @@ function hubFeatures(home: Home): Feature[] {
       cta: totals.campaigns ? "Ver mis campañas" : "Crear campaña",
       href: totals.campaigns ? "/campaigns" : "/campaigns/new",
       art: HOME_IMAGES.hubCards.campaigns,
+    },
+    {
+      area: "Comunidad",
+      stat: home.friendRequests
+        ? n(home.friendRequests, "solicitud de amistad", "solicitudes de amistad")
+        : home.messages.unread
+          ? n(home.messages.unread, "mensaje sin leer", "mensajes sin leer")
+          : "Tu círculo de juego",
+      text: "Amigos, mensajes y quién busca grupo.",
+      cta: "Ir a Social",
+      href: "/social",
+      art: HOME_IMAGES.hubCards.social,
     },
   ];
 }
@@ -147,7 +152,7 @@ function NextSession({ home, userId }: { home: Home; userId: string }) {
         />
       )}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#22292c]/30 to-[#22292c]" />
-      <div className="mx-auto grid max-w-320 items-start gap-8 px-5 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-16">
+      <div className="mx-auto grid max-w-app items-start gap-8 px-5 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:py-16">
         <div className="[text-shadow:0_1px_12px_rgb(0_0_0/0.45)]">
           <p className="flex items-center gap-2 text-meta font-bold uppercase tracking-[0.16em] text-brand-soft">
             <CalendarClock size={15} aria-hidden="true" /> Tu próxima sesión
@@ -207,7 +212,7 @@ function NextSession({ home, userId }: { home: Home; userId: string }) {
 function NoSession({ home }: { home: Home }) {
   const directed = home.directedCampaigns.length > 0;
   return (
-    <section aria-labelledby="home-session" className="mx-auto mt-14 max-w-320 px-5 sm:mt-16">
+    <section aria-labelledby="home-session" className="mx-auto mt-14 max-w-app px-5 sm:mt-16">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-line bg-panel p-5 sm:p-6">
         <span className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong text-muted" aria-hidden="true">
           <CalendarClock size={20} />
@@ -271,7 +276,7 @@ function Pending({ home }: { home: Home }) {
 
   const row = "flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-panel-raised";
   return (
-    <section aria-labelledby="home-pending" className="mx-auto mt-12 max-w-320 px-5">
+    <section aria-labelledby="home-pending" className="mx-auto mt-12 max-w-app px-5">
       <h2 id="home-pending" className="font-heading text-2xl font-bold sm:text-3xl">Pendiente de ti</h2>
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         {home.invites.length > 0 && (

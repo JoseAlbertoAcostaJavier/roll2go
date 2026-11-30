@@ -20,6 +20,7 @@ import ShowSelect from "./ShowSelect";
 import { d20Expr, diceIn } from "@/lib/utils/diceText";
 import { RollButton } from "./rolls";
 import { plainText } from "./statUi";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 
 type Props = {
   characterId: string;
@@ -105,9 +106,9 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
                   </span>
                   {a.lineId ? <ItemButton lineId={a.lineId} name={a.name} /> : <span>{a.name}</span>}
                 </span>
-                <span className="block text-xs text-muted">{[a.kind === "ranged" ? "A distancia" : "Cuerpo a cuerpo", a.notes].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-muted"><Dist>{[a.kind === "ranged" ? "A distancia" : "Cuerpo a cuerpo", a.notes].filter(Boolean).join(" · ")}</Dist></span>
               </div>
-              <span className="text-muted">{a.range}</span>
+              <span className="text-muted"><Dist>{a.range}</Dist></span>
               <HitCell name={a.name} hit={fmtMod(a.bonus)} />
               <DamageCell name={a.name} damage={a.damage}>
                 <MaskIcon src={iconSrc("damageType", a.damageTypeId)} size={16} className="text-brand-soft" />
@@ -126,9 +127,9 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
                 <MaskIcon src={schoolIcon(r.school)} size={16} label="Conjuro" className="text-muted" />
                 <SpellLink spellRef={r.ref} name={r.name} />
               </span>
-              <span className="block text-xs text-muted">{[r.subtitle, r.notes].filter(Boolean).join(" · ")}</span>
+              <span className="block text-xs text-muted"><Dist>{[r.subtitle, r.notes].filter(Boolean).join(" · ")}</Dist></span>
             </div>
-            <span className="text-muted">{r.range}</span>
+            <span className="text-muted"><Dist>{r.range}</Dist></span>
             <HitCell name={r.name} hit={r.hit ?? ""} />
             {r.damage ? (
               <DamageCell name={r.name} damage={r.damage} healing={!!r.healing}>
@@ -151,7 +152,7 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
             <span className="block font-semibold text-fg">{c.name}</span>
             <span className="block text-xs text-muted">{c.notes || "Personalizado"}</span>
           </div>
-          <span className="text-muted">{c.range || "—"}</span>
+          <span className="text-muted"><Dist>{c.range || "—"}</Dist></span>
           <HitCell name={c.name} hit={c.hit} />
           {c.damage ? <DamageCell name={c.name} damage={c.damage} /> : <span className="text-muted">—</span>}
         </div>
@@ -198,7 +199,7 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
             <MaskIcon src={schoolIcon(sp.school)} size={16} label="Conjuro" className="text-muted" />
             <SpellLink spellRef={sp.ref} name={sp.name} />
           </span>
-          <span className="text-muted">{[sp.subtitle, sp.range, sp.notes].filter(Boolean).join(" · ")}</span>
+          <span className="text-muted"><Dist>{[sp.subtitle, sp.range, sp.notes].filter(Boolean).join(" · ")}</Dist></span>
         </div>
       ),
     })),

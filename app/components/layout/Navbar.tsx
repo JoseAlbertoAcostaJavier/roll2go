@@ -196,7 +196,7 @@ export default function Navbar({
               focus-visible:outline-none
               focus-visible:ring-2
               focus-visible:ring-inset
-              focus-visible:ring-brand
+              focus-visible:ring-brand-soft
               ${
                 active
                   ? "border-brand bg-panel text-fg"
@@ -231,7 +231,7 @@ export default function Navbar({
             focus-visible:outline-none
             focus-visible:ring-2
             focus-visible:ring-inset
-            focus-visible:ring-brand
+            focus-visible:ring-brand-soft
             ${
               active
                 ? "bg-panel/60 text-fg"
@@ -301,7 +301,7 @@ export default function Navbar({
             rounded-md p-2 text-muted
             transition-colors hover:bg-panel hover:text-fg
             focus-visible:outline-none
-            focus-visible:ring-2 focus-visible:ring-brand
+            focus-visible:ring-2 focus-visible:ring-brand-soft
             nav:hidden
           "
           onClick={() =>
@@ -373,7 +373,7 @@ export default function Navbar({
                 text-muted transition-colors
                 hover:bg-panel hover:text-fg
                 focus-visible:outline-none
-                focus-visible:ring-2 focus-visible:ring-brand
+                focus-visible:ring-2 focus-visible:ring-brand-soft
               "
             >
               <CircleUser size={18} aria-hidden="true" />

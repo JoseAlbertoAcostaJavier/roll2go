@@ -3,7 +3,7 @@
 export default function CharacterSheetLoading() {
   const bar = "animate-pulse rounded-xl bg-panel";
   return (
-    <div role="status" aria-live="polite" className="mx-auto max-w-280 space-y-4 px-4 py-8 sm:px-5 xl:max-w-360">
+    <div role="status" aria-live="polite" className="mx-auto max-w-app space-y-4 px-4 py-8 sm:px-5 xl:max-w-operate">
       <span className="sr-only">Cargando la ficha…</span>
       <div className="h-5 w-20 animate-pulse rounded-md bg-panel" />
       <div className="grid gap-4 lg:grid-cols-2">

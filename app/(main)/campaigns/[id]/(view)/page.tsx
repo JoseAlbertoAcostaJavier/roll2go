@@ -72,11 +72,12 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {/* Columna principal */}
       <div className="min-w-0 space-y-8">
-        {/* Lo que espera una decisión del DM va lo primero; si no hay nada, no ocupa sitio */}
+        {/* Lo que espera una decisión del DM va lo primero; si no hay nada, no ocupa sitio. En tono de aviso, no de error: es
+            una tarea pendiente (auditoría UI/UX 30-11, CAMP-03) */}
         {attention.length > 0 && (
-          <section aria-labelledby="attention-title" className="rounded-xl border border-brand-soft/40 bg-brand/10 p-4">
+          <section aria-labelledby="attention-title" className="rounded-xl border border-warning/40 bg-warning/10 p-4">
             <h2 id="attention-title" className="mb-1 flex items-center gap-2 font-heading font-bold">
-              <CircleAlert size={16} className="text-brand-soft" aria-hidden="true" /> Te toca
+              <CircleAlert size={16} className="text-warning" aria-hidden="true" /> Te toca
             </h2>
             <ul>
               {attention.map((a) => (

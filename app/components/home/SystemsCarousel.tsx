@@ -19,7 +19,7 @@ export default function SystemsCarousel() {
     .filter((s) => !isSystemAvailable(s))
     .sort((a, b) => rank(a.id) - rank(b.id));
   return (
-    <section aria-labelledby="systems-title" className="mx-auto max-w-320 px-5 pt-16 sm:pt-20">
+    <section aria-labelledby="systems-title" className="mx-auto max-w-app px-5 pt-16 sm:pt-20">
       <Carousel
         label="sistemas"
         itemClass="w-[80%] sm:w-[42%] lg:w-[calc((100%-4rem)/4.18)]"

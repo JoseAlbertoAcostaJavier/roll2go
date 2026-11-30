@@ -19,7 +19,7 @@ export default function HubHero({
     <section aria-labelledby="hub-title" className="relative isolate overflow-hidden">
       <HeroSlideshow slides={HOME_IMAGES.hubHero} className="absolute inset-0 -z-10" />
 
-      <div className="mx-auto flex max-w-320 flex-col justify-center px-5 [text-shadow:0_1px_12px_rgb(0_0_0/0.45)] pb-22 pt-14 sm:min-h-[30rem] sm:pb-28 sm:pt-12">
+      <div className="mx-auto flex max-w-app flex-col justify-center px-5 [text-shadow:0_1px_12px_rgb(0_0_0/0.45)] pb-22 pt-14 sm:min-h-[30rem] sm:pb-28 sm:pt-12">
         <p className="text-meta font-bold uppercase tracking-[0.16em] text-fg">Tu mesa de rol</p>
         <h1 id="hub-title" className="mt-3 max-w-[18ch] font-heading text-[clamp(2.5rem,5.4vw,4.25rem)] font-extrabold leading-[1.04] text-fg wrap-anywhere">
           Hola, {name}

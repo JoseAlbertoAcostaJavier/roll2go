@@ -2,7 +2,7 @@
 export default function SocialLoading() {
   const bar = "animate-pulse rounded-xl bg-panel";
   return (
-    <div role="status" aria-live="polite" className="mx-auto max-w-280 space-y-6 px-4 py-8 sm:px-5 sm:py-10">
+    <div role="status" aria-live="polite" className="mx-auto max-w-app space-y-6 px-4 py-8 sm:px-5 sm:py-10">
       <span className="sr-only">Cargando Social…</span>
       <div className="h-9 w-40 animate-pulse rounded-md bg-panel" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

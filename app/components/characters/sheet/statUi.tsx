@@ -7,7 +7,7 @@ export const abbr = (a: Ability) => ABILITY_ABBR[a][0] + ABILITY_ABBR[a].slice(1
 // Valores que abren su detalle: el área entera se puede pulsar, sin parecer un botón de acción. Al imprimir se ven
 // como texto (`data-print`, ver globals.css)
 export const statButton =
-  "cursor-pointer transition-colors hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand";
+  "cursor-pointer transition-colors hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-soft";
 // Caja de la ficha, su título y sus piezas (etiquetas, recuadros, rótulos pequeños)
 /** Agranda la zona pulsable de un botón de icono pequeño (unos 36 px) con un pseudoelemento invisible, sin mover nada. */
 export const hitArea = "relative after:absolute after:-inset-2 after:content-[''] print:after:hidden";
