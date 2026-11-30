@@ -1,22 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Mail, LoaderCircle } from "lucide-react";
+import { AuthHeading, Field, FormNotice, fieldClass, type FieldMessage } from "@/app/components/auth/AuthField";
 
+/* Recuperar contraseña: mismas piezas que el acceso y el registro (`AuthField`). El error de formato va en el campo
+   (borde, `aria-invalid`, mensaje asociado y foco); los del servidor, en un aviso de todo el formulario. */
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
+  const [fieldMsg, setFieldMsg] = useState<FieldMessage>(null);
+  const [notice, setNotice] = useState("");
+  const input = useRef<HTMLInputElement>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setNotice("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setStatus("error");
-      setMessage("Escribe un correo electrónico válido.");
+      setFieldMsg({ tone: "error", text: email.trim() ? "Escribe un correo electrónico válido." : "Escribe tu correo electrónico." });
+      input.current?.focus();
       return;
     }
-    
+    setFieldMsg(null);
     setStatus("loading");
     try {
       const res = await fetch("/api/auth/forgot_password", {
@@ -24,24 +30,18 @@ export default function ForgotPasswordForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() }),
       });
-      const data = await res.json();
-      
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo procesar la solicitud.");
-      
       setStatus("success");
     } catch (err) {
-          setStatus("error");
-          if (err instanceof Error) {
-            setMessage(err.message);
-          } else {
-            setMessage("Ocurrió un error inesperado.");
-          }
+      setStatus("idle");
+      setNotice(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
     }
   }
 
   if (status === "success") {
     return (
-      <div className="w-full text-center">
+      <div className="w-full text-center" role="status">
         <h1 className="mb-2 font-heading text-3xl font-extrabold">Revisa tu correo</h1>
         <p className="mb-6 text-sm text-muted">
           Si el correo existe en nuestro sistema, hemos enviado un enlace para recuperar la contraseña.
@@ -55,34 +55,36 @@ export default function ForgotPasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="w-full">
-      <h1 className="mb-1 font-heading text-3xl font-extrabold">Recuperar contraseña</h1>
-      <p className="mb-6 text-sm text-muted">Introduce tu correo y te enviaremos un enlace.</p>
+      <AuthHeading title="Recuperar contraseña" description="Introduce tu correo y te enviaremos un enlace." />
 
-      <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">
-        Correo electrónico
-      </label>
-      <div className="relative mb-4">
-        <Mail size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-md border border-line-strong bg-surface-inset py-2.5 pl-10 pr-3 text-fg placeholder:text-muted focus:border-brand focus:outline-none"
-        />
+      {notice && <FormNotice tone="error">{notice}</FormNotice>}
+
+      <div className="mb-4">
+        <Field id="email" label="Correo electrónico" icon={Mail} message={fieldMsg}>
+          {(aria) => (
+            <input
+              ref={input}
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldMsg) setFieldMsg(null);
+              }}
+              className={fieldClass(aria["aria-invalid"])}
+              {...aria}
+            />
+          )}
+        </Field>
       </div>
-
-      {status === "error" && (
-        <p className="mb-4 text-sm text-danger" role="alert">{message}</p>
-      )}
 
       <button
         type="submit"
         disabled={status === "loading"}
         className="flex w-full items-center justify-center gap-2 rounded-md bg-brand py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
       >
-        {status === "loading" && <LoaderCircle size={18} className="animate-spin" />}
+        {status === "loading" && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
         {status === "loading" ? "Enviando..." : "Enviar enlace"}
       </button>
 

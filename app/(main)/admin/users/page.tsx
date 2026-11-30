@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/app/components/ui/PageHeader";
 import Link from "next/link";
 import { BadgeCheck, Ban, Search, ShieldAlert, TriangleAlert } from "lucide-react";
 import AdminUserActions from "@/app/components/admin/AdminUserActions";
@@ -48,15 +49,15 @@ export default async function AdminUsersPage({
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 animate-fade-up">
-        <div>
-          <h1 className="font-heading text-3xl font-extrabold">Usuarios de Roll2Go</h1>
-          <p className="mt-1 text-sm text-muted">
+      <PageHeader
+        title="Usuarios de Roll2Go"
+        description={
+          <>
             {total === 1 ? "1 usuario" : `${total} usuarios`}
             {q || filterId !== "all" ? " con estos filtros" : " registrados"}
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <form action="/admin/users" className="mb-4 animate-fade-up" role="search">
         {filterId !== "all" && <input type="hidden" name="filter" value={filterId} />}

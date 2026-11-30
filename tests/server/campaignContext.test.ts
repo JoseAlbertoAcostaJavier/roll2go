@@ -33,8 +33,14 @@ const log = [
 const homebrew = [
   { kind: "rule", name: "Pociones como acción adicional", content: "Beber una poción es una acción adicional", visibility: "players" },
   { kind: "monster", name: "Señor de la cripta", content: "El villano secreto es el alcalde", visibility: "dm" },
+  // Miembros elegidos: solo los de `visibleTo` (y el DM)
+  { kind: "lore", name: "Visión de Aria", content: "Aria soñó con la cripta", visibility: "selected", visibleTo: [PLAYER] },
+  { kind: "lore", name: "Pasado de Bram", content: "Bram fue cultista", visibility: "selected", visibleTo: [OTHER] },
 ];
-const threads = [{ _id: "t1", author: PLAYER, parent: null, title: "Teorías", content: "¿Y si el alcalde miente?", createdAt: date }];
+const threads = [
+  { _id: "t1", author: PLAYER, parent: null, title: "Teorías", content: "¿Y si el alcalde miente?", createdAt: date },
+  { _id: "t2", author: PLAYER, parent: null, title: "Críticos dobles", content: "Los críticos maximizan un dado", category: "house-rule", isCanonical: true, createdAt: date },
+];
 const replies = [{ _id: "r1", author: OTHER, parent: "t1", content: "Seguro que es un cambiaformas", createdAt: date }];
 const characters = [
   { name: "Aria", owner: PLAYER, campaignStatus: "approved", sheet: { version: 2, classesSummary: [{ class: { name: "Mago" }, level: 3 }] } },
@@ -85,6 +91,18 @@ describe("loadCampaignContext: jugador (AC-07)", () => {
     expect(ctx.context).toContain("- Aria: Mago 3 (tuyo)");
     expect(ctx.context).toContain('<trasfondo autor="dm">\nTrasfondo del director');
   });
+
+  it("homebrew de miembros elegidos: solo el suyo, marcado como tal", async () => {
+    const ctx = (await loadCampaignContext(PLAYER, CAMPAIGN))!;
+    expect(ctx.context).toContain("[lore, solo algunos miembros] Visión de Aria");
+    expect(ctx.context).not.toContain("Pasado de Bram");
+  });
+
+  it("cada tema del foro dice su tipo y si es oficial; un tema antiguo es una conversación no oficial", async () => {
+    const ctx = (await loadCampaignContext(PLAYER, CAMPAIGN, "críticos"))!;
+    expect(ctx.context).toContain("Teorías (autor=jugador, tipo=conversación, oficial=no");
+    expect(ctx.context).toContain("Críticos dobles (autor=jugador, tipo=regla de la casa, oficial=sí");
+  });
 });
 
 describe("loadCampaignContext: DM (AC-08)", () => {
@@ -95,6 +113,9 @@ describe("loadCampaignContext: DM (AC-08)", () => {
     expect(ctx.context).toContain("[monster, solo DM] Señor de la cripta");
     expect(ctx.context).toContain("Mi diario secreto");
     expect(ctx.context).toContain("- Bram: Pícaro 1 (pendiente de aprobación)");
+    // Todo el homebrew de miembros elegidos
+    expect(ctx.context).toContain("Visión de Aria");
+    expect(ctx.context).toContain("Pasado de Bram");
   });
 });
 

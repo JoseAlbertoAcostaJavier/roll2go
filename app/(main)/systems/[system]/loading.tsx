@@ -1,4 +1,6 @@
-/* Carga de la sección Sistemas (índice, portada de un sistema y su catálogo): título y tarjetas grandes. */
+/* Carga de la portada de un sistema y de su catálogo: título y tarjetas grandes. Vive dentro de [system] (y no en
+   /systems) para que el layout del sistema compruebe el id antes de empezar a transmitir la respuesta: así un sistema
+   desconocido responde con un 404 de verdad y no con un 200 que pinta «página perdida» (auditoría UI/UX 30-11, G-13). */
 export default function SystemsLoading() {
   const bar = "animate-pulse rounded-md bg-panel";
   return (

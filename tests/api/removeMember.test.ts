@@ -21,6 +21,7 @@ vi.mock("@/lib/models/Character", () => ({
   Character: { updateMany: async (...args: unknown[]) => (calls.updateMany.push(args), { modifiedCount: 1 }) },
 }));
 vi.mock("@/lib/models/CampaignLogEntry", () => ({ CampaignLogEntry: { countDocuments: async () => 0 } }));
+vi.mock("@/lib/models/HomebrewEntry", () => ({ HomebrewEntry: { updateMany: async () => ({ modifiedCount: 0 }) } }));
 vi.mock("@/lib/server/notifications/notify", () => ({ notify: async () => {} }));
 
 const { DELETE } = await import("@/app/api/campaigns/[id]/members/[userId]/route");

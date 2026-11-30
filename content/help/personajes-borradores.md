@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Guardar y retomar un borrador
 section: personajes
 slug: borradores

@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Crear una campaña
 section: campañas
 slug: crear-campana

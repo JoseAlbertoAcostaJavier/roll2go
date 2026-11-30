@@ -12,7 +12,7 @@ import SpellList, { type SpellOpener } from "@/app/components/characters/spells/
 
 // Conjuros de una clase en la sección Sistemas, con los mismos filtros, filas y ficha de conjuro que el creador y la subida
 // de nivel: búsqueda por nombre, niveles (0 = trucos), escuela y etiquetas
-// `query`: la consulta de la página (libro y pestaña), para que el enlace de cada conjuro sea igual en servidor y cliente
+// `query`: la consulta de la página (la pestaña), para que el enlace de cada conjuro sea igual en servidor y cliente
 export default function ClassSpellBrowser({ spells, query }: { spells: SpellOption[]; query: string }) {
   const id = useId();
   const [filter, setFilter] = useState<SpellFilter>(EMPTY_SPELL_FILTER);

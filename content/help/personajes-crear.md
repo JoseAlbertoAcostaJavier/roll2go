@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Crear un personaje
 section: personajes
 slug: crear-personaje

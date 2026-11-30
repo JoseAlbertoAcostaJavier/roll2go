@@ -22,7 +22,8 @@ async function contextOf(req: NextRequest): Promise<{ error: NextResponse } | Re
 
   const sp = req.nextUrl.searchParams;
   const body: Record<string, unknown> = {};
-  for (const k of ["mode", "systemId", "campaignId", "characterId", "stage", "step"]) {
+  // `draftId`: en el creador, cada borrador guardado tiene su conversación (parseRequestContext valida su forma)
+  for (const k of ["mode", "systemId", "campaignId", "characterId", "stage", "step", "draftId"]) {
     const v = sp.get(k);
     if (v) body[k] = v;
   }

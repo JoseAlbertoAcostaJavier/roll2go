@@ -13,6 +13,7 @@ const rows = [
   { ref: { book: PHB14, key: "spell:power word kill|phb" }, kind: "spell", name: "Power Word Kill", nameEs: "Palabra de poder: matar" },
   { ref: { book: PHB24, key: "item:dice set|xphb" }, kind: "item", name: "Dice Set", nameEs: "Dados" },
   { ref: { book: PHB24, key: "item:bag of holding|xphb" }, kind: "item", name: "Bag of Holding", nameEs: "Bolsa de contención" },
+  { ref: { book: PHB24, key: "spell:silence|xphb" }, kind: "spell", name: "Silence", nameEs: "Silencio" },
 ];
 vi.mock("@/lib/server/catalog/catalog", () => ({
   listNameIndex: async (books: string[]) => rows.filter((r) => books.includes(r.ref.book)),
@@ -76,5 +77,23 @@ describe("referencesFor: páginas de la ayuda", () => {
     const r = await referencesFor("Ve a Mis personajes y pulsa Crear personaje.", { books: [], systemId: "pf2", retrieved: [], pages });
     expect(r.text).toBe("Ve a [[ref:0|Mis personajes]] y pulsa Crear personaje.");
     expect(r.refs).toEqual([{ name: "Mis personajes", kind: "page", book: "", key: "/characters", href: "/characters" }]);
+  });
+
+  it("pregunta de ayuda: las páginas del artículo van también como tarjeta, con su artículo, aunque no se nombren (imagen 104)", async () => {
+    const pages = [{ label: "Mis campañas", href: "/campaigns", source: "Invitar jugadores y unirse a una campaña" }];
+    const r = await referencesFor("Abre la campaña y pulsa Invitar jugadores.", { books: [], systemId: "dnd-2024", retrieved: [], pages, navigate: true });
+    // Sin marca en el texto (no se nombra): solo la tarjeta
+    expect(r.text).toBe("Abre la campaña y pulsa Invitar jugadores.");
+    expect(r.refs).toEqual([{ name: "Mis campañas", kind: "page", book: "Invitar jugadores y unirse a una campaña", key: "/campaigns", href: "/campaigns" }]);
+    // Sin `navigate` (no es una pregunta sobre la web), solo lo que nombra la respuesta
+    expect((await referencesFor("Abre la campaña.", { books: [], systemId: "dnd-2024", retrieved: [], pages })).refs).toEqual([]);
+  });
+
+  it("conjuros de una sola palabra que son palabras corrientes: solo si se recuperaron para la pregunta", async () => {
+    const reply = "Muévete en silencio y usa Bola de fuego.";
+    const plain = await referencesFor(reply, { books: [PHB24], systemId: "dnd-2024", retrieved: [] });
+    expect(plain.refs.map((r) => r.name)).toEqual(["Bola de fuego"]);
+    const asked = await referencesFor(reply, { books: [PHB24], systemId: "dnd-2024", retrieved: [rows[rows.length - 1] as never] });
+    expect(asked.refs.map((r) => r.name)).toContain("Silencio");
   });
 });

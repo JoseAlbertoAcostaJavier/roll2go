@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Invitar jugadores y unirse a una campaña
 section: campañas
 slug: invitar-unirse

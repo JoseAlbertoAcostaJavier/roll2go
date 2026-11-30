@@ -149,11 +149,18 @@ export default function SheetHeader(p: SheetHeaderProps & {
 
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-start justify-between gap-2">
-              {/* El espacio antes del pronombre es real (no solo margen) para que un lector de pantalla no lea «Elara PruebaElla» */}
-              <h1 className="min-w-0 text-balance break-words font-heading text-2xl font-extrabold leading-tight text-fg md:text-3xl">
-                {p.name}
-                {p.pronouns && <>{" "}<span className="ml-1 align-middle font-body text-xs font-semibold text-muted">{p.pronouns}</span></>}
-              </h1>
+              {/* El pronombre va junto al nombre pero fuera del <h1>: dentro, el lector anunciaba «Borin Prueba Ella» como
+                  nombre del personaje (auditoría UI/UX 30-11, SHEET-04) */}
+              <div className="min-w-0">
+                <h1 className="inline text-balance break-words font-heading text-2xl font-extrabold leading-tight text-fg md:text-3xl">
+                  {p.name}
+                </h1>
+                {p.pronouns && (
+                  <span className="ml-2 align-middle font-body text-xs font-semibold text-muted">
+                    <span className="sr-only">Pronombres: </span>{p.pronouns}
+                  </span>
+                )}
+              </div>
               {p.isOwner && (
                 <div className="flex shrink-0 items-center print:hidden">
                   <Link href={`/characters/${p.id}/pdf`} aria-label="Ver e imprimir en PDF" title="Imprimir" className={iconButton}>

@@ -1,4 +1,5 @@
 ---
+type: rule-summary
 title: Ventaja y desventaja
 status: published
 keywords: ventaja, desventaja, tirar dos dados, tirar dos d20

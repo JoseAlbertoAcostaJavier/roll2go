@@ -60,9 +60,9 @@ describe("buildAssistantPrompt", () => {
     expect(p).toContain("# PERSONAJE ACTIVO");
   });
 
-  it("systemPromptFor mantiene la interfaz anterior (general, con «Cambiar»)", () => {
+  it("systemPromptFor mantiene la interfaz anterior (general: remite al desplegable «Sistema de juego»)", () => {
     const p = systemPromptFor("Pathfinder 2");
-    expect(p).toContain('botón "Cambiar"');
+    expect(p).toContain("desplegable «Sistema de juego»");
     expect(p).toContain("# DIRECCIÓN DE PARTIDAS");
   });
 });
@@ -141,7 +141,7 @@ describe("fase 2: ficha, borrador, adaptación y sugerencias", () => {
     const creation = (step?: string): AssistantScope => ({ mode: "character", stage: "creation", systemId: "dnd-2024", title: "N", step });
     expect(suggestionsFor(creation("caracteristicas"))[0]).toBe("¿Cómo reparto mis características?");
     expect(suggestionsFor(creation("paso-inventado"))).toEqual(suggestionsFor(creation("identidad")));
-    expect(suggestionsFor({ mode: "character", stage: "level-up", characterId: "b1", systemId: "dnd-2024", title: "A" })[0]).toBe("¿Qué gano al subir este nivel?");
+    expect(suggestionsFor({ mode: "character", stage: "level-up", characterId: "b1", systemId: "dnd-2024", title: "A" })[0]).toBe("¿Qué capacidades desbloqueo en este nivel?");
     expect(suggestionsFor({ mode: "campaign", campaignId: "c1", systemId: "dnd-2024", title: "X", role: "player" })).not.toContain("Prepara un encuentro equilibrado para mi grupo");
     expect(suggestionsFor({ mode: "campaign", campaignId: "c1", systemId: "dnd-2024", title: "X", role: "dm" })).toContain("Prepara un encuentro equilibrado para mi grupo");
     expect(suggestionsFor(null)).toContain("¿Cómo funciona el combate?");
@@ -241,5 +241,38 @@ describe("cambio en la ficha (fase 6)", () => {
     const e = buildAssistantPrompt({ mode: "character", systemName: "D&D", locked: true, action: { error: "Escudo ya está equipado." } });
     expect(e).toContain("no puede\nhacerlo: Escudo ya está equipado.");
     expect(e).toContain("No digas que el cambio se ha hecho.");
+  });
+});
+
+describe("reparto de características propuesto (imagen 106)", () => {
+  it("el prompt lleva los valores calculados como datos y dice que aún no está aplicado", () => {
+    const p = buildAssistantPrompt({
+      mode: "character", systemName: "D&D", locked: true, character: { stage: "creation", stepLabel: "Características", draft: true },
+      abilities: { className: "Guerrero<x>", lines: ["Fuerza 15 (+2)", "Constitución 14 (+2)"] },
+    });
+    expect(p).toContain("REPARTO DE CARACTERÍSTICAS PROPUESTO");
+    expect(p).toContain("- Fuerza 15 (+2)\n- Constitución 14 (+2)");
+    expect(p).toContain("todavía NO está aplicado");
+    expect(p).not.toContain("<x>");
+  });
+});
+
+describe("canon del foro (categorías y contenido oficial)", () => {
+  it("el prompt de campaña explica `oficial=sí` y lo pone por encima de las teorías", () => {
+    const p = buildAssistantPrompt({
+      mode: "campaign", systemName: "D&D", locked: true, isDm: false,
+      campaign: { isDm: false, context: "<campana nombre=\"X\"></campana>" },
+    });
+    expect(p).toContain("oficial=sí");
+    expect(p).toMatch(/temas oficiales del foro \(canon\)/);
+    expect(p).toMatch(/salvo que el tema sea\s+oficial=sí/);
+  });
+});
+
+describe("modo general sin sistema", () => {
+  it("el prompt no supone un sistema y pide elegirlo si la respuesta depende de él", () => {
+    const p = buildAssistantPrompt({ mode: "general", systemName: "", locked: false });
+    expect(p).toContain("# SIN SISTEMA ELEGIDO");
+    expect(p).not.toContain("Sistema activo:");
   });
 });

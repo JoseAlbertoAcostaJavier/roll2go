@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/app/components/ui/PageHeader";
 import NotificationPrefsForm, { type Prefs } from "@/app/components/account/NotificationPrefsForm";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import { emailPrefsOf } from "@/lib/server/account/settings";
@@ -18,5 +19,13 @@ export default async function NotificationSettingsPage() {
       CAMPAIGN_EMAIL_PREFS.map(({ key }) => [key, wantsEmail(p, key)]),
     ) as Prefs["campaignTypes"],
   };
-  return <NotificationPrefsForm initial={initial} />;
+  return (
+    <>
+      <PageHeader
+        title="Notificaciones"
+        description="Dentro de Roll2Go te avisamos siempre. Aquí eliges qué avisos quieres recibir también por correo."
+      />
+      <NotificationPrefsForm initial={initial} />
+    </>
+  );
 }

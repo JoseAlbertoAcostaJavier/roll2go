@@ -1,4 +1,5 @@
 ---
+type: rule-summary
 title: Caer a 0 puntos de golpe y salvaciones contra muerte
 status: published
 keywords: 0 puntos de golpe, cero puntos de golpe, caer, inconsciente, morir, muerte, salvación contra muerte, tiradas de muerte, estabilizar, muerte instantánea

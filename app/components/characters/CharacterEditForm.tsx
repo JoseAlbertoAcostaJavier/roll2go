@@ -107,7 +107,7 @@ export default function CharacterEditForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <section className={`${card} animate-fade-up`}>
+      <section className={`${card} animate-rise`}>
         <h2 className={cardTitle}>Detalles</h2>
         <div className="space-y-5">
           <div>
@@ -156,7 +156,7 @@ export default function CharacterEditForm({
         </div>
       </section>
 
-      <section className={`${card} animate-fade-up`} style={{ animationDelay: "50ms" }}>
+      <section className={`${card} animate-rise`} style={{ animationDelay: "50ms" }}>
         <h2 className={cardTitle}>Estado</h2>
         <StatusField
           value={status}
@@ -168,7 +168,7 @@ export default function CharacterEditForm({
         />
       </section>
 
-      <section className={`${card} animate-fade-up`} style={{ animationDelay: "100ms" }}>
+      <section className={`${card} animate-rise`} style={{ animationDelay: "100ms" }}>
         <h2 className={cardTitle}>Información</h2>
         <InfoFields
           values={info}

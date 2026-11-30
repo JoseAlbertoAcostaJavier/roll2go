@@ -42,7 +42,7 @@ export const PUBLIC_FEATURES: Feature[] = [
   },
 ];
 
-/* Las tres áreas de Roll2Go en tarjetas apaisadas que montan sobre el borde inferior de la portada (DESIGN.md §7.15).
+/* Las tres áreas de Roll2Go en tarjetas apaisadas justo debajo del remate de piedra de la portada (DESIGN.md §7.15).
    Cada una tiene su color (fondo con un brillo arriba a la derecha) y su personaje a la derecha, con los bordes fundidos
    por una máscara y una sombra desde la izquierda y desde abajo para que el texto se lea. La ilustración deriva muy
    despacio, desfasada entre tarjetas; al pasar el ratón crece un poco y el borde se enciende con el color de acento.
@@ -57,7 +57,7 @@ export default function FeatureCards({
   label?: string;
 }) {
   return (
-    <section className="relative z-10 mx-auto -mt-10 max-w-320 px-5 sm:-mt-12">
+    <section className="relative z-10 mx-auto mt-8 max-w-320 px-5 sm:mt-10">
       <h2 className="sr-only">{label}</h2>
       <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
         {items.map((f, i) => {

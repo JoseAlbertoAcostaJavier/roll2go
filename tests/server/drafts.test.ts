@@ -11,6 +11,9 @@ vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
 for (const name of ["Campaign", "CharacterDraft"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
+// La conversación del asistente que se adopta al guardar el primer borrador (se prueba en history.test.ts)
+const adopted = vi.hoisted(() => [] as unknown[][]);
+vi.mock("@/lib/server/chat/history", () => ({ adoptCreationConversation: async (...args: unknown[]) => void adopted.push(args) }));
 
 const { createDraft, updateDraft, deleteDraft, getDraft, listDrafts, draftHref, DRAFT_MAX_CHARS, MAX_DRAFTS } =
   await import("@/lib/server/characters/drafts");
@@ -51,6 +54,8 @@ describe("createDraft", () => {
     expect(db.callsOf("CharacterDraft", "create")[0][0]).toMatchObject({
       owner: USER, systemId: "dnd-2024", campaign: null, books: [BOOK], name: "Engel", line: "Humano · Acólito", stepsDone: 20, stepsTotal: 6,
     });
+    // Lo hablado con el asistente antes de guardar pasa a este borrador
+    expect(adopted).toContainEqual([USER, "dnd-2024", null, DRAFT]);
   });
 });
 

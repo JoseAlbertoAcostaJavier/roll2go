@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Asistente de Rol acoplado — Roll2Go (auditoría UI/UX)</title>
+<!-- Prototipo independiente de la aplicación. No es código de producción.
+     Usa los tokens de app/globals.css. Abrir directamente en el navegador desde el repositorio
+     (las imágenes se cargan de public/assets con rutas relativas). -->
+<style>
+  :root{
+    --surface:#14181a; --surface-inset:#111517; --panel:#1d2326; --panel-raised:#262d30;
+    --line:#36403f; --line-strong:#6c7975; --fg:#f2f4f3; --muted:#b4bdbb;
+    --brand:#d0303a; --brand-hover:#b8262f; --brand-soft:#f27474; --success:#6fd08c; --warning:#e0a33a;
+    --assistant-w:420px; --header-h:64px;
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--surface);color:var(--fg);font-size:16px;line-height:1.5}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--brand-soft);outline-offset:2px}
+
+  /* Barra de demostración (fuera del diseño) */
+  .demo{position:sticky;top:0;z-index:100;display:flex;gap:12px;align-items:center;padding:8px 16px;background:#000;font-size:13px;color:var(--muted)}
+  .demo strong{color:var(--fg)}
+  .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+  .seg button{background:none;border:0;padding:6px 12px;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--panel-raised);color:var(--fg);font-weight:700}
+
+  header.app{position:sticky;top:37px;z-index:50;height:var(--header-h);display:flex;align-items:center;gap:24px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .logo{font-weight:900;font-size:24px;letter-spacing:-.5px}
+  .logo span{color:var(--brand)}
+  nav.main{display:flex;gap:20px;font-size:14px;font-weight:600;color:var(--muted)}
+  nav.main a{color:inherit;text-decoration:none}
+  nav.main a[aria-current]{color:var(--fg)}
+  .spacer{flex:1}
+  .assist-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);background:var(--panel);border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px}
+  .assist-btn[aria-expanded=true]{border-color:var(--brand-soft);color:var(--brand-soft)}
+
+  /* Layout: el contenido se reajusta cuando el asistente está acoplado */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);transition:grid-template-columns .2s}
+  body.docked .layout{grid-template-columns:minmax(0,1fr) var(--assistant-w)}
+  @media (prefers-reduced-motion:reduce){.layout{transition:none}}
+  main{padding:24px;min-width:0}
+
+  /* Ficha simplificada */
+  .sheet{max-width:1400px;margin:0 auto;display:grid;gap:12px}
+  .strip{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .portrait{width:64px;height:64px;border-radius:10px;object-fit:cover;object-position:top;border:2px solid #2aa6a1;background:var(--panel-raised)}
+  .who h1{margin:0;font-size:24px;line-height:1.2}
+  .who p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .stat{min-width:76px;text-align:center;background:var(--surface-inset);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .stat small{color:var(--muted);font-size:12px}
+  .stat.hp b{color:var(--success)}
+  .cols{display:grid;gap:12px;grid-template-columns:15rem minmax(0,1fr) 14rem}
+  body.docked .cols{grid-template-columns:14rem minmax(0,1fr)}
+  body.docked .cols .side{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:12px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .box h2{margin:0 0 10px;font-size:15px}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px;border-bottom:1px solid var(--line)}
+  .row:last-child{border:0}
+  .row span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+  .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:12px;font-size:15px;font-weight:600;color:var(--muted)}
+  .tabs span{padding:8px 0}
+  .tabs .on{color:var(--fg);box-shadow:inset 0 -2px var(--brand)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+  td{padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  td small{display:block;color:var(--muted);font-size:12px}
+  .ask{border:0;background:none;color:var(--muted);font-size:12px;padding:2px 6px;border-radius:6px}
+  .ask:hover,.ask:focus-visible{background:var(--panel-raised);color:var(--fg)}
+
+  /* Asistente */
+  .assistant{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;
+    position:sticky;top:calc(37px + var(--header-h));height:calc(100dvh - 37px - var(--header-h))}
+  body:not(.docked) .assistant{position:fixed;right:20px;bottom:20px;top:auto;width:440px;height:min(760px,calc(100dvh - 140px));border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:60}
+  body.closed .assistant{display:none}
+  .a-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .a-head h2{margin:0;font-size:15px}
+  .ctx{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctx.annot::before{left:auto;right:-6px;top:-4px}
+  .a-head .annot{position:relative}
+  .ctx b{color:var(--fg)}
+  .icon-btn{width:32px;height:32px;border-radius:8px;border:0;background:none;color:var(--muted);position:relative}
+  .icon-btn:hover,.icon-btn:focus-visible{background:var(--panel-raised);color:var(--fg)}
+  .icon-btn[data-tip]:hover::after,.icon-btn[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;top:36px;right:0;white-space:nowrap;background:var(--panel-raised);border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:12px;color:var(--fg);z-index:5}
+  .a-body{flex:1;overflow:auto;padding:16px}
+  .msg-user{margin-left:auto;max-width:85%;background:var(--panel-raised);border-radius:14px 14px 4px 14px;padding:10px 12px;font-size:15px}
+  .msg-ai{margin:16px 0;font-size:15px;line-height:1.6}
+  .msg-ai p{margin:0 0 10px}
+  .msg-ai ul{margin:0 0 10px;padding-left:18px}
+  .msg-ai li::marker{color:var(--brand)}
+  .msg-ai strong{font-weight:650}
+  .ref{color:var(--brand-soft);text-decoration:underline dotted;text-underline-offset:3px}
+  .refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);background:var(--surface-inset)}
+  .chip b{color:var(--fg);font-weight:600}
+  .actions{display:flex;gap:4px;margin-top:6px}
+  .card{border:1px solid var(--line-strong);border-radius:12px;padding:12px;margin-top:10px;background:var(--surface-inset)}
+  .card h3{margin:0 0 6px;font-size:14px}
+  .btn{border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px;border:1px solid var(--line-strong);background:var(--panel)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .a-foot{border-top:1px solid var(--line);padding:12px}
+  .input{display:flex;align-items:flex-end;gap:8px;background:var(--surface-inset);border:1px solid var(--line-strong);border-radius:12px;padding:8px}
+  .input textarea{flex:1;resize:none;background:none;border:0;color:var(--fg);font:inherit;min-height:24px;max-height:160px}
+  .input textarea:focus{outline:none}
+  .send{width:36px;height:36px;border-radius:8px;border:0;background:var(--brand);color:#fff}
+  .note{margin:6px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+  .annot{position:relative}
+  .annot::before{content:attr(data-n);position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;background:var(--warning);color:#111;font-size:12px;font-weight:800;display:grid;place-items:center;z-index:3}
+  body.no-annot .annot::before{display:none}
+  .legend{max-width:1400px;margin:16px auto 0;font-size:13px;color:var(--muted)}
+  .legend ol{margin:6px 0 0;padding-left:18px}
+  @media (max-width:1023px){ nav.main{display:none} .tabs{overflow-x:auto} .box{overflow-x:auto} main{padding:12px} .demo{flex-wrap:wrap} .stats{margin-left:0} header.app{top:0;position:relative} }
+  @media (max-width:1279px){ body.docked .layout{grid-template-columns:minmax(0,1fr)} body.docked .assistant{position:fixed;inset:calc(37px + var(--header-h)) 0 0 auto;width:min(440px,100vw);z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.6)} .cols{grid-template-columns:1fr} }
+  @media (max-width:640px){ body:not(.docked) .assistant, body.docked .assistant{inset:0;width:100vw;height:100dvh;border-radius:0;z-index:120} }
+</style>
+</head>
+<body class="docked">
+<div class="demo" role="region" aria-label="Controles del prototipo">
+  <strong>Prototipo</strong>
+  <span>Modo del asistente:</span>
+  <div class="seg" role="group" aria-label="Modo del asistente">
+    <button type="button" data-mode="docked" aria-pressed="true">Acoplado (propuesta)</button>
+    <button type="button" data-mode="floating" aria-pressed="false">Flotante (actual)</button>
+    <button type="button" data-mode="closed" aria-pressed="false">Cerrado</button>
+  </div>
+  <label><input type="checkbox" id="annot" checked> Anotaciones</label>
+</div>
+
+<header class="app">
+  <div class="logo">ROLL<span>2</span>GO</div>
+  <nav class="main" aria-label="Menú principal"><a href="#">Inicio</a><a href="#">Sistemas</a><a href="#" aria-current="page">Mis personajes</a><a href="#">Mis campañas</a><a href="#">Social</a></nav>
+  <div class="spacer"></div>
+  <button class="assist-btn annot" data-n="1" type="button" id="toggle" aria-expanded="true" aria-controls="assistant">✦ Asistente</button>
+</header>
+
+<div class="layout">
+  <main id="contenido">
+    <div class="sheet">
+      <section class="strip annot" data-n="2" aria-label="Resumen del personaje">
+        <img class="portrait" src="../../../../public/assets/class-portraits/wizard.webp" alt="">
+        <div class="who"><h1>Theren Teinithra</h1><p>Mago 1 · Elfo (Alto elfo) · Noble · Él</p></div>
+        <div class="stats">
+          <div class="stat hp"><b>7/7</b><small>PG</small></div>
+          <div class="stat"><b>12</b><small>CA</small></div>
+          <div class="stat"><b>+2</b><small>Iniciativa</small></div>
+          <div class="stat"><b>9 m</b><small>Velocidad</small></div>
+          <div class="stat"><b>+2</b><small>Competencia</small></div>
+        </div>
+      </section>
+      <div class="cols">
+        <section class="box" aria-labelledby="h-hab"><h2 id="h-hab">Habilidades</h2>
+          <div class="row"><span>Arcanos · INT</span><span>+5</span></div>
+          <div class="row"><span>Historia · INT</span><span>+5</span></div>
+          <div class="row"><span>Investigación · INT</span><span>+5</span></div>
+          <div class="row"><span>Percepción · SAB</span><span>+1</span></div>
+          <div class="row"><span>Perspicacia · SAB</span><span>+3</span></div>
+          <div class="row"><span>Persuasión · CAR</span><span>+3</span></div>
+        </section>
+        <section class="box" aria-labelledby="h-conj">
+          <div class="tabs" role="presentation"><span>Combate</span><span class="on" id="h-conj">Conjuros</span><span>Inventario</span><span>Rasgos y dotes</span><span>Notas</span></div>
+          <p style="margin:0 0 8px;font-size:14px;color:var(--muted)">Mago · CD <b style="color:var(--fg)">13</b> · Ataque <b style="color:var(--fg)">+5</b> · Preparados <b style="color:var(--fg)">0/4</b></p>
+          <table>
+            <thead><tr><th>Nivel 1</th><th>Alcance</th><th>Golpe/CD</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Alarma <small>1 min · 8 h · V, S, M · Ritual</small></td><td>9 m</td><td>—</td><td><button class="ask annot" data-n="3" type="button">✦ Preguntar</button></td></tr>
+              <tr><td>Armadura de mago <small>Acción · 8 h · V, S, M</small></td><td>Toque</td><td>—</td><td><button class="ask" type="button">✦ Preguntar</button></td></tr>
+              <tr><td>Caída de pluma <small>Reacción · 1 min · V, M</small></td><td>18 m</td><td>—</td><td><button class="ask" type="button">✦ Preguntar</button></td></tr>
+              <tr><td>Grasa <small>Acción · 1 min · V, S, M</small></td><td>18 m</td><td>13 DES</td><td><button class="ask" type="button">✦ Preguntar</button></td></tr>
+              <tr><td>Imagen silenciosa <small>Acción · Concentración, 10 min</small></td><td>18 m</td><td>—</td><td><button class="ask" type="button">✦ Preguntar</button></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <div class="side">
+          <section class="box"><h2>Recursos</h2><div class="row"><span>Recuperación arcana</span><span>1/1</span></div></section>
+          <section class="box"><h2>Estados</h2><p style="margin:0;color:var(--muted);font-size:14px">Sin estados</p></section>
+          <section class="box"><h2>Sentidos</h2><div class="row"><span>Percepción pasiva</span><span>11</span></div><div class="row"><span>Visión en la oscuridad</span><span>18 m</span></div></section>
+        </div>
+      </div>
+    </div>
+    <div class="legend" id="legend">
+      <strong style="color:var(--fg)">Qué muestra este prototipo</strong>
+      <ol>
+        <li>El asistente se abre desde la cabecera; en ≥1280 px se <b>acopla</b> como columna y el contenido se reajusta en lugar de quedar tapado (ASIS-01, ASIS-13).</li>
+        <li>Cabecera de ficha compacta: PG, CA, iniciativa, velocidad en <b>una sola unidad</b> (SHEET-02, SHEET-03).</li>
+        <li>«Preguntar» en cada entrada abre el asistente con esa entidad como contexto (mejora de UX del Asistente).</li>
+        <li>Línea de contexto compacta y siempre visible, con candado de sistema (ASIS-07).</li>
+        <li>Respuesta editorial sin burbuja, negrita contenida, todas las entidades enlazadas y referencias como chips (ASIS-03, ASIS-06).</li>
+        <li>Acciones por respuesta (copiar, regenerar, valorar) y propuesta aplicable a la ficha (ASIS-03). Durante la generación, el botón de enviar pasaría a «Detener» (ASIS-04; no representado).</li>
+      </ol>
+    </div>
+  </main>
+
+  <aside class="assistant" id="assistant" aria-label="Asistente de Rol">
+    <div class="a-head">
+      <div style="flex:1;min-width:0">
+        <h2>Asistente de Rol</h2>
+        <div class="ctx annot" data-n="4">👤 <b>Theren Teinithra</b> · D&amp;D 5.5 · Ficha · 🔒</div>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Nueva conversación" data-tip="Nueva">＋</button>
+      <button class="icon-btn" type="button" aria-label="Historial" data-tip="Historial">⟲</button>
+      <button class="icon-btn" type="button" aria-label="Ampliar" data-tip="Ampliar">⤢</button>
+      <button class="icon-btn" type="button" aria-label="Cerrar asistente" data-tip="Cerrar" id="close">✕</button>
+    </div>
+    <div class="a-body" aria-live="polite">
+      <div class="msg-user">¿Qué dos conjuros de nivel 1 me recomiendas preparar y por qué?</div>
+      <div class="msg-ai annot" data-n="5">
+        <p>A nivel 1 preparas <strong>4 conjuros</strong> (tabla del mago). Para empezar, estos dos cubren defensa y control:</p>
+        <ul>
+          <li><a class="ref" href="#">Armadura de mago</a>: tu CA pasa de 12 a <strong>15</strong> durante 8 horas. Prepárala siempre si no llevas armadura.</li>
+          <li><a class="ref" href="#">Grasa</a>: área de 3 m que derriba (salvación de DES CD 13). Útil contra grupos y en pasillos.</li>
+        </ul>
+        <p>Como ritual, <a class="ref" href="#">Alarma</a> no necesita estar preparada si la lanzas desde tu libro.</p>
+        <div class="refs" aria-label="Referencias del compendio">
+          <span class="chip">📖 <b>Armadura de mago</b> · Manual del Jugador</span>
+          <span class="chip">📖 <b>Grasa</b> · Manual del Jugador</span>
+          <span class="chip">📖 <b>Alarma</b> · Manual del Jugador</span>
+        </div>
+        <div class="card">
+          <h3>Preparar conjuros en la ficha</h3>
+          <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">Marcar Armadura de mago y Grasa como preparados (2/4).</p>
+          <button class="btn primary" type="button">Aplicar a la ficha</button> <button class="btn" type="button">Descartar</button>
+        </div>
+        <div class="actions annot" data-n="6">
+          <button class="icon-btn" type="button" aria-label="Copiar" data-tip="Copiar">⧉</button>
+          <button class="icon-btn" type="button" aria-label="Regenerar" data-tip="Regenerar">↻</button>
+          <button class="icon-btn" type="button" aria-label="Respuesta útil" data-tip="Útil">👍</button>
+          <button class="icon-btn" type="button" aria-label="Respuesta incorrecta" data-tip="Incorrecta">👎</button>
+        </div>
+      </div>
+    </div>
+    <div class="a-foot">
+      <div class="input">
+        <label for="q" class="sr" style="position:absolute;left:-9999px">Tu pregunta</label>
+        <textarea id="q" rows="1" placeholder="Pregunta sobre Theren…"></textarea>
+        <button class="send" type="button" aria-label="Enviar pregunta">↑</button>
+      </div>
+      <p class="note">Las respuestas pueden contener errores. Comprueba las referencias.</p>
+    </div>
+  </aside>
+</div>
+<script>
+  const body=document.body, toggle=document.getElementById('toggle');
+  function setMode(m){
+    body.classList.remove('docked','closed');
+    if(m==='docked') body.classList.add('docked');
+    if(m==='closed') body.classList.add('closed');
+    document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+    toggle.setAttribute('aria-expanded',String(m!=='closed'));
+  }
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  toggle.addEventListener('click',()=>setMode(body.classList.contains('closed')?'docked':'closed'));
+  document.getElementById('close').addEventListener('click',()=>{setMode('closed');toggle.focus();});
+  document.querySelectorAll('.ask').forEach(b=>b.addEventListener('click',()=>{setMode('docked');const t=document.getElementById('q');t.value='¿Cómo funciona '+b.closest('tr').firstChild.firstChild.textContent.trim()+'?';t.focus();}));
+  document.getElementById('annot').addEventListener('change',e=>body.classList.toggle('no-annot',!e.target.checked));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!body.classList.contains('closed')){setMode('closed');toggle.focus();}});
+</script>
+</body>
+</html>

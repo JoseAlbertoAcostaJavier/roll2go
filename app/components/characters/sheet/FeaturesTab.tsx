@@ -167,7 +167,7 @@ export default function FeaturesTab({ groups, entries, featureUses, characterId,
             key={s.id}
             id={`rasgos:${s.id}`}
             title={s.title}
-            className="animate-fade-up"
+            className="animate-rise"
             showFor={{ param: "seccion", values: ["todo", s.id], known: sectionIds }}
             rows={[...(of(s.id)?.groups ?? []).flatMap((g, n) => rowsOf(g, n)), ...customRows(s.id)]}
             add={{ kind: "feature", group: s.id }}

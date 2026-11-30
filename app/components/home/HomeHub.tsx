@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, Plus, UserCheck, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, Plus, UserCheck, UserPlus } from "lucide-react";
 import CampaignInvites from "@/app/components/campaigns/CampaignInvites";
 import JoinByCode from "@/app/components/campaigns/JoinByCode";
 import NextSessionCard from "@/app/components/campaigns/NextSessionCard";
@@ -9,6 +9,7 @@ import FeatureCards, { type Feature } from "@/app/components/home/FeatureCards";
 import HubHero from "@/app/components/home/HubHero";
 import { HOME_IMAGES } from "@/app/components/home/homeImages";
 import PlatformUpdates from "@/app/components/home/PlatformUpdates";
+import ScheduleSessionPicker from "@/app/components/home/ScheduleSessionPicker";
 import SystemsGrid from "@/app/components/layout/SystemsGrid";
 import { glassButton, secondaryButton } from "@/app/components/ui/formStyles";
 import type { HomeData } from "@/lib/shared/home";
@@ -204,7 +205,7 @@ function NextSession({ home, userId }: { home: Home; userId: string }) {
 }
 
 function NoSession({ home }: { home: Home }) {
-  const directed = home.campaigns.find((c) => c.mine) ?? null;
+  const directed = home.directedCampaigns.length > 0;
   return (
     <section aria-labelledby="home-session" className="mx-auto mt-14 max-w-320 px-5 sm:mt-16">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-line bg-panel p-5 sm:p-6">
@@ -215,16 +216,16 @@ function NoSession({ home }: { home: Home }) {
           <h2 id="home-session" className={h2}>Todavía no hay sesiones programadas</h2>
           <p className="mt-0.5 text-sm text-muted">
             {directed
-              ? "Fija la próxima partida y tu grupo podrá confirmar si asiste."
+              ? home.directedCampaigns.length > 1
+                ? "Elige en qué campaña fijar la próxima partida y tu grupo podrá confirmar si asiste."
+                : "Fija la próxima partida y tu grupo podrá confirmar si asiste."
               : home.totals.campaigns
                 ? "Cuando tu DM fije la próxima partida, la verás aquí."
                 : "Crea una campaña para dirigir o únete a una con el código de tu DM."}
           </p>
         </div>
         {directed ? (
-          <Link href={`/campaigns/${directed.id}#proxima-sesion`} className={`${secondaryButton} px-4 py-2 text-sm`}>
-            <CalendarPlus size={16} aria-hidden="true" /> Fijar sesión en {directed.name}
-          </Link>
+          <ScheduleSessionPicker campaigns={home.directedCampaigns} />
         ) : home.totals.campaigns ? (
           <Link href="/campaigns" className={`${secondaryButton} px-4 py-2 text-sm`}>
             Ver mis campañas

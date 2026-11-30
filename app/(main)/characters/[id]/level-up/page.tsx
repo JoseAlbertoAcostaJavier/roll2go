@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/server/auth/currentUser";
+import { characterLine } from "@/lib/server/chat/panelData";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { OUTDATED_SHEET_ERROR, loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { campaignRefOf } from "@/lib/server/characters/queries";
 import { getEntries, listEntries, listMasteryWeapons, type CatalogEntry } from "@/lib/server/catalog/catalog";
+import { bookKeysOf } from "@/lib/server/catalog/books";
+import { classHref } from "@/lib/rules/catalog/slugs";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { MAX_LEVEL } from "@/lib/rules/dnd2024/levels/validateLevel";
@@ -57,7 +60,8 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
   const usable = (r: Ref) => books.includes(r.book);
 
   // Clases completas (descripción e identificador) y el nivel de clase que ganaría cada una
-  const classes = await getEntries(classOptions.map((o) => o.ref));
+  const [classes, keys] = await Promise.all([getEntries(classOptions.map((o) => o.ref)), bookKeysOf(books)]);
+  const classHrefs = Object.fromEntries(classes.map((k) => [refKey(k.ref), classHref(c.systemId, k, keys)]));
   const summary = summarizeClasses(sheet.levels);
   const nextLevel = (ref: Ref) => (summary.find((s) => refKey(s.class.ref) === refKey(ref))?.level ?? 0) + 1;
   const dataOf = (e: CatalogEntry) => e.data as ClassData;
@@ -103,6 +107,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
       <AssistantContextScope
         scope={{
           mode: "character", stage: "level-up", characterId: id, systemId: c.systemId, title: c.name,
+          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
           ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
         }}
       />
@@ -110,7 +115,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
         characterId={id}
         characterName={c.name}
         campaignId={c.campaign ? String(c.campaign) : null}
-        systemId={c.systemId}
+        classHrefs={classHrefs}
         sheet={plain(sheet)}
         entries={plain([...all.values()])}
         classes={plain(classOptions.map((o) => o.ref))}

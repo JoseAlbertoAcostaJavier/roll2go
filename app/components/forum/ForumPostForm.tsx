@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import BbcodeEditor from "@/app/components/ui/BbcodeEditor";
 import { errorClass, field, labelClass, primaryButton } from "@/app/components/ui/formStyles";
-import { MAX_CONTENT, MAX_TITLE } from "@/lib/shared/forum";
+import { DEFAULT_CATEGORY, FORUM_CATEGORIES, MAX_CONTENT, MAX_TITLE, type ForumCategory } from "@/lib/shared/forum";
 
 type Props = {
   campaignId: string;
@@ -13,7 +13,7 @@ type Props = {
   parent?: string; // respuesta nueva: id del mensaje principal
   replyTo?: string; // respuesta nueva: id de la respuesta concreta a la que se contesta
   editId?: string; // si existe, se edita ese mensaje
-  initial?: { title: string; content: string };
+  initial?: { title: string; content: string; category?: ForumCategory };
   onDone?: () => void; // cierra el formulario cuando está dentro de un mensaje
   onPosted?: () => void; // respuesta publicada (sin botón «Cancelar»: el editor del hilo sigue abierto)
 };
@@ -24,6 +24,8 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
   const editing = !!editId;
   const [title, setTitle] = useState(initial?.title ?? "");
   const [content, setContent] = useState(initial?.content ?? "");
+  // De qué trata el tema (solo en mensajes principales): ayuda al Asistente de Rol a distinguir reglas, lore o resúmenes
+  const [category, setCategory] = useState<ForumCategory>(initial?.category ?? DEFAULT_CATEGORY);
   const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,7 +47,9 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
           method: editing ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            editing ? { title: title.trim(), content } : { title: title.trim(), content, parent, replyTo },
+            editing
+              ? { title: title.trim(), content, ...(kind === "post" ? { category } : {}) }
+              : { title: title.trim(), content, parent, replyTo, ...(kind === "post" ? { category } : {}) },
           ),
         },
       );
@@ -91,6 +95,25 @@ export default function ForumPostForm({ campaignId, kind, parent, replyTo, editI
             className={field}
           />
           {errors.title && <p className={errorClass} role="alert">{errors.title}</p>}
+        </div>
+      )}
+
+      {kind === "post" && (
+        <div>
+          <label htmlFor={`${uid}-category`} className={labelClass}>Tipo de tema</label>
+          <select
+            id={`${uid}-category`}
+            value={category}
+            onChange={(e) => setCategory(e.target.value as ForumCategory)}
+            aria-describedby={`${uid}-category-help`}
+            className={`${field} sm:max-w-xs`}
+          >
+            {FORUM_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          <p id={`${uid}-category-help`} className="mt-1 text-xs text-muted">
+            Ayuda a encontrarlo y al Asistente de Rol a distinguir reglas, trasfondo y resúmenes. Lo que escribe un jugador no
+            es oficial hasta que el DM lo marca.
+          </p>
         </div>
       )}
 

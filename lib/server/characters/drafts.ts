@@ -4,6 +4,7 @@ import "server-only";
 import { connectDB } from "@/lib/models/mongodb";
 import { Campaign } from "@/lib/models/Campaign";
 import { CharacterDraft } from "@/lib/models/CharacterDraft";
+import { adoptCreationConversation } from "@/lib/server/chat/history";
 import { isValidId } from "@/lib/server/ids";
 import { fail, invalid, type Failure, type Result } from "@/lib/server/result";
 import { system as rpgSystems } from "@/lib/utils/systems";
@@ -88,6 +89,8 @@ export async function createDraft(userId: string, input: DraftInput): Promise<Re
   if ((await CharacterDraft.countDocuments({ owner: userId })) >= MAX_DRAFTS)
     return fail(400, `Tienes ${MAX_DRAFTS} borradores: termina o descarta alguno para guardar más.`);
   const doc = await CharacterDraft.create({ owner: userId, ...checked.fields });
+  // Lo que se hablara con el asistente antes de guardar pasa a ser la conversación de este borrador
+  await adoptCreationConversation(userId, String(checked.fields.systemId), checked.fields.campaign ? String(checked.fields.campaign) : null, String(doc._id));
   return { ok: true, id: String(doc._id), updatedAt: (doc.updatedAt ?? new Date()).toISOString() };
 }
 

@@ -71,7 +71,7 @@ const FIELDS_OF: Record<ProfileSection, (keyof Errors)[]> = {
   privacidad: [],
 };
 
-const block = "scroll-mt-24 rounded-xl border border-line bg-panel p-5 sm:p-6";
+const block = "scroll-mt-24 border-t border-line pt-6";
 const blockTitle = "font-heading text-xl font-bold text-fg";
 const blockHint = "mt-1 mb-5 text-sm text-muted";
 
@@ -339,7 +339,6 @@ export default function ProfileForm({
       onFocusChange={framing ? (f) => set("bannerFocus", f) : undefined}
     />
   );
-  const current = PROFILE_SECTIONS.find((s) => s.id === section)!;
 
   return (
     <form onSubmit={handleSubmit} noValidate>
@@ -363,17 +362,13 @@ export default function ProfileForm({
         </ul>
       </nav>
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          <span className="font-semibold text-fg">{current.label}</span>
-          {PROFILE_SECTIONS.some((s) => s.id !== section && changed(s.id)) && (
-            <> · También tienes cambios en {PROFILE_SECTIONS.filter((s) => s.id !== section && changed(s.id)).map((s) => s.label.toLowerCase()).join(", ")}.</>
-          )}
+      {/* Los apartados se ven de uno en uno: si hay cambios en otros, se recuerda aquí para no perderlos de vista */}
+      {PROFILE_SECTIONS.some((s) => s.id !== section && changed(s.id)) && (
+        <p role="status" className="mb-5 text-sm text-muted">
+          También tienes cambios sin guardar en{" "}
+          {PROFILE_SECTIONS.filter((s) => s.id !== section && changed(s.id)).map((s) => s.label.toLowerCase()).join(", ")}.
         </p>
-        <Link href="/profile?as=public" className={secondaryButtonSm}>
-          <Eye size={15} aria-hidden="true" /> Ver como visitante
-        </Link>
-      </div>
+      )}
 
       {/* 1. Información pública */}
       {section === "publico" && (

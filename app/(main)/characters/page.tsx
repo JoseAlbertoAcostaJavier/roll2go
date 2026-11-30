@@ -11,6 +11,8 @@ import DraftCard from "@/app/components/characters/DraftCard";
 import DraftCarousel from "@/app/components/characters/DraftCarousel";
 import NewCharacterDialog from "@/app/components/characters/creator/NewCharacterDialog";
 import ListFilters from "@/app/components/ui/ListFilters";
+import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
+import { SECTION_ART } from "@/app/components/home/homeImages";
 
 export const metadata: Metadata = { title: "Mis personajes" };
 
@@ -51,27 +53,15 @@ export default async function CharactersPage({
   const systems = rpgSystems.map((s) => ({ id: s.id, name: s.name, creator: s.creator }));
 
   return (
-    <div className="mx-auto max-w-320 px-5 py-10">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold text-fg">Mis personajes</h1>
-        <NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} />
-      </div>
-
-      {/* Personajes a medio crear, guardados en la cuenta (no se mezclan con los filtros de estado) */}
-      {drafts.length > 0 && !q && (
-        <section aria-labelledby="drafts-title" className="mb-10">
-          <DraftCarousel
-            title={
-              <h2 id="drafts-title" className="flex items-center gap-2 font-heading text-lg font-bold text-fg">
-                Borradores
-                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">{drafts.length}</span>
-              </h2>
-            }
-          >
-            {drafts.map((d) => <DraftCard key={d.id} draft={{ ...d, href: draftHref(d) }} />)}
-          </DraftCarousel>
-        </section>
-      )}
+    <>
+      <PageHeader
+        variant="banner"
+        art={SECTION_ART.characters}
+        title="Mis personajes"
+        description="Tus héroes y villanos, listos para la mesa: consulta su ficha, súbelos de nivel o empieza uno nuevo."
+        actions={<NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} defaultOpen={first(sp.nuevo) === "1"} />}
+      />
+      <PageShell afterBanner>
 
       <ListFilters
         // Sin caja alrededor: el campo y los chips ya delimitan la zona; una línea la separa de las tarjetas
@@ -141,6 +131,24 @@ export default async function CharactersPage({
           Se muestran {LIST_LIMIT} de {counts[status]}. Busca por nombre para encontrar el resto.
         </p>
       )}
-    </div>
+      {/* Personajes a medio crear, guardados en la cuenta (no se mezclan con los filtros de estado). Van después de los
+          personajes: abrir una ficha es la tarea principal de esta página (auditoría UI/UX 30-11, CHAR-01) */}
+      {drafts.length > 0 && !q && (
+        <section aria-labelledby="drafts-title" className="mt-12">
+          <DraftCarousel
+            title={
+              <h2 id="drafts-title" className="flex items-center gap-2 font-heading text-lg font-bold text-fg">
+                Borradores
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">{drafts.length}</span>
+              </h2>
+            }
+          >
+            {drafts.map((d) => <DraftCard key={d.id} draft={{ ...d, href: draftHref(d) }} />)}
+          </DraftCarousel>
+        </section>
+      )}
+
+      </PageShell>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { HomebrewEntry } from "@/lib/models/HomebrewEntry";
 import { bbcodeToText } from "@/lib/utils/bbcode";
 import { pickRelevant } from "@/lib/utils/relevance";
 import { booksByIds, coreBookIds } from "@/lib/server/catalog/books";
+import { categoryLabel } from "@/lib/shared/forum";
 
 /* Contexto de una campaña para el Asistente de Rol (fase 3 del asistente contextual).
 
@@ -41,7 +42,15 @@ type LogDoc = {
   _id: unknown; author: unknown; title: string; content: string; visibility: "public" | "private";
   kind?: "session" | "note"; sessionNumber?: number; playedAt?: Date; createdAt?: Date;
 };
-type ForumDoc = { _id: unknown; author: unknown; parent: unknown; title?: string; content: string; pinned?: boolean; createdAt?: Date };
+type ForumDoc = {
+  _id: unknown; author: unknown; parent: unknown; title?: string; content: string; pinned?: boolean; createdAt?: Date;
+  category?: string; isCanonical?: boolean;
+};
+
+/** Filtro del homebrew que ve un jugador: el de todos y el de los miembros elegidos si está entre ellos. */
+export const homebrewVisibleTo = (user: mongoose.Types.ObjectId) => ({
+  $or: [{ visibility: "players" }, { visibility: "selected", visibleTo: user }],
+});
 type CharacterDoc = {
   name: string; owner: unknown; campaignStatus?: string;
   sheet?: { version?: number; classes?: { name: string; level: number }[]; classesSummary?: { class: { name: string }; level: number }[] };
@@ -75,8 +84,8 @@ export async function loadCampaignContext(userId: string, campaignId: string, qu
   const [homebrew, log, threads, characters, dm] = await Promise.all([
     HomebrewEntry.find({
       campaign: campaign._id,
-      // Los jugadores no reciben las entradas del DJ
-      ...(isDm ? {} : { visibility: "players" }),
+      // Los jugadores no reciben las entradas del DJ; las de miembros elegidos, solo si está entre ellos
+      ...(isDm ? {} : homebrewVisibleTo(me)),
     })
       .sort({ kind: 1, name: 1 })
       .limit(200)
@@ -89,8 +98,9 @@ export async function loadCampaignContext(userId: string, campaignId: string, qu
       .sort({ createdAt: -1 })
       .limit(LOG_LIMIT)
       .lean<LogDoc[]>(),
+    // Los temas oficiales primero: son canon de la campaña
     ForumPost.find({ campaign: campaign._id, parent: null })
-      .sort({ pinned: -1, lastActivityAt: -1 })
+      .sort({ isCanonical: -1, pinned: -1, lastActivityAt: -1 })
       .limit(FORUM_THREADS)
       .lean<ForumDoc[]>(),
     Character.find({
@@ -125,7 +135,7 @@ export async function loadCampaignContext(userId: string, campaignId: string, qu
 
   // Homebrew aprobado por el DM (lo crea él): reglas de la casa y contenido propio
   const brew = pickRelevant(
-    homebrew.map((e) => `[${clean(e.kind)}${e.visibility === "dm" ? ", solo DM" : ""}] ${clean(e.name)}: ${shorten(clean(e.content))}`),
+    homebrew.map((e) => `[${clean(e.kind)}${e.visibility === "dm" ? ", solo DM" : e.visibility === "selected" ? ", solo algunos miembros" : ""}] ${clean(e.name)}: ${shorten(clean(e.content))}`),
     (t) => t,
     question,
     BUDGET.homebrew,
@@ -152,7 +162,7 @@ export async function loadCampaignContext(userId: string, campaignId: string, qu
   const threadItems = threads.map((t) => {
     const own = replies.filter((r) => String(r.parent) === String(t._id)).slice(0, 5).reverse();
     const lines = [
-      `${clean(t.title) || "Sin título"} (autor=${role(t.author)}${t.pinned ? ", fijado" : ""}, ${day(t.createdAt)}): ${shorten(clean(bbcodeToText(t.content)), 500)}`,
+      `${clean(t.title) || "Sin título"} (autor=${role(t.author)}, tipo=${categoryLabel(t.category).toLowerCase()}, oficial=${t.isCanonical ? "sí" : "no"}${t.pinned ? ", fijado" : ""}, ${day(t.createdAt)}): ${shorten(clean(bbcodeToText(t.content)), 500)}`,
       ...own.map((r) => `- respuesta (autor=${role(r.author)}): ${shorten(clean(bbcodeToText(r.content)), 300)}`),
     ];
     return `<hilo>\n${lines.join("\n")}\n</hilo>`;

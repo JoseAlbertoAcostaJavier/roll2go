@@ -3,7 +3,7 @@ import mongoose, { Schema } from "mongoose";
 /* Conversación del Asistente de Rol de un usuario en un contexto (fase 6 del asistente contextual).
 
    `key` la calcula el servidor a partir del contexto ya autorizado («general:dnd-2024», «character:<id>»,
-   «character:<id>:teorico», «creation:dnd-2024:<campaña>», «campaign:<id>»): nunca la manda el navegador. Al leer se
+   «character:<id>:teorico», «creation:dnd-2024:<campaña>», «creation:dnd-2024:<campaña>:<borrador>», «campaign:<id>»): nunca la manda el navegador. Al leer se
    vuelve a autorizar el contexto: si el usuario pierde el acceso (expulsado de la campaña, personaje ajeno), no recibe
    el historial aunque siga guardado.
 
@@ -39,6 +39,8 @@ const AssistantConversationSchema = new Schema(
     systemId: { type: String, required: true },
     character: { type: Schema.Types.ObjectId, ref: "Character" },
     campaign: { type: Schema.Types.ObjectId, ref: "Campaign" },
+    // Borrador del creador al que pertenece (clave «creation:<sistema>:<campaña>:<borrador>»), para titularla en el listado
+    draft: { type: Schema.Types.ObjectId, ref: "CharacterDraft" },
     messages: { type: [MessageSchema], default: [] },
     expiresAt: { type: Date, required: true },
   },

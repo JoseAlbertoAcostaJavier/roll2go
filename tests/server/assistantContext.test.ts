@@ -85,6 +85,12 @@ describe("resolveAssistantContext: modo general", () => {
   it("sin sistema válido pide elegirlo", async () => {
     expect(await resolve({ mode: "general", systemId: "inventado" }, null)).toEqual({ ok: false, status: 400, error: CONTEXT_ERRORS.noSystem });
   });
+
+  it("sin sistema se puede preguntar en el modo general (dudas de rol o de Roll2Go), sin sistema efectivo", async () => {
+    expect(await resolve({ mode: "general" }, null)).toEqual({
+      ok: true, context: { mode: "general", systemId: "", systemName: "", locked: false, isDm: false },
+    });
+  });
 });
 
 describe("resolveAssistantContext: campaña", () => {

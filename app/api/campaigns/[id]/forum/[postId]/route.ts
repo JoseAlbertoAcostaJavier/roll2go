@@ -7,8 +7,8 @@ import { readJsonObject } from "@/lib/server/requestBody";
 
 type Ctx = { params: Promise<{ id: string; postId: string }> };
 
-/* PATCH: editar el contenido (solo su autor) o fijar/desfijar un hilo (solo el DM).
-   Body: { title?, content } o { pinned: boolean } */
+/* PATCH: editar el contenido (solo su autor), fijar/desfijar un hilo o marcarlo como contenido oficial (solo el DM).
+   Body: { title?, content, category? }, { pinned: boolean } o { canonical: boolean } */
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const { id, postId } = await params;
   const ctx = await requireMember(req, id);
@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const limited = await rateLimit("forum_edit", ctx.session.id, 60, 60 * 60);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
-  let body: { title?: unknown; content?: unknown; pinned?: unknown };
+  let body: { title?: unknown; content?: unknown; category?: unknown; pinned?: unknown; canonical?: unknown };
   try {
     body = await readJsonObject(req);
   } catch {
@@ -26,6 +26,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   const result = await editForumPost(ctx, postId, body);
   if (!result.ok) return failureResponse(result);
+  if (result.canonical !== undefined) return NextResponse.json({ canonical: result.canonical });
   return NextResponse.json(result.pinned === undefined ? { ok: true } : { pinned: result.pinned });
 }
 

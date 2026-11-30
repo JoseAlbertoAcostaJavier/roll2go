@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageHeader from "@/app/components/ui/PageHeader";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import CampaignForm from "@/app/components/campaigns/CampaignForm";
 import DeleteCampaign from "@/app/components/campaigns/DeleteCampaign";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -23,10 +22,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href={`/campaigns/${id}`} className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">
-        <ChevronLeft size={16} aria-hidden="true" /> Volver a la campaña
-      </Link>
-      <h1 className="mb-6 font-heading text-3xl font-extrabold">Ajustes de la campaña</h1>
+      <PageHeader back={{ href: `/campaigns/${id}`, label: "Volver a la campaña" }} title="Ajustes de la campaña" />
 
       <CampaignForm
         mode="edit"

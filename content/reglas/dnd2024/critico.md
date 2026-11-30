@@ -1,4 +1,5 @@
 ---
+type: rule-summary
 title: Golpe crítico
 status: published
 keywords: crítico, golpe crítico, 20 natural, pifia, 1 natural

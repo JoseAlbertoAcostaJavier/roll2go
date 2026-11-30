@@ -1,5 +1,6 @@
 import "server-only";
 // Participantes de una campaña: expulsar o abandonar, borrar las notas de quien ya no está y desbloquear.
+import { HomebrewEntry } from "@/lib/models/HomebrewEntry";
 import { Campaign } from "@/lib/models/Campaign";
 import { CampaignLogEntry } from "@/lib/models/CampaignLogEntry";
 import { Character } from "@/lib/models/Character";
@@ -34,6 +35,8 @@ export async function removeMember(
         : { $pull: { members: userId } },
     );
     if (result.modifiedCount === 0) return notFound();
+    // Deja de estar entre los miembros elegidos del homebrew de la campaña (pierde ese acceso aunque vuelva a entrar)
+    await HomebrewEntry.updateMany({ campaign: ctx.campaign._id, visibleTo: userId }, { $pull: { visibleTo: userId } });
     // Sus personajes (aprobados o pendientes) siguen existiendo, pero sin campaña
     await Character.updateMany(
       { campaign: ctx.campaign._id, owner: userId },

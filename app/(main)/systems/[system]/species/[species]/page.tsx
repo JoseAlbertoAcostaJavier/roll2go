@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronLeft, GitBranch, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { coreBookIds } from "@/lib/server/catalog/books";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
 import { entryIdOf, lineagesOf, pickEntryById } from "@/lib/rules/catalog/catalogPages";
+import { findBySlug, keptQuery, speciesHref } from "@/lib/rules/catalog/slugs";
 import { creatureTypeName } from "@/lib/rules/dnd2024/optionFilters";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { metersText, sizeName } from "@/lib/rules/dnd2024/sheet/labels";
@@ -28,9 +29,14 @@ async function load({ params, searchParams }: Props) {
   const [{ system, species: raw }, sp] = await Promise.all([params, searchParams]);
   const user = await getCurrentUser();
   const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
-  const [all, core] = await Promise.all([listFullEntries(books, "species"), coreBookIds()]);
-  const entry = pickEntryById(all, "species", decodeURIComponent(raw), first(sp.book) ?? null, core);
-  return { system, books, entry };
+  const [all, core, keys] = await Promise.all([listFullEntries(books, "species"), coreBookIds(), bookKeysOf(books)]);
+  const slug = decodeURIComponent(raw);
+  const book = first(sp.book) ?? null;
+  // Por su dirección («draconido», «xge-…»); si no, la de antes (id en inglés y `?book=`), que redirige a la nueva
+  const match = book ? null : findBySlug(all, slug, keys, core);
+  const entry = match?.entry ?? pickEntryById(all, "species", slug, book, core);
+  const canonical = entry ? speciesHref(system, entry, keys) : "";
+  return { system, sp, books, entry, canonical, redirect: !!entry && !match?.canonical };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -40,8 +46,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 // Detalle de una especie: arriba, su presentación, todos sus rasgos y sus datos de juego; abajo, si los tiene, sus legados
 export default async function SpeciesPage(props: Props) {
-  const { system, books, entry } = await load(props);
+  const { system, sp, books, entry, canonical, redirect } = await load(props);
   if (!entry) notFound();
+  if (redirect) permanentRedirect(`${canonical}${keptQuery(sp)}`);
   const data = entry.data as SpeciesData;
   const name = entry.nameEs ?? entry.name;
   const speciesId = entryIdOf(entry.ref.key);
@@ -56,7 +63,7 @@ export default async function SpeciesPage(props: Props) {
   const tabs: TabDef[] = lineages.length ? [{ id: "legados", label: "Legados", icon: GitBranch }] : [];
   const portrait = portraitSrc("species", speciesId);
   const base = `/systems/${encodeURIComponent(system)}`;
-  const here = `${base}/species/${encodeURIComponent(speciesId)}?book=${encodeURIComponent(entry.ref.book)}`;
+  const here = canonical;
 
   return (
     <div className="mx-auto max-w-300 px-5 py-10">

@@ -107,18 +107,18 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
 
       <TableBar d={d} show={show} />
 
-      <div className="grid animate-fade-up items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid animate-rise items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <SheetHeader key={headerKey} {...header} initiative={d.initiative} proficiencyBonus={d.proficiencyBonus} inspiration={status.heroicInspiration} show={show} />
         <HpBox d={d} characterId={characterId} isOwner={isOwner} version={version} pools={pools} recoversOther={recoversOther} />
       </div>
 
-      <div className="grid animate-fade-up items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
+      <div className="grid animate-rise items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
         <AbilityStrip d={d} show={show} />
         <CombatBox d={d} show={show} />
       </div>
 
       <div
-        className="grid animate-fade-up grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-[17rem_minmax(0,1fr)_15rem]"
+        className="grid animate-rise grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-[17rem_minmax(0,1fr)_15rem]"
         style={{ animationDelay: "100ms" }}
       >
         <div className={column}>

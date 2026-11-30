@@ -59,6 +59,8 @@ export async function deleteUserData(userId: string) {
     { members: userId },
     { $pull: { members: userId } },
   );
+  // y de los miembros elegidos del homebrew de cualquier campaña
+  await HomebrewEntry.updateMany({ visibleTo: userId }, { $pull: { visibleTo: userId } });
   // y su respuesta a la próxima sesión (también si ya había salido de la campaña)
   await Campaign.updateMany({ "nextSession.rsvp.user": userId }, { $pull: { "nextSession.rsvp": { user: userId } } });
   await CampaignLogEntry.deleteMany({ author: userId });

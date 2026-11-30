@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { coreBookIds } from "@/lib/server/catalog/books";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
 import { classFacets, filterGroups } from "@/lib/rules/dnd2024/optionFilters";
 import { classIdOf, groupByBook } from "@/lib/rules/catalog/catalogPages";
+import { classHref } from "@/lib/rules/catalog/slugs";
 import { ABILITY_ABBR, ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import type { ClassData } from "@/lib/rules/types";
 import { bannerSrc } from "@/lib/utils/icons";
@@ -23,7 +24,7 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
   const { system: id } = await params;
   const user = await getCurrentUser();
   const books = await usableBooks({ userId: user?.id ?? null, systemId: id });
-  const [entries, core] = await Promise.all([listFullEntries(books, "class"), coreBookIds()]);
+  const [entries, core, keys] = await Promise.all([listFullEntries(books, "class"), coreBookIds(), bookKeysOf(books)]);
   const base = `/systems/${encodeURIComponent(id)}`;
 
   const groups: CatalogGroup[] = groupByBook(entries, books, core).map((g) => ({
@@ -33,7 +34,7 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
       const name = e.nameEs ?? e.name;
       const data = e.data as ClassData;
       const classId = classIdOf(e.ref.key);
-      const href = `${base}/classes/${encodeURIComponent(classId)}?book=${encodeURIComponent(e.ref.book)}`;
+      const href = classHref(id, e, keys);
       return {
         key: `${e.ref.book}:${e.ref.key}`,
         search: `${name} ${e.name}`,

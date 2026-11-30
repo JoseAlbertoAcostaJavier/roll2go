@@ -165,7 +165,7 @@ export function StepSection({ step, number, total, active, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <section id={step.id} hidden={!active} aria-labelledby={`${step.id}-title`} className="animate-fade-up rounded-xl border border-line bg-panel p-5 sm:p-7">
+    <section id={step.id} hidden={!active} aria-labelledby={`${step.id}-title`} className="animate-rise rounded-xl border border-line bg-panel p-5 sm:p-7">
       <header className="mb-7">
         {/* En móvil ya lo dice la barra de pasos, bajo los círculos */}
         <p className="hidden text-xs font-medium text-muted md:block">Paso {number} de {total}</p>

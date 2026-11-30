@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import { loadCreatorPage } from "@/lib/server/characters/queries";
@@ -20,6 +20,9 @@ export default async function NewCharacterPage({ searchParams }: { searchParams:
   const campaignId = first(sp.campaign) ?? "";
   const booksParam = (first(sp.books) ?? "").slice(0, 2000);
   const draftId = (first(sp.draft) ?? "").slice(0, 40);
+  // Sin sistema (enlace antiguo o escrito a mano) no hay creador que abrir: «Mis personajes» con el diálogo de
+  // preparación abierto, en vez de un 404 (auditoría UI/UX 30-11, CHAR-07)
+  if (!systemId) redirect("/characters?nuevo=1");
 
   const here = new URLSearchParams({ system: systemId });
   if (campaignId) here.set("campaign", campaignId);

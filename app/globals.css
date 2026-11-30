@@ -49,7 +49,15 @@
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-fade-in: fade-in 0.2s ease-out backwards;
   --animate-pop: pop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  /* Entrada de las superficies de trabajo (ficha, creador, subida de nivel): solo se desplaza, nunca parte de opacidad 0.
+     Con fade-up, el HTML del servidor se pintaba transparente y seguía así mientras la hidratación ocupaba el hilo
+     principal (hasta ~2,7 s en desarrollo): la ficha «no estaba». Auditoría UI/UX 30-11, G-01. */
+  --animate-rise: rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 
+  @keyframes rise {
+    from { transform: translateY(6px); }
+    to { transform: none; }
+  }
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
@@ -127,6 +135,48 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-soft);
     outline-offset: 2px;
+  }
+}
+
+/* Banda de cabecera de las secciones (PageHeader «banner», DESIGN.md §7.6): el mismo fondo, ilustración y sombra que la
+   tarjeta de esa sección en el Inicio, a todo el ancho y con el remate de piedra abajo. Colores por variables
+   (--ph-base, --ph-light, --ph-shade) desde SECTION_ART en homeImages.ts. */
+@layer components {
+  .page-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 88% 0%, var(--ph-light), transparent 70%), var(--ph-base);
+  }
+  /* La ilustración se alinea con el borde derecho del contenido (1280px), no con el de la ventana, y tiene una
+     proporción fija de 2,6:1: así en pantalla completa se ve el personaje de la cabeza al pecho, como en su tarjeta,
+     en lugar de un recorte enorme pegado al borde. */
+  .page-banner__art {
+    position: absolute;
+    z-index: -2;
+    top: 0;
+    bottom: 0;
+    right: max(0px, calc((100% - 80rem) / 2));
+    aspect-ratio: 2.6;
+    max-width: 100%;
+    pointer-events: none;
+    /* Funde la ilustración con el fondo por los lados (a la derecha, por si la ventana es más ancha que el contenido) y
+       por abajo */
+    mask-image: linear-gradient(90deg, transparent, #000 30%, #000 86%, transparent), linear-gradient(0deg, transparent, #000 22%);
+    mask-composite: intersect;
+  }
+  .page-banner__shade {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgb(var(--ph-shade) / 0.94), rgb(var(--ph-shade) / 0.6) 38%, transparent 70%);
+  }
+  /* En móvil el texto ocupa todo el ancho: la ilustración queda detrás, más apagada */
+  @media (max-width: 639px) {
+    .page-banner__shade {
+      background: rgb(var(--ph-shade) / 0.72);
+    }
   }
 }
 
@@ -232,6 +282,7 @@
   :root {
     --animate-fade-up: fade-in 0.15s ease-out backwards;
     --animate-pop: fade-in 0.12s ease-out backwards;
+    --animate-rise: none;
     --animate-pulse: none;
   }
   *, ::before, ::after {

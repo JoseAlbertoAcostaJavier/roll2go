@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownRight, LoaderCircle, Pencil, Pin, PinOff, Reply } from "lucide-react";
+import { BadgeCheck, CornerDownRight, LoaderCircle, Pencil, Pin, PinOff, Reply } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import ForumPostForm from "@/app/components/forum/ForumPostForm";
@@ -10,7 +10,7 @@ import { useForumReply } from "@/app/components/forum/ForumComposer";
 import LocalDate from "@/app/components/ui/LocalDate";
 import Reactions from "@/app/components/forum/Reactions";
 import UserLink from "@/app/components/ui/UserLink";
-import type { ForumMessageData } from "@/lib/shared/forum";
+import { categoryLabel, type ForumMessageData } from "@/lib/shared/forum";
 
 const action =
   "flex min-h-10 items-center gap-1 rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-panel hover:text-fg disabled:opacity-50";
@@ -19,17 +19,18 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const { replyTo } = useForumReply();
-  const [pinning, setPinning] = useState(false);
+  const [pinning, setPinning] = useState<"pin" | "canon" | null>(null);
   const [pinError, setPinError] = useState("");
 
-  async function togglePin() {
+  // Fijar el tema o marcarlo como contenido oficial (solo el DM)
+  async function toggle(what: "pin" | "canon") {
     setPinError("");
-    setPinning(true);
+    setPinning(what);
     try {
       const res = await fetch(`/api/campaigns/${campaignId}/forum/${data.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pinned: !data.pinned }),
+        body: JSON.stringify(what === "pin" ? { pinned: !data.pinned } : { canonical: !data.canonical }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -39,7 +40,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
     } catch {
       setPinError("No se pudo conectar con el servidor.");
     } finally {
-      setPinning(false);
+      setPinning(null);
     }
   }
 
@@ -59,6 +60,16 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
               </>}
             {data.title}
           </h2>
+        )}
+        {data.isRoot && (
+          <p className="mb-2 flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-panel px-2 py-px text-xs font-semibold text-muted">{categoryLabel(data.category)}</span>
+            {data.canonical && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-px text-xs font-bold text-brand-soft" title="El DM lo ha marcado como contenido oficial de la campaña">
+                <BadgeCheck size={12} aria-hidden="true" /> Oficial
+              </span>
+            )}
+          </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
@@ -102,7 +113,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
           campaignId={campaignId}
           kind={data.isRoot ? "post" : "reply"}
           editId={data.id}
-          initial={{ title: data.title ?? "", content: data.content }}
+          initial={{ title: data.title ?? "", content: data.content, category: data.category }}
           onDone={() => setEditing(false)}
         />
       ) : (
@@ -137,8 +148,8 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
                 </button>
               )}
               {data.canPin && (
-                <button type="button" onClick={togglePin} disabled={pinning} className={action}>
-                  {pinning ? (
+                <button type="button" onClick={() => toggle("pin")} disabled={pinning !== null} className={action}>
+                  {pinning === "pin" ? (
                     <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
                   ) : data.pinned ? (
                     <PinOff size={14} aria-hidden="true" />
@@ -146,6 +157,18 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
                     <Pin size={14} aria-hidden="true" />
                   )}
                   {data.pinned ? "Desfijar" : "Fijar"}
+                </button>
+              )}
+              {data.canCanonize && (
+                <button
+                  type="button"
+                  onClick={() => toggle("canon")}
+                  disabled={pinning !== null}
+                  aria-pressed={data.canonical}
+                  className={action}
+                >
+                  {pinning === "canon" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <BadgeCheck size={14} aria-hidden="true" />}
+                  {data.canonical ? "Quitar oficial" : "Marcar como oficial"}
                 </button>
               )}
               {data.canDelete && (

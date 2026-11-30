@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: La ficha del personaje
 section: personajes
 slug: ficha

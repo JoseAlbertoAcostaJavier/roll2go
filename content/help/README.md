@@ -8,6 +8,7 @@ Cabecera de cada artículo:
 
 ```markdown
 ---
+type: platform-help
 title: Crear un personaje
 section: personajes
 slug: crear-personaje
@@ -18,6 +19,8 @@ reviewed: 2026-11-25
 ---
 ```
 
+- `type`: `platform-help` (los resúmenes de `content/reglas` usan `rule-summary`). Un artículo con otro tipo no se usa
+  como ayuda.
 - `status`: solo se usan los `published`.
 - `links`: claves de páginas de `lib/shared/help/routes.ts` (separadas por comas). Solo se enlazan páginas que existen;
   un test comprueba que cada clave existe y que cada ruta tiene su página en `app/`.

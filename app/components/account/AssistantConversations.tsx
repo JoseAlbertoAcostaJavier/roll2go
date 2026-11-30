@@ -4,15 +4,7 @@ import { useState } from "react";
 import { MessageCircle, Trash2 } from "lucide-react";
 import { badge, card, secondaryButton } from "@/app/components/ui/formStyles";
 import { timeAgo } from "@/lib/utils/timeAgo";
-
-export type ConversationRow = {
-  key: string;
-  kind: string;
-  title: string;
-  detail: string;
-  messages: number;
-  updatedAt: string;
-};
+import type { ConversationRow } from "@/lib/shared/assistantPanel";
 
 /* Lista de conversaciones guardadas del Asistente de Rol, con borrado de una (con confirmación en la propia fila) o de
    todas (con confirmación). Borrar es definitivo. */

@@ -114,6 +114,9 @@ export function parseRequestContext(body: Record<string, unknown>): AssistantReq
     if (body.adaptToCampaign === false) out.adaptToCampaign = false;
     // El borrador solo vale en el creador; se valida en la resolución (forma, tamaño y libros)
     if (out.stage === "creation" && body.draft !== undefined) out.draft = body.draft;
+    // Solo da nombre a la conversación (no autoriza nada): un id de 24 hexadecimales o nada
+    const draftId = str(body.draftId);
+    if (out.stage === "creation" && draftId && /^[a-f0-9]{24}$/i.test(draftId)) out.draftId = draftId;
   }
   return out;
 }
@@ -131,6 +134,8 @@ export async function resolveAssistantContext(
   const fail = (status: 400 | 401 | 404, error: string): ContextResult => ({ ok: false, status, error });
 
   if (req.mode === "general") {
+    // Sin sistema también se puede preguntar (dudas generales de rol o de Roll2Go): sin catálogo ni reglas concretas
+    if (!req.systemId) return { ok: true, context: { mode: "general", systemId: "", systemName: "", locked: false, isDm: false } };
     const sys = systemById(req.systemId);
     if (!sys) return fail(400, CONTEXT_ERRORS.noSystem);
     return { ok: true, context: { mode: "general", systemId: sys.id, systemName: sys.name, locked: false, isDm: false } };

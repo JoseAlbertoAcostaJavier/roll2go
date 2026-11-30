@@ -1,4 +1,5 @@
 ---
+type: rule-summary
 title: Concentración
 status: published
 keywords: concentración, concentrarse, perder la concentración, mantener un conjuro, salvación de constitución

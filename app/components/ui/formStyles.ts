@@ -9,8 +9,8 @@ export const card = "rounded-xl border border-line bg-panel p-5 sm:p-6";
 export const sheetCard = "rounded-xl border border-line bg-panel p-4 sm:p-6";
 export const cardTitle =
   "mb-4 font-heading text-xl font-bold";
-/** h1 de una página («Mis personajes», «Clases»…). */
-export const pageTitle = "font-heading text-3xl font-extrabold text-fg";
+/** h1 de una página, con el tamaño de PageHeader «standard» (32px). Mejor usar PageHeader directamente. */
+export const pageTitle = "font-heading text-[2rem] font-extrabold leading-tight text-fg";
 
 /** La acción principal de la zona: la única en rojo (la regla del dado único). */
 export const primaryButton =

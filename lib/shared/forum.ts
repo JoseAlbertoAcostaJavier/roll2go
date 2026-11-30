@@ -26,6 +26,23 @@ export function reactionWho(r: { count: number; mine: boolean; names: string[] }
 export const LIKE = "👍";
 export const REACTION_EMOJIS: string[] = REACTIONS.map((r) => r.emoji);
 
+/** De qué trata un tema del foro (las propone la propuesta del asistente: reglas de la casa, lore, resúmenes…). */
+export const FORUM_CATEGORIES = [
+  { id: "discussion", label: "Conversación" },
+  { id: "house-rule", label: "Regla de la casa" },
+  { id: "lore", label: "Trasfondo" },
+  { id: "session-summary", label: "Resumen de sesión" },
+  { id: "npc", label: "PNJ" },
+  { id: "location", label: "Lugar" },
+] as const;
+export type ForumCategory = (typeof FORUM_CATEGORIES)[number]["id"];
+export const DEFAULT_CATEGORY: ForumCategory = "discussion";
+
+/** Categoría válida (lo que no lo es, o falta en los temas antiguos, es «Conversación»). */
+export const forumCategory = (v: unknown): ForumCategory =>
+  FORUM_CATEGORIES.some((c) => c.id === v) ? (v as ForumCategory) : DEFAULT_CATEGORY;
+export const categoryLabel = (v: unknown) => FORUM_CATEGORIES.find((c) => c.id === forumCategory(v))!.label;
+
 export const MAX_TITLE = 120;
 export const MAX_CONTENT = 10000;
 export const THREADS_PER_PAGE = 15;
@@ -42,6 +59,10 @@ export type ForumMessageData = {
   createdAt: string;
   editedAt: string | null;
   pinned: boolean;
+  /** Solo en el mensaje principal. */
+  category: ForumCategory;
+  /** Marcado por el DM como contenido oficial de la campaña (solo el mensaje principal). */
+  canonical: boolean;
   author: UserCard | null;
   authorIsDm: boolean;
   // A quién responde (solo en respuestas dirigidas a otra respuesta). href: enlace si está en la misma página
@@ -50,10 +71,12 @@ export type ForumMessageData = {
   canEdit: boolean;
   canDelete: boolean;
   canPin: boolean;
+  /** Solo el DM y solo en el mensaje principal. */
+  canCanonize: boolean;
 };
 
 // Valida un mensaje del foro (el servidor repite las comprobaciones del navegador)
-export function parseForumBody(body: { title?: unknown; content?: unknown }, isRoot: boolean) {
+export function parseForumBody(body: { title?: unknown; content?: unknown; category?: unknown }, isRoot: boolean) {
   const title = isRoot && typeof body.title === "string" ? cleanText(body.title).replace(/\s+/g, " ").trim() : "";
   const content = typeof body.content === "string" ? cleanText(body.content).trim() : "";
 
@@ -64,5 +87,7 @@ export function parseForumBody(body: { title?: unknown; content?: unknown }, isR
   if (!content) errors.content = "Escribe el mensaje.";
   else if (content.length > MAX_CONTENT) errors.content = `El mensaje es demasiado largo (máximo ${MAX_CONTENT} caracteres).`;
 
-  return { errors, value: { title, content } };
+  // La categoría solo cuenta en el mensaje principal; una que no existe se queda en «Conversación»
+  const category = forumCategory(isRoot ? body.category : undefined);
+  return { errors, value: { title, content, category } };
 }

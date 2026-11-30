@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Lock } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, Lock, Plus } from "lucide-react";
 import type { multiclassRequirementRows } from "@/lib/rules/dnd2024/levels/pendingChoices";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -87,13 +88,50 @@ export default function ClassStep({ options, value, onChange }: {
     </fieldset>
   );
 
+  // La multiclase es la excepción: plegada salvo que ya haya una clase nueva elegida o no haya clase propia que subir.
+  // Abierta, primero las que se pueden coger; las que no cumplen el requisito, en un desplegable aparte
+  // (auditoría UI/UX 30-11, LVL-01: eran 27 tarjetas siempre visibles).
+  const pickedOther = others.some((o) => o.key === value);
+  const [showMulti, setShowMulti] = useState(pickedOther || owned.length === 0);
+  const eligible = others.filter((o) => !o.blocked);
+  const blocked = others.filter((o) => o.blocked);
+  const multiHint =
+    "Empiezas la nueva clase en su nivel 1 y conservas lo que ya tienes. Necesitas 13 o más en la característica principal de cada una de tus clases y de la nueva.";
+
   return (
     <div className="space-y-6">
       {group("Continuar con tu clase actual", owned)}
-      {group(
-        "Añadir una nueva clase (multiclase)",
-        others,
-        "Empiezas la nueva clase en su nivel 1 y conservas lo que ya tienes. Necesitas 13 o más en la característica principal de cada una de tus clases y de la nueva.",
+      {others.length > 0 && owned.length > 0 && !showMulti && (
+        <button
+          type="button"
+          onClick={() => setShowMulti(true)}
+          aria-expanded={false}
+          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong px-4 text-sm font-semibold text-fg transition-colors hover:bg-surface"
+        >
+          <Plus size={16} aria-hidden="true" /> Añadir otra clase (multiclase)
+          <span className="font-normal text-muted">· {eligible.length} {eligible.length === 1 ? "disponible" : "disponibles"}</span>
+        </button>
+      )}
+      {showMulti && (
+        <>
+          {eligible.length > 0
+            ? group("Añadir una nueva clase (multiclase)", eligible, multiHint)
+            : (
+              <div>
+                <p className="font-heading text-base font-bold text-fg">Añadir una nueva clase (multiclase)</p>
+                <p className="mt-1 text-sm text-muted">Ahora mismo no cumples el requisito de ninguna otra clase. {multiHint}</p>
+              </div>
+            )}
+          {blocked.length > 0 && (
+            <details className="group">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+                <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                Clases cuyo requisito no cumples ({blocked.length})
+              </summary>
+              <div className="mt-2">{group("No disponibles", blocked)}</div>
+            </details>
+          )}
+        </>
       )}
     </div>
   );

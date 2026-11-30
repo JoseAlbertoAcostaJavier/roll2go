@@ -228,25 +228,25 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
         <section aria-labelledby="rules-title" className={aside}>
           <h2 id="rules-title" className="mb-3 font-heading font-bold">Reglas de mesa</h2>
           <dl className="space-y-3 text-sm">
-            <div className="flex gap-3">
-              <BookOpen size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-              <div>
-                <dt className="font-semibold">Libros</dt>
-                <dd className="text-muted">
-                  {bookNames === null
-                    ? "Todos los libros."
-                    : bookNames.length > 0
-                      ? `Reglas básicas y ${bookNames.join(", ")}.`
-                      : "Solo las reglas básicas."}
-                </dd>
-              </div>
+            {/* Un solo <div> por término, con <dt> y <dd> como hijos directos (estructura válida de <dl>); el icono va
+                dentro del término */}
+            <div>
+              <dt className="flex items-center gap-3 font-semibold">
+                <BookOpen size={16} className="shrink-0 text-muted" aria-hidden="true" /> Libros
+              </dt>
+              <dd className="pl-7 text-muted">
+                {bookNames === null
+                  ? "Todos los libros."
+                  : bookNames.length > 0
+                    ? `Reglas básicas y ${bookNames.join(", ")}.`
+                    : "Solo las reglas básicas."}
+              </dd>
             </div>
-            <div className="flex gap-3">
-              <UserRound size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-              <div>
-                <dt className="font-semibold">Personajes</dt>
-                <dd className="text-muted">{characterText}</dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-3 font-semibold">
+                <UserRound size={16} className="shrink-0 text-muted" aria-hidden="true" /> Personajes
+              </dt>
+              <dd className="pl-7 text-muted">{characterText}</dd>
             </div>
           </dl>
         </section>

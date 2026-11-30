@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const limited = await rateLimit("forum_post", ctx.session.id, 40, 60 * 60);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
-  let body: { title?: unknown; content?: unknown; parent?: unknown; replyTo?: unknown };
+  let body: { title?: unknown; content?: unknown; category?: unknown; parent?: unknown; replyTo?: unknown };
   try {
     body = await readJsonObject(req);
   } catch {

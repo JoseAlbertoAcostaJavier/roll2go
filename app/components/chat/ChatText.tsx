@@ -46,7 +46,7 @@ function List({ ordered, items, ...r }: { ordered: boolean; items: Inline[][] } 
 function InlineText({ parts, ...r }: { parts: Inline[] } & Refs) {
   return parts.map((p, i) =>
     p.bold ? (
-      <strong key={i} className="font-semibold text-fg"><WithRefs text={p.text} {...r} /></strong>
+      <strong key={i} className="font-semibold text-fg/95"><WithRefs text={p.text} {...r} /></strong>
     ) : (
       <WithRefs key={i} text={p.text} {...r} />
     ),

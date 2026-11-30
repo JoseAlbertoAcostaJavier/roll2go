@@ -59,7 +59,7 @@ export default function MasteriesEditor({ characterId, isOwner, allowed, current
   }
 
   return (
-    <section aria-label="Maestría con armas" className="animate-fade-up">
+    <section aria-label="Maestría con armas" className="animate-rise">
       <SectionBar title="Maestría con armas" extra={`${value.length}/${allowed}`}>
         {isOwner && (
           <button

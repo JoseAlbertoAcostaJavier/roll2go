@@ -7,7 +7,9 @@ import PersonMenu from "@/app/components/social/PersonMenu";
 import UserSearch from "@/app/components/social/UserSearch";
 import LfgToggle from "@/app/components/social/LfgToggle";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
-import { pageTitle, secondaryButtonSm } from "@/app/components/ui/formStyles";
+import { secondaryButtonSm } from "@/app/components/ui/formStyles";
+import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
+import { SECTION_ART } from "@/app/components/home/homeImages";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import type { Relation } from "@/lib/shared/users";
 import { socialOverview, type SocialPerson } from "@/lib/server/social/queries";
@@ -44,14 +46,15 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
   const count: Record<Tab, number | null> = { circulo: friends.length, explorar: null, solicitudes: incoming.length };
 
   return (
-    <div className="mx-auto max-w-280 px-4 py-8 sm:px-5 sm:py-10">
-      <header>
-        <h1 className={pageTitle}>Social</h1>
-        <span aria-hidden="true" className="mt-2 block h-0.5 w-10 rounded-full bg-brand" />
-        <p className="mt-3 max-w-[60ch] text-muted">Tu círculo de juego: encuentra jugadores, gestiona tus amistades y escribe a tu grupo.</p>
-      </header>
-
-      <nav aria-label="Apartados de Social" className="mt-6 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <>
+      <PageHeader
+        variant="banner"
+        art={SECTION_ART.social}
+        title="Social"
+        description="Tu círculo de juego: encuentra jugadores, gestiona tus amistades y escribe a tu grupo."
+      />
+      <PageShell afterBanner>
+      <nav aria-label="Apartados de Social" className="overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex min-w-max gap-1">
           {TABS.map(({ id, label, icon: Icon }) => {
             const current = id === tab;
@@ -88,7 +91,8 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
         {tab === "explorar" && <UserSearch initialQuery={first(sp.q) ?? ""} mySystems={favoriteSystems} />}
         {tab === "solicitudes" && <Requests incoming={incoming} outgoing={outgoing} />}
       </div>
-    </div>
+      </PageShell>
+    </>
   );
 }
 

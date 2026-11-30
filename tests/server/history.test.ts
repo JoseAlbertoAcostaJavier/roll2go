@@ -54,6 +54,25 @@ describe("historyKey: la decide el servidor", () => {
     expect(historyKey({ mode: "character", stage: "creation", campaignId: CAMPAIGN }, { ...sheet, character: { stage: "creation", draft: true } }))
       .toBe(`creation:dnd-2024:${CAMPAIGN}`);
   });
+
+  it("en el creador, cada borrador guardado tiene su conversación (auditoría UI/UX, ASIS-02)", () => {
+    const creating: Ctx = { ...sheet, character: { stage: "creation", draft: true } };
+    const a = historyKey({ mode: "character", stage: "creation", draftId: "d00000000000000000000001" }, creating);
+    const b = historyKey({ mode: "character", stage: "creation", draftId: "d00000000000000000000002" }, creating);
+    expect(a).toBe("creation:dnd-2024::d00000000000000000000001");
+    expect(a).not.toBe(b);
+    expect(historyKey({ mode: "character", stage: "creation" }, creating)).toBe("creation:dnd-2024:");
+  });
+});
+
+describe("parseRequestContext: id de borrador", () => {
+  it("solo en el creador y solo si tiene forma de id", async () => {
+    const { parseRequestContext } = await import("@/lib/server/chat/assistantContext");
+    const id = "d00000000000000000000001";
+    expect(parseRequestContext({ mode: "character", stage: "creation", draftId: id })?.draftId).toBe(id);
+    expect(parseRequestContext({ mode: "character", stage: "creation", draftId: "../x" })?.draftId).toBeUndefined();
+    expect(parseRequestContext({ mode: "character", stage: "sheet", characterId: CHAR, draftId: id })?.draftId).toBeUndefined();
+  });
 });
 
 describe("saveTurn y loadHistory", () => {
@@ -90,6 +109,15 @@ describe("GET y DELETE /api/chat/history", () => {
     const res = await GET(req(`mode=campaign&campaignId=${CAMPAIGN}`));
     expect(res.status).toBe(200);
     expect((await res.json()).messages).toHaveLength(1);
+  });
+
+  it("en el creador, pide la conversación del borrador de la dirección", async () => {
+    const DRAFT = "d00000000000000000000001";
+    db.results["AssistantConversation.findOne"] = { messages: [] };
+    const res = await GET(req(`mode=character&stage=creation&systemId=dnd-2024&draftId=${DRAFT}`));
+    expect(res.status).toBe(200);
+    const [[filter]] = db.callsOf("AssistantConversation", "findOne") as [Record<string, unknown>][];
+    expect(filter.key).toBe(`creation:dnd-2024::${DRAFT}`);
   });
 
   it("AC-21: expulsado de la campaña, 404 y ni se consulta ni se borra el historial", async () => {
@@ -129,7 +157,7 @@ describe("listConversations (Ajustes)", () => {
       { key: `character:${FOREIGN_CHAR}`, mode: "character", systemId: "dnd-2024", character: FOREIGN_CHAR, messages: [1, 2], updatedAt: date },
     ];
     db.results["Character.find"] = [
-      { _id: CHAR, name: "Aria", owner: USER },
+      { _id: CHAR, name: "Aria", owner: USER, sheet: { classesSummary: [{ class: { name: "Mago" }, level: 3 }] } },
       { _id: FOREIGN_CHAR, name: "Ajeno", owner: OTHER, campaign: LOST_CAMPAIGN },
     ];
     // Solo sigue siendo miembro de CAMPAIGN (la consulta filtra por miembro)
@@ -137,8 +165,14 @@ describe("listConversations (Ajustes)", () => {
     const list = await listConversations(USER);
     expect(list.map((c) => [c.kind, c.title, c.detail, c.messages])).toEqual([
       ["General", "D&D 5.5 (2024)", "Sin personaje ni campaña", 2],
-      ["Campaña", "Galatea", "D&D 5.5 (2024)", 2],
-      ["Personaje", "Aria", "D&D 5.5 (2024) · opciones teóricas", 4],
+      ["Campaña", "Galatea", "D&D 5.5 (2024) · Jugador", 2],
+      ["Personaje", "Aria", "Mago · D&D 5.5 (2024) · opciones teóricas", 4],
+    ]);
+    // Grupos del historial del panel y dónde se retoma cada una (las generales, en el propio panel)
+    expect(list.map((c) => [c.group, c.href])).toEqual([
+      ["general", null],
+      ["campaign", `/campaigns/${CAMPAIGN}`],
+      ["character", `/characters/${CHAR}`],
     ]);
     const [[campaignFilter]] = db.callsOf("Campaign", "find") as [Record<string, unknown>][];
     expect(String(campaignFilter.members)).toBe(USER);

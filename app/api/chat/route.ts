@@ -9,6 +9,7 @@ import { referencesFor } from "@/lib/server/chat/references";
 import { helpFor, rulesFor } from "@/lib/server/chat/help";
 import { saveTurn } from "@/lib/server/chat/history";
 import { proposeAction } from "@/lib/server/chat/actions";
+import { abilityLines, proposeDraftAbilities } from "@/lib/server/chat/abilityProposal";
 import { TOOL_DEFINITIONS, runToolCall, toolsContext, toolsFor } from "@/lib/rules/dnd2024/assistantTools";
 import { randomInt } from "node:crypto";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
@@ -172,7 +173,8 @@ export async function POST(req: NextRequest) {
   });
 
   // Ayuda de Roll2Go: los artículos pertinentes si la pregunta es sobre la web (o si coinciden mucho con uno)
-  const help = await helpFor(lastQuestion, 2, isHelpQuestion(lastQuestion) ? 3 : 6);
+  const helpQuestion = isHelpQuestion(lastQuestion);
+  const help = await helpFor(lastQuestion, 2, helpQuestion ? 3 : 6);
   // Resúmenes de reglas comprobados del sistema (concentración, salvaciones contra muerte…)
   const rules = await rulesFor(lastQuestion, ctx.systemId);
   // Cálculos y tiradas deterministas de la última pregunta (fase 5); las tiradas, con un generador criptográfico
@@ -182,6 +184,15 @@ export async function POST(req: NextRequest) {
   const proposal = user && ctx.mode === "character" && ctx.character?.id && (stage === "sheet" || stage === "edition")
     ? await proposeAction(user.id, ctx.character.id, lastQuestion).catch((err) => {
         console.warn("Asistente sin propuesta de cambio:", err);
+        return null;
+      })
+    : null;
+
+  // Reparto de características en el creador (imagen 106): se propone ya calculado y solo se aplica si el usuario lo
+  // confirma en el chat (cambia el formulario del borrador; nada se guarda)
+  const abilities = user && ctx.mode === "character" && stage === "creation"
+    ? await proposeDraftAbilities(user.id, ctx, requested.draft, lastQuestion).catch((err) => {
+        console.warn("Asistente sin propuesta de características:", err);
         return null;
       })
     : null;
@@ -204,13 +215,17 @@ export async function POST(req: NextRequest) {
         tools,
         toolCalling: TOOL_CALLING,
         action: proposal ? ("action" in proposal ? { label: proposal.action.label, changes: proposal.action.changes } : { error: proposal.error }) : undefined,
+        abilities: abilities ? { className: abilities.className, lines: abilityLines(abilities) } : undefined,
       }),
       req.signal,
       ctx.systemId,
     );
     // Referencias validadas al compendio: solo entradas reales de los libros que puede usar (fase 4)
     const linked = await referencesFor(reply, {
-      books, systemId: ctx.systemId, retrieved, pages: help.articles.flatMap((a) => a.links),
+      books, systemId: ctx.systemId, retrieved,
+      pages: help.articles.flatMap((a) => a.links.map((l) => ({ ...l, source: a.title }))),
+      // Pregunta sobre la web: sus páginas, también como tarjetas de navegación (rutas del registro verificado)
+      navigate: helpQuestion && help.articles.length > 0,
     });
     // Historial persistente (fase 6): con sesión, la pregunta y la respuesta se guardan en la conversación de ese contexto.
     // Si falla el guardado, la respuesta llega igual
@@ -225,6 +240,7 @@ export async function POST(req: NextRequest) {
       reply: linked.text,
       refs: linked.refs,
       ...(proposal && "action" in proposal ? { action: proposal.action } : {}),
+      ...(abilities ? { abilities } : {}),
     });
   } catch (err) {
     // Cancelada por el panel: nadie espera la respuesta

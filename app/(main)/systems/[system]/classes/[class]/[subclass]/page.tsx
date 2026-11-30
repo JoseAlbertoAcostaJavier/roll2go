@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronLeft, ListOrdered, UserPlus, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { coreBookIds } from "@/lib/server/catalog/books";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { getEntries, listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
-import { entryIdOf, featureSummary, pickSubclassEntry, splitSubclassIntro } from "@/lib/rules/catalog/catalogPages";
+import { classIdOf, featureSummary, pickSubclassEntry, splitSubclassIntro } from "@/lib/rules/catalog/catalogPages";
+import { classHref as classHrefOf, entrySlug, findBySlug, keptQuery, slugify, subclassHref } from "@/lib/rules/catalog/slugs";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ClassData, Ref, SubclassData } from "@/lib/rules/types";
 import { first } from "@/lib/utils/utils";
@@ -27,12 +28,24 @@ async function load({ params, searchParams }: Props) {
   const [{ system, class: rawClass, subclass: rawSub }, sp] = await Promise.all([params, searchParams]);
   const user = await getCurrentUser();
   const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
-  const [subclasses, classes, core] = await Promise.all([listFullEntries(books, "subclass"), listFullEntries(books, "class"), coreBookIds()]);
-  const classId = decodeURIComponent(rawClass);
-  const entry = pickSubclassEntry(subclasses, classId, decodeURIComponent(rawSub), first(sp.book) ?? null, core);
+  const [subclasses, classes, core, keys] = await Promise.all([
+    listFullEntries(books, "subclass"), listFullEntries(books, "class"), coreBookIds(), bookKeysOf(books),
+  ]);
+  const classSlug = decodeURIComponent(rawClass);
+  const subSlug = decodeURIComponent(rawSub);
+  const book = first(sp.book) ?? null;
+  // Por su dirección («guerrero/campeon»): la clase y, entre las subclases de su id, la pedida. Si no, la de antes (ids en
+  // inglés y `?book=`), que redirige a la nueva
+  const cls = book ? null : findBySlug(classes, classSlug, keys, core);
+  const own = cls ? subclasses.filter((s) => !!s.parent && classIdOf(s.parent.key) === classIdOf(cls.entry.ref.key)) : [];
+  const entry = (cls && findBySlug(own, subSlug, keys, core)?.entry) || pickSubclassEntry(subclasses, classSlug, subSlug, book, core);
   // La clase madre: la de su clave (y libro, si lo guarda)
   const parent = entry?.parent ? classes.find((c) => c.ref.key === entry.parent!.key && (!entry.parent!.book || c.ref.book === entry.parent!.book)) ?? null : null;
-  return { system, sp, classId, entry, parent };
+  const classId = entry?.parent ? classIdOf(entry.parent.key) : classSlug;
+  const classPart = parent ? entrySlug(parent, keys) : slugify(classId);
+  const canonical = entry ? subclassHref(system, classPart, entry, keys) : "";
+  const requested = `/systems/${encodeURIComponent(system)}/classes/${classSlug}/${subSlug}`.toLowerCase();
+  return { system, sp, classId, entry, parent, keys, canonical, redirect: !!entry && (!!book || canonical !== requested) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -43,8 +56,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 // Detalle de una subclase: su presentación, de qué clase es y en qué nivel se elige; pestañas con la tabla de los niveles
 // en que da rasgos (y conjuros, si los tiene) y los rasgos completos
 export default async function SubclassPage(props: Props) {
-  const { system, sp, classId, entry, parent } = await load(props);
+  const { system, sp, classId, entry, parent, keys, canonical, redirect } = await load(props);
   if (!entry) notFound();
+  if (redirect) permanentRedirect(`${canonical}${keptQuery(sp)}`);
   const data = entry.data as SubclassData;
   const name = entry.nameEs ?? entry.name;
   const parentData = parent?.data as ClassData | undefined;
@@ -56,8 +70,8 @@ export default async function SubclassPage(props: Props) {
   ];
   const tab = tabs.find((t) => t.id === first(sp.tab))?.id ?? "tabla";
   const base = `/systems/${encodeURIComponent(system)}`;
-  const classHref = `${base}/classes/${encodeURIComponent(classId)}${parent ? `?book=${encodeURIComponent(parent.ref.book)}` : ""}`;
-  const here = `${base}/classes/${encodeURIComponent(classId)}/${encodeURIComponent(entryIdOf(entry.ref.key))}?book=${encodeURIComponent(entry.ref.book)}`;
+  const classHref = parent ? classHrefOf(system, parent, keys) : `${base}/classes/${slugify(classId)}`;
+  const here = canonical;
 
   const refs: Ref[] = [...data.features.map((f) => f.ref), ...data.spells.map((s) => s.ref)];
   const byKey = new Map((await getEntries(refs)).map((e) => [refKey(e.ref), e]));

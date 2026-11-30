@@ -5,7 +5,7 @@ import { loadUserCards } from "@/lib/server/account/userCards";
 import type { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { loadReactions } from "@/lib/server/forum/forumData";
 import { isValidId } from "@/lib/server/ids";
-import { REPLIES_PER_PAGE, THREADS_PER_PAGE, type ForumMessageData } from "@/lib/shared/forum";
+import { REPLIES_PER_PAGE, THREADS_PER_PAGE, forumCategory, type ForumMessageData } from "@/lib/shared/forum";
 import { pageFrom } from "@/lib/utils/utils";
 
 type AccessCampaign = Awaited<ReturnType<typeof getCampaignAccess>>["campaign"];
@@ -19,7 +19,7 @@ export async function listThreads(campaign: AccessCampaign, pageParam: string | 
   const page = pageFrom(pageParam, pages);
 
   const threads = await ForumPost.find(filter)
-    .select("author title pinned createdAt lastActivityAt")
+    .select("author title pinned category isCanonical createdAt lastActivityAt")
     .sort({ pinned: -1, lastActivityAt: -1 })
     .skip((page - 1) * THREADS_PER_PAGE)
     .limit(THREADS_PER_PAGE)
@@ -96,6 +96,8 @@ export async function loadThread(
       createdAt: new Date(p.createdAt).toISOString(),
       editedAt: p.editedAt ? new Date(p.editedAt).toISOString() : null,
       pinned: !!p.pinned,
+      category: forumCategory(p.category),
+      canonical: isRoot && !!p.isCanonical,
       author: cards.get(String(p.author)) ?? null,
       authorIsDm: String(p.author) === dmId,
       replyTo,
@@ -103,6 +105,7 @@ export async function loadThread(
       canEdit: mine,
       canDelete: mine || isDm,
       canPin: isDm && isRoot,
+      canCanonize: isDm && isRoot,
     };
   };
 

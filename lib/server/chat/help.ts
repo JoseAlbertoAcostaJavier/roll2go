@@ -10,14 +10,15 @@ const HELP_DIR = path.join(process.cwd(), "content", "help");
 const RULES_DIR = path.join(process.cwd(), "content", "reglas");
 const caches = new Map<string, Promise<HelpArticle[]>>();
 
-/** Artículos publicados de una carpeta, leídos una vez por proceso (si falla, se reintenta en la siguiente pregunta). */
-function loadDir(dir: string): Promise<HelpArticle[]> {
-  let cached = caches.get(dir);
+/** Artículos publicados de una carpeta, leídos una vez por proceso en producción (si falla, se reintenta en la siguiente pregunta). */
+function loadDir(dir: string, type: string): Promise<HelpArticle[]> {
+  // En desarrollo se releen siempre: así un artículo nuevo o corregido se usa sin reiniciar el servidor
+  let cached = process.env.NODE_ENV === "production" ? caches.get(dir) : undefined;
   if (!cached) {
     cached = (async () => {
       try {
         const files = (await readdir(dir)).filter((f) => /\.md$/i.test(f) && !/^readme\.md$/i.test(f));
-        const parsed = await Promise.all(files.map(async (f) => parseHelpArticle(f, await readFile(path.join(dir, f), "utf8"))));
+        const parsed = await Promise.all(files.map(async (f) => parseHelpArticle(f, await readFile(path.join(dir, f), "utf8"), type)));
         return parsed.filter((a): a is HelpArticle => a !== null);
       } catch (err) {
         if ((err as { code?: string }).code !== "ENOENT") console.warn(`Asistente sin artículos de ${dir}:`, err);
@@ -30,13 +31,13 @@ function loadDir(dir: string): Promise<HelpArticle[]> {
   return cached;
 }
 
-export const loadHelpArticles = () => loadDir(HELP_DIR);
+export const loadHelpArticles = () => loadDir(HELP_DIR, "platform-help");
 
 /** Resúmenes de reglas pertinentes para la pregunta en ese sistema (`content/reglas/dnd2024`…), como bloque de datos. */
 export async function rulesFor(question: string, systemId: string, max = 2): Promise<string> {
   const folder = systemId.replace(/[^a-z0-9]/gi, "");
   if (!folder) return "";
-  return helpContext(pickHelp(await loadDir(path.join(RULES_DIR, folder)), question, max));
+  return helpContext(pickHelp(await loadDir(path.join(RULES_DIR, folder), "rule-summary"), question, max));
 }
 
 /** Artículos pertinentes para la pregunta y su bloque para el prompt (vacío si no hay ninguno). */

@@ -148,6 +148,16 @@ describe("loadHome", () => {
     );
   });
 
+  it("lista todas las campañas que diriges (para elegir dónde fijar la sesión) y los personajes por aprobar en ellas", async () => {
+    mocks.listMyCampaigns.mockResolvedValueOnce({
+      ...(await mocks.listMyCampaigns()),
+      pendingByCampaign: new Map([[C2, 2]]),
+    });
+    const home = await loadHome(ME);
+    expect(home.directedCampaigns).toEqual([{ id: C2, name: "Sin fecha" }]);
+    expect(home.pendingApprovals).toEqual([{ campaignId: C2, campaignName: "Sin fecha", count: 2 }]);
+  });
+
   it("solo mira tus campañas activas y tus personajes activos", async () => {
     await loadHome(ME);
     expect(mocks.listMyCampaigns).toHaveBeenCalledWith(ME, expect.objectContaining({ status: "active", owner: "all" }));

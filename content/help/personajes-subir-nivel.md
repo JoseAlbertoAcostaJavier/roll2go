@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Subir de nivel
 section: personajes
 slug: subir-nivel

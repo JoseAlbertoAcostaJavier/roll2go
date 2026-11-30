@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CircleAlert, LoaderCircle, MailCheck, X } from "lucide-react";
+import { Check, Circle, CircleAlert, CircleCheck, LoaderCircle, MailCheck, X } from "lucide-react";
 import PasswordInput from "@/app/components/ui/PasswordInput";
-import { cardTitle, field, labelClass, primaryButton, successClass } from "@/app/components/ui/formStyles";
+import { cardTitle, errorClass, field, labelClass, primaryButton, successClass } from "@/app/components/ui/formStyles";
 import { USERNAME_RULE, type UsernameCheck } from "@/lib/shared/account";
 import { PASSWORD_MAX_BYTES, passwordError } from "@/lib/shared/authRules";
 
-const card = "rounded-xl border border-line bg-panel p-5 sm:p-6";
+/* Cada apartado es un formulario propio, plano y separado del anterior por una línea (sin cajas apiladas). */
+const card = "border-t border-line py-8 first:border-t-0 first:pt-0";
 
 // Envía un cambio de cuenta a la API y devuelve el resultado, sin romperse si la respuesta no es JSON
 async function send(payload: Record<string, unknown>) {
@@ -138,16 +139,21 @@ function UsernameForm({ username }: { username: string }) {
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ username, email }: { username: string; email: string }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const { loading, error, success, run } = useAction();
   const [localError, setLocalError] = useState("");
-  const tooShort = next.length > 0 && next.length < 8;
   const tooLong = new TextEncoder().encode(next).length > PASSWORD_MAX_BYTES; // bcrypt cuenta bytes, no letras
   const mismatch = confirm.length > 0 && next !== confirm;
-  const matches = confirm.length > 0 && next === confirm && !tooShort && !tooLong;
+  // Requisitos que se van marcando mientras escribes (las mismas reglas que comprueba el servidor)
+  const rule = next ? passwordError(next, { username, email }) : "x";
+  const requirements = [
+    { label: "Al menos 8 caracteres", ok: next.length >= 8 && !tooLong },
+    { label: "Que no sea tu usuario, tu correo ni una de las más usadas", ok: next.length >= 8 && !tooLong && !rule },
+    { label: "Las dos contraseñas coinciden", ok: confirm.length > 0 && next === confirm },
+  ];
   return (
     <form
       noValidate
@@ -156,7 +162,7 @@ function PasswordForm() {
         e.preventDefault();
         setLocalError("");
         if (!current) return setLocalError("Escribe tu contraseña actual.");
-        const invalid = passwordError(next); // las mismas reglas que el registro (el servidor compara además con el nombre)
+        const invalid = passwordError(next, { username, email }); // las mismas reglas que el registro y el servidor
         if (invalid) return setLocalError(invalid);
         if (next !== confirm) return setLocalError("Las contraseñas nuevas no coinciden.");
         run(
@@ -178,21 +184,30 @@ function PasswordForm() {
         <label htmlFor="pw-current" className={labelClass}>Contraseña actual</label>
         <PasswordInput id="pw-current" value={current} onChange={setCurrent} autoComplete="current-password" />
       </div>
-      <div className="mb-4">
-        <label htmlFor="pw-new" className={labelClass}>Contraseña nueva</label>
-        <PasswordInput id="pw-new" value={next} onChange={setNext} autoComplete="new-password" describedBy="pw-new-help" invalid={tooShort || tooLong} />
-        <p id="pw-new-help" aria-live="polite" className={`mt-1 text-xs ${tooShort || tooLong ? "text-danger" : "text-muted"}`}>
-          {tooLong ? "Como mucho 72 caracteres (menos si lleva tildes o emojis)." : tooShort ? `Mínimo 8 caracteres (llevas ${next.length}).` : "Mínimo 8 caracteres."}
-        </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="pw-new" className={labelClass}>Contraseña nueva</label>
+          <PasswordInput id="pw-new" value={next} onChange={setNext} autoComplete="new-password" describedBy="pw-rules" invalid={tooLong} />
+        </div>
+        <div>
+          <label htmlFor="pw-confirm" className={labelClass}>Confirma la contraseña nueva</label>
+          <PasswordInput id="pw-confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" describedBy="pw-rules" invalid={mismatch} />
+        </div>
       </div>
-      <div>
-        <label htmlFor="pw-confirm" className={labelClass}>Confirma la contraseña nueva</label>
-        <PasswordInput id="pw-confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" describedBy="pw-confirm-check" invalid={mismatch} />
-        <p id="pw-confirm-check" aria-live="polite" className="mt-1 min-h-5 text-xs">
-          {mismatch && <span className="inline-flex items-center gap-1 text-danger"><X size={12} aria-hidden="true" /> No coincide con la contraseña nueva.</span>}
-          {matches && <span className="inline-flex items-center gap-1 text-success"><Check size={12} aria-hidden="true" /> Coinciden.</span>}
-        </p>
-      </div>
+      {tooLong && <p className={`${errorClass} text-sm`}>Como mucho 72 caracteres (menos si lleva tildes o emojis).</p>}
+      <ul id="pw-rules" className="mt-4 space-y-2 text-sm">
+        {requirements.map((r) => (
+          <li key={r.label} className={`flex items-center gap-2 ${r.ok ? "text-fg" : "text-muted"}`}>
+            {r.ok ? (
+              <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" />
+            ) : (
+              <Circle size={16} className="shrink-0 text-line-strong" aria-hidden="true" />
+            )}
+            {r.label}
+            <span className="sr-only">{r.ok ? "(cumplido)" : "(pendiente)"}</span>
+          </li>
+        ))}
+      </ul>
       <button type="submit" disabled={loading || !current || !next || !confirm} className={`${primaryButton} mt-4`}>
         {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />} Cambiar contraseña
       </button>
@@ -239,7 +254,8 @@ function EmailForm({ email, pendingEmail }: { email: string; pendingEmail: strin
           </p>
         </div>
       )}
-      <div className="mb-4">
+      <div className="grid gap-x-4 sm:grid-cols-2">
+      <div>
         <label htmlFor="new-email" className={labelClass}>Correo nuevo</label>
         <input id="new-email" type="email" autoComplete="email" value={value} onChange={(e) => setValue(e.target.value)} className={field} aria-invalid={emailInvalid} aria-describedby="new-email-check" />
         <p id="new-email-check" aria-live="polite" className="mt-1 min-h-5 text-xs text-danger">
@@ -249,6 +265,7 @@ function EmailForm({ email, pendingEmail }: { email: string; pendingEmail: strin
       <div>
         <label htmlFor="email-pw" className={labelClass}>Contraseña actual</label>
         <PasswordInput id="email-pw" value={password} onChange={setPassword} autoComplete="current-password" />
+      </div>
       </div>
       <button type="submit" disabled={loading || !value || !password || emailInvalid || value.trim().toLowerCase() === email} className={`${primaryButton} mt-4`}>
         {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />} Cambiar correo
@@ -264,10 +281,10 @@ export default function AccountForms({
   username: string; email: string; pendingEmail: string | null;
 }) {
   return (
-    <div className="space-y-6">
+    <div>
       <UsernameForm username={username} />
       <EmailForm email={email} pendingEmail={pendingEmail} />
-      <PasswordForm />
+      <PasswordForm username={username} email={email} />
     </div>
   );
 }

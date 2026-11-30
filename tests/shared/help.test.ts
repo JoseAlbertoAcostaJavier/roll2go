@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { helpContext, parseHelpArticle, pickHelp, type HelpArticle } from "@/lib/shared/help/articles";
+import { CREATION_STEP_LABELS, suggestionsFor, type AssistantScope } from "@/lib/shared/assistant";
 import { HELP_ROUTES } from "@/lib/shared/help/routes";
 
 // Los artículos reales de content/help
@@ -28,6 +29,13 @@ describe("artículos de ayuda", () => {
   it("no se publica un borrador", () => {
     expect(parseHelpArticle("x.md", "---\ntitle: X\nstatus: draft\n---\nTexto")).toBeNull();
   });
+
+  it("cabecera YAML con `type`: la ayuda no lee resúmenes de reglas ni otros tipos", () => {
+    const article = (type: string) => `---\ntype: ${type}\ntitle: X\nstatus: published\n---\nTexto`;
+    expect(parseHelpArticle("x.md", article("rule-summary"), "platform-help")).toBeNull();
+    expect(parseHelpArticle("x.md", article("platform-help"), "platform-help")?.type).toBe("platform-help");
+    for (const a of articles) expect(a.type, a.slug).toBe("platform-help");
+  });
 });
 
 describe("pickHelp", () => {
@@ -45,10 +53,11 @@ describe("pickHelp", () => {
     expect(pick("¿Cuánto daño hace una bola de fuego?")).toEqual([]);
   });
 
-  it("el bloque lleva el texto y las páginas reales", () => {
+  it("el bloque lleva el texto y el nombre de las páginas reales, sin direcciones (las pone el chat)", () => {
     const text = helpContext(articles.filter((a) => a.slug === "cuenta"));
-    expect(text).toContain('<articulo titulo="Perfil, cuenta y notificaciones">');
-    expect(text).toContain("Cuenta y seguridad (/settings/account)");
+    expect(text).toMatch(/<articulo titulo="Perfil, cuenta y notificaciones" paginas="[^"]*Cuenta y seguridad/);
+    expect(text).toContain("Cuenta y seguridad");
+    expect(text).not.toContain("/settings/account");
   });
 });
 
@@ -62,5 +71,21 @@ describe("resúmenes de reglas (content/reglas/dnd2024)", () => {
     expect(pickHelp(ok, "¿Cómo funciona la concentración?")[0].slug).toBe("concentracion");
     expect(pickHelp(ok, "¿Qué pasa si un personaje llega a 0 puntos de golpe?")[0].slug).toBe("cero-puntos-de-golpe");
     expect(pickHelp(ok, "¿Qué hace Bola de fuego?")).toEqual([]);
+  });
+});
+
+describe("sugerencias del panel", () => {
+  it("las preguntas de rol sugeridas no arrastran artículos de ayuda de la web (umbral de preguntas que no son de ayuda)", () => {
+    const scopes: (AssistantScope | null)[] = [
+      null,
+      { mode: "campaign", campaignId: "c", systemId: "dnd-2024", title: "X", role: "dm" },
+      { mode: "campaign", campaignId: "c", systemId: "dnd-2024", title: "X", role: "player" },
+      { mode: "character", stage: "sheet", characterId: "b", systemId: "dnd-2024", title: "X" },
+      { mode: "character", stage: "level-up", characterId: "b", systemId: "dnd-2024", title: "X" },
+      ...Object.keys(CREATION_STEP_LABELS).map((step): AssistantScope => ({ mode: "character", stage: "creation", systemId: "dnd-2024", title: "X", step })),
+    ];
+    for (const s of scopes.flatMap((scope) => suggestionsFor(scope))) {
+      expect(pickHelp(articles, s, 2, 6).map((a) => a.slug), s).toEqual([]);
+    }
   });
 });

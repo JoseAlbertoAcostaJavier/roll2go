@@ -274,7 +274,7 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
           {...common}
           id="combate:ataques"
           title="Ataques"
-          className="animate-fade-up"
+          className="animate-rise"
           showFor={attacksFor}
           extra={<>Por acción: <span className="font-heading font-bold text-fg">{summary.attacksPerAction}</span></>}
           columns={(
@@ -293,7 +293,7 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
             key={g}
             id={`combate:${g}`}
             title={GROUP_TITLES[g]}
-            className="animate-fade-up"
+            className="animate-rise"
             showFor={groupFor(g)}
             columns={<span className="hidden sm:inline">Detalles</span>}
             rows={groupRows(g, sections.find((s) => s.group === g))}

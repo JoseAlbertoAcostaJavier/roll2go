@@ -4,6 +4,8 @@ import { keywords as wordsOf, relevance } from "@/lib/utils/relevance";
 import { HELP_ROUTES, type HelpRoute } from "./routes";
 
 export type HelpArticle = {
+  /** `platform-help` (ayuda de Roll2Go) o `rule-summary` (content/reglas). Sin `type`, se da por ayuda. */
+  type: string;
   slug: string;
   title: string;
   section: string;
@@ -13,8 +15,9 @@ export type HelpArticle = {
   body: string;
 };
 
-/** Lee un artículo: cabecera entre `---` (una clave por línea) y cuerpo en Markdown. Solo los `published`. */
-export function parseHelpArticle(file: string, raw: string): HelpArticle | null {
+/** Lee un artículo: cabecera entre `---` (una clave por línea) y cuerpo en Markdown. Solo los `published` y, si se pide
+    un tipo (`expectType`), solo los de ese tipo. */
+export function parseHelpArticle(file: string, raw: string, expectType?: string): HelpArticle | null {
   const text = raw.replace(/^﻿/, "").replace(/\r/g, "");
   const fm = /^---\n([\s\S]*?)\n---\n?/.exec(text);
   if (!fm) return null;
@@ -25,8 +28,11 @@ export function parseHelpArticle(file: string, raw: string): HelpArticle | null 
   }
   const body = text.slice(fm[0].length).trim();
   if (meta.status !== "published" || !body || !meta.title) return null;
+  const type = meta.type || "platform-help";
+  if (expectType && type !== expectType) return null;
   const list = (s = "") => s.split(",").map((x) => x.trim()).filter(Boolean);
   return {
+    type,
     slug: meta.slug || file.replace(/\.md$/i, ""),
     title: meta.title,
     section: meta.section || "",
@@ -60,8 +66,11 @@ export function helpContext(articles: HelpArticle[]): string {
   if (!articles.length) return "";
   return articles
     .map((a) => {
-      const pages = a.links.map((l) => `${l.label} (${l.href})`).join(", ");
-      return `<articulo titulo="${clean(a.title).replace(/"/g, "")}">\n${clean(a.body)}${pages ? `\nPáginas: ${pages}` : ""}\n</articulo>`;
+      // Solo el nombre: las direcciones las pone el chat (tarjetas y enlaces verificados); si las ve, el modelo las copia
+      const pages = a.links.map((l) => l.label).join(", ");
+      // Como atributo, no como texto del artículo: si va en el cuerpo, el modelo la copia en la respuesta
+      const attr = pages ? ` paginas="${pages.replace(/"/g, "")}"` : "";
+      return `<articulo titulo="${clean(a.title).replace(/"/g, "")}"${attr}>\n${clean(a.body)}\n</articulo>`;
     })
     .join("\n");
 }

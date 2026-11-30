@@ -101,10 +101,9 @@ export default function NotificationPrefsForm({ initial }: { initial: Prefs }) {
   }
 
   return (
-    <form onSubmit={save} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
-      <h2 className={cardTitle}>Notificaciones por correo</h2>
-      <p className="mb-3 text-sm text-muted">Elige qué avisos quieres recibir también por correo.</p>
-      <p className="mb-5 flex gap-2 rounded-lg border border-line bg-surface p-3 text-sm text-fg">
+    <form onSubmit={save} className="border-t border-line pt-6">
+      <h2 className={cardTitle}>Avisos por correo</h2>
+      <p className="-mt-2 mb-5 flex gap-2 text-sm text-muted">
         <BellRing size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
         Desactivar un correo no quita el aviso: lo seguirás viendo en la campana de notificaciones de Roll2Go.
       </p>

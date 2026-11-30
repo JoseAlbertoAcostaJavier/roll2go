@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
-for (const name of ["Campaign", "CampaignInvite", "CampaignLogEntry", "Character", "CampaignImage", "User", "Block", "Notification"]) {
+for (const name of ["Campaign", "CampaignInvite", "CampaignLogEntry", "Character", "CampaignImage", "User", "Block", "Notification", "HomebrewEntry"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 vi.mock("@/lib/server/account/userCards", () => ({
@@ -342,6 +342,8 @@ describe("participantes", () => {
     db.results["Campaign.updateOne"] = { modifiedCount: 1 };
     db.results["CampaignLogEntry.countDocuments"] = 2;
     expect(await removeMember(ctx(DM), CAMPAIGN, PLAYER, true)).toEqual({ ok: true, notes: 2 });
+    // Pierde el acceso al homebrew de miembros elegidos de esta campaña
+    expect(db.callsOf("HomebrewEntry", "updateMany")[0]).toEqual([{ campaign: CAMPAIGN, visibleTo: PLAYER }, { $pull: { visibleTo: PLAYER } }]);
     expect(db.callsOf("Campaign", "updateOne")[0][1]).toEqual({ $pull: { members: PLAYER }, $addToSet: { banned: PLAYER } });
     expect(state.notified).toMatchObject([{ user: PLAYER, type: "campaign_removed" }]);
 

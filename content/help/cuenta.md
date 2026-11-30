@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Perfil, cuenta y notificaciones
 section: cuenta
 slug: cuenta

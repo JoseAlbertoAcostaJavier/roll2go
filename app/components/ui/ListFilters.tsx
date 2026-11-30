@@ -147,7 +147,7 @@ export default function ListFilters({ base, title, q: urlQ, searchLabel, placeho
               const look = !tabLevels
                 ? (active ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg")
                 : active ? "border-brand bg-brand text-white"
-                : empty ? "border-line text-muted opacity-40 hover:opacity-70"
+                : empty ? "border-line/60 text-muted hover:text-fg"
                 : "border-line-strong/60 bg-panel text-fg/85 hover:border-line-strong hover:text-fg";
               return (
                 <label

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/app/components/ui/PageHeader";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import CampaignForm from "@/app/components/campaigns/CampaignForm";
@@ -17,7 +18,7 @@ export default async function NewCampaignPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <h1 className="mb-6 font-heading text-3xl font-extrabold">Crear campaña</h1>
+      <PageHeader back={{ href: "/campaigns", label: "Mis campañas" }} title="Crear campaña" />
       <CampaignForm
         systems={rpgSystems.map((s) => ({ id: s.id, name: s.name }))}
         books={books}

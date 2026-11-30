@@ -9,6 +9,7 @@ import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { parsePronouns } from "@/lib/rules/dnd2024/creation/names";
 import CharacterEditForm from "@/app/components/characters/CharacterEditForm";
 import DeleteCharacter from "@/app/components/characters/DeleteCharacter";
+import { characterLine } from "@/lib/server/chat/panelData";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 
 export const metadata: Metadata = { title: "Editar personaje" };
@@ -31,6 +32,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
       <AssistantContextScope
         scope={{
           mode: "character", stage: "edition", characterId: id, systemId: c.systemId, title: c.name,
+          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
           ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
         }}
       />

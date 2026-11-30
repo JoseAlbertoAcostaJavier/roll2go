@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { coreBookIds } from "@/lib/server/catalog/books";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
 import { filterGroups, speciesFacets } from "@/lib/rules/dnd2024/optionFilters";
-import { cardTraits, entryIdOf, groupByBook, lineagesOf, traitNames } from "@/lib/rules/catalog/catalogPages";
+import { cardTraits, groupByBook, lineagesOf, traitNames } from "@/lib/rules/catalog/catalogPages";
+import { speciesHref } from "@/lib/rules/catalog/slugs";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { bannerSrc } from "@/lib/utils/icons";
 import { systemById } from "@/lib/utils/systems";
@@ -19,7 +20,7 @@ export default async function SpeciesPage({ params }: { params: Promise<{ system
   const { system: id } = await params;
   const user = await getCurrentUser();
   const books = await usableBooks({ userId: user?.id ?? null, systemId: id });
-  const [entries, lineages, core] = await Promise.all([listFullEntries(books, "species"), listFullEntries(books, "lineage"), coreBookIds()]);
+  const [entries, lineages, core, keys] = await Promise.all([listFullEntries(books, "species"), listFullEntries(books, "lineage"), coreBookIds(), bookKeysOf(books)]);
   // Los legados de cada especie cuentan para sus filtros (magia y resistencias), como en el creador
 
   const base = `/systems/${encodeURIComponent(id)}`;
@@ -29,7 +30,6 @@ export default async function SpeciesPage({ params }: { params: Promise<{ system
     items: g.entries.map((e) => {
       const name = e.nameEs ?? e.name;
       const description = e.descriptionEs || e.description;
-      const speciesId = entryIdOf(e.ref.key);
       return {
         key: `${e.ref.book}:${e.ref.key}`,
         search: `${name} ${e.name}`,
@@ -41,7 +41,7 @@ export default async function SpeciesPage({ params }: { params: Promise<{ system
             blurb={blurbFor("species", e.name)?.card ?? null}
             banner={bannerSrc("species", bareName(e.ref.key))}
             tags={cardTraits(traitNames(description, name), 2)}
-            href={`${base}/species/${encodeURIComponent(speciesId)}?book=${encodeURIComponent(e.ref.book)}`}
+            href={speciesHref(id, e, keys)}
           />
         ),
       };

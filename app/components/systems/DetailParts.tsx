@@ -11,14 +11,14 @@ import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 
 export type TabDef = { id: string; label: string; icon: LucideIcon };
 
-/** Pestañas por enlace (`?tab=`), sin mover la página. `href` es la dirección de la página con algún parámetro ya puesto. */
+/** Pestañas por enlace (`?tab=`), sin mover la página. `href` es la dirección de la página (con o sin parámetros). */
 export function DetailTabs({ tabs, current, href, label }: { tabs: TabDef[]; current: string; href: string; label: string }) {
   return (
     <nav aria-label={label} className="mt-8 flex flex-wrap gap-1 border-b border-line">
       {tabs.map((t) => (
         <Link
           key={t.id}
-          href={`${href}&tab=${t.id}`}
+          href={`${href}${href.includes("?") ? "&" : "?"}tab=${t.id}`}
           scroll={false}
           aria-current={t.id === current ? "page" : undefined}
           className={`-mb-px flex items-center gap-1.5 rounded-t-md border border-b-0 px-4 py-2 text-sm font-semibold transition-colors ${

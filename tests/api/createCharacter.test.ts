@@ -31,6 +31,10 @@ vi.mock("@/lib/models/Character", () => ({
   Character: { create: async (doc: Record<string, unknown>) => (created.push(doc), { _id: "b00000000000000000000001" }) },
 }));
 vi.mock("@/lib/server/notifications/notify", () => ({ notify: async () => {} }));
+const moved = vi.hoisted(() => [] as unknown[][]);
+vi.mock("@/lib/server/chat/history", () => ({
+  moveDraftConversationToCharacter: async (...args: unknown[]) => void moved.push(args),
+}));
 vi.mock("@/lib/server/characters/drafts", () => ({
   deleteDraft: async (...args: unknown[]) => (draftsDeleted.push(args), { ok: true }),
 }));
@@ -61,5 +65,7 @@ describe("POST /api/characters", () => {
     expect(created[0]).toMatchObject({ campaign: CAMPAIGN, origin: "internal", campaignStatus: "approved" });
     // El borrador del que salía se borra al crearlo
     expect(draftsDeleted).toEqual([["a00000000000000000000003", "e00000000000000000000001"]]);
+    // …y su conversación con el asistente pasa a ser la del personaje
+    expect(moved).toEqual([["a00000000000000000000003", "e00000000000000000000001", "b00000000000000000000001"]]);
   });
 });

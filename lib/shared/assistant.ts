@@ -75,6 +75,8 @@ export type AssistantRequestContext = {
   step?: string;
   /** Borrador del creador (`AssistantDraft`): el servidor lo valida, lo limita y lo marca como provisional. */
   draft?: unknown;
+  /** Id del borrador guardado que se sigue en el creador: separa su conversación de la de otros borradores. */
+  draftId?: string;
   /** Aplicar las reglas y libros de la campaña del personaje (por defecto, sí). `false`: opciones teóricas. */
   adaptToCampaign?: boolean;
 };
@@ -89,6 +91,8 @@ export type AssistantScope =
       characterId?: string;
       /** Campaña del creador (`/characters/new?campaign=`); en el resto de etapas la deduce el servidor del personaje. */
       campaignId?: string;
+      /** Borrador guardado que se está siguiendo en el creador: cada borrador tiene su propia conversación. */
+      draftId?: string;
       systemId: string;
       step?: string;
       stepLabel?: string;
@@ -97,6 +101,11 @@ export type AssistantScope =
       campaign?: { id: string; name: string };
       /** Borrador del creador (solo en la etapa de creación). */
       draft?: AssistantDraft;
+      /** Solo para el panel: «Enano · Guerrero · Nivel 1» y el retrato. */
+      summary?: string;
+      portraitUrl?: string;
+      /** Vinculado a mano desde el modo general (no lo registra la página): se puede desvincular. */
+      linked?: boolean;
     }
   | {
       mode: "campaign";
@@ -104,6 +113,10 @@ export type AssistantScope =
       systemId: string;
       title: string;
       role: "dm" | "player";
+      /** Solo para el panel: la portada de la campaña. */
+      imageUrl?: string;
+      /** Vinculada a mano desde el modo general: se puede desvincular. */
+      linked?: boolean;
     };
 
 /** Clave de la conversación de un contexto: cambia al cambiar de personaje o de campaña, no al cambiar de etapa o de
@@ -112,7 +125,10 @@ export type AssistantScope =
 export function scopeKey(scope: AssistantScope | null, adaptToCampaign = true): string | null {
   if (!scope) return null;
   if (scope.mode === "campaign") return `campaign:${scope.campaignId}`;
-  const base = scope.characterId ? `character:${scope.characterId}` : `creation:${scope.systemId}:${scope.campaignId ?? ""}`;
+  // En el creador, cada borrador guardado tiene su conversación (antes todos los del mismo sistema compartían una)
+  const base = scope.characterId
+    ? `character:${scope.characterId}`
+    : `creation:${scope.systemId}:${scope.campaignId ?? ""}${scope.draftId ? `:${scope.draftId}` : ""}`;
   return scope.campaign && !adaptToCampaign ? `${base}:teorico` : base;
 }
 
@@ -131,6 +147,7 @@ export function requestContextOf(
     ...(scope.campaignId && !scope.characterId ? { campaignId: scope.campaignId } : {}),
     ...(scope.step ? { step: scope.step } : {}),
     ...(scope.stage === "creation" && scope.draft ? { draft: scope.draft } : {}),
+    ...(scope.stage === "creation" && !scope.characterId && scope.draftId ? { draftId: scope.draftId } : {}),
     ...(scope.campaign && !adaptToCampaign ? { adaptToCampaign: false } : {}),
   };
 }
@@ -138,35 +155,60 @@ export function requestContextOf(
 /** Preguntas sugeridas según el contexto: por paso del creador, por etapa del personaje y por rol en la campaña. */
 export function suggestionsFor(scope: AssistantScope | null): string[] {
   if (!scope) return GENERAL_SUGGESTIONS;
-  if (scope.mode === "campaign") {
-    return scope.role === "dm"
-      ? ["Prepara un encuentro equilibrado para mi grupo", "Dame ideas para la próxima sesión", "¿Cómo aplico las reglas de la casa?"]
-      : ["Resume el trasfondo de la campaña", "¿Qué reglas de la casa hay?", "¿Qué libros puedo usar en esta campaña?"];
-  }
+  if (scope.mode === "campaign") return scope.role === "dm" ? DM_SUGGESTIONS : PLAYER_SUGGESTIONS;
   if (scope.stage === "creation") return CREATION_SUGGESTIONS[scope.step ?? ""] ?? CREATION_SUGGESTIONS.identidad;
   return STAGE_SUGGESTIONS[scope.stage];
 }
 
+/** Título y subtítulo del estado vacío del panel según el contexto. */
+export function emptyStateFor(scope: AssistantScope | null): { title: string; text: string } {
+  if (!scope) return { title: "¿En qué puedo ayudarte?", text: "Resuelve tus dudas sobre reglas, personajes y aventuras." };
+  if (scope.mode === "campaign") {
+    return scope.role === "dm"
+      ? { title: "Prepara tu campaña", text: `Planifica sesiones y encuentros de ${scope.title} con toda su información.` }
+      : { title: "Consulta tu campaña", text: `Pregunta por las reglas, el diario y el trasfondo de ${scope.title}.` };
+  }
+  if (scope.stage === "creation") {
+    return { title: "Construye tu personaje", text: "Recibe recomendaciones adaptadas a tu borrador y a las reglas de su campaña." };
+  }
+  if (scope.stage === "level-up") return { title: "Sube de nivel", text: `Decide qué elegir para ${scope.title} en su nuevo nivel.` };
+  return { title: "Juega tu personaje", text: `Pregunta por las capacidades, la build o la historia de ${scope.title}.` };
+}
+
 const GENERAL_SUGGESTIONS = [
-  "¿Qué clase me recomiendas para empezar?",
   "¿Cómo funciona el combate?",
-  "¿Cómo se crea un personaje?",
+  "¿Qué clase es mejor para principiantes?",
+  "Ayúdame a preparar una partida",
 ];
 
-// Una por paso real del creador (Conjuros solo aparece si la clase lanza conjuros)
+const PLAYER_SUGGESTIONS = [
+  "¿Qué sabemos de la campaña hasta ahora?",
+  "¿Qué pasó en la última partida?",
+  "¿Qué reglas de la casa utilizamos?",
+  "¿Qué PNJ hemos conocido?",
+];
+
+const DM_SUGGESTIONS = [
+  "Dame ideas para la próxima partida",
+  "Prepara un encuentro equilibrado para mi grupo",
+  "Resume los hilos narrativos abiertos",
+  "Analiza las capacidades del grupo",
+];
+
+// Dos por paso real del creador (Conjuros solo aparece si la clase lanza conjuros)
 const CREATION_SUGGESTIONS: Record<string, string[]> = {
-  identidad: ["Dame ideas de nombre y personalidad", "¿Qué clase me recomiendas para empezar?"],
-  clase: ["¿Qué clase encaja con el estilo de juego que busco?", "Compara dos clases para mí"],
-  conjuros: ["¿Qué trucos me recomiendas?", "¿Cómo funciona la concentración?"],
+  identidad: ["Dame ideas de nombre y personalidad", "¿Qué clase es mejor para principiantes?"],
+  clase: ["¿Qué clase encaja con mi estilo de juego?", "¿Qué diferencias hay entre Guerrero y Paladín?"],
+  conjuros: ["¿Qué conjuros debería preparar?", "¿Qué conjuros requieren concentración?"],
   trasfondo: ["¿Qué trasfondo encaja con mi clase?", "¿Qué dote de origen me conviene?"],
-  especie: ["¿Qué especie combina bien con mi clase?", "¿Qué rasgos de especie son más útiles?"],
-  idiomas: ["¿Qué idiomas son más útiles?"],
-  caracteristicas: ["¿Cómo reparto mis características?", "¿Dónde pongo la bonificación del trasfondo?"],
-  informacion: ["Ayúdame con la historia de mi personaje", "Dame ideas de rasgos de personalidad"],
+  especie: ["¿Qué especies complementan mi clase?", "¿Qué rasgos de especie son más útiles?"],
+  idiomas: ["¿Qué idiomas son más útiles?", "¿Qué idiomas encajan con mi trasfondo?"],
+  caracteristicas: ["¿Cómo reparto mis características?", "¿Qué método de generación me recomiendas?"],
+  informacion: ["Dame ideas para el pasado de mi personaje", "Dame ideas de rasgos de personalidad"],
 };
 
 const STAGE_SUGGESTIONS: Record<Exclude<CharacterStage, "creation">, string[]> = {
-  sheet: ["¿Cuál es mi mejor ataque?", "¿Qué hago en mi primer turno de combate?", "Explícame mis rasgos de clase"],
-  edition: ["Ayúdame con la historia de mi personaje", "Dame ideas de rasgos de personalidad"],
-  "level-up": ["¿Qué gano al subir este nivel?", "¿Qué opción me conviene en este nivel?"],
+  sheet: ["¿Cuál es mi mejor ataque?", "¿Qué hago en mi primer turno de combate?", "¿Cómo puedo mejorar mi supervivencia?"],
+  edition: ["Dame ideas para el pasado de mi personaje", "Dame ideas de rasgos de personalidad"],
+  "level-up": ["¿Qué capacidades desbloqueo en este nivel?", "¿Qué dote encaja mejor con mi build?"],
 };

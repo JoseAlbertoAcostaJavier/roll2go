@@ -96,6 +96,8 @@ export type HomeData = {
   friendRequests: number;
   /** Personajes que esperan tu aprobación en las campañas que diriges, por campaña. */
   pendingApprovals: { campaignId: string; campaignName: string; count: number }[];
+  /** Todas las campañas activas que diriges (para elegir dónde fijar la próxima sesión). */
+  directedCampaigns: { id: string; name: string }[];
 };
 
 type Totals = HomeData["totals"];

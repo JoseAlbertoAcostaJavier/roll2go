@@ -66,7 +66,7 @@ export default function CharacterCard({
         </div>
         {level !== null && (
           <span className="absolute -bottom-1.5 -right-1.5 rounded-md border border-white/15 bg-surface/95 px-1.5 py-0.5 font-heading text-xs font-extrabold leading-none text-fg shadow">
-            <span className="sr-only">Nivel </span>LVL {level}
+            <span className="sr-only">Nivel </span><span aria-hidden="true">Nv. </span>{level}
           </span>
         )}
       </div>
@@ -104,7 +104,7 @@ export default function CharacterCard({
               <span className="truncate">{c.campaign.name}</span>
             </Link>
           ) : (
-            <span className="text-xs text-muted/60">Sin campaña</span>
+            <span className="text-xs text-muted">Sin campaña</span>
           )}
           {c.campaign && c.pending && (
             <span title="Esperando a que el DM acepte la solicitud" className={`${badge} border-dashed border-line-strong text-fg`}>

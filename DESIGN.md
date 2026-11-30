@@ -393,7 +393,13 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.6 PageHeader
 
-Patrón común de encabezado: título H1 único, descripción opcional, navegación contextual o breadcrumb y una acción primaria si la pantalla la necesita. En Explore puede acompañarse de un bloque editorial o ilustración; en Operate debe ser más compacto. No duplicar el título con etiquetas superiores redundantes.
+Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 único, descripción opcional, enlace «‹ Volver» o migas y una acción primaria si la pantalla la necesita. Sin etiquetas encima del título: la orientación la da el enlace de vuelta. Tres variantes:
+
+- **`banner`** — secciones de primer nivel (Mis personajes, Mis campañas, Social, Sistemas). El Inicio en pequeño: banda a todo el ancho (unos 288px en escritorio) con el color y la ilustración de la tarjeta de esa sección en el Inicio (`SECTION_ART` en `homeImages.ts`: violeta, rojo profundo, verde; pizarra para Sistemas), la ilustración en una caja de proporción 2,6:1 alineada con el borde derecho del contenido (1280px, no con el de la ventana) y encuadrada por arriba, para que se vea el personaje de la cabeza al pecho como en su tarjeta, fundida por los lados y por abajo, sombra del color `shade` bajo el texto y el remate de piedra abajo. Título de 36–52px en 800, descripción de 16–18px y acciones. En móvil la ilustración queda detrás con un velo uniforme. Va fuera del contenedor de la página.
+- **`standard`** — subpáginas, formularios, catálogos y administración: título de 32px (`headline`), descripción en `muted` de 60ch como máximo y acciones a la derecha.
+- **`compact`** — Operate (mensajes, ficha): título de 24px en una línea, sin descripción.
+
+**Contenedor** (`PageShell` en el mismo archivo): `wide` 1280px (`max-w-320`, el del Inicio) para listas, rejillas y catálogos; `form` 1024px para formularios y Ajustes; `read` 672px para listas de lectura de una columna. Después de una banda la página empieza a 32px.
 
 ### 7.7 EmptyState
 
@@ -465,7 +471,7 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 ### 7.15 Tarjetas de funcionalidad
 
-- Tres tarjetas apaisadas (`FeatureCards`, estilos en `globals.css` → `.feature-card`) que montan 40–48px sobre el borde inferior de la portada (`-mt-10`/`-mt-12`, `z-10`). Proporción 1,82:1 en escritorio (tres por fila), 2,6:1 entre 640 y 1023px y alto mínimo de 264px en móvil (una por fila). La rejilla usa `grid-cols-1` en móvil: con columna implícita, `aspect-ratio` + `min-height` ensancharían la tarjeta.
+- Tres tarjetas apaisadas (`FeatureCards`, estilos en `globals.css` → `.feature-card`) justo debajo del remate de piedra de la portada (`mt-8`/`mt-10`), sin montar sobre él. Proporción 1,82:1 en escritorio (tres por fila), 2,6:1 entre 640 y 1023px y alto mínimo de 264px en móvil (una por fila). La rejilla usa `grid-cols-1` en móvil: con columna implícita, `aspect-ratio` + `min-height` ensancharían la tarjeta.
 - **Color propio por tarjeta** (`theme` en `homeImages.ts`): fondo `base` con un brillo `light` elíptico arriba a la derecha (violeta para personajes, rojo profundo para campañas, verde para comunidad). La ilustración es apaisada, con el personaje a la derecha y la izquierda lisa del mismo color que `base`.
 - **Ilustración** anclada a la derecha, algo mayor que la tarjeta, con una máscara que funde sus cuatro bordes; encima, una sombra del color `shade` desde la izquierda (94 % → transparente al 72 %) y desde abajo (96 % → transparente al 60 %) para el texto.
 - **Texto abajo a la izquierda:** el área como título (28–36px, Plus Jakarta Sans 800, mayúsculas, blanco), el dato propio si lo hay (`text-meta`, 700), una frase corta (14px, blanco al 85 %) y la llamada en mayúsculas de 12px con el color `accent` y una flecha en un círculo de 32px con borde.
@@ -554,6 +560,8 @@ Las portadas e identidades de campaña pueden ser expresivas. Los formularios de
 - **Social es para personas; Explorar será para campañas y libros.** «Busco grupo» es del jugador; «Busco jugadores», de la campaña. Ver `docs/explorar-y-biblioteca.md`.
 
 ### Ajustes (Create)
+
+**Columna lateral** (`SettingsNav`): arriba quién eres (avatar, nombre y «Ver mi perfil»), los apartados (Perfil, Cuenta y seguridad, Notificaciones) y, separados al final, «Borrar cuenta» y «Cerrar sesión». En móvil, fila desplazable sin la identidad. **Cada apartado lleva su propia cabecera** (`PageHeader` estándar: «Tu perfil», «Cuenta y seguridad»…); no hay un H1 «Ajustes» común. Los bloques son **planos, separados por una línea `line`**, sin tarjetas apiladas; solo «Borrar cuenta» va en una caja con tinte de `danger`. En la contraseña, los requisitos (8 caracteres, que no sea fácil de adivinar, que coincidan) se marcan en vivo con icono y texto.
 
 Los formularios largos se dividen en apartados que se muestran **de uno en uno** (navegación lateral en escritorio, chips en móvil) sobre un único formulario: los cambios de todos los apartados se conservan y una sola `SaveBar` los guarda. Los apartados con cambios pendientes se marcan. Las decisiones con efecto visual llevan **vista previa en vivo** (cabecera del perfil) y las de privacidad, una tabla de qué ve cada público (desconocidos, amigos, tú) calculada con las mismas reglas que el servidor.
 

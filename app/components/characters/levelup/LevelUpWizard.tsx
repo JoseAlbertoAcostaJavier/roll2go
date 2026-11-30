@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
 import Dialog from "@/app/components/ui/Dialog";
-import { classIdOf } from "@/lib/rules/catalog/catalogPages";
 import type { CatalogEntry, EntryOption } from "@/lib/rules/catalog/types";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { characterFeats } from "@/lib/rules/dnd2024/derive/features";
@@ -64,8 +63,8 @@ type Props = {
   characterId: string;
   characterName: string;
   campaignId: string | null;
-  /** Sistema del personaje (enlace a la página de la clase en el catálogo). */
-  systemId: string;
+  /** Dirección de la página de cada clase en el catálogo (por `refKey` de la clase). */
+  classHrefs: Record<string, string>;
   sheet: Dnd2024SheetV2;
   /** Entradas de la hoja y de lo que puede ganar en este nivel (clases, rasgos nuevos, opciones, subclases). */
   entries: CatalogEntry[];
@@ -705,9 +704,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     );
   }
 
-  const classHref = classEntry
-    ? `/systems/${encodeURIComponent(props.systemId)}/classes/${encodeURIComponent(classIdOf(classEntry.ref.key))}?book=${encodeURIComponent(classEntry.ref.book)}`
-    : "";
+  const classHref = classEntry ? props.classHrefs[refKey(classEntry.ref)] ?? "" : "";
   const panel = (collapsible: boolean) => classEntry && (
     <ClassCard
       classEntry={classEntry}

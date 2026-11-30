@@ -1,5 +1,7 @@
 "use client";
 
+import { validProposal } from "@/lib/rules/dnd2024/creation/abilityProposal";
+import { APPLY_ABILITIES_EVENT, CURRENT_ABILITIES_EVENT, type CurrentAbilities } from "@/app/components/chat/ChatAbilityProposal";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -512,6 +514,31 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     visible?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [scrollTick]);
 
+  /* Reparto de características propuesto por el Asistente de Rol y confirmado en el chat: solo cambia el formulario (el
+     servidor valida el reparto al guardar, como cualquier otro). Rehacer la creación no lo acepta. */
+  useEffect(() => {
+    if (recreate) return;
+    const onApply = (e: Event) => {
+      const p = (e as CustomEvent<unknown>).detail;
+      if (!validProposal(p)) return;
+      e.preventDefault();
+      update({ method: p.method, base: { ...p.base } }, "abilityMethod", "baseAbilities");
+    };
+    window.addEventListener(APPLY_ABILITIES_EVENT, onApply);
+    return () => window.removeEventListener(APPLY_ABILITIES_EVENT, onApply);
+  }, [recreate]);
+  // La vista previa de esa propuesta pregunta los valores actuales (para enseñar qué cambia)
+  useEffect(() => {
+    if (recreate) return;
+    const onAsk = (e: Event) => {
+      const detail = (e as CustomEvent<CurrentAbilities>).detail;
+      detail.method = form.method;
+      detail.base = { ...form.base };
+    };
+    window.addEventListener(CURRENT_ABILITIES_EVENT, onAsk);
+    return () => window.removeEventListener(CURRENT_ABILITIES_EVENT, onAsk);
+  }, [recreate, form.method, form.base]);
+
   // Cambia campos y borra los errores del servidor que ya no aplican
   function update(patch: Partial<FormState>, ...errorKeys: string[]) {
     setForm((f) => ({ ...f, ...patch }));
@@ -540,14 +567,17 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   const hasLineages = !!speciesData?.hasLineages && lineageOptions.length > 0;
 
   // Habilidades que ya dan otras fuentes: no se pueden volver a elegir
-  const { fixedLocked, classLocked } = useMemo(() => {
+  const { classLocked, speciesLocked } = useMemo(() => {
     const fixed: Record<string, string> = {};
     for (const s of speciesData?.skills.fixed ?? []) fixed[s] = "especie";
     for (const s of bgData?.skills ?? []) fixed[s] = "trasfondo";
     const forClass: Record<string, string> = { ...fixed };
     for (const s of form.speciesSkills.filter(Boolean)) forClass[s] ??= "especie";
-    return { fixedLocked: fixed, classLocked: forClass };
-  }, [speciesData, bgData, form.speciesSkills]);
+    // La clase se elige antes que la especie: sus habilidades tampoco se ofrecen en la especie
+    const forSpecies: Record<string, string> = { ...fixed };
+    for (const s of (form.classChoices[SKILLS_SOURCE] ?? []).filter(Boolean)) forSpecies[s] ??= "clase";
+    return { fixedLocked: fixed, classLocked: forClass, speciesLocked: forSpecies };
+  }, [speciesData, bgData, form.speciesSkills, form.classChoices]);
   const lockedHint = (locked: Record<string, string>) =>
     Object.entries(locked).map(([s, from]) => `${skillName(s)} (${from})`).join(", ");
 
@@ -701,6 +731,9 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
   const abilitiesValid = totalsWithinLimit(form.base, form.bonus);
 
+  // Aviso de habilidades de clase que ha quitado un trasfondo o una especie (ver noticeRemoved)
+  const [skillNotice, setSkillNotice] = useState<{ skills: string[]; from: string } | null>(null);
+
   // ---- falta por completar ----
   const missing: MissingItem[] = [];
   if (!form.name.trim()) missing.push({ label: "Nombre", href: S.identity, errorKey: "name", message: "Ponle un nombre para continuar." });
@@ -747,11 +780,12 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     return null;
   };
   const baseSteps: CreatorStep[] = [
+    // Orden del Manual del Jugador 2024: clase, origen (trasfondo, especie e idiomas), características y detalles
     { href: S.identity, label: "Identidad", title: "Identidad", description: "Cómo se llama tu personaje y cómo se presenta.", icon: STEP_ICON("identity"), optional: false },
-    { href: S.species, label: "Especie", title: "Especie", description: "Su origen: tamaño, velocidad y rasgos innatos.", icon: STEP_ICON("dna"), optional: false },
-    { href: S.background, label: "Trasfondo", title: "Trasfondo", description: "De dónde viene: características, dote, habilidades y equipo.", icon: STEP_ICON("background"), optional: false },
     { href: S.klass, label: "Clase", title: "Clase", description: "Su oficio: rasgos de nivel 1, habilidades y equipo inicial.", icon: STEP_ICON("class"), optional: false },
     ...(casting && form.klass ? [{ href: S.spells, label: "Conjuros", title: "Conjuros iniciales", description: "Prepararás tus conjuros desde la pestaña Conjuros de la ficha.", icon: STEP_ICON("spells"), optional: false }] : []),
+    { href: S.background, label: "Trasfondo", title: "Trasfondo", description: "De dónde viene: características, dote, habilidades y equipo.", icon: STEP_ICON("background"), optional: false },
+    { href: S.species, label: "Especie", title: "Especie", description: "Su linaje: tamaño, velocidad y rasgos innatos.", icon: STEP_ICON("dna"), optional: false },
     { href: S.languages, label: "Idiomas", title: "Idiomas", description: "Las lenguas que conoce tu personaje.", icon: STEP_ICON("languages"), optional: false },
     { href: S.abilities, label: "Características", title: "Puntuaciones de característica", description: "Reparte sus puntuaciones y la bonificación del trasfondo.", icon: STEP_ICON("abilities"), optional: false },
     ...(!recreate ? [{ href: S.info, label: "Información", title: "Biografía e información", description: "Opcional: podrás completarla más adelante desde la ficha.", icon: STEP_ICON("information"), optional: true }] : []),
@@ -766,16 +800,22 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
      un paso anterior, los siguientes vuelven a bloquearse hasta resolverlo. */
   const firstBlocked = baseSteps.findIndex((s) => s.pending === true);
   const steps: CreatorStep[] = baseSteps.map((s, i) => ({ ...s, locked: firstBlocked >= 0 && i > firstBlocked }));
-  // (el paso de la dirección puede no existir: sin clase lanzadora no hay Conjuros; o estar bloqueado: se lleva al
-  // primero que falta)
+  /* (el paso de la dirección puede no existir: sin clase lanzadora no hay Conjuros; o estar bloqueado: se lleva al
+     primero que falta). Al paso en el que ya se está no se le saca aunque quede bloqueado: elegir un trasfondo que
+     repite una habilidad de clase deja la clase incompleta, pero no debe saltar a Clase a mitad de elegir; se avisa
+     y Siguiente lleva allí. */
   const requested = steps.find((s) => s.id === activeStep);
-  const current = requested && !requested.locked ? requested : requested ? steps[firstBlocked] : steps[0];
+  const staysHere = !!requested?.locked && (!seenSteps || seenSteps.has(requested.id));
+  const current = requested && (!requested.locked || staysHere) ? requested : requested ? steps[firstBlocked] : steps[0];
   // Lo que falta en el paso actual y, tras pulsar Siguiente sin tenerlo, su aviso junto a cada campo (desaparece solo al
   // completarlo, sin tocar los errores del servidor)
   const currentMissing = missing.filter((m) => stepId(m.href) === current.id);
   // Lo que falta en el orden de los pasos (para la ficha lateral y el botón de crear)
   const orderedMissing = [...missing].sort((a, b) => steps.findIndex((s) => `#${s.id}` === a.href) - steps.findIndex((s) => `#${s.id}` === b.href));
   const showBlock = blockedStep === current.id && currentMissing.length > 0;
+  // El aviso de habilidades repetidas, mientras la clase siga incompleta y en los pasos a los que afecta
+  const skillNoticeShown = !!skillNotice && !!steps.find((s) => `#${s.id}` === S.klass)?.pending
+    && [S.klass, S.background, S.species].includes(`#${current.id}` as typeof S.klass);
   const shownErrors: Record<string, string> = {
     ...(showBlock ? Object.fromEntries(currentMissing.filter((m) => m.errorKey).map((m) => [m.errorKey!, m.message ?? `Falta: ${m.label}.`])) : {}),
     ...errors,
@@ -829,9 +869,18 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.map((s) => (lower.includes(s.toLowerCase()) ? "" : s))]));
   };
 
+  /* Habilidades de clase que acaba de quitar un trasfondo o una especie que ya las da (se elige otra en Clase): se
+     avisa en el paso donde se está, sin sacar de él */
+  const noticeRemoved = (skills: string[], from: string) => {
+    const lower = skills.map((x) => x.toLowerCase());
+    const removed = (form.classChoices[SKILLS_SOURCE] ?? []).filter((x) => x && lower.includes(x.toLowerCase()));
+    setSkillNotice(removed.length ? { skills: removed, from } : null);
+  };
+
   function chooseSpecies(ref: Ref | null) {
     if (sameRef(ref, form.species)) return;
     const data = findOption(props.species, ref)?.data as SpeciesData | undefined;
+    noticeRemoved(data?.skills.fixed ?? [], "Tu especie");
     update(
       { species: ref, lineage: null, speciesSkills: [], size: null, classChoices: withoutSkills(form.classChoices, data?.skills.fixed ?? []) },
       "species", "lineage", "speciesChoices.skills", "speciesChoices.size", ...choiceErrorKeys(),
@@ -843,10 +892,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     const data = findOption(props.backgrounds, ref)?.data as BackgroundData | undefined;
     // Las habilidades de especie y de clase no pueden repetir las del nuevo trasfondo
     const skills = data?.skills ?? [];
+    noticeRemoved(skills, "Tu trasfondo");
     const speciesSkills = form.speciesSkills.map((s) => (skills.includes(s) ? "" : s));
     update(
       {
-        background: ref, bonus: {}, bgEquipment: "", bgFeat: null, subclass: null, bgEquipmentPicks: {}, speciesSkills, classChoices: withoutSkills(form.classChoices, skills),
+        background: ref, bonus: {}, bgEquipment: "", bgFeat: null, bgEquipmentPicks: {}, speciesSkills, classChoices: withoutSkills(form.classChoices, skills),
         // (los de la dote del trasfondo anterior dejan de valer)
         ...withoutFeatSpells(bgFeatPending ? [bgFeatPending.source] : []),
       },
@@ -868,6 +918,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   }
   function chooseClass(ref: Ref | null) {
     if (sameRef(ref, form.klass)) return;
+    setSkillNotice(null);
     update(
       {
         klass: ref, subclass: null, classChoices: {}, classEquipment: "", classEquipmentPicks: {}, spells: emptySpellPick(),
@@ -1130,7 +1181,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           : {
               mode: "character", stage: "creation", systemId: props.systemId,
               ...(campaign ? { campaignId: campaign.id, campaign: { id: campaign.id, name: campaign.name } } : {}),
+              // Cada borrador guardado tiene su propia conversación con el asistente
+              ...(draftId ? { draftId } : {}),
               step: current.id, stepLabel: current.label, title: form.name.trim() || "Nuevo personaje",
+              summary: [summaryLine, classOpt ? "Nivel 1" : ""].filter(Boolean).join(" · "),
+              ...(portraitUrl ? { portraitUrl } : {}),
               // Solo las elecciones que cambian las reglas; el servidor lo valida y lo trata como provisional
               draft: {
                 name: form.name.trim().slice(0, 80),
@@ -1160,6 +1215,17 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                   ))}
                 </ul>
               </div>
+            </div>
+          )}
+          {/* Una habilidad de clase que ahora da el trasfondo o la especie: se avisa en el paso donde se está */}
+          {skillNoticeShown && skillNotice && (
+            <div role="status" className="flex animate-fade-in gap-3 rounded-xl border border-brand-soft/40 bg-brand-soft/5 p-4 text-sm">
+              <CircleAlert size={20} className="mt-0.5 shrink-0 text-brand-soft" aria-hidden="true" />
+              <p className="min-w-0 text-fg">
+                {skillNotice.from} ya te da {skillNotice.skills.map(skillName).join(" y ")}, que habías elegido como
+                habilidad de clase. Elige otra en el paso{" "}
+                <StepAnchor href={S.klass} onGo={() => goToStep(stepId(S.klass))} className="font-semibold text-brand-soft hover:underline">Clase</StepAnchor>.
+              </p>
             </div>
           )}
           {/* Identidad */}
@@ -1240,11 +1306,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     label="Habilidades de especie"
                     count={speciesData.skills.choose.count}
                     options={speciesData.skills.choose.from
-                      .filter((s) => fixedLocked[s] === undefined)
+                      .filter((s) => speciesLocked[s] === undefined)
                       .map((s) => ({ id: s, label: skillName(s) }))}
                     value={form.speciesSkills}
                     onChange={chooseSpeciesSkills}
-                    hint={Object.keys(fixedLocked).length ? `Ya tienes: ${lockedHint(fixedLocked)}.` : undefined}
+                    hint={Object.keys(speciesLocked).length ? `Ya tienes: ${lockedHint(speciesLocked)}.` : undefined}
                   />
                   <FieldError errors={shownErrors} keys={["speciesChoices.skills"]} />
                 </StepBlock>

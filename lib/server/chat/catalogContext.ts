@@ -35,6 +35,8 @@ export async function catalogContextFor(opts: CatalogOpts): Promise<string> {
  * y campaña) y las entradas recuperadas por nombre: con ellos se validan las referencias de la respuesta (fase 4).
  */
 export async function catalogLookup(opts: CatalogOpts): Promise<{ context: string; books: string[]; retrieved: NameRow[] }> {
+  // Sin sistema (modo general sin elegir) no hay catálogo que consultar
+  if (!opts.systemId) return { context: "", books: [], retrieved: [] };
   let books: string[] = [];
   try {
     books = await usableBooks({ userId: opts.userId, systemId: opts.systemId, campaignId: opts.campaignId });

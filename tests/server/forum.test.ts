@@ -38,24 +38,26 @@ beforeEach(() => {
 describe("publicar", () => {
   it("un hilo nuevo avisa a los demás participantes", async () => {
     db.results["ForumPost.create"] = { _id: ROOT };
-    expect(await createThread(ctx(PLAYER), CAMPAIGN, { title: "Hola", content: "Texto" })).toEqual({
+    expect(await createThread(ctx(PLAYER), CAMPAIGN, { title: "Hola", content: "Texto", category: "lore" })).toEqual({
       ok: true, id: ROOT, rootId: ROOT, page: 1,
     });
     expect(state.notified).toEqual([{ user: DM, type: "campaign_post", actor: PLAYER, campaign: CAMPAIGN, post: ROOT }]);
+    // El tema se guarda con su categoría
+    expect(db.callsOf("ForumPost", "create")[0][0]).toMatchObject({ category: "lore" });
   });
 
   it("responder a un hilo que no existe (o con un id no válido): 404", async () => {
     const gone = { ok: false, status: 404, error: "El mensaje ya no existe." };
-    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x" }, "no-es-un-id", null)).toEqual(gone);
+    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x", category: "discussion" }, "no-es-un-id", null)).toEqual(gone);
     db.results["ForumPost.findOne"] = null;
-    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x" }, ROOT, null)).toEqual(gone);
+    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x", category: "discussion" }, ROOT, null)).toEqual(gone);
   });
 
   it("la respuesta avisa al autor del hilo si sigue en la campaña", async () => {
     db.results["ForumPost.findOne"] = { _id: ROOT, author: DM };
     db.results["ForumPost.create"] = { _id: REPLY };
     db.results["ForumPost.countDocuments"] = 1;
-    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x" }, ROOT, null)).toEqual({
+    expect(await createReply(ctx(PLAYER), CAMPAIGN, { title: "", content: "x", category: "discussion" }, ROOT, null)).toEqual({
       ok: true, id: REPLY, rootId: ROOT, page: 1,
     });
     expect(state.notified).toMatchObject([{ user: DM, type: "forum_reply" }]);
@@ -71,6 +73,33 @@ describe("editar, fijar y borrar", () => {
     expect(await editForumPost(ctx(DM), ROOT, { pinned: true })).toEqual({ ok: true, pinned: true });
     db.results["ForumPost.findOne"] = post(PLAYER, ROOT);
     expect(await editForumPost(ctx(DM), REPLY, { pinned: true })).toMatchObject({ status: 400 });
+  });
+
+  it("solo el DM marca contenido oficial, y solo en mensajes principales; guarda quién y cuándo", async () => {
+    const root = post(PLAYER);
+    db.results["ForumPost.findOne"] = root;
+    expect(await editForumPost(ctx(PLAYER), ROOT, { canonical: true })).toEqual({
+      ok: false, status: 403, error: "Solo el DM puede marcar contenido oficial.",
+    });
+    expect(await editForumPost(ctx(DM), ROOT, { canonical: true })).toEqual({ ok: true, canonical: true });
+    expect(root).toMatchObject({ isCanonical: true, approvedBy: DM });
+    expect((root as { approvedAt?: unknown }).approvedAt).toBeInstanceOf(Date);
+    expect(await editForumPost(ctx(DM), ROOT, { canonical: false })).toEqual({ ok: true, canonical: false });
+    expect(root).toMatchObject({ isCanonical: false, approvedBy: null, approvedAt: null });
+    db.results["ForumPost.findOne"] = post(PLAYER, ROOT);
+    expect(await editForumPost(ctx(DM), REPLY, { canonical: true })).toMatchObject({ status: 400 });
+  });
+
+  it("si el autor (no el DM) edita un tema oficial, deja de serlo; la categoría se puede cambiar", async () => {
+    const root = { ...post(PLAYER), isCanonical: true, approvedBy: DM, approvedAt: new Date(), category: "lore" };
+    db.results["ForumPost.findOne"] = root;
+    expect(await editForumPost(ctx(PLAYER), ROOT, { title: "Nuevo", content: "otro texto", category: "npc" })).toEqual({ ok: true });
+    expect(root).toMatchObject({ isCanonical: false, approvedBy: null, category: "npc", title: "Nuevo" });
+    // El DM editando su propio tema oficial lo mantiene; sin categoría en la petición, se queda la que había
+    const own = { ...post(DM), isCanonical: true, approvedBy: DM, category: "house-rule" };
+    db.results["ForumPost.findOne"] = own;
+    expect(await editForumPost(ctx(DM), ROOT, { title: "Regla", content: "texto" })).toEqual({ ok: true });
+    expect(own).toMatchObject({ isCanonical: true, category: "house-rule" });
   });
 
   it("solo el autor edita su mensaje", async () => {
@@ -109,9 +138,11 @@ describe("páginas del foro", () => {
     db.results["ForumPost.countDocuments"] = 0;
     db.results["ForumPost.find"] = [];
     const asDm = await loadThread(campaign as unknown as AccessCampaign, ROOT, undefined, DM, true);
-    expect(asDm?.root).toMatchObject({ canEdit: false, canDelete: true, canPin: true, authorIsDm: false });
+    expect(asDm?.root).toMatchObject({ canEdit: false, canDelete: true, canPin: true, canCanonize: true, authorIsDm: false });
     const asAuthor = await loadThread(campaign as unknown as AccessCampaign, ROOT, undefined, PLAYER, false);
-    expect(asAuthor?.root).toMatchObject({ canEdit: true, canDelete: true, canPin: false });
+    expect(asAuthor?.root).toMatchObject({ canEdit: true, canDelete: true, canPin: false, canCanonize: false });
+    // Temas anteriores a las categorías: «Conversación» y no oficiales
+    expect(asAuthor?.root).toMatchObject({ category: "discussion", canonical: false });
   });
 
   it("la página pedida se ajusta al número de páginas", async () => {

@@ -11,6 +11,18 @@ const ForumPostSchema = new Schema(
     title: { type: String, trim: true, maxlength: 120, default: "" }, // solo en mensajes principales
     content: { type: String, required: true, maxlength: 10000 }, // BBCode
     pinned: { type: Boolean, default: false }, // solo en mensajes principales
+    // Solo en mensajes principales: de qué trata (lib/shared/forum.ts, FORUM_CATEGORIES). Los temas anteriores a este
+    // campo no lo tienen y se leen como «discussion».
+    category: {
+      type: String,
+      enum: ["discussion", "house-rule", "lore", "session-summary", "npc", "location"],
+      default: "discussion",
+    },
+    // Contenido oficial de la campaña: lo marca el DM (solo en mensajes principales). Si el autor edita el mensaje
+    // después, deja de serlo hasta que el DM lo apruebe otra vez.
+    isCanonical: { type: Boolean, default: false },
+    approvedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    approvedAt: { type: Date, default: null },
     lastActivityAt: { type: Date, default: Date.now }, // solo en mensajes principales: se actualiza con cada respuesta
     editedAt: { type: Date },
   },

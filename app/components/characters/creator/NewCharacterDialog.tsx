@@ -18,15 +18,17 @@ type Props = {
   systems: { id: string; name: string; creator: boolean }[];
   campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[] }[];
   books: BookOption[];
+  /** Abierto al cargar (`/characters?nuevo=1`, adonde lleva `/characters/new` sin sistema). */
+  defaultOpen?: boolean;
 };
 
 /* «Prepara tu personaje»: elige juego y campaña (opcional). Por defecto se usa solo el Manual del Jugador 2024; con
    «Añadir otros libros de reglas» se añaden los que se marquen (en una campaña que filtra libros, solo los suyos).
    Al continuar lleva al creador con esos datos en la dirección. */
-export default function NewCharacterDialog({ systems, campaigns, books }: Props) {
+export default function NewCharacterDialog({ systems, campaigns, books, defaultOpen = false }: Props) {
   const router = useRouter();
   const uid = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [systemId, setSystemId] = useState(systems.find((s) => s.creator)?.id ?? "");
   const [campaignId, setCampaignId] = useState("");
   const [filter, setFilter] = useState(false);
@@ -130,7 +132,8 @@ export default function NewCharacterDialog({ systems, campaigns, books }: Props)
                   value={systemId}
                   onChange={(e) => changeSystem(e.target.value)}
                 >
-                  {systems.map((s) => (
+                  {/* Los que tienen creador primero: el disponible no queda detrás de un «Próximamente» */}
+                  {[...systems].sort((a, b) => Number(b.creator) - Number(a.creator)).map((s) => (
                     <option key={s.id} value={s.id} disabled={!s.creator}>
                       {s.name}{s.creator ? "" : " (Próximamente)"}
                     </option>

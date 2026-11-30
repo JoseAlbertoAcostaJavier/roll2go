@@ -149,7 +149,7 @@ export default function ClassCard(props: {
     );
   }
   return (
-    <section aria-label={`Resumen de la subida: ${classLine}`} className="animate-fade-up rounded-xl border border-line bg-panel">
+    <section aria-label={`Resumen de la subida: ${classLine}`} className="animate-rise rounded-xl border border-line bg-panel">
       <div className="border-b border-line p-5">{heading}</div>
       <div className="p-5">{body}</div>
     </section>

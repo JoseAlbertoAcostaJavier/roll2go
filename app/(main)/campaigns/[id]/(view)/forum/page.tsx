@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { MessageSquare, MessagesSquare, Pin, Plus } from "lucide-react";
+import { BadgeCheck, MessageSquare, MessagesSquare, Pin, Plus } from "lucide-react";
+import { categoryLabel } from "@/lib/shared/forum";
 import Avatar from "@/app/components/ui/Avatar";
 import LocalDate from "@/app/components/ui/LocalDate";
 import Pagination from "@/app/components/ui/Pagination";
@@ -74,9 +75,14 @@ export default async function ForumPage({
                         </>
                       )}
                       <span className="truncate">{t.title}</span>
+                      {t.isCanonical && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand/15 px-2 py-px text-xs font-bold text-brand-soft">
+                          <BadgeCheck size={12} aria-hidden="true" /> Oficial
+                        </span>
+                      )}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      {author?.displayName ?? "Participante eliminado"} · <LocalDate iso={new Date(t.createdAt).toISOString()} withTime={false} />
+                      {categoryLabel(t.category)} · {author?.displayName ?? "Participante eliminado"} · <LocalDate iso={new Date(t.createdAt).toISOString()} withTime={false} />
                     </span>
                   </span>
                   <span className="hidden shrink-0 flex-col items-end gap-0.5 text-right text-xs text-muted sm:flex">

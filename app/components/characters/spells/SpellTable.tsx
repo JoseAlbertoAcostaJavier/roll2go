@@ -202,7 +202,7 @@ export default function SpellTable(props: Props) {
             key={g.level}
             id={`conjuros:${g.level}`}
             title={g.level === 0 ? "Trucos" : `Nivel ${g.level}`}
-            className={`animate-fade-up ${show ? "" : "hidden print:block"}`}
+            className={`animate-rise ${show ? "" : "hidden print:block"}`}
             extra={(count > 0 || pact) && (
               <span className="inline-flex flex-wrap items-center gap-x-3">
                 {count > 0 && <SpellSlotBoxes level={String(g.level)} spellLevel={g.level} count={count} used={used[String(g.level)] ?? 0} onSet={isOwner ? onSetSlot : null} busy={busy} />}

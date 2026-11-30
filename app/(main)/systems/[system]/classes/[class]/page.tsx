@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { BookMarked, ChevronLeft, ChevronRight, ListOrdered, Sparkles, Swords, UserPlus, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { coreBookIds } from "@/lib/server/catalog/books";
+import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { getEntries, listFullEntries, listSpells, usableBooks } from "@/lib/server/catalog/catalog";
 import { blurbFor } from "@/lib/rules/catalog/blurbs";
-import { classIdOf, entryIdOf, equipmentOptionText, featureSummary, multiclassText, pickClassEntry } from "@/lib/rules/catalog/catalogPages";
+import { classIdOf, equipmentOptionText, featureSummary, multiclassText, pickClassEntry } from "@/lib/rules/catalog/catalogPages";
+import { classHref, entrySlug, findBySlug, keptQuery, subclassHref } from "@/lib/rules/catalog/slugs";
 import { classOptionGroups, optionsOf } from "@/lib/rules/dnd2024/catalog/classOptions";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
@@ -30,14 +31,16 @@ type Props = {
 
 async function load({ params, searchParams }: Props) {
   const [{ system, class: rawClass }, sp] = await Promise.all([params, searchParams]);
-  // El segmento llega codificado («death%20knight»)
-  const classId = decodeURIComponent(rawClass);
+  // El segmento llega codificado (las direcciones de antes llevaban el id en inglés: «death%20knight»)
+  const slug = decodeURIComponent(rawClass);
   const user = await getCurrentUser();
   const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
-  const [classes, core] = await Promise.all([listFullEntries(books, "class"), coreBookIds()]);
+  const [classes, core, keys] = await Promise.all([listFullEntries(books, "class"), coreBookIds(), bookKeysOf(books)]);
   const book = first(sp.book) ?? null;
-  const entry = pickClassEntry(classes, classId, book, core);
-  return { system, sp, books, entry, core };
+  // Por su dirección («guerrero», «xge-…»); si no, la de antes (id en inglés y `?book=`), que redirige a la nueva
+  const match = book ? null : findBySlug(classes, slug, keys, core);
+  const entry = match?.entry ?? pickClassEntry(classes, slug, book, core);
+  return { system, sp, books, entry, keys, redirect: !!entry && !match?.canonical };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -48,8 +51,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 // Detalle de una clase: presentación propia, equipo y datos; pestañas con la tabla, los rasgos, las opciones de la clase
 // (Metamagia, Invocaciones…), sus conjuros y las subclases
 export default async function ClassPage(props: Props) {
-  const { system, sp, books, entry } = await load(props);
+  const { system, sp, books, entry, keys, redirect } = await load(props);
   if (!entry) notFound();
+  const here = classHref(system, entry, keys);
+  if (redirect) permanentRedirect(`${here}${keptQuery(sp)}`);
   const data = entry.data as ClassData;
   const name = entry.nameEs ?? entry.name;
   const classId = classIdOf(entry.ref.key);
@@ -63,7 +68,6 @@ export default async function ClassPage(props: Props) {
   ];
   const tab = tabs.find((t) => t.id === first(sp.tab))?.id ?? "tabla";
   const group = groups.find((g) => g.id === tab);
-  const here = `/systems/${encodeURIComponent(system)}/classes/${encodeURIComponent(classId)}?book=${encodeURIComponent(entry.ref.book)}`;
 
   // Solo se carga lo de la pestaña abierta; los rasgos y el equipo se nombran con una sola consulta
   const [subclasses, optionalFeatures, feats, spells] = await Promise.all([
@@ -181,7 +185,7 @@ export default async function ClassPage(props: Props) {
         {tab === "conjuros" && (
           <div className="p-5 sm:p-6">
             <h2 className="mb-4 font-heading text-lg font-bold text-fg">{tabs.find((t) => t.id === "conjuros")?.label}</h2>
-            {classSpells.length === 0 ? <p className="text-muted">No hay conjuros de esta clase en tus libros.</p> : <ClassSpellBrowser spells={classSpells} query={new URLSearchParams({ book: entry.ref.book, tab: "conjuros" }).toString()} />}
+            {classSpells.length === 0 ? <p className="text-muted">No hay conjuros de esta clase en tus libros.</p> : <ClassSpellBrowser spells={classSpells} query="tab=conjuros" />}
           </div>
         )}
 
@@ -194,7 +198,7 @@ export default async function ClassPage(props: Props) {
                   {ownSubclasses.map((s) => (
                     <li key={refKey(s.ref)}>
                       <Link
-                        href={`/systems/${encodeURIComponent(system)}/classes/${encodeURIComponent(classId)}/${encodeURIComponent(entryIdOf(s.ref.key))}?book=${encodeURIComponent(s.ref.book)}`}
+                        href={subclassHref(system, entrySlug(entry, keys), s, keys)}
                         className="group/sub flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-brand/45 hover:bg-panel/50"
                       >
                         <RoundIcon kind="class" id={entry.identifier || classId} label="" size={36} />

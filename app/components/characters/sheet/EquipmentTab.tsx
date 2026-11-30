@@ -168,7 +168,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         </p>
       )}
 
-      <section className="animate-fade-up space-y-3" aria-label="Inventario">
+      <section className="animate-rise space-y-3" aria-label="Inventario">
         <CoinsEditor coins={inv.coins} readOnly={readOnly} onCommit={(coins) => send({ op: "coins", coins }, (i) => ({ ...i, coins }))} />
 
         <InventoryFilters
@@ -251,7 +251,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
       )}
 
       {/* Sintonización: los objetos que la requieren, con su interruptor */}
-      <section className={`animate-fade-up space-y-1 ${section(active === "todo")}`} aria-label="Sintonización">
+      <section className={`animate-rise space-y-1 ${section(active === "todo")}`} aria-label="Sintonización">
         <SectionBar title="Sintonización" extra={`${attuned}/${MAX_ATTUNED}`} />
         {magic.length === 0 ? <p className="px-3 py-2 text-sm text-muted">Sin objetos que requieran sintonización.</p> : (
           <ul className="divide-y divide-line">
@@ -278,7 +278,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         )}
       </section>
 
-      <section className={`animate-fade-up space-y-2 ${section(active === "todo" || active === "otras")}`} aria-label="Otras posesiones">
+      <section className={`animate-rise space-y-2 ${section(active === "todo" || active === "otras")}`} aria-label="Otras posesiones">
         <SectionBar title="Otras posesiones" />
         {readOnly ? (
           <p className="whitespace-pre-wrap text-sm">{inv.other || <span className="text-muted">Nada.</span>}</p>

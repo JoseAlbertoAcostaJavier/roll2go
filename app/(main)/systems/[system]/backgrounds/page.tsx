@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import PageHeader from "@/app/components/ui/PageHeader";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { getEntries, listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { backgroundRow, sortBackgroundRows } from "@/lib/rules/catalog/backgroundRows";
@@ -8,7 +7,6 @@ import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { BackgroundData, Ref } from "@/lib/rules/types";
 import { systemById } from "@/lib/utils/systems";
 import BackgroundBrowser from "@/app/components/systems/BackgroundBrowser";
-import { pageTitle } from "@/app/components/ui/formStyles";
 
 export const metadata: Metadata = { title: "Trasfondos" };
 
@@ -32,14 +30,8 @@ export default async function BackgroundsPage({ params }: { params: Promise<{ sy
   const rows = sortBackgroundRows(entries.map((e) => backgroundRow(e, nameOf)));
 
   return (
-    <div className="mx-auto max-w-300 px-5 py-10">
-      <Link href={`/systems/${encodeURIComponent(id)}`} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
-        <ChevronLeft size={16} aria-hidden="true" /> {systemById(id)?.name}
-      </Link>
-      <h1 className={pageTitle}>Trasfondos</h1>
-      <p className="mb-6 mt-1 text-sm text-muted">
-        Los de tus libros de reglas: busca por nombre o filtra por libro, habilidades, características que mejoran y dote de origen.
-      </p>
+    <div className="mx-auto max-w-320 px-5 py-10">
+      <PageHeader back={{ href: `/systems/${encodeURIComponent(id)}`, label: systemById(id)?.name ?? "Sistema" }} title="Trasfondos" description="Los de tus libros de reglas: busca por nombre o filtra por libro, habilidades, características que mejoran y dote de origen." />
       <BackgroundBrowser rows={rows} />
     </div>
   );

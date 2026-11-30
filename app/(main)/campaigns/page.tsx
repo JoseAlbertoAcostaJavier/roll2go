@@ -13,6 +13,8 @@ import ListFilters from "@/app/components/ui/ListFilters";
 import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFilterNotice";
 import { systemParam } from "@/lib/utils/systems";
 import { primaryButton } from "@/app/components/ui/formStyles";
+import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
+import { SECTION_ART } from "@/app/components/home/homeImages";
 
 export const metadata: Metadata = { title: "Mis campañas" };
 
@@ -48,16 +50,22 @@ export default async function CampaignsPage({
   const inviteData: InviteData[] = invites;
 
   return (
-    <div className="mx-auto max-w-280 px-5 py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold text-fg">Mis campañas</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          {campaigns.length > 0 && <JoinByCode />}
-          <Link href="/campaigns/new" className={primaryButton}>
-            <Plus size={16} aria-hidden="true" /> Crear campaña
-          </Link>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        variant="banner"
+        art={SECTION_ART.campaigns}
+        title="Mis campañas"
+        description="Las mesas que diriges y en las que juegas: fija la próxima sesión, reúne a tu grupo y lleva el diario."
+        actions={
+          <>
+            <Link href="/campaigns/new" className={primaryButton}>
+              <Plus size={16} aria-hidden="true" /> Crear campaña
+            </Link>
+            {campaigns.length > 0 && <JoinByCode />}
+          </>
+        }
+      />
+      <PageShell afterBanner>
 
       <CampaignInvites invites={inviteData} />
 
@@ -145,6 +153,7 @@ export default async function CampaignsPage({
           })}
         </div>
       )}
-    </div>
+      </PageShell>
+    </>
   );
 }

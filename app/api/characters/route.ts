@@ -3,6 +3,7 @@ import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { createCharacter } from "@/lib/server/characters/creation";
 import { deleteDraft } from "@/lib/server/characters/drafts";
+import { moveDraftConversationToCharacter } from "@/lib/server/chat/history";
 import { failureResponse } from "@/lib/server/result";
 
 // Crea un personaje: multipart/form-data con `sheet` (JSON), `system`, `name`, `pronouns` («he,they»), `status`,
@@ -25,6 +26,10 @@ export async function POST(req: NextRequest) {
   if (!result.ok) return failureResponse(result);
   // El borrador del que salía ya no hace falta (si falla, se puede descartar a mano desde «Mis personajes»)
   const draft = form.get("draft");
-  if (draft) await deleteDraft(session.id, draft).catch(() => {});
+  if (draft) {
+    // Lo hablado con el asistente sobre el borrador sigue disponible en la ficha del personaje
+    await moveDraftConversationToCharacter(session.id, String(draft), result.id);
+    await deleteDraft(session.id, draft).catch(() => {});
+  }
   return NextResponse.json({ id: result.id }, { status: 201 });
 }

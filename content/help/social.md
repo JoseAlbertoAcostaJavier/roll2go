@@ -1,4 +1,5 @@
 ---
+type: platform-help
 title: Amigos, mensajes y bloqueos
 section: social
 slug: social

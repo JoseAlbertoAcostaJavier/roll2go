@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "roll2go-dev-g",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd /d G:\\TFG\\roll2go && npm run dev"],
+      "port": 3000
     }
   ]
 }

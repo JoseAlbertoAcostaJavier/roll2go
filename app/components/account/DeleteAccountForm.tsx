@@ -37,14 +37,10 @@ export default function DeleteAccountForm({ username, impact }: { username: stri
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-brand/50 bg-brand/5 p-5 sm:p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
-          <TriangleAlert size={20} aria-hidden="true" />
-        </span>
-        <h2 className="font-heading text-xl font-bold text-brand-soft">Borrar cuenta</h2>
-      </div>
-      <p className="mb-3 text-sm text-fg">Al borrar tu cuenta se borrará, para siempre:</p>
+    <form onSubmit={submit} className="rounded-xl border border-danger/40 bg-danger/5 p-5 sm:p-6">
+      <h2 className="mb-3 flex items-center gap-2 font-heading text-lg font-bold text-fg">
+        <TriangleAlert size={18} className="text-danger" aria-hidden="true" /> Qué se borrará para siempre
+      </h2>
       <ul className="mb-4 list-disc space-y-1.5 pl-5 text-sm text-muted">
         <li>Tu perfil, tu foto y tus preferencias.</li>
         <li>

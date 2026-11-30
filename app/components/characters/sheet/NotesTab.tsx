@@ -42,7 +42,7 @@ export default function NotesTab({ characterId, isOwner, sheet, notes }: {
   }
 
   return (
-    <div className="animate-fade-up space-y-4">
+    <div className="animate-rise space-y-4">
       <div className="print:hidden"><PanelSearch label="Buscar en las notas" /></div>
       {fields.map((f) => (
         <section key={f.field} data-search={`${f.label} ${f.value ?? ""}`} aria-label={f.label} className="space-y-2">

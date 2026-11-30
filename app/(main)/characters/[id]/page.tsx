@@ -35,6 +35,7 @@ import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024
 import type { ActionData, BackgroundData, ItemData, SpeciesData } from "@/lib/rules/types";
 import type { JoinableCampaign } from "@/app/components/characters/sheet/JoinCampaignDialog";
 import SheetTabs from "@/app/components/characters/sheet/SheetTabs";
+import { characterLine } from "@/lib/server/chat/panelData";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { SheetPanel } from "@/app/components/characters/sheet/SheetTabContext";
 import { SHEET_TABS, type SheetTab } from "@/app/components/characters/sheet/sheetTabsList";
@@ -266,6 +267,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
       <AssistantContextScope
         scope={{
           mode: "character", stage: "sheet", characterId: id, systemId: c.systemId, title: c.name,
+          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
           ...(campaign && !campaign.pending ? { campaign: { id: campaign.id, name: campaign.name } } : {}),
         }}
       />

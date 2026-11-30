@@ -7,6 +7,8 @@ import { ChevronDown, Library } from "lucide-react";
 import { isSystemAvailable, system } from "@/lib/utils/systems";
 
 const href = (id: string) => `/systems/${encodeURIComponent(id)}`;
+// Los disponibles primero (antes el único jugable salía detrás de Pathfinder 2, «En desarrollo»)
+const ordered = [...system].sort((a, b) => Number(isSystemAvailable(b)) - Number(isSystemAvailable(a)));
 
 // Logotipo o título de un sistema, con su edición y, si no se puede usar aún, «En desarrollo»
 function SystemLabel({ s }: { s: (typeof system)[number] }) {
@@ -71,7 +73,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
           <ChevronDown size={16} aria-hidden="true" className="ml-auto transition-transform group-open/sys:rotate-180" />
         </summary>
         <ul className="pb-1">
-          {system.map((s) => (
+          {ordered.map((s) => (
             <li key={s.id}>
               <Link
                 href={href(s.id)}
@@ -127,7 +129,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
           onKeyDown={onKeyDown}
           className="absolute left-0 top-full z-50 mt-px w-72 animate-pop rounded-b-lg border border-line bg-overlay py-1 shadow-overlay"
         >
-          {system.map((s) => (
+          {ordered.map((s) => (
             <Link
               key={s.id}
               href={href(s.id)}
@@ -139,6 +141,14 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
               <SystemLabel s={s} />
             </Link>
           ))}
+          <Link
+            href="/systems"
+            role="menuitem"
+            onClick={() => close(false)}
+            className="mt-1 flex items-center gap-3 border-t border-line px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-brand-soft outline-none hover:bg-surface focus-visible:bg-surface"
+          >
+            Todos los sistemas
+          </Link>
         </div>
       )}
     </div>

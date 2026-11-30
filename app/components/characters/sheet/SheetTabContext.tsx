@@ -80,7 +80,7 @@ export function SheetPanel({ tab, className = "", children, ...rest }: { tab: Sh
       id={`panel-${tab}`}
       role="tabpanel"
       aria-labelledby={`tab-${tab}`}
-      className={`${className} ${active ? "animate-fade-in" : "hidden print:block"}`}
+      className={`${className} ${active ? "" : "hidden print:block"}`}
     >
       {children}
     </section>

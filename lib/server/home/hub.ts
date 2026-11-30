@@ -145,5 +145,8 @@ export async function loadHome(userId: string): Promise<HomeData> {
       const count = pendingByCampaign.get(String(c._id)) ?? 0;
       return count ? [{ campaignId: String(c._id), campaignName: c.name, count }] : [];
     }),
+    directedCampaigns: campaigns
+      .filter((c) => String(c.owner) === userId)
+      .map((c) => ({ id: String(c._id), name: c.name })),
   };
 }

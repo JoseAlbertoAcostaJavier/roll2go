@@ -28,6 +28,7 @@ export async function createThread(ctx: MemberContext, campaignId: string, value
       author: ctx.session.id,
       title: value.title,
       content: value.content,
+      category: value.category,
       lastActivityAt: new Date(),
     });
     const others = ctx.campaign.members.map(String).filter((m) => m !== ctx.session.id);
@@ -92,13 +93,15 @@ export async function createReply(
   }
 }
 
-/* Edita el contenido (solo su autor) o fija/desfija un hilo (solo el DM).
-   Body: { title?, content } o { pinned: boolean }. Al fijar devuelve { pinned }. */
+/* Edita el contenido (solo su autor), fija/desfija un hilo o lo marca como contenido oficial (solo el DM).
+   Body: { title?, content, category? }, { pinned: boolean } o { canonical: boolean }. Al fijar devuelve { pinned }; al
+   marcar, { canonical }. Si alguien que no es el DM edita un tema oficial, deja de serlo: la aprobación era de otro
+   texto. */
 export async function editForumPost(
   ctx: MemberContext,
   postId: string,
-  body: { title?: unknown; content?: unknown; pinned?: unknown },
-): Promise<Result<{ pinned?: boolean }>> {
+  body: { title?: unknown; content?: unknown; category?: unknown; pinned?: unknown; canonical?: unknown },
+): Promise<Result<{ pinned?: boolean; canonical?: boolean }>> {
   if (!isValidId(postId)) return gone();
 
   try {
@@ -113,12 +116,32 @@ export async function editForumPost(
       return { ok: true, pinned: post.pinned };
     }
 
+    if (body.canonical !== undefined) {
+      if (!ctx.isDm) return fail(403, "Solo el DM puede marcar contenido oficial.");
+      if (post.parent) return fail(400, "Solo se pueden marcar mensajes principales.");
+      const on = body.canonical === true;
+      post.isCanonical = on;
+      post.approvedBy = on ? ctx.session.id : null;
+      post.approvedAt = on ? new Date() : null;
+      await post.save();
+      return { ok: true, canonical: post.isCanonical };
+    }
+
     if (String(post.author) !== ctx.session.id) return fail(403, "Solo el autor puede editar el mensaje.");
     const isRoot = !post.parent;
     const { errors, value } = parseForumBody(body, isRoot);
     if (Object.keys(errors).length > 0) return invalid(errors);
 
-    if (isRoot) post.title = value.title;
+    if (isRoot) {
+      post.title = value.title;
+      // Sin categoría en la petición, se queda la que tenía
+      if (body.category !== undefined) post.category = value.category;
+      if (post.isCanonical && !ctx.isDm) {
+        post.isCanonical = false;
+        post.approvedBy = null;
+        post.approvedAt = null;
+      }
+    }
     post.content = value.content;
     post.editedAt = new Date();
     await post.save();

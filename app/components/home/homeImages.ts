@@ -46,6 +46,18 @@ const character: CardImage = { src: "/assets/home/create-character.webp", positi
 const campaign: CardImage = { src: "/assets/home/create-campaign.webp", position: "object-[right_top]", theme: red };
 const community: CardImage = { src: "/assets/home/create-community.webp", position: "object-[right_top]", theme: green };
 
+/** Pizarra neutra para las secciones sin tarjeta propia en el Inicio (Sistemas). */
+const slate: CardTheme = { base: "#101416", light: "#34433f", shade: "16 20 22", accent: "#f2f4f3" };
+
+/** Bandas de cabecera de las secciones (PageHeader, variante «banner»): cada sección hereda el color y la ilustración de
+    su tarjeta del Inicio, para que al entrar se reconozca el mismo mundo. */
+export const SECTION_ART = {
+  characters: character,
+  campaigns: campaign,
+  social: community,
+  systems: { src: "/assets/home/hero/background-3.webp", position: "object-[60%_35%]", theme: slate } satisfies CardImage,
+};
+
 export const HOME_IMAGES = {
   /** Portada del Inicio público (visitantes). */
   publicHero: heroSlides,
@@ -66,7 +78,8 @@ export const HOME_IMAGES = {
     community: community,
   },
 
-  /** «Tu aventura, a tu manera» y la columna de las preguntas frecuentes (Inicio público). */
+  /** «Tu aventura, a tu manera» y el personaje de las preguntas frecuentes (Inicio público). El de las preguntas va
+      recortado, con fondo transparente y de cuerpo entero (se coloca de pie a la derecha; `position` no se usa). */
   editorial: { src: "/assets/systems/dnd2024.webp", position: "object-[40%_center]" },
-  faq: { src: "/assets/class-portraits/cleric.webp", position: "object-top" },
+  faq: { src: "/assets/home/faq.webp", position: "object-top" },
 };

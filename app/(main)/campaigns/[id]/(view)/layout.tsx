@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarClock, ChevronLeft, ScrollText, Settings, Table2, Users } from "lucide-react";
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import CampaignTabs from "@/app/components/campaigns/CampaignTabs";
+import CampaignHeaderFrame from "@/app/components/campaigns/CampaignHeaderFrame";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -32,27 +33,20 @@ export default async function CampaignLayout({
   const nextAt = header.nextSessionAt;
 
   return (
-    <div className="mx-auto max-w-280 px-5 py-8">
+    <div className="mx-auto max-w-320 px-5 py-8">
       {/* Asistente en modo campaña: el rol que se muestra es el de la sesión; el servidor lo vuelve a decidir */}
       <AssistantContextScope
-        scope={{ mode: "campaign", campaignId: id, systemId: campaign.systemId, title: campaign.name, role: isDm ? "dm" : "player" }}
+        scope={{
+          mode: "campaign", campaignId: id, systemId: campaign.systemId, title: campaign.name, role: isDm ? "dm" : "player",
+          ...(campaign.imageId ? { imageUrl: `/api/images/${campaign.imageId}` } : {}),
+        }}
       />
       <Link href="/campaigns" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft size={16} aria-hidden="true" /> Mis campañas
       </Link>
 
       <header className="relative mb-6">
-        {/* El banner se funde con la mesa (máscara de degradado, el gesto de la marca), pero se deja ver: es la
-            presentación de la campaña, no un fondo. El título queda sobre su parte baja. */}
-        {campaign.imageId && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`/api/images/${campaign.imageId}`}
-            alt=""
-            className="pointer-events-none absolute inset-x-0 -top-2 h-48 w-full rounded-xl object-cover opacity-75 [mask-image:linear-gradient(to_bottom,black_45%,transparent)] sm:h-56"
-          />
-        )}
-        <div className={`relative flex flex-wrap items-end justify-between gap-4 ${campaign.imageId ? "pt-28 sm:pt-36" : ""}`}>
+        <CampaignHeaderFrame base={`/campaigns/${id}`} imageUrl={campaign.imageId ? `/api/images/${campaign.imageId}` : null}>
           <div className="flex min-w-0 items-center gap-4">
             {campaign.logoId && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -105,7 +99,7 @@ export default async function CampaignLayout({
               </Link>
             )}
           </div>
-        </div>
+        </CampaignHeaderFrame>
       </header>
 
       <CampaignTabs base={`/campaigns/${id}`} counts={{ characters: header.characters, pending: header.pending }} />
