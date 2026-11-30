@@ -1,4 +1,9 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { Fragment, type ReactNode } from "react";
+import { useDistanceUnit } from "@/app/components/ui/DistanceUnit";
+import { localizeDistances } from "@/lib/utils/distance";
+import { splitInlineTables } from "@/lib/utils/inlineTables";
 import VideoFrame from "@/app/components/ui/VideoFrame";
 import { parseBbcode, plainText, safeUrl, videoEmbedUrl, type BbNode } from "@/lib/utils/bbcode";
 
@@ -94,6 +99,43 @@ function render(nodes: BbNode[]): ReactNode[] {
 }
 
 // Texto de reglas, foro y diario: en Literata (la voz de lectura del pergamino, DESIGN.md)
-export default function Bbcode({ source, className = "" }: { source: string; className?: string }) {
-  return <div className={`whitespace-pre-wrap break-words font-prose leading-relaxed ${className}`}>{render(parseBbcode(source))}</div>;
+/* Las tablas escritas en línea (cabecera en negrita con columnas separadas por « · » y una fila por línea, como los linajes
+   de las especies) se pintan como tablas de verdad; antes se leían como texto corrido (auditoría UI/UX 30-11, COMP-03). */
+export default function Bbcode({ source, className = "", variant = "rules" }: {
+  source: string;
+  className?: string;
+  /** «rules» (por defecto): texto de reglas y descripciones del compendio, en Literata y con las distancias en la unidad
+      elegida. «user»: lo que escriben los usuarios (foro, diario, campaña, noticias, historia), en la letra de la
+      interfaz y tal cual (auditoría UI/UX 30-11, CAMP-07 y COMP-10). */
+  variant?: "rules" | "user";
+}) {
+  const unit = useDistanceUnit();
+  const rules = variant === "rules";
+  const parts = splitInlineTables(rules ? localizeDistances(source, unit) : source);
+  return (
+    <div className={`whitespace-pre-wrap break-words leading-relaxed ${rules ? "font-prose" : "font-body"} ${className}`}>
+      {parts.map((p, i) =>
+        p.type === "text" ? (
+          <Fragment key={i}>{render(parseBbcode(p.text))}</Fragment>
+        ) : (
+          <div key={i} className="my-3 overflow-x-auto whitespace-normal rounded-lg border border-line font-body">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-panel-raised text-xs text-muted">
+                <tr>{p.table.head.map((h, j) => <th key={j} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {p.table.rows.map((row, r) => (
+                  <tr key={r} className="align-top">
+                    {row.map((c, j) => j === 0
+                      ? <th key={j} scope="row" className="px-3 py-2 font-semibold text-fg">{c}</th>
+                      : <td key={j} className="px-3 py-2 text-fg/90">{render(parseBbcode(c))}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ),
+      )}
+    </div>
+  );
 }

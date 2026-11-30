@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PageHeader from "@/app/components/ui/PageHeader";
+import CatalogHeader from "@/app/components/systems/CatalogHeader";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { featRow } from "@/lib/rules/catalog/featRows";
@@ -18,7 +18,7 @@ export default async function FeatsPage({ params }: { params: Promise<{ system: 
 
   return (
     <div className="mx-auto max-w-app px-5 py-10">
-      <PageHeader back={{ href: `/systems/${encodeURIComponent(id)}`, label: systemById(id)?.name ?? "Sistema" }} title="Dotes" description="Las de tus libros de reglas: busca por nombre, filtra por libro o categoría y ordénalas por nombre o por nivel." />
+      <CatalogHeader systemHref={`/systems/${encodeURIComponent(id)}`} systemName={systemById(id)?.name ?? "Sistema"} title="Dotes" subtitle="Las de tus libros de reglas: busca por nombre, filtra por libro o categoría y ordénalas por nombre o por nivel." />
       <FeatBrowser rows={rows} />
     </div>
   );

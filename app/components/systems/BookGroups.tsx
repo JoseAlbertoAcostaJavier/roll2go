@@ -39,7 +39,7 @@ export default function BookGroups({ groups, searchLabel, empty, noun, filterGro
 
   return (
     <div className="group/catalog" data-multibook={filtering && shown.length > 1}>
-      <div className="mb-10 max-w-2xl">
+      <div className="mb-10">
         <OptionFilterBar
           placeholder={searchLabel}
           query={q}

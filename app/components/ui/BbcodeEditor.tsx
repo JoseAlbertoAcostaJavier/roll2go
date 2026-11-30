@@ -146,7 +146,7 @@ export default function BbcodeEditor({
         />
       ) : (
         <div className="min-h-64 rounded-b-md border border-t-0 border-line bg-surface p-3 text-sm">
-          {value.trim() ? <Bbcode source={value} /> : <p className="text-muted">No hay nada que mostrar.</p>}
+          {value.trim() ? <Bbcode source={value} variant="user" /> : <p className="text-muted">No hay nada que mostrar.</p>}
         </div>
       )}
 

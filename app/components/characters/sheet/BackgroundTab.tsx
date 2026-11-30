@@ -146,7 +146,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
               {backstory && (
                 <div>
                   <h4 className="mb-2 font-semibold">Historia</h4>
-                  <Bbcode source={backstory} className="text-sm" />
+                  <Bbcode source={backstory} className="text-sm" variant="user" />
                 </div>
               )}
             </div>

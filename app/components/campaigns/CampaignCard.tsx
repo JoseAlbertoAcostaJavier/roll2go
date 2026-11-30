@@ -48,7 +48,8 @@ export default function CampaignCard({
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const base = `/campaigns/${c.id}`;
   const home = variant === "home";
-  const systemCover = home && !c.imageId ? (systemById(c.systemId)?.image ?? null) : null;
+  // Sin portada propia, la ilustración del sistema (atenuada) en lugar de unas iniciales sobre gris (CAMP-06)
+  const systemCover = !c.imageId ? (systemById(c.systemId)?.image ?? null) : null;
   const chip = "rounded-full border border-line-strong bg-surface/90 px-2.5 py-0.5 text-meta font-semibold text-fg";
   return (
     <article

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ChevronLeft, ListOrdered, UserPlus, Zap } from "lucide-react";
+import { ListOrdered, UserPlus, Zap } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { getEntries, listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
@@ -10,6 +10,9 @@ import { classHref as classHrefOf, entrySlug, findBySlug, keptQuery, slugify, su
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ClassData, Ref, SubclassData } from "@/lib/rules/types";
 import { first } from "@/lib/utils/utils";
+import { bannerSrc } from "@/lib/utils/icons";
+import { systemById } from "@/lib/utils/systems";
+import DetailHero from "@/app/components/systems/DetailHero";
 import Bbcode from "@/app/components/ui/Bbcode";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -97,16 +100,22 @@ export default async function SubclassPage(props: Props) {
 
   return (
     <div className="mx-auto max-w-app px-5 py-10">
-      <Link href={classHref} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
-        <ChevronLeft size={16} aria-hidden="true" /> {parentName}
-      </Link>
+      <DetailHero
+        banner={bannerSrc("class", classIcon)}
+        icon={<RoundIcon kind="class" id={classIcon} label="" size={52} />}
+        title={name}
+        titleId="subclass-title"
+        eyebrow={`${parentData?.subclassTitle ?? "Subclase"} de ${parentName}`}
+        trail={[
+          { href: `/systems/${encodeURIComponent(system)}`, label: systemById(system)?.name ?? system },
+          { href: `/systems/${encodeURIComponent(system)}/classes`, label: "Clases" },
+          { href: classHref, label: parentName },
+          { label: name },
+        ]}
+      />
 
       <section className="animate-fade-up rounded-xl border border-line bg-panel p-5 shadow-sm sm:p-6" aria-labelledby="subclass-title">
-        <h1 id="subclass-title" className="mb-5 flex items-center gap-3 font-heading text-2xl font-extrabold text-fg">
-          <RoundIcon kind="class" id={classIcon} label="" size={44} />
-          {name}
-        </h1>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
             {description ? (
               <>

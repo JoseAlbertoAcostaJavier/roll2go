@@ -70,6 +70,6 @@ Las demás resoluciones no se capturaron: el layout es una tarjeta centrada sin 
 ## 10. Checklist
 
 - [x] P1 AUTH-01 Unificar validación en recuperación (Bajo) — hecho (Fase 0, 30-11-2026)
-- [ ] P2 AUTH-02 Requisitos de contraseña visibles (Bajo)
-- [ ] P2 AUTH-03 Layout ilustrado (Medio)
+- [x] P2 AUTH-02 Requisitos de contraseña visibles (Bajo) — falso positivo: la pista ya se mostraba antes de escribir
+- [x] P2 AUTH-03 Layout ilustrado (Medio) — hecho (Fase 2, 30-11-2026)
 - [ ] P3 AUTH-04, AUTH-05 (Bajo)

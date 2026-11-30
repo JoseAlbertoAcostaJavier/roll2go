@@ -54,7 +54,7 @@ export default function NewsArticle({ article, isAdmin }: { article: NewsArticle
       )}
 
       <div className="mx-auto mt-8 max-w-[68ch]">
-        <Bbcode source={article.body} className="text-[1.0625rem] text-fg" />
+        <Bbcode source={article.body} className="text-[1.0625rem] text-fg" variant="user" />
       </div>
 
       <footer className="mx-auto mt-12 max-w-[68ch] border-t border-line pt-6">

@@ -21,6 +21,7 @@ export const metadata: Metadata = { title: "Mis campañas" };
 const OWNERS = ["all", "mine", "others"] as const;
 const STATUSES = ["active", "inactive", "all"] as const;
 const SORTS = ["recent", "new", "name"] as const;
+const VIEWS = ["all", "mine", "others", "inactive"] as const;
 
 // Devuelve el valor solo si es uno de los permitidos; si no, el valor por defecto
 function pick<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T {
@@ -35,11 +36,16 @@ export default async function CampaignsPage({
   const sp = await searchParams;
   // Valores por defecto: Todas, Activas, Recientes primero
   const q = (first(sp.q) ?? "").trim().slice(0, 80);
-  const owner = pick(first(sp.owner), OWNERS, "all");
-  const status = pick(first(sp.status), STATUSES, "active");
+  // Un solo filtro («Todas · Dirijo · Juego · Inactivas»): antes eran unas pestañas de papel y un desplegable de estado
+  // (auditoría UI/UX 30-11, CAMP-06). Se siguen entendiendo los enlaces antiguos con ?owner= y ?status=.
+  const legacyOwner = pick(first(sp.owner), OWNERS, "all");
+  const legacyStatus = pick(first(sp.status), STATUSES, "active");
+  const view = pick(first(sp.view), VIEWS, legacyStatus === "inactive" ? "inactive" : legacyOwner);
+  const owner = view === "mine" || view === "others" ? view : view === "inactive" ? legacyOwner : "all";
+  const status = view === "inactive" ? "inactive" : legacyStatus === "all" ? "all" : "active";
   const sort = pick(first(sp.sort), SORTS, "recent");
   const system = systemParam(sp.system);
-  const hasFilters = q !== "" || owner !== "all" || status !== "active" || sort !== "recent" || !!system;
+  const hasFilters = q !== "" || view !== "all" || sort !== "recent" || !!system;
 
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   const session = token ? await verifySession(token) : null;
@@ -80,19 +86,12 @@ export default async function CampaignsPage({
         placeholder="Buscar por nombre"
         selects={[
           {
-            name: "owner", label: "Tu papel", value: owner, defaultValue: "all", tabs: true,
+            name: "view", label: "Mostrar", value: view, defaultValue: "all", tabs: true,
             options: [
-              { value: "all", label: "Todas", count: counts.all },
-              { value: "mine", label: "Dirijo", count: counts.mine },
-              { value: "others", label: "Juego", count: counts.others },
-            ],
-          },
-          {
-            name: "status", label: "Estado", value: status, defaultValue: "active",
-            options: [
-              { value: "active", label: "Activas" },
-              { value: "inactive", label: "Inactivas" },
-              { value: "all", label: "Activas e inactivas" },
+              { value: "all", label: "Todas", count: view === "inactive" ? undefined : counts.all },
+              { value: "mine", label: "Dirijo", count: view === "inactive" ? undefined : counts.mine },
+              { value: "others", label: "Juego", count: view === "inactive" ? undefined : counts.others },
+              { value: "inactive", label: "Inactivas", count: counts.inactive },
             ],
           },
           {
@@ -127,7 +126,7 @@ export default async function CampaignsPage({
               </Link>
               <JoinByCode startOpen />
               {inactiveCount > 0 && (
-                <Link href="/campaigns?status=inactive" className="text-sm font-semibold text-brand-soft hover:underline">
+                <Link href="/campaigns?view=inactive" className="text-sm font-semibold text-brand-soft hover:underline">
                   Ver tus campañas inactivas ({inactiveCount})
                 </Link>
               )}

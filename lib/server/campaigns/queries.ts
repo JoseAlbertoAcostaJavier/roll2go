@@ -60,7 +60,9 @@ export async function listMyCampaigns(userId: string, { q, owner, status, sort, 
     Campaign.countDocuments(withoutOwner),
     Campaign.countDocuments({ ...withoutOwner, owner: userId }),
   ]);
-  const counts = { all: total, mine: mineCount, others: total - mineCount };
+  // Inactivas: una pestaña más del filtro único de «Mis campañas» (auditoría UI/UX 30-11, CAMP-06)
+  const inactiveTotal = await Campaign.countDocuments({ members: userId, status: "inactive" });
+  const counts = { all: total, mine: mineCount, others: total - mineCount, inactive: inactiveTotal };
   // Si no tienes ninguna activa, cuántas inactivas tienes (para ofrecer verlas en el estado vacío)
   const inactiveCount = status === "active" && total === 0
     ? await Campaign.countDocuments({ members: userId, status: "inactive" })

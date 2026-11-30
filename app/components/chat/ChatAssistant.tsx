@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeft, ArrowUp, ArrowUpRight, BookOpen, Bot, CalendarDays, Compass, EllipsisVertical, Gavel, History, LoaderCircle,
+  ArrowLeft, ArrowUp, ArrowUpRight, BookOpen, Bot, CalendarDays, Compass, EllipsisVertical, Gavel, History, Square,
   Maximize, Maximize2, MessageCircle, Minimize, Minimize2, ScrollText, Settings, SquarePen, Swords, Trash2, UserPlus, Users,
   Waypoints, X,
 } from "lucide-react";
@@ -15,12 +15,15 @@ import {
   parsePanelSize, type ConversationRow, type PanelSize, type StartTile,
 } from "@/lib/shared/assistantPanel";
 import { useAssistantScope } from "@/app/components/assistant/AssistantProvider";
+import { useFocusTrap } from "@/app/components/ui/useFocusTrap";
+import { useMediaQuery } from "@/app/components/ui/useMediaQuery";
 import ChatText from "./ChatText";
 import ChatActionCard from "./ChatActionCard";
 import ChatRefCards from "./ChatRefCards";
 import AssistantContextCard from "./AssistantContextCard";
 import AssistantHistory from "./AssistantHistory";
 import ChatAbilityProposal from "./ChatAbilityProposal";
+import ChatFeedback from "./ChatFeedback";
 import { validProposal, type AbilityProposal } from "@/lib/rules/dnd2024/creation/abilityProposal";
 import { parseAction, type AssistantAction } from "@/lib/shared/assistantActions";
 import { splitReferences, type ChatRef } from "@/lib/shared/references";
@@ -273,15 +276,64 @@ export default function ChatAssistant() {
     return () => window.removeEventListener("open-assistant", openChat);
   }, []);
 
-  // Al abrir: foco en el campo de texto y cierre con Escape
+  // Al abrir: foco en el campo de texto
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+  // Escape por capas: primero el menú, luego el historial y, por último, el panel (auditoría UI/UX 30-11, ASIS-09).
+  // Si el Escape ya lo atendió una ventana abierta encima (la vista previa de una referencia), el chat sigue abierto.
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
-    // Si el Escape ya lo atendió una ventana abierta encima (la vista previa de una referencia), el chat sigue abierto
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (menuOpen) setMenuOpen(false);
+      else if (view === "history") setView("chat");
+      else setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [open, menuOpen, view]);
+  // Al cerrar, el foco vuelve al botón flotante (no se pierde en el <body>)
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open) fabRef.current?.focus();
+    wasOpen.current = open;
   }, [open]);
+
+  /* Acoplado (auditoría UI/UX 30-11, ASIS-01): desde 1280 px el panel ocupa una columna a la derecha, de altura completa
+     bajo la cabecera, y la página se estrecha para dejarle sitio (variables --assistant-dock en <html>, ver globals.css).
+     Por debajo flota como antes; en móvil ocupa la pantalla y es modal (foco atrapado y sin desplazar el fondo). */
+  const wide = useMediaQuery("(min-width: 80rem)");
+  const mobile = useMediaQuery("(max-width: 39.99rem)");
+  const docked = open && wide && size.mode !== "full";
+  const dockWidth = size.mode === "expanded" ? PANEL_WIDTH.expanded : size.width;
+  const panelRef = useRef<HTMLElement>(null);
+  useFocusTrap(panelRef, open && mobile);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!docked) return;
+    root.dataset.assistantDocked = "";
+    root.style.setProperty("--assistant-dock", `${dockWidth}px`);
+    // El panel empieza bajo la barra de navegación (64 px) y sube con ella al desplazar la página
+    const place = () => root.style.setProperty("--assistant-top", `${Math.max(0, 64 - window.scrollY)}px`);
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", place);
+      delete root.dataset.assistantDocked;
+      root.style.removeProperty("--assistant-dock");
+      root.style.removeProperty("--assistant-top");
+    };
+  }, [docked, dockWidth]);
+  useEffect(() => {
+    if (!(open && mobile)) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open, mobile]);
 
   // Bajar al último mensaje
   useEffect(() => {
@@ -358,7 +410,10 @@ export default function ChatAssistant() {
     } catch (e) {
       // Cancelada por cambio de contexto: no se avisa (el usuario ya está en otra conversación)
       if (controller.signal.reason === "context" || inFlight.current?.id !== id) return;
-      const message = controller.signal.reason === "timeout"
+      // Detenida a mano (botón «Detener»): no es un error, se dice sin alarma
+      const message = controller.signal.reason === "stop"
+        ? "Has detenido la respuesta."
+        : controller.signal.reason === "timeout"
         ? "El asistente tarda demasiado. Inténtalo de nuevo."
         : e instanceof Error ? e.message : "No se pudo obtener respuesta.";
       update(key, (c) => ({ ...c, error: message }));
@@ -403,8 +458,9 @@ export default function ChatAssistant() {
   }
 
   // Posición y tamaño: en móvil, toda la pantalla; en escritorio, según el modo
-  const frame =
-    size.mode === "full"
+  const frame = docked
+    ? "sm:inset-auto sm:right-0 sm:bottom-0 sm:top-(--assistant-top) sm:h-auto sm:w-(--assistant-dock) sm:rounded-none sm:border-y-0 sm:border-r-0 sm:border-l sm:shadow-none"
+    : size.mode === "full"
       ? "sm:inset-4 sm:top-20"
       : `sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-auto sm:h-[min(760px,calc(100dvh-40px))] ${size.mode === "expanded" ? "sm:w-[min(720px,calc(100vw-40px))]" : "sm:w-[min(var(--assistant-w),calc(100vw-40px))]"}`;
 
@@ -428,6 +484,7 @@ export default function ChatAssistant() {
     <>
       {!open && (
         <button
+          ref={fabRef}
           className="fixed bottom-3 right-3 z-50 flex size-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-brand font-heading text-sm font-bold text-white shadow-overlay transition-all hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft sm:bottom-5 sm:right-5 sm:size-auto sm:px-4 sm:py-3"
           onClick={openPanel}
           aria-label="Abrir asistente de rol"
@@ -439,12 +496,14 @@ export default function ChatAssistant() {
 
       {open && (
         <section
-          className={`fixed inset-0 z-50 flex animate-fade-up flex-col overflow-hidden border-line bg-panel shadow-overlay motion-reduce:animate-none sm:rounded-xl sm:border ${frame}`}
+          ref={panelRef}
+          aria-modal={mobile ? true : undefined}
+          className={`fixed inset-0 z-50 flex ${docked ? "" : "animate-fade-up"} flex-col overflow-hidden border-line bg-panel shadow-overlay motion-reduce:animate-none sm:rounded-xl sm:border ${frame}`}
           style={{ "--assistant-w": `${size.width}px` } as React.CSSProperties}
           role="dialog"
           aria-label="Asistente de Rol"
         >
-          {/* Borde para cambiar el ancho (solo el panel flotante en escritorio) */}
+          {/* Borde para cambiar el ancho (panel flotante o acoplado en escritorio) */}
           {size.mode === "floating" && (
             <div
               role="separator"
@@ -630,6 +689,8 @@ export default function ChatAssistant() {
                         {m.refs && m.refs.length > 0 && <ChatRefCards refs={m.refs} campaignId={refCampaign} />}
                         {m.action && <ChatActionCard action={m.action} />}
                         {m.abilities && <ChatAbilityProposal proposal={m.abilities} />}
+                        {/* Copiar y valorar (se guarda en el servidor). La pregunta es la burbuja anterior */}
+                        {m.text && serverKey && <ChatFeedback conversationKey={serverKey} question={messages[i - 1]?.role === "user" ? messages[i - 1].text : ""} answer={m.text} />}
                       </div>
                     ),
                   )}
@@ -677,16 +738,28 @@ export default function ChatAssistant() {
                     placeholder={scope?.mode === "campaign" ? "Pregunta sobre la campaña…" : scope?.mode === "character" ? "Pregunta sobre tu personaje…" : "Pregunta al Asistente de Rol…"}
                     className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60"
                   />
-                  <button
-                    className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors enabled:hover:bg-brand-hover enabled:active:scale-95 disabled:opacity-50"
-                    onClick={() => send(input)}
-                    disabled={loading || !canAsk || !input.trim()}
-                    aria-label="Enviar pregunta"
-                  >
-                    {loading ? <LoaderCircle size={18} className="animate-spin" /> : <ArrowUp size={18} />}
-                  </button>
+                  {/* Mientras responde, el botón de enviar pasa a «Detener» (auditoría UI/UX 30-11, ASIS-04) */}
+                  {loading ? (
+                    <button
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-fg transition-colors hover:bg-panel-raised active:scale-95"
+                      onClick={() => cancelRequest("stop")}
+                      aria-label="Detener la respuesta"
+                      title="Detener"
+                    >
+                      <Square size={14} className="fill-current" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white transition-colors enabled:hover:bg-brand-hover enabled:active:scale-95 disabled:opacity-50"
+                      onClick={() => send(input)}
+                      disabled={!canAsk || !input.trim()}
+                      aria-label="Enviar pregunta"
+                    >
+                      <ArrowUp size={18} />
+                    </button>
+                  )}
                 </div>
-                <p className="mt-1.5 text-center text-xs text-muted">Las respuestas pueden contener errores.</p>
+                <p className="mt-1.5 text-center text-xs text-muted">Las respuestas pueden contener errores: comprueba las referencias.</p>
               </div>
             </>
           )}

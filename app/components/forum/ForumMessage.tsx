@@ -117,7 +117,7 @@ export default function ForumMessage({ campaignId, data }: { campaignId: string;
           onDone={() => setEditing(false)}
         />
       ) : (
-        <Bbcode source={data.content} className="break-words text-sm" />
+        <Bbcode source={data.content} className="break-words text-sm" variant="user" />
       )}
 
       {!editing && (

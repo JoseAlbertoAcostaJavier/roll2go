@@ -36,6 +36,13 @@ const heroSlides: HeroSlide[] = [
   { src: "/assets/home/hero/background-4.webp", position: "object-[60%_30%]" },
   { src: "/assets/home/hero/background-5.webp", position: "object-[65%_35%]" },
   { src: "/assets/home/hero/background-6.webp", position: "object-[70%_60%]" },
+  { src: "/assets/home/hero/background-7.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-8.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-9.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-10.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-11.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-12.webp", position: "object-[45%_20%]" },
+  { src: "/assets/home/hero/background-13.webp", position: "object-[45%_20%]" },
 ];
 
 const violet: CardTheme = { base: "#120f26", light: "#47368a", shade: "14 11 32", accent: "#d9ccf5" };

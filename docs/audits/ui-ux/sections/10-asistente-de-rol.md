@@ -103,8 +103,14 @@ Prototipo navegable: [`prototypes/asistente-acoplado.html`](../prototypes/asiste
 ## 10. Checklist
 
 - [x] P1 ASIS-02 Conversación por borrador (Bajo) — hecho (Fase 0, 30-11-2026)
-- [ ] P1 ASIS-01 Modo acoplado (Medio)
-- [ ] P1 ASIS-03 Verificabilidad de respuestas + contexto estructurado (Medio)
-- [ ] P2 ASIS-04, 05, 06, 07, 08, 09, 13 (Bajo)
-- [ ] P3 ASIS-10, 11, 12 (Bajo)
+- [x] P1 ASIS-01 Modo acoplado (Medio) — hecho (Fase 2, 30-11-2026)
+- [x] P1 ASIS-03 Valoración 👍/👎 guardada y copiar (Medio) — hecho (01-12-2026) · falta marcar entidades no encontradas
+- [x] P2 ASIS-04 Detener (Bajo) — hecho (Fase 2, 30-11-2026)
+- [x] P2 ASIS-05 Ampliar aprovecha el espacio: acoplado a altura completa (Bajo) — hecho (Fase 2, 30-11-2026)
+- [x] P2 ASIS-06 Negrita contenida en el prompt (Bajo) — hecho (Fase 2, 30-11-2026)
+- [x] P2 ASIS-08 Modal en móvil (Bajo) — hecho (Fase 2, 30-11-2026)
+- [x] P2 ASIS-09 Escape por capas (Bajo) — hecho (Fase 2, 30-11-2026)
+- [ ] P2 ASIS-07, 13 (Bajo)
+- [x] P3 ASIS-12 Sin inglés entre paréntesis (prompt) (Bajo) — hecho (Fase 2, 30-11-2026)
+- [ ] P3 ASIS-10, 11 (Bajo)
 - [ ] Pendiente: modo campaña como jugador, edición de personaje y ayuda de Roll2Go con preguntas reales

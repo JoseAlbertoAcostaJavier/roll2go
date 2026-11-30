@@ -283,6 +283,20 @@
   }
 }
 
+/* Asistente acoplado (ChatAssistant, desde 1280 px): el contenido y el pie dejan a la derecha el ancho del panel, que
+   ocupa esa columna de arriba abajo bajo la barra de navegación. La barra no se estrecha: el panel empieza debajo. */
+html[data-assistant-docked] #main,
+html[data-assistant-docked] [data-app-shell] > footer {
+  margin-right: var(--assistant-dock, 0px);
+  transition: margin-right 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-assistant-docked] #main,
+  html[data-assistant-docked] [data-app-shell] > footer {
+    transition: none;
+  }
+}
+
 /* Movimiento reducido: sin desplazamientos, escalados ni pulsos, pero con los cambios de estado. Las entradas pasan a un
    fundido corto (se sigue viendo qué ha aparecido), los colores y la opacidad siguen cambiando suave al pasar o enfocar,
    y el giro de los indicadores de carga se mantiene: es información, no adorno. */

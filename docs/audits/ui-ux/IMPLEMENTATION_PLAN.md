@@ -24,6 +24,41 @@ Implementada salvo 0.8. Verificación: 1843 tests pasan, `tsc` y ESLint limpios,
 | 0.11 | ✅ | El H1 contiene solo el nombre; el pronombre sigue al lado con «Pronombres:» para lectores. |
 | 0.12 | ✅ | Menú Sistemas: D&D 5.5 primero y «Todos los sistemas» al final; diálogo de nuevo personaje con D&D 5.5 primero. |
 
+## Tanda de pendientes (01-12-2026)
+
+Pedida por el usuario tras la Fase 2. Verificación: 1855 tests, `tsc` y ESLint limpios, navegador a 390, 1024, 1440 y 2560.
+
+| Pendiente | Estado | Resultado |
+|---|---|---|
+| Autenticación como Heart of Daggers | ✅ | Pantalla partida a altura completa: ilustración a la izquierda (≈40 %) con el logo en una píldora y formulario centrado a la derecha; en móvil, solo el formulario ([captura](screenshots/authentication/after-1440x900-sign_in.png)). |
+| Distancias en el texto largo de reglas | ✅ | `Bbcode` (variante `rules`) aplica la unidad elegida: «Tienes visión en la oscuridad hasta 60 pies» en el elfo. |
+| Vocabulario en español del asistente | ✅ | Glosario de 30 términos de reglas y los 15 estados de la ficha en el prompt (`lib/server/chat/glossary.ts`). |
+| Migas y buscador comunes del compendio | ✅ | «Sistemas › D&D 5.5 (2024) › Clases › Mago» en listados y detalles; buscador a ancho completo (1240 px) en todos. |
+| Filtro único y portada por defecto en campañas | ✅ | «Todas · Dirijo · Juego · Inactivas» con contadores + orden; sin portada propia, la ilustración del sistema atenuada ([captura](screenshots/campaigns/after-1440x900-list-merged.png)). Los enlaces antiguos `?owner=`/`?status=` siguen funcionando. |
+| Literata solo en reglas | ✅ | Foro, diario, descripción de campaña, noticias, historia y vista previa del editor en Plus Jakarta Sans (variante `user`). |
+| Controles < 24 px de la ficha | ✅ | Medidos teniendo en cuenta los pseudoelementos que amplían la zona: solo fallaba el enlace de la campaña de la cabecera (20 px), ya corregido. Los 38 de la auditoría eran falsos positivos. |
+| Valoración 👍/👎 | ✅ | Copiar, «Útil» e «Incorrecta» (con motivo opcional) bajo cada respuesta; se guarda en `AssistantFeedback` (una por usuario y respuesta), API `/api/chat/feedback`, se borra con la cuenta; tests. No se envió ninguna valoración de prueba. |
+| Chips en el creador | ✅ | `SkillPicker` usa chips en listas de hasta 40 opciones: habilidades (4) y maestrías (28) del bárbaro; también en la subida de nivel ([captura](screenshots/character-creator/after-1440x900-skill-chips.png)). |
+| Cabecera ilustrada en detalles | ✅ | `DetailHero` con el banner de la clase o especie en clase, subclase y especie; desaparece el retrato suelto de la columna ([captura](screenshots/compendium/after-1440x900-class-detail-mago.png)). |
+| Asistencia desde el bloque del jugador | ✅ sin verificar en navegador | `QuickRsvp` en «Tu personaje en …» cuando hay sesión fijada (misma API que la tarjeta). Galatea no tiene sesión fijada y no se creó una para no alterar datos. |
+| «Abandonar campaña» en un menú | ✅ | Menú «⋯» en la cabecera de la campaña para jugadores (con confirmación); fuera de la columna del Resumen. Sigue también en Participantes. |
+
+## Estado de la Fase 2 (30-11-2026)
+
+Decisiones del usuario: **asistente acoplado** en escritorio; ficha móvil con **cabecera compacta y pestañas fijas arriba** (sin barra inferior); **2.3 descartado**: el Inicio con sesión no se convierte en panel personal (las referencias D&D Beyond, Nivel20 y Heart of Daggers tampoco lo hacen); por la misma prudencia con el Inicio, 2.9 queda sin tocar. Verificación: 1853 tests, `tsc` y ESLint limpios, navegador a 390, 1024, 1440 y 2560 con capturas `after-*`.
+
+| # | Estado | Resultado medido |
+|---|---|---|
+| 2.1 | ✅ | Desde 1280 px el panel se acopla (columna de 440 px, altura completa bajo la navegación, sigue al desplazar) y `main`/pie se estrechan: a 1440 la ficha termina en x=984 y el panel empieza ahí ([captura](screenshots/assistant/after-1440x900-docked-sheet.png)). La ficha usa `@container`: 3 columnas cerrado, 2 con el panel abierto, 3 a 2560. A 1024 flota; a 390 es modal (`aria-modal`, foco atrapado, fondo bloqueado). Escape por capas (historial → chat → cerrar) y el foco vuelve al botón. |
+| 2.2 | ✅ parcial | Botón «Detener» durante la generación; el aviso pide comprobar las referencias; el prompt limita la negrita a un término por elemento, separa trucos de conjuros de nivel 1 y prohíbe el inglés entre paréntesis. Pendiente: valoración por respuesta (necesita guardarse en el servidor) y marcar entidades no encontradas. |
+| 2.3 | ❌ Descartado | Por decisión del usuario. El prototipo `prototypes/inicio-con-sesion.html` queda solo como registro. |
+| 2.4 | ✅ | Cabecera móvil de 224 px (antes ≈560): retrato de 64 px, Inspiración e Iniciativa en una fila; PG en la primera pantalla y pestañas fijas bajo la barra PG/CA ([captura](screenshots/character-sheet/after-390x844-fold.png)). |
+| 2.5 | ✅ parcial | Barra de pasos fija abajo en todas las resoluciones (81 px a 1440, 73 px en una fila a 390, sin desbordes, con hueco para el botón del asistente); último paso «Revisión» con todas las decisiones y «Cambiar» ([captura](screenshots/character-creator/after-1440x900-review.png)). CRE-09 era un falso positivo (los pasos ocultos usan `hidden`). Pendiente: chips para habilidades y maestrías (CRE-03). |
+| 2.6 | ✅ parcial | Dotes agrupadas por categoría y plegadas: 959 px de alto (antes 19.270); se abren todas al buscar o filtrar. Las tablas en línea de las descripciones (linajes del elfo) se pintan como tablas (`lib/utils/inlineTables.ts`, 4 tests), sin desbordar en móvil. Pendiente: detalle con cabecera ilustrada (COMP-09) y miga común (COMP-04). |
+| 2.7 | ✅ parcial | Bloque «Tu personaje en …» para jugadores (retrato, clase, «Abrir ficha», «Mis notas») ([captura](screenshots/campaigns/after-1440x900-player-home.png)); axe sin violaciones. Pendiente: asistencia a la sesión desde ese bloque y mover «Abandonar campaña» a un menú (CAMP-02). |
+| 2.8 | ✅ | Acceso, registro y recuperación con la ilustración «Todo tu universo rolero en un lugar» (`public/assets/log in/inicio.webp`) a la izquierda desde 1024 px ([captura](screenshots/authentication/after-1440x900-sign_in.png)). AUTH-02 era un falso positivo: los requisitos de la contraseña ya se veían antes de escribir. |
+| 2.9 | ⏸ | Sin tocar: es el Inicio y el usuario prefiere no cambiar su estructura sin revisar antes las referencias. |
+
 ## Estado de la Fase 1 (30-11-2026)
 
 Decisiones del usuario: **pies por defecto** con ajuste a metros; cabeceras **compactas con retrato**; la **navegación superior sigue en MAYÚSCULAS** (solo pestañas y botones pasan a minúscula); DESIGN.md actualizado con cada regla. Verificación: 1849 tests, `tsc` y ESLint limpios, comprobación en navegador a 1440 y 390 con capturas `after-*`.

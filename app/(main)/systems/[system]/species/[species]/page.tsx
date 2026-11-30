@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ChevronLeft, GitBranch, UserPlus } from "lucide-react";
+import { GitBranch, UserPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
@@ -14,7 +14,9 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { sizeName } from "@/lib/rules/dnd2024/sheet/labels";
 import { Dist } from "@/app/components/ui/DistanceUnit";
 import type { SpeciesData } from "@/lib/rules/types";
-import { portraitSrc } from "@/lib/utils/icons";
+import { bannerSrc, portraitSrc } from "@/lib/utils/icons";
+import { systemById } from "@/lib/utils/systems";
+import DetailHero from "@/app/components/systems/DetailHero";
 import { first } from "@/lib/utils/utils";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -68,19 +70,25 @@ export default async function SpeciesPage(props: Props) {
 
   return (
     <div className="mx-auto max-w-app px-5 py-10">
-      <Link href={`${base}/species`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-soft hover:underline">
-        <ChevronLeft size={16} aria-hidden="true" /> Especies
-      </Link>
+      <DetailHero
+        banner={bannerSrc("species", speciesId)}
+        icon={
+          // El retrato recortado en círculo, como icono de la especie
+          <span aria-hidden="true" className="relative block size-13 overflow-hidden rounded-full border-2 border-white bg-surface shadow-sm">
+            <Image src={portrait} alt="" fill sizes="52px" className="object-cover object-[50%_8%]" />
+          </span>
+        }
+        title={name}
+        titleId="species-title"
+        trail={[
+          { href: base, label: systemById(system)?.name ?? system },
+          { href: `${base}/species`, label: "Especies" },
+          { label: name },
+        ]}
+      />
 
       <section className="animate-fade-up rounded-xl border border-line bg-panel p-5 shadow-sm sm:p-6" aria-labelledby="species-title">
-        <h1 id="species-title" className="mb-5 flex items-center gap-3 font-heading text-2xl font-extrabold text-fg">
-          {/* El mismo retrato que el grande, recortado en círculo */}
-          <span aria-hidden="true" className="relative size-11 shrink-0 overflow-hidden rounded-full border-2 border-white bg-surface shadow-sm">
-            <Image src={portrait} alt="" fill sizes="44px" className="object-cover object-[50%_8%]" />
-          </span>
-          {name}
-        </h1>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="space-y-5">
             {(blurb?.intro ?? blurb?.card) && <p className="leading-relaxed text-fg">{blurb?.intro ?? blurb?.card}</p>}
             {lineages.length > 0 && (
@@ -109,10 +117,6 @@ export default async function SpeciesPage(props: Props) {
                 <UserPlus size={16} aria-hidden="true" /> Crear personaje {name}
               </Link>
               <ShareButton />
-            </div>
-            <div className="relative aspect-square max-h-96 overflow-hidden rounded-lg border border-line">
-              <Image src={portrait} alt="" fill sizes="(min-width: 1024px) 28rem, 100vw" className="object-cover object-top" />
-              <div className="absolute inset-0 bg-gradient-to-t from-panel/80 via-transparent to-transparent" aria-hidden="true" />
             </div>
           </div>
         </div>

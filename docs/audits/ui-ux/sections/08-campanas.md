@@ -80,6 +80,9 @@ Resumen = «La mesa»: banner → próxima sesión (asistencia de cada jugador c
 - [x] P1 CAMP-01 Banner solo en Resumen (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 CAMP-11 `dl` válido en el Resumen (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 CAMP-03 «Te toca» en tono de aviso (Bajo) — hecho (Fase 1, 30-11-2026)
-- [ ] P2 CAMP-02, 04, 06, 08 (Bajo)
-- [ ] P2 CAMP-05 Vista de jugador propia (Medio)
-- [ ] P3 CAMP-07, 09, 10 (Bajo)
+- [x] P2 CAMP-02 «Abandonar campaña» en un menú (Bajo) — hecho (01-12-2026)
+- [x] P2 CAMP-06 Filtro único y portada por defecto (Bajo) — hecho (01-12-2026)
+- [ ] P2 CAMP-04, 08 (Bajo)
+- [x] P2 CAMP-05 Vista de jugador propia (Medio) — hecho (Fase 2, 30-11-2026) · falta la asistencia desde el bloque
+- [x] P3 CAMP-07 Descripción de campaña en la letra de la interfaz (Bajo) — hecho (01-12-2026)
+- [ ] P3 CAMP-09, 10 (Bajo)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Check } from "lucide-react";
 import { labelClass } from "@/app/components/ui/formStyles";
 import NativeSelect from "@/app/components/ui/NativeSelect";
 
@@ -37,6 +38,54 @@ export default function SkillPicker({
     const next = [...slots];
     next[i] = v;
     onChange(next);
+  }
+
+  // Listas de hasta 40 opciones (habilidades, maestrías con armas, pericias): casillas en forma de chip, con todas las opciones a la vista,
+  // en lugar de desplegables que las esconden (auditoría UI/UX 30-11, CRE-03 y LVL-02). Mismo formato de valor.
+  const chips = options.length > 0 && options.length <= 40;
+  function toggle(v: string) {
+    const at = slots.indexOf(v);
+    if (at >= 0) return set(at, "");
+    const free = slots.indexOf("");
+    if (free >= 0) set(free, v);
+  }
+  if (chips) {
+    const full = chosen >= count;
+    return (
+      <fieldset className="min-w-0">
+        <legend className={labelClass}>
+          {label} <span className="font-normal text-muted">· elige {count} ({chosen}/{count})</span>
+        </legend>
+        {hint && <p className="mb-2 text-xs text-muted">{hint}</p>}
+        <div className="flex flex-wrap gap-2">
+          {options.map((o, i) => {
+            const on = slots.includes(o.id);
+            const off = !on && (full || !!o.disabled);
+            return (
+              <label
+                key={o.id}
+                title={o.disabled ?? undefined}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+                  on ? "border-brand bg-brand/10 text-fg" : off ? "cursor-not-allowed border-line text-muted/70" : "cursor-pointer border-line-strong text-fg hover:border-fg"
+                }`}
+              >
+                <input
+                  id={i === 0 ? id : undefined}
+                  type="checkbox"
+                  className="sr-only"
+                  checked={on}
+                  disabled={off}
+                  onChange={() => toggle(o.id)}
+                />
+                {on && <Check size={14} strokeWidth={3} className="text-brand-soft" aria-hidden="true" />}
+                {o.label}
+                {o.disabled && <span className="sr-only"> ({o.disabled})</span>}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    );
   }
 
   return (

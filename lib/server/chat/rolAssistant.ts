@@ -2,6 +2,7 @@
 import "server-only";
 import type { AssistantMode, CharacterStage } from "@/lib/shared/assistant";
 import { SKILL_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
+import { glossaryPrompt } from "@/lib/server/chat/glossary";
 
 type CampaignContext = {
   context: string;
@@ -110,7 +111,9 @@ El chat muestra solo este formato:
   línea en blanco.
 - Listas con guiones («- ») para enumerar, y numeradas
   («1. ») para pasos en orden.
-- **Negrita** para los dos o tres conceptos clave.
+- **Negrita** para los dos o tres conceptos clave. Nunca frases
+  enteras ni todo el texto de un elemento de lista: como mucho un
+  término por elemento.
 
 No uses tablas, encabezados (#), separadores (---), cursivas,
 bloques de código ni HTML: el chat no los muestra bien.
@@ -120,6 +123,16 @@ Para comparar, usa una lista por cada opción.
 
 Español de España, nunca de Latinoamérica: coste (no costo),
 ordenador, vale, conducir, coger.
+
+Usa el nombre en español de conjuros, dotes, clases y trasfondos
+y no añadas el inglés entre paréntesis salvo que te lo pidan.
+
+${glossaryPrompt()}
+
+Los trucos son conjuros de nivel 0: si te preguntan por conjuros
+de un nivel concreto («de nivel 1»), no respondas con trucos. Si
+el personaje tiene una lista de conjuros en su ficha, elige de
+ella.
 
 # EJEMPLOS DE RESPUESTAS BIEN ESCRITAS
 

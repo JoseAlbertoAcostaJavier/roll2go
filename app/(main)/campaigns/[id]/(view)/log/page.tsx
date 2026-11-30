@@ -179,7 +179,7 @@ export default async function CampaignLogPage({
                   </span>
                 </header>
 
-                <Bbcode source={e.content} className="text-sm" />
+                <Bbcode source={e.content} className="text-sm" variant="user" />
 
                 {(mine || isDm || isSession) && (
                   <footer className="mt-4 flex flex-wrap items-center gap-5 border-t border-line pt-3">

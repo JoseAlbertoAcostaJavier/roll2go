@@ -33,6 +33,12 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
   const q = fold(query.trim());
   const shown = sorted.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
 
+  // Grupos por categoría, en el orden de los filtros; dentro, el orden elegido
+  const narrowed = !!q || onlyEs || Object.values(filters).some((v) => Array.isArray(v) ? v.length > 0 : !!v);
+  const order = Object.keys(FEAT_CATEGORY_NAMES);
+  const categoryGroups = [...shown.reduce((m, r) => m.set(r.category, [...(m.get(r.category) ?? []), r]), new Map<string, FeatRow[]>())]
+    .sort(([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+
   if (rows.length === 0) return <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No hay dotes en tus libros.</p>;
 
   return (
@@ -85,34 +91,45 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
             <span>Nivel</span>
             <span />
           </div>
-          <ul className="divide-y divide-line">
-            {shown.map((r) => (
-              <li key={r.key}>
-                <button
-                  type="button"
-                  onClick={(e) => setOpen({ row: r, opener: e.currentTarget })}
-                  aria-haspopup="dialog"
-                  className={`group flex w-full flex-col gap-1.5 rounded-md px-4 py-3 text-left transition-colors hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-soft ${cols}`}
-                >
-                  <span className="flex min-w-0 items-start justify-between gap-3 md:block">
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-heading font-bold text-fg group-hover:underline">{r.name}</span>
-                        {r.is2024 && tag2024}
-                        {!r.translated && <UntranslatedTag />}
+          {/* Por categoría y plegadas: eran 280 filas seguidas (unos 19.000 px). Al buscar o filtrar se abren todas
+              (auditoría UI/UX 30-11, COMP-02) */}
+          {categoryGroups.map(([category, list]) => (
+            <details key={`${category}:${narrowed}`} open={narrowed || list.length <= 12} className="group/cat border-b border-line">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-2 font-heading text-base font-bold text-fg hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/cat:rotate-90 motion-reduce:transition-none" />
+                {FEAT_CATEGORY_NAMES[category] ?? category}
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">{list.length}</span>
+              </summary>
+              <ul className="divide-y divide-line border-t border-line">
+                {list.map((r) => (
+                  <li key={r.key}>
+                    <button
+                      type="button"
+                      onClick={(e) => setOpen({ row: r, opener: e.currentTarget })}
+                      aria-haspopup="dialog"
+                      className={`group flex w-full flex-col gap-1.5 rounded-md px-4 py-3 text-left transition-colors hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-soft ${cols}`}
+                    >
+                      <span className="flex min-w-0 items-start justify-between gap-3 md:block">
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-heading font-bold text-fg group-hover:underline">{r.name}</span>
+                            {r.is2024 && tag2024}
+                            {!r.translated && <UntranslatedTag />}
+                          </span>
+                          <span className="block truncate text-xs text-muted">{r.book}</span>
+                        </span>
+                        <ChevronRight size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted md:hidden" />
                       </span>
-                      <span className="block truncate text-xs text-muted">{r.book}</span>
-                    </span>
-                    <ChevronRight size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted md:hidden" />
-                  </span>
-                  <Cell label="Categoría" value={FEAT_CATEGORY_NAMES[r.category]} />
-                  <Cell label="Requisito" value={r.requirement} />
-                  <Cell label="Nivel" value={levelText(r)} />
-                  <ChevronRight size={18} aria-hidden="true" className="hidden shrink-0 text-muted transition-transform group-hover:translate-x-0.5 md:block" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                      <Cell label="Categoría" value={FEAT_CATEGORY_NAMES[r.category]} />
+                      <Cell label="Requisito" value={r.requirement} />
+                      <Cell label="Nivel" value={levelText(r)} />
+                      <ChevronRight size={18} aria-hidden="true" className="hidden shrink-0 text-muted transition-transform group-hover:translate-x-0.5 md:block" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { CalendarClock, ChevronLeft, ScrollText, Settings, Table2, Users } from 
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import CampaignTabs from "@/app/components/campaigns/CampaignTabs";
 import CampaignHeaderFrame from "@/app/components/campaigns/CampaignHeaderFrame";
+import CampaignMenu from "@/app/components/campaigns/CampaignMenu";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -98,6 +99,8 @@ export default async function CampaignLayout({
                 <Settings size={14} aria-hidden="true" /> Ajustes
               </Link>
             )}
+            {/* El jugador: acciones poco frecuentes (abandonar) en un menú, no a la vista */}
+            {!isDm && <CampaignMenu campaignId={id} userId={session.id} />}
           </div>
         </CampaignHeaderFrame>
       </header>

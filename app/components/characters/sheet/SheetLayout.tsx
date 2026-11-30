@@ -94,7 +94,9 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
     <SheetTabProvider tabs={availableTabs}>
     <RollProvider conditions={status.conditions}>
     {/* En móvil, margen inferior para que el botón flotante del asistente no tape las últimas filas */}
-    <div className="space-y-3 max-md:pb-16 print:pb-0">
+    {/* Contenedor de consulta (@container): las tres columnas dependen del ancho real de la ficha, no del de la ventana,
+        para que con el asistente acoplado pase a dos columnas en vez de apretarse */}
+    <div className="@container space-y-3 max-md:pb-16 print:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href={header.backHref} className={`flex w-max items-center gap-1 text-sm text-muted hover:text-fg ${hitArea}`}>
           <ChevronLeft size={16} aria-hidden="true" /> Volver
@@ -112,13 +114,13 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         <HpBox d={d} characterId={characterId} isOwner={isOwner} version={version} pools={pools} recoversOther={recoversOther} />
       </div>
 
-      <div className="grid animate-rise items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
+      <div className="grid animate-rise items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] @6xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
         <AbilityStrip d={d} show={show} />
         <CombatBox d={d} show={show} />
       </div>
 
       <div
-        className="grid animate-rise grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-[17rem_minmax(0,1fr)_15rem]"
+        className="grid animate-rise grid-cols-1 items-start gap-3 md:grid-cols-2 @6xl:grid-cols-[17rem_minmax(0,1fr)_15rem]"
         style={{ animationDelay: "100ms" }}
       >
         <div className={column}>
@@ -127,9 +129,9 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
           <div className={`min-w-0 ${mobileLast}`}><ProficienciesBox d={d} /></div>
         </div>
 
-        {/* Pestañas: en el centro desde 1280 px; de 768 a 1280 px, a todo el ancho tras las dos columnas de cajas; en móvil,
+        {/* Pestañas: en el centro cuando la ficha mide 1152 px o más; por debajo (o con el asistente acoplado), a todo el ancho tras las dos columnas de cajas; en móvil,
             justo después de las cajas de cada turno */}
-        <div className="order-3 min-w-0 md:order-last md:col-span-2 xl:order-none xl:col-span-1 print:order-last">
+        <div className="order-3 min-w-0 md:order-last md:col-span-2 @6xl:order-none @6xl:col-span-1 print:order-last">
           {tabs}
           {children}
         </div>

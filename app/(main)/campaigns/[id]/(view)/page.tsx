@@ -2,11 +2,11 @@ import Link from "next/link";
 import { BookOpen, ChevronRight, CircleAlert, ScrollText, ShieldAlert, User as UserIcon, UserRound } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
 import Avatar from "@/app/components/ui/Avatar";
-import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import LocalDate from "@/app/components/ui/LocalDate";
 import DmNotes from "@/app/components/campaigns/DmNotes";
 import MilestoneLevelUp from "@/app/components/campaigns/MilestoneLevelUp";
 import NextSessionCard from "@/app/components/campaigns/NextSessionCard";
+import QuickRsvp from "@/app/components/campaigns/QuickRsvp";
 import PrepChecklist from "@/app/components/campaigns/PrepChecklist";
 import ReadMore from "@/app/components/campaigns/ReadMore";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
@@ -35,6 +35,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
         ? "Solo se pueden crear desde la campaña."
         : "Solo se pueden traer de fuera (el DM los acepta).";
   const hasSafety = !!(safety.tone || safety.lines || safety.veils);
+  const ownCharacter = party.find((c) => c.isOwn) ?? null;
   const partyLevel = party.reduce((max, c) => Math.max(max, c.level), 0);
   const peopleLite = people.map((p) => ({ id: p.id, displayName: p.displayName }));
   // Al crear la campaña solo se pide lo imprescindible: hasta la primera partida, el DM ve qué le queda por preparar
@@ -92,6 +93,42 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
           </section>
         )}
 
+        {/* Lo del jugador primero: su personaje en esta mesa, con la ficha y sus notas a un clic. El DM ya tiene su columna
+            (Pantalla del DM, notas del DM); el jugador no tenía nada propio en el Resumen (auditoría UI/UX 30-11, CAMP-05) */}
+        {!isDm && ownCharacter && (
+          <section aria-labelledby="my-character-title" className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
+            <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-strong bg-surface text-muted">
+              {ownCharacter.portraitUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ownCharacter.portraitUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <UserIcon size={24} aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-muted">Tu personaje en {campaign.name}</p>
+              <h2 id="my-character-title" className="truncate font-heading text-xl font-extrabold text-fg">{ownCharacter.name}</h2>
+              <p className="truncate text-sm text-muted">{ownCharacter.summary || "Sin clase"}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={`/characters/${ownCharacter.id}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-semibold text-fg transition-colors hover:bg-surface">
+                <ScrollText size={16} aria-hidden="true" /> Abrir ficha
+              </Link>
+              <Link href={`/campaigns/${id}/log?v=mine`} className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-muted hover:text-fg hover:underline">
+                Mis notas
+              </Link>
+            </div>
+            {/* Responder a la próxima sesión sin bajar hasta su tarjeta */}
+            {nextSession && (
+              <QuickRsvp
+                campaignId={id}
+                at={nextSession.at}
+                initial={nextSession.rsvp.find((r) => r.userId === session.id)?.answer ?? null}
+              />
+            )}
+          </section>
+        )}
+
         <NextSessionCard
           campaignId={id}
           session={nextSession}
@@ -121,7 +158,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
               </p>
               <h3 className="mb-3 break-words font-heading text-lg font-bold">{last.title}</h3>
               <ReadMore collapsedHeight={140}>
-                <Bbcode source={last.content} className="text-sm" />
+                <Bbcode source={last.content} className="text-sm" variant="user" />
               </ReadMore>
             </article>
           ) : (
@@ -191,7 +228,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
             )}
             {campaign.description && (
               <ReadMore>
-                <Bbcode source={campaign.description} />
+                <Bbcode source={campaign.description} variant="user" />
               </ReadMore>
             )}
           </section>
@@ -287,19 +324,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
           </section>
         )}
 
-        {/* El DM no puede abandonar su campaña (tendría que borrarla) */}
-        {!isDm && (
-          <div className="px-1 pt-2">
-            <ConfirmAction
-              url={`/api/campaigns/${id}/members/${session.id}`}
-              label="Abandonar campaña"
-              question="¿Seguro? Tus personajes se quedarán sin campaña."
-              confirmLabel="Sí, abandonar"
-              redirectTo="/campaigns"
-              tone="danger"
-            />
-          </div>
-        )}
+        {/* «Abandonar campaña» está en el menú «⋯» de la cabecera y en Participantes (CAMP-02) */}
       </aside>
     </div>
   );

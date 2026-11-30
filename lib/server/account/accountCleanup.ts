@@ -16,6 +16,7 @@ import { ForumReaction } from "@/lib/models/ForumReaction";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
 import { AssistantConversation } from "@/lib/models/AssistantConversation";
+import { AssistantFeedback } from "@/lib/models/AssistantFeedback";
 
 /* Borra una campaña y todo lo que depende de ella. Los personajes NO se borran: se quedan sin campaña.
    La campaña se borra antes que las imágenes: si algo falla a medias, volver a intentarlo es seguro. */
@@ -81,6 +82,7 @@ export async function deleteUserData(userId: string) {
   await Message.deleteMany({ $or: [{ from: userId }, { to: userId }] });
   // Su historial del Asistente de Rol
   await AssistantConversation.deleteMany({ user: userId });
+  await AssistantFeedback.deleteMany({ user: userId });
   await Notification.deleteMany({ $or: [{ user: userId }, { actor: userId }] });
   // Foro: sus mensajes (con las respuestas de otros a esos mensajes) y todas sus reacciones
   const mine = await ForumPost.find({ author: userId }).select("_id parent").lean();

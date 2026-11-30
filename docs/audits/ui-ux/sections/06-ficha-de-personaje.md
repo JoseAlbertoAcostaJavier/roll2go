@@ -80,9 +80,10 @@ Escritorio: mantener las 3 columnas, compactar la cabecera a una franja de 96 px
 
 - [x] P1 SHEET-01 Quitar fade de entrada (Bajo) — hecho (Fase 0, 30-11-2026) · falta confirmarlo en build de producción
 - [x] P1 SHEET-02 Unidad única (Medio) — hecho (Fase 1, 30-11-2026) · pies por defecto, metros en Ajustes › Preferencias; falta el texto largo de reglas
-- [ ] P1 SHEET-03 Ficha móvil priorizada (Medio)
-- [ ] P1 SHEET-10 Asistente acoplado (Medio)
+- [x] P1 SHEET-03 Ficha móvil priorizada (Medio) — hecho (Fase 2, 30-11-2026)
+- [x] P1 SHEET-10 Asistente acoplado (Medio) — hecho (Fase 2, 30-11-2026)
 - [x] P2 SHEET-04 Pronombre fuera del H1 (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 SHEET-06 Uso del rojo (Bajo) — revisado en la Fase 1: se mantiene en ataque y daño porque son botones de tirada (DESIGN.md §2.4)
-- [ ] P2 SHEET-05, 07 (Bajo), SHEET-08 (Medio)
+- [x] P2 SHEET-05 Objetivos < 24 px (Bajo) — hecho (01-12-2026) · solo fallaba el enlace de la campaña; el resto eran falsos positivos
+- [ ] P2 SHEET-07 (Bajo), SHEET-08 (Medio)
 - [ ] P3 SHEET-09 (Bajo)

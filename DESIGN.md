@@ -397,7 +397,8 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 - **Jerarquía:** navegación global separada de navegación de sistema, campaña o ficha; no presentar varias barras de navegación compitiendo por atención.
 - **Contexto:** breadcrumbs o enlace «Volver» cuando el recorrido tenga más de un nivel y la ubicación no sea evidente.
 - **Posición:** la navegación global va siempre arriba. No se usan rail lateral ni barra inferior.
-- **Asistente:** el asistente de chat es un botón flotante redondo, abajo a la derecha, fuera del menú. No debe tapar el CTA principal ni la barra de guardado: si coinciden, el botón sube.
+- **Asistente:** el asistente de chat es un botón flotante redondo, abajo a la derecha, fuera del menú. No debe tapar el CTA principal ni la barra de guardado: si coinciden, el botón sube (o la barra le deja hueco a la derecha, como la del creador en móvil).
+- **Panel del asistente:** desde 1280px se **acopla** como columna derecha de altura completa bajo la barra de navegación y la página se estrecha para dejarle sitio (`--assistant-dock`); nunca tapa los datos sobre los que se pregunta. Por debajo flota; en móvil ocupa la pantalla y es modal (foco atrapado, fondo sin desplazar). Escape cierra por capas: menú, historial y, por último, el panel; el foco vuelve al botón. Mientras responde, el botón de enviar pasa a «Detener».
 
 ### 7.6 PageHeader
 
@@ -408,6 +409,10 @@ Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 ú
 - **`compact`** — Operate (mensajes, ficha): título de 24px en una línea, sin descripción.
 
 **Contenedor** (`PageShell` en el mismo archivo): `wide` (`max-w-app`, 1280px) para listas, rejillas y catálogos; `form` (`max-w-form`, 1024px) para formularios y Ajustes; `read` (`max-w-read`, 768px) para listas de lectura de una columna. Ver 4.2. Después de una banda la página empieza a 32px.
+
+**Autenticación** (`app/(auth)/layout.tsx`): desde 1024px, pantalla partida como Heart of Daggers: la ilustración «Todo tu universo rolero en un lugar» a la izquierda (≈40 %, altura completa, anclada abajo a la izquierda para que el lema se lea entero) con el logo en una píldora, y el formulario centrado a la derecha. En móvil, solo el formulario.
+
+**Compendio:** migas comunes «Sistemas › Sistema › Sección › Entrada» (`CompendiumCrumbs`) en listados y detalles; el buscador ocupa el ancho del contenedor en todos los listados. Los detalles de clase, subclase y especie abren con `DetailHero`: la ilustración apaisada de su tarjeta, fundida, con icono y nombre encima.
 
 ### 7.7 EmptyState
 
@@ -420,6 +425,8 @@ Cuando no haya personajes, campañas, amigos, búsquedas o mensajes, mostrar:
 Diferenciar vacío inicial, búsqueda sin resultados, error de carga y falta de permisos: son situaciones distintas.
 
 ### 7.8 Stepper & guided flows
+
+- **Creador:** la barra de pasos (Anterior · Guardar · Siguiente/Crear) va **fija abajo** en todas las resoluciones; en móvil, en una fila, con Anterior y Guardar solo con icono y solo «Siguiente» hasta el último paso. El último paso es **Revisión**: todas las decisiones en una lista con «Cambiar» para volver a cada paso, y la biografía opcional debajo.
 
 Para Create (creación de personaje, subida de nivel, configuración de campaña):
 - Mostrar nombre y posición de los pasos y cuáles están completos, pendientes o requieren revisión.
@@ -561,7 +568,15 @@ Pasos reconocibles, validación próxima al campo, explicaciones accesibles, bor
 
 Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros, estados y recursos. La densidad es deliberada, pero las áreas táctiles y etiquetas siguen siendo accesibles. El arte no compite con los números.
 
+**Maquetación por contenedor:** las tres columnas de la ficha dependen del ancho de la propia ficha (`@container`, `@6xl` = 1152px), no del de la ventana: con el asistente acoplado pasa a dos columnas en vez de apretarse.
+
+**Móvil:** la cabecera del personaje es compacta (retrato de 64px, Inspiración e Iniciativa en una fila) para que los PG entren en la primera pantalla; las pestañas quedan fijas bajo la barra de PG/CA. Sin barra inferior.
+
 **Distancias:** una sola unidad en pantalla, la que elija el usuario en Ajustes › Preferencias (**pies por defecto**, metros opcional), en la ficha, el creador, los conjuros y el compendio. Nunca «9 metros (30 pies)». Todo texto con distancias pasa por `localizeDistances` (`lib/utils/distance.ts`) o los componentes `Dist` / `FeetNumber` (`app/components/ui/DistanceUnit.tsx`). El texto largo de reglas (descripciones) aún no se convierte.
+
+**Letra de los textos largos:** `Bbcode` tiene dos variantes. `rules` (por defecto) para reglas y descripciones del compendio: Literata y distancias en la unidad elegida. `user` para lo que escriben las personas (foro, diario, descripción de campaña, noticias, historia del personaje, vista previa del editor): Plus Jakarta Sans y el texto tal cual.
+
+**Elecciones cortas:** habilidades, pericias, maestrías con armas y otras listas de hasta 40 opciones se eligen con chips (casillas accesibles con contador «elige 2 (1/2)»), no con desplegables que esconden las opciones.
 
 **Contenido sin traducir:** se marca con «EN» (`UntranslatedTag`) junto al nombre en listados y selectores; los listados del compendio ofrecen «Solo en español». En especies y clases sin traducción del manual se muestra la presentación propia en español (`es-blurbs.json`) y el texto original queda plegado.
 

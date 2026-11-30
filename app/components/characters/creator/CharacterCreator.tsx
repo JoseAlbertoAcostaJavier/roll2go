@@ -26,7 +26,7 @@ import { draftWithoutRolls } from "@/lib/rules/dnd2024/creation/drafts";
 import { languageTotal, pruneLanguages, prunePicks, choosePacks } from "@/lib/rules/dnd2024/creation/creatorPicks";
 import { capSlots, fixedLanguages, languagePool, languageSlots } from "@/lib/rules/dnd2024/creation/languages";
 import { bareName, equipmentRefs, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import { ABILITY_NAMES, sizeName, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
+import { ABILITY_ABBR, ABILITY_NAMES, sizeName, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
 import { crossSourceGranted } from "@/lib/rules/dnd2024/spells/grantedSpells";
 import { featNameOfLabel, featSpellPending, featSpellsSource } from "@/lib/rules/dnd2024/spells/featSpells";
 import { pendingChoices, withBonusCantrips, type PendingChoice } from "@/lib/rules/dnd2024/levels/pendingChoices";
@@ -308,6 +308,28 @@ const asEntry = (o: EntryOption): CatalogEntry => ({
    «Leer más» la despliega ahí mismo. Se vuelve a plegar al cambiar de elección. */
 /* Descripción de una opción. Sin traducción del manual, en especies y clases se enseña la presentación propia en español
    (es-blurbs.json) y el texto original queda plegado y marcado «EN» (auditoría UI/UX 30-11, CRE-05). */
+/** Resumen de las decisiones del creador, con un enlace para volver al paso de cada una. */
+function ReviewList({ rows, onGo }: { rows: { label: string; value: string; href: string }[]; onGo: (href: string) => void }) {
+  return (
+    <section aria-labelledby="review-title" className="mb-8 rounded-xl border border-line bg-surface/40">
+      <h3 id="review-title" className="border-b border-line px-4 py-3 font-heading text-base font-bold text-fg">Tus decisiones</h3>
+      <dl className="divide-y divide-line">
+        {rows.map((r) => (
+          <div key={r.label} className="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]">
+            <dt className="font-semibold text-muted max-sm:col-span-2">{r.label}</dt>
+            <dd className="min-w-0 text-fg">{r.value || <span className="text-muted">Sin elegir</span>}</dd>
+            <dd>
+              <button type="button" onClick={() => onGo(r.href)} className="min-h-9 rounded-md px-2 text-sm font-semibold text-brand-soft hover:bg-panel hover:underline">
+                Cambiar<span className="sr-only"> {r.label.toLowerCase()}</span>
+              </button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function Description({ entry, kind }: { entry: CatalogEntry | null | undefined; kind?: "species" | "class" }) {
   if (entry === undefined) return <TextSkeleton label="Cargando descripción…" className="mt-4" />;
   const blurb = entry && kind && !entry.descriptionEs ? blurbFor(kind, entry.name) : null;
@@ -808,7 +830,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     { href: S.species, label: "Especie", title: "Especie", description: "Su linaje: tamaño, velocidad y rasgos innatos.", icon: STEP_ICON("dna"), optional: false },
     { href: S.languages, label: "Idiomas", title: "Idiomas", description: "Las lenguas que conoce tu personaje.", icon: STEP_ICON("languages"), optional: false },
     { href: S.abilities, label: "Características", title: "Puntuaciones de característica", description: "Reparte sus puntuaciones y la bonificación del trasfondo.", icon: STEP_ICON("abilities"), optional: false },
-    ...(!recreate ? [{ href: S.info, label: "Información", title: "Biografía e información", description: "Opcional: podrás completarla más adelante desde la ficha.", icon: STEP_ICON("information"), optional: true }] : []),
+    ...(!recreate ? [{ href: S.info, label: "Revisión", title: "Revisión y biografía", description: "Comprueba tus decisiones antes de crearlo. La biografía es opcional: podrás completarla desde la ficha.", icon: STEP_ICON("information"), optional: true }] : []),
   ].map(({ href, optional, ...s }) => ({
     ...s,
     id: stepId(href),
@@ -1557,12 +1579,37 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           {/* Información */}
           {!recreate && (
             <StepSection {...stepProps(S.info)}>
+              {/* Todas las decisiones juntas antes de crear, cada una con su «Cambiar» (auditoría UI/UX 30-11, CRE-02) */}
+              <ReviewList
+                onGo={(href) => goToStep(stepId(href))}
+                rows={[
+                  { label: "Nombre", value: form.name.trim(), href: S.identity },
+                  {
+                    label: "Clase",
+                    value: [classOpt ? nameOf(classOpt) : "", (form.classChoices[SKILLS_SOURCE] ?? []).filter(Boolean).map((k) => skillName(k)).join(", ")].filter(Boolean).join(" · "),
+                    href: S.klass,
+                  },
+                  { label: "Trasfondo", value: bgOpt ? nameOf(bgOpt) : "", href: S.background },
+                  { label: "Especie", value: speciesOpt ? nameOf(speciesOpt) : "", href: S.species },
+                  {
+                    label: "Idiomas",
+                    value: form.languageChoices.filter((l): l is Ref => !!l).map((l) => { const o = findOption(props.languages, l); return o ? nameOf(o) : ""; }).filter(Boolean).join(", "),
+                    href: S.languages,
+                  },
+                  {
+                    label: "Características",
+                    value: ABILITIES.map((a) => `${ABILITY_ABBR[a]} ${(form.base[a] ?? defaultBase(form.method) ?? 10) + (form.bonus[a] ?? 0)}`).join(" · "),
+                    href: S.abilities,
+                  },
+                ]}
+              />
               <InfoFields values={form} errors={shownErrors} onChange={update} hideLanguages collapsible />
             </StepSection>
           )}
 
-          {/* Avisos y navegación entre pasos */}
-          <div className="rounded-xl border border-line bg-panel p-4">
+          {/* Avisos y navegación entre pasos: fija abajo en todas las resoluciones, para no tener que bajar hasta el final
+              de un paso largo (auditoría UI/UX 30-11, CRE-04 y CRE-06) */}
+          <div className="sticky bottom-0 z-20 rounded-xl border border-line-strong bg-panel p-3 pr-16 shadow-overlay sm:p-4 sm:pr-16 md:pr-4">
             {(generalErrors.length > 0 || formError || !abilitiesValid || confirming) && (
               <div className="mb-4 space-y-2">
                 {generalErrors.map(([k, msg]) => (
@@ -1578,11 +1625,12 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 )}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
+            {/* En móvil, una sola fila: Anterior y Guardar solo con icono y sin el estado del guardado */}
+            <div className="flex items-center justify-between gap-3 sm:flex-wrap">
+              <div className="flex items-center gap-3 sm:flex-wrap">
                 {currentIndex > 0 && (
-                  <button type="button" onClick={() => goToStep(steps[currentIndex - 1].id)} className={secondaryButton}>
-                    <ChevronLeft size={16} aria-hidden="true" /> Anterior
+                  <button type="button" onClick={() => goToStep(steps[currentIndex - 1].id)} className={`${secondaryButton} max-sm:px-3`} aria-label="Anterior">
+                    <ChevronLeft size={16} aria-hidden="true" /> <span className="max-sm:hidden">Anterior</span>
                   </button>
                 )}
                 {/* Guardar en la cuenta para seguir más tarde (no al rehacer una creación) */}
@@ -1596,9 +1644,9 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                       className={`${secondaryButtonSm} min-h-11 px-4`}
                     >
                       {draftStatus === "saving" ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}
-                      Guardar borrador
+                      <span className="max-sm:sr-only">Guardar</span><span className="sr-only"> borrador</span>
                     </button>
-                    <span aria-live="polite" className="text-xs">
+                    <span aria-live="polite" className="text-xs max-sm:sr-only">
                       {(draftStatus === "saved" || (draftId !== null && !dirty && draftStatus !== "error")) && (
                         <span className="flex items-center gap-1 font-semibold text-success"><Check size={13} strokeWidth={3} aria-hidden="true" /> Cambios guardados</span>
                       )}
@@ -1608,7 +1656,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                   </>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-3">
+              <div className="flex items-center justify-end gap-3 sm:flex-wrap">
                 {confirming && (
                   <button type="button" onClick={() => setConfirming(false)} disabled={loading} className="text-sm font-semibold text-muted hover:text-fg disabled:opacity-50">
                     Cancelar
@@ -1617,7 +1665,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 {/* Con todo lo obligatorio hecho y solo la biografía (opcional) por delante: añadirla o crear sin ella */}
                 {!isLast && (
                   <button type="button" onClick={next} className={complete ? secondaryButton : primaryButton}>
-                    {onlyBioLeft ? "Añadir biografía" : "Siguiente"} <ChevronRight size={16} aria-hidden="true" />
+                    {onlyBioLeft ? "Revisar" : "Siguiente"} <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 )}
                 {/* Con cosas pendientes, el botón lleva a la primera en vez de enviar. No puede ser un envío que cambie de
@@ -1627,10 +1675,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                     type={complete ? "submit" : "button"}
                     onClick={complete ? undefined : () => goToMissing(orderedMissing[0])}
                     disabled={loading || !abilitiesValid}
-                    className={complete ? primaryButton : secondaryButton}
+                    // En móvil, antes del último paso solo cabe «Siguiente»: el atajo para crear queda para pantallas más anchas
+                    className={`${complete ? primaryButton : secondaryButton} ${isLast ? "" : "max-sm:hidden"}`}
                   >
                     {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-                    {recreate ? (confirming ? "Sí, rehacer" : "Rehacer creación") : onlyBioLeft ? "Crear sin biografía" : "Crear personaje"}
+                    {recreate ? (confirming ? "Sí, rehacer" : "Rehacer creación") : "Crear personaje"}
                     {!complete && (
                       <span className="rounded-full bg-line px-2 py-0.5 text-xs font-extrabold text-fg">
                         {missing.length} {missing.length === 1 ? "pendiente" : "pendientes"}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PageHeader from "@/app/components/ui/PageHeader";
+import CatalogHeader from "@/app/components/systems/CatalogHeader";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { getEntries, listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { backgroundRow, sortBackgroundRows } from "@/lib/rules/catalog/backgroundRows";
@@ -31,7 +31,7 @@ export default async function BackgroundsPage({ params }: { params: Promise<{ sy
 
   return (
     <div className="mx-auto max-w-app px-5 py-10">
-      <PageHeader back={{ href: `/systems/${encodeURIComponent(id)}`, label: systemById(id)?.name ?? "Sistema" }} title="Trasfondos" description="Los de tus libros de reglas: busca por nombre o filtra por libro, habilidades, características que mejoran y dote de origen." />
+      <CatalogHeader systemHref={`/systems/${encodeURIComponent(id)}`} systemName={systemById(id)?.name ?? "Sistema"} title="Trasfondos" subtitle="Los de tus libros de reglas: busca por nombre o filtra por libro, habilidades, características que mejoran y dote de origen." />
       <BackgroundBrowser rows={rows} />
     </div>
   );

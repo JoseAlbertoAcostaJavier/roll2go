@@ -118,31 +118,32 @@ export default function SheetHeader(p: SheetHeaderProps & {
         )}
 
         <div className="flex gap-4">
-          {/* Retrato, con el nivel en un rombo y el estado encima */}
-          <div className="flex w-28 shrink-0 flex-col gap-1.5">
+          {/* Retrato, con el nivel en un rombo y el estado encima. En móvil, de 64 px: la cabecera ocupaba toda la primera
+              pantalla y los PG, las características y las pestañas quedaban por debajo (auditoría UI/UX 30-11, SHEET-03) */}
+          <div className="flex w-16 shrink-0 flex-col gap-1.5 md:w-28">
             <div className="relative">
-              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-lg border-2 border-brand bg-surface text-muted">
+              <div className="flex size-16 items-center md:size-28 justify-center overflow-hidden rounded-lg border-2 border-brand bg-surface text-muted">
                 {p.portraitUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.portraitUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <UserIcon size={40} aria-hidden="true" />
+                  <UserIcon size={28} aria-hidden="true" className="md:size-10" />
                 )}
               </div>
-              <span className="absolute -bottom-3.5 left-1/2 flex h-8 w-8 -translate-x-1/2 rotate-45 items-center justify-center rounded-sm bg-brand">
-                <span className="-rotate-45 font-heading text-sm font-extrabold text-fg">
+              <span className="absolute -bottom-2.5 left-1/2 flex size-6 -translate-x-1/2 rotate-45 items-center justify-center rounded-sm bg-brand md:-bottom-3.5 md:size-8">
+                <span className="-rotate-45 font-heading text-xs font-extrabold text-fg md:text-sm">
                   <span className="sr-only">Nivel </span>{p.level}
                 </span>
               </span>
               <StatusBadge status={p.status} isOwner={p.isOwner} />
             </div>
-            <span className="h-3.5" aria-hidden="true" />
+            <span className="h-2 md:h-3.5" aria-hidden="true" />
             {p.isOwner && p.level < MAX_LEVEL && (
               <Link
                 href={`/characters/${p.id}/level-up`}
                 className={`${sideButton} text-fg hover:border-brand hover:bg-brand/15`}
               >
-                <MaskIcon src={sheetUiSrc("level-up")} size={16} /> Subir nivel
+                <MaskIcon src={sheetUiSrc("level-up")} size={16} /> <span className="max-md:sr-only">Subir nivel</span>
               </Link>
             )}
           </div>
@@ -200,12 +201,12 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 p.campaign.pending ? (
                   <span className="text-muted">
                     Pendiente de aprobación en{" "}
-                    <Link href={`/campaigns/${p.campaign.id}`} className="text-brand-soft hover:underline">
+                    <Link href={`/campaigns/${p.campaign.id}`} className="relative text-brand-soft after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] hover:underline">
                       {p.campaign.name}
                     </Link>
                   </span>
                 ) : (
-                  <Link href={`/campaigns/${p.campaign.id}`} className="text-brand-soft hover:underline">
+                  <Link href={`/campaigns/${p.campaign.id}`} className="relative text-brand-soft after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] hover:underline">
                     {p.campaign.name}
                   </Link>
                 )
@@ -236,7 +237,8 @@ export default function SheetHeader(p: SheetHeaderProps & {
               )}
             </div>
             </div>
-            <div className="flex w-full flex-col gap-2 self-end sm:w-44">
+            {/* En móvil, Inspiración e Iniciativa en una fila; desde sm, apiladas junto a los datos */}
+            <div className="flex w-full flex-row gap-2 self-end sm:w-44 sm:flex-col [&>*]:min-w-0 [&>*]:flex-1 sm:[&>*]:flex-none">
               <InspirationBox characterId={p.id} initial={p.inspiration} isOwner={p.isOwner} />
               <button
                 type="button"
