@@ -1,37 +1,42 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { CompendiumCrumbs, type Crumb } from "@/app/components/systems/CatalogHeader";
+import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 
-/* Cabecera ilustrada de las páginas de detalle del compendio (clase, subclase, especie): migas comunes y una banda con
-   la ilustración apaisada (la misma que su tarjeta del catálogo), fundida hacia abajo y a la izquierda, con el icono y
-   el nombre encima. Sustituye al retrato suelto en la columna derecha, que dejaba un hueco grande bajo el texto
-   (auditoría UI/UX 30-11, COMP-09). */
-export default function DetailHero({ banner, icon, title, titleId, trail, eyebrow }: {
-  banner: string;
+/* Cabecera de las páginas de detalle del compendio (clase, subclase, especie): migas comunes y, debajo, el icono, el
+   nombre y, si la entrada es de las Reglas básicas, su sello. Sin banner: la versión apaisada recortaba una franja de la
+   ilustración y se veía borrosa; el retrato vertical completo va en la columna derecha, como en Nivel20. */
+export default function DetailHero({ icon, title, titleId, trail, eyebrow, basic = false }: {
   icon: ReactNode;
   title: string;
   titleId: string;
   trail: Crumb[];
   /** Línea pequeña sobre el título (p. ej. «Subclase de Mago»). */
   eyebrow?: string;
+  /** Entrada de las Reglas básicas (SRD 5.2.1). */
+  basic?: boolean;
 }) {
   return (
     <>
       <CompendiumCrumbs trail={trail} />
-      <header className="relative isolate mb-4 flex min-h-48 items-end overflow-hidden rounded-xl border border-line bg-panel sm:min-h-60">
-        <Image src={banner} alt="" fill priority sizes="(min-width: 1280px) 80rem, 100vw" className="-z-20 object-cover object-[70%_25%]" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--color-panel)_0%,rgb(29_35_38/0.55)_45%,transparent_80%),linear-gradient(to_right,rgb(29_35_38/0.85),transparent_65%)]"
-        />
-        <div className="flex items-center gap-3 p-5 sm:p-6 [text-shadow:0_1px_10px_rgb(0_0_0/0.6)]">
-          <span className="shrink-0 [text-shadow:none]">{icon}</span>
-          <div className="min-w-0">
-            {eyebrow && <p className="text-sm font-semibold text-fg/85">{eyebrow}</p>}
-            <h1 id={titleId} className="font-heading text-3xl font-extrabold leading-tight text-fg wrap-anywhere sm:text-4xl">{title}</h1>
-          </div>
+      <header className="mb-4 flex items-center gap-3">
+        <span className="shrink-0">{icon}</span>
+        <div className="min-w-0">
+          {eyebrow && <p className="text-sm font-semibold text-muted">{eyebrow}</p>}
+          <h1 id={titleId} className="font-heading text-3xl font-extrabold leading-tight text-fg wrap-anywhere">{title}</h1>
+          {basic && <BasicRulesBadge label size={15} />}
         </div>
       </header>
     </>
+  );
+}
+
+/* Retrato vertical completo de la columna derecha de un detalle: sin recortar la ilustración (proporción 5:7, la de los
+   retratos) y fijo al desplazar en escritorio, para que no deje un hueco bajo el texto. */
+export function DetailPortrait({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
+  // `compact`: para detalles con poco texto al lado (clases y subclases), más bajo (4:5) para no dejar hueco
+  return (
+    <div className={`relative mx-auto w-full overflow-hidden rounded-lg border border-line lg:sticky lg:top-6 ${compact ? "aspect-[4/5] max-w-xs" : "aspect-[5/7] max-w-sm"}`}>
+      {children}
+    </div>
   );
 }

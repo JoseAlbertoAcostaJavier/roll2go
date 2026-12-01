@@ -15,6 +15,8 @@ export type FeatRow = {
   nameEn: string;
   book: string;
   is2024: boolean;
+  /** De las Reglas básicas (SRD 5.2.1). */
+  basic: boolean;
   category: FeatCategory;
   /** Requisitos en español sin el de nivel, que va en `level`; vacío si no hay. */
   requirement: string;
@@ -113,6 +115,7 @@ export function featRow(e: CatalogEntry): FeatRow {
     nameEn: name === e.name ? "" : e.name,
     book: e.bookName,
     is2024: isEdition2024(e.ref.key),
+    basic: e.srd52,
     category,
     ...featRequirement(data.prerequisite),
     description: e.descriptionEs || e.description,

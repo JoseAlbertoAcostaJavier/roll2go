@@ -47,6 +47,7 @@ export default async function ClassesPage({ params }: { params: Promise<{ system
             banner={bannerSrc("class", e.identifier || classId)}
             icon={<RoundIcon kind="class" id={e.identifier || classId} label={name} size={40} />}
             href={href}
+            basic={e.srd52}
             tags={[
               `Dado de golpe d${data.hitDie}`,
               list(data.primaryAbility.map((a) => ABILITY_NAMES[a])),

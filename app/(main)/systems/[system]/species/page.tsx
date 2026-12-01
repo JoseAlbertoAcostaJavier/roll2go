@@ -42,6 +42,7 @@ export default async function SpeciesPage({ params }: { params: Promise<{ system
             banner={bannerSrc("species", bareName(e.ref.key))}
             tags={cardTraits(traitNames(description, name), 2)}
             href={speciesHref(id, e, keys)}
+            basic={e.srd52}
           />
         ),
       };

@@ -6,6 +6,7 @@ import { sortFeatRows, type FeatRow, type FeatSort } from "@/lib/rules/catalog/f
 import { FEAT_CATEGORY_NAMES, filterGroups, matchesFilters, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
+import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import OnlySpanish from "@/app/components/systems/OnlySpanish";
 import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar";
 import StatDialog from "@/app/components/characters/sheet/StatDialog";
@@ -113,6 +114,7 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="font-heading font-bold text-fg group-hover:underline">{r.name}</span>
+                        {r.basic && <BasicRulesBadge />}
                             {r.is2024 && tag2024}
                             {!r.translated && <UntranslatedTag />}
                           </span>
@@ -157,7 +159,7 @@ function FeatDialog({ row: r, opener, onClose }: { row: FeatRow; opener: HTMLEle
   ];
   return (
     <StatDialog
-      title={<span className="flex flex-wrap items-center gap-2"><span className="min-w-0 wrap-break-word">{r.name}</span>{r.is2024 && tag2024}</span>}
+      title={<span className="flex flex-wrap items-center gap-2"><span className="min-w-0 wrap-break-word">{r.name}</span>{r.is2024 && tag2024}{r.basic && <BasicRulesBadge />}</span>}
       description=""
       onClose={onClose}
       opener={opener}

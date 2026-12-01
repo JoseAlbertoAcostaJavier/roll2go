@@ -84,5 +84,5 @@ Plantilla única de catálogo: `PageHeader` (miga + título + descripción) → 
 - [x] P2 COMP-08 404 real en sistemas desconocidos (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 COMP-07 Insignia «2024» neutra (Bajo) — hecho (Fase 1, 30-11-2026)
 - [ ] P2 COMP-05 (Bajo)
-- [x] P3 COMP-09 Cabecera ilustrada en detalles (Bajo) — hecho (01-12-2026)
+- [x] P3 COMP-09 Cabecera ilustrada en detalles (Bajo) — hecho (01-12-2026) · rehecho al estilo Nivel20: sin banner, retrato vertical fijo a la derecha y sello de Reglas básicas
 - [x] P3 COMP-10 Literata solo en reglas (Bajo) — hecho (01-12-2026)

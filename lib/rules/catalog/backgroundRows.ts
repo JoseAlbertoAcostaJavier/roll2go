@@ -13,6 +13,8 @@ export type BackgroundRow = {
   nameEn: string;
   book: string;
   is2024: boolean;
+  /** De las Reglas básicas (SRD 5.2.1). */
+  basic: boolean;
   feat: string | null;
   skills: string[];
   abilities: string[];
@@ -35,6 +37,7 @@ export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): Ba
     nameEn: name === e.name ? "" : e.name,
     book: e.bookName,
     is2024: isEdition2024(e.ref.key),
+    basic: e.srd52,
     feat: data.feat ? nameOf(data.feat) : null,
     skills: data.skills.map(skillName),
     // Los trasfondos de antes de 2024 no mejoran características concretas (traen las seis): no se listan

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 
 // Tarjeta de especie o clase de la sección Sistemas: su imagen apaisada arriba, a todo el ancho y con sus colores, fundido con el
 // panel solo por su borde inferior (el gesto del catálogo, DESIGN.md); debajo, cuatro niveles: nombre, descripción breve,
@@ -11,7 +12,7 @@ import { ArrowRight } from "lucide-react";
 // entera.
 //
 // El libro solo se ve cuando la lista mezcla varios (al buscar): `BookGroups` lo indica con `data-multibook`.
-export default function CatalogCard({ title, book, blurb, banner, icon, tags = [], href }: {
+export default function CatalogCard({ title, book, blurb, banner, icon, tags = [], href, basic = false }: {
   title: string;
   book: string;
   blurb: string | null;
@@ -22,6 +23,8 @@ export default function CatalogCard({ title, book, blurb, banner, icon, tags = [
   tags?: string[];
   /** Página de detalle. */
   href: string;
+  /** De las Reglas básicas (SRD 5.2.1): sello rojo de verificado junto al nombre. */
+  basic?: boolean;
 }) {
   return (
     <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel transition duration-300 ease-out hover:border-brand/45 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft motion-reduce:transition-none motion-reduce:">
@@ -40,10 +43,11 @@ export default function CatalogCard({ title, book, blurb, banner, icon, tags = [
         <div className="flex items-center gap-3">
           {icon}
           <div className="min-w-0">
-            <h3 className="font-heading text-[1.375rem] font-extrabold leading-tight text-fg">
+            <h3 className="flex items-center gap-1.5 font-heading text-[1.375rem] font-extrabold leading-tight text-fg">
               <Link href={href} className="after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:outline-none">
                 {title}
               </Link>
+              {basic && <BasicRulesBadge size={17} />}
             </h3>
             <p className="hidden text-xs italic text-muted group-data-[multibook=true]/catalog:block">{book}</p>
           </div>

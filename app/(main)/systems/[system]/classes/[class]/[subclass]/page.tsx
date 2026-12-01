@@ -10,9 +10,10 @@ import { classHref as classHrefOf, entrySlug, findBySlug, keptQuery, slugify, su
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ClassData, Ref, SubclassData } from "@/lib/rules/types";
 import { first } from "@/lib/utils/utils";
-import { bannerSrc } from "@/lib/utils/icons";
+import { portraitSrc } from "@/lib/utils/icons";
+import Image from "next/image";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero from "@/app/components/systems/DetailHero";
+import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
 import Bbcode from "@/app/components/ui/Bbcode";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -101,10 +102,10 @@ export default async function SubclassPage(props: Props) {
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
-        banner={bannerSrc("class", classIcon)}
         icon={<RoundIcon kind="class" id={classIcon} label="" size={52} />}
         title={name}
         titleId="subclass-title"
+        basic={entry.srd52}
         eyebrow={`${parentData?.subclassTitle ?? "Subclase"} de ${parentName}`}
         trail={[
           { href: `/systems/${encodeURIComponent(system)}`, label: systemById(system)?.name ?? system },
@@ -139,6 +140,9 @@ export default async function SubclassPage(props: Props) {
               </Link>
               <ShareButton />
             </div>
+            <DetailPortrait compact>
+              <Image src={portraitSrc("class", classIcon)} alt="" fill sizes="(min-width: 1024px) 24rem, 100vw" className="object-cover object-top" />
+            </DetailPortrait>
           </div>
         </div>
       </section>

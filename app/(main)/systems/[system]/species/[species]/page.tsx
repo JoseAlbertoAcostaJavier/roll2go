@@ -14,9 +14,9 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { sizeName } from "@/lib/rules/dnd2024/sheet/labels";
 import { Dist } from "@/app/components/ui/DistanceUnit";
 import type { SpeciesData } from "@/lib/rules/types";
-import { bannerSrc, portraitSrc } from "@/lib/utils/icons";
+import { portraitSrc } from "@/lib/utils/icons";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero from "@/app/components/systems/DetailHero";
+import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
 import { first } from "@/lib/utils/utils";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -71,7 +71,6 @@ export default async function SpeciesPage(props: Props) {
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
-        banner={bannerSrc("species", speciesId)}
         icon={
           // El retrato recortado en círculo, como icono de la especie
           <span aria-hidden="true" className="relative block size-13 overflow-hidden rounded-full border-2 border-white bg-surface shadow-sm">
@@ -80,6 +79,7 @@ export default async function SpeciesPage(props: Props) {
         }
         title={name}
         titleId="species-title"
+        basic={entry.srd52}
         trail={[
           { href: base, label: systemById(system)?.name ?? system },
           { href: `${base}/species`, label: "Especies" },
@@ -118,6 +118,9 @@ export default async function SpeciesPage(props: Props) {
               </Link>
               <ShareButton />
             </div>
+            <DetailPortrait>
+              <Image src={portrait} alt="" fill sizes="(min-width: 1024px) 24rem, 100vw" className="object-cover object-top" />
+            </DetailPortrait>
           </div>
         </div>
       </section>

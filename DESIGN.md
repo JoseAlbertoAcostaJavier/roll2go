@@ -412,7 +412,9 @@ Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 ú
 
 **Autenticación** (`app/(auth)/layout.tsx`): desde 1024px, pantalla partida como Heart of Daggers: la ilustración «Todo tu universo rolero en un lugar» a la izquierda (≈40 %, altura completa, anclada abajo a la izquierda para que el lema se lea entero) con el logo en una píldora, y el formulario centrado a la derecha. En móvil, solo el formulario.
 
-**Compendio:** migas comunes «Sistemas › Sistema › Sección › Entrada» (`CompendiumCrumbs`) en listados y detalles; el buscador ocupa el ancho del contenedor en todos los listados. Los detalles de clase, subclase y especie abren con `DetailHero`: la ilustración apaisada de su tarjeta, fundida, con icono y nombre encima.
+**Compendio:** migas comunes «Sistemas › Sistema › Sección › Entrada» (`CompendiumCrumbs`) en listados y detalles; el buscador ocupa el ancho del contenedor en todos los listados. Los detalles de clase, subclase y especie abren con `DetailHero` (icono, nombre y, si procede, el sello de Reglas básicas), **sin banner**: la franja apaisada se veía borrosa. El retrato vertical completo va en la columna derecha, bajo los datos y las acciones (`DetailPortrait`, fijo al desplazar en escritorio; 5:7 en especies, 4:5 en clases y subclases, que tienen menos texto al lado), como en Nivel20.
+
+**Sello de Reglas básicas:** las entradas del SRD 5.2.1 (`srd52`) llevan `BasicRulesBadge`, el sello de `public/assets/icons/verified-symbol-icon.svg` en `brand-soft` con la marca en blanco: solo el icono (con nombre accesible y título) en tarjetas, filas de dotes y trasfondos y sus diálogos; con el texto «Reglas básicas» bajo el título de los detalles.
 
 ### 7.7 EmptyState
 

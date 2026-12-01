@@ -1,5 +1,6 @@
 // Añade a los trasfondos oficiales ya importados su presentación narrativa (`lore`), leída de `fluff-backgrounds.json` de
-// 5etools, sin reimportar nada más. Solo toca ese campo.
+// 5etools, sin reimportar nada más. Incluye todos los libros oficiales y trasfondos, sean SRD o no.
+// Solo actualiza `lore` cuando hay un texto disponible distinto del almacenado.
 // Uso: npm run apply:background-lore -- [--data <carpeta data de 5etools>]        (simulación: informa y no escribe)
 //      npm run apply:background-lore -- [--data <carpeta>] --apply
 import { readFileSync } from "node:fs";

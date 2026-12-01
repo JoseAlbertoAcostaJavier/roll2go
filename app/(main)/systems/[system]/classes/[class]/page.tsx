@@ -14,9 +14,10 @@ import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import { spellListOf } from "@/lib/rules/dnd2024/spells/spellcasting";
 import { inSpellList } from "@/lib/rules/catalog/spellRows";
 import type { ClassData, Ref } from "@/lib/rules/types";
-import { bannerSrc } from "@/lib/utils/icons";
+import { portraitSrc } from "@/lib/utils/icons";
+import Image from "next/image";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero from "@/app/components/systems/DetailHero";
+import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
 import { first } from "@/lib/utils/utils";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import ClassTable from "@/app/components/catalog/ClassTable";
@@ -100,10 +101,10 @@ export default async function ClassPage(props: Props) {
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
-        banner={bannerSrc("class", entry.identifier || classId)}
         icon={<RoundIcon kind="class" id={entry.identifier || classId} label="" size={52} />}
         title={name}
         titleId="class-title"
+        basic={entry.srd52}
         trail={[
           { href: `/systems/${encodeURIComponent(system)}`, label: systemById(system)?.name ?? system },
           { href: `/systems/${encodeURIComponent(system)}/classes`, label: "Clases" },
@@ -138,6 +139,9 @@ export default async function ClassPage(props: Props) {
               </Link>
               <ShareButton />
             </div>
+            <DetailPortrait compact>
+              <Image src={portraitSrc("class", entry.identifier || classId)} alt="" fill sizes="(min-width: 1024px) 24rem, 100vw" className="object-cover object-top" />
+            </DetailPortrait>
           </div>
         </div>
       </section>
