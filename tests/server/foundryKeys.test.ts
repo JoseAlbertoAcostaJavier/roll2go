@@ -7,17 +7,20 @@ const CHAR = "b00000000000000000000001";
 const KEY = "AAAAAAAAAAAAAAAAAAAAAA";
 const ORIGIN = "http://localhost:3000";
 
+const state = vi.hoisted(() => ({ writes: [] as string[] }));
 const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb());
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
 vi.doMock("@/lib/models/Character", () => ({ Character: db.model("Character") }));
 vi.mock("@/lib/server/characters/characterAccess", () => ({
   OUTDATED_SHEET_ERROR: "antigua",
-  loadCharacterFor: async (userId: string, id: string, mode: string) => (userId === OWNER || mode === "read"
-    ? {
+  loadCharacterFor: async (userId: string, id: string, mode: string) => {
+    if (mode === "write" && userId === OWNER) state.writes.push(id);
+    return userId === OWNER || mode === "read" ? {
       character: { _id: id, owner: OWNER, name: "Gromar", pronouns: [], backstory: "", updatedAt: new Date(0) },
       sheet: wizard(), books: [B], outdated: false, entries: wizardEntries,
-    } : null),
+    } : null;
+  },
 }));
 vi.mock("@/lib/server/catalog/catalog", () => ({ getEntries: async () => [] }));
 vi.mock("@/lib/server/catalog/books", () => ({ booksByIds: async () => [] }));
@@ -33,6 +36,7 @@ const NOT_VALID = { ok: false, status: 404, error: "Enlace no válido o anulado.
 
 beforeEach(() => {
   db.reset();
+  state.writes = [];
   // Solo encuentra el personaje quien pregunta con el dueño o la clave correctos
   db.results["Character.findOne"] = (f: { _id: string; owner?: string; exportKey?: string }) =>
     (f._id === CHAR && (f.owner === OWNER || f.exportKey === KEY) ? { _id: CHAR, owner: OWNER, exportKey: KEY } : null);
@@ -48,6 +52,10 @@ describe("clave del enlace", () => {
     expect(a.key).toMatch(EXPORT_KEY_REGEX);
     expect(a.key).not.toBe(b.key);
     expect(db.callsOf("Character", "updateOne")[0]).toEqual([{ _id: CHAR, owner: OWNER }, { $set: { exportKey: a.key } }, { timestamps: false }]);
+  });
+  it("al abrir la ventana, la ficha antigua se convierte y se guarda, como dice el aviso al director", async () => {
+    await getExportKey(OWNER, CHAR);
+    expect(state.writes).toEqual([CHAR]);
   });
   it("sin enlace creado, null", async () => {
     db.results["Character.findOne"] = { _id: CHAR };

@@ -65,6 +65,20 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     const custom = { ...customOf(wizard()), effects: [{ id: "e", name: "Bendición", mod: 5, affects: ["ac" as const], active: true }] };
     expect(build(wizard({ custom })).expected.ac).toBe(12);
   });
+  it("la opción elegida de un rasgo va con su clave y su texto", () => {
+    const source = "classFeature:scholar|wizard|xphb|2";
+    const option = ref("classFeature:sabio|wizard|xphb|2");
+    const cat = new Map(entries).set(refKey(option), { ...entries.get(refKey(ref("background:acolyte|xphb")))!, ref: option, name: "Sage", descriptionEs: "Su regla" });
+    const s = wizard();
+    s.levels[1].choices.push(
+      { type: "featureOption", source, value: { ref: option, name: "Sabio" } },
+      { type: "featureOption", source, value: { ref: { book: "builtin", key: "option:aspect-of-the-wilds:owl" }, name: "Owl" } },
+    );
+    expect(build(s, cat).entries.find((e) => e.key === source)!.chosen).toMatchObject([
+      { key: option.key, name: "Sage", entry: { text: "<p>Su regla</p>" } },
+      { key: "option:aspect-of-the-wilds:owl", name: "Búho", entry: null },
+    ]);
+  });
   it("una entrada borrada del catálogo conserva su nombre", () => {
     const cat = new Map(entries);
     cat.delete(refKey(ref("species:elf|xphb")));

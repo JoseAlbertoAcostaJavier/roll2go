@@ -39,8 +39,10 @@ export async function exportCharacter(userId: string, id: string, origin: string
   if (found.outdated) return fail(409, own ? OUTDATED_SHEET_ERROR : OUTDATED_FOR_OTHERS);
 
   const { character, sheet } = found;
-  // Los conjuros no vienen con las entradas de la hoja
-  const spells = await getEntries(spellRefs(derive(sheet, found.entries)));
+  // Los conjuros no vienen con las entradas de la hoja. Solo de los libros que el personaje puede usar, como en la ficha: el
+  // resto sale con su nombre y sin texto
+  const refs = spellRefs(derive(sheet, found.entries)).filter((r) => found.books.includes(r.book));
+  const spells = await getEntries(refs);
   const entries = new Map([...found.entries, ...spells.map((e) => [refKey(e.ref), e] as const)]);
   const books = await booksByIds([...new Set([...entries.values()].map((e) => e.ref.book))]);
 
@@ -61,10 +63,15 @@ export async function exportCharacter(userId: string, id: string, origin: string
 /** 16 bytes al azar (128 bits) en 22 caracteres. */
 export const EXPORT_KEY_REGEX = /^[A-Za-z0-9_-]{22}$/;
 
-/** La clave del enlace, para su dueño; `null` si no lo ha creado. */
+/**
+ * La clave del enlace, para su dueño; `null` si no lo ha creado. Se pide al abrir la ventana: de paso convierte y guarda una
+ * ficha antigua, para que después la pueda exportar el director.
+ */
 export async function getExportKey(userId: string, id: string): Promise<Result<{ key: string | null }>> {
   if (!isValidId(id)) return fail(404, NOT_FOUND);
-  await connectDB();
+  const loaded = await loadForWrite(userId, id);
+  // Una que no se puede convertir no se exporta, pero su enlace se puede anular
+  if (loaded.failure?.status === 404) return loaded.failure;
   const character = await Character.findOne({ _id: id, owner: userId }).select("+exportKey").lean();
   if (!character) return fail(404, NOT_FOUND);
   return { ok: true, key: character.exportKey ?? null };

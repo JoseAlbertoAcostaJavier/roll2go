@@ -246,7 +246,7 @@ describe("otros conjuros", () => {
     const high: Named = { ref: ref("lineage:high elf|xphb"), name: "Alto elfo" };
     expect(otherSpells(sheetOf(["barbarian"], {}, high), entries)).toEqual([]);
     const other = otherSpells(sheetOf(times("barbarian", 3), {}, high), entries);
-    expect(other).toEqual([{ spell: { ref: ref("spell:detect magic|xphb"), name: "Detect magic" }, origin: "Legado: Alto elfo", innate: true }]);
+    expect(other).toEqual([{ spell: { ref: ref("spell:detect magic|xphb"), name: "Detect magic" }, origin: "Legado: Alto elfo", giver: high.ref, innate: true }]);
   });
   it("sin lanzador con Iniciado en la magia: tiene conjuros y ningún bloque", () => {
     const s = sheetOf(["barbarian"]);
@@ -294,7 +294,7 @@ describe("otros conjuros", () => {
       ],
     });
     expect(otherSpells(s, entries)).toEqual(["light", "guidance", "thaumaturgy", "find familiar", "alarm"]
-      .map((n) => ({ spell: spell(n), origin: "Pacto del tomo", ability: "cha" })));
+      .map((n) => ({ spell: spell(n), origin: "Pacto del tomo", giver: tome.ref, ability: "cha" })));
     // Sustituida por otra invocación, los pierde
     const step: Named = { ref: ref("optionalFeature:ascendant step|xphb"), name: "Paso ascendente" };
     s.levels[1].choices.push({ type: "optionalFeature", source: INVOCATIONS, value: [step], replaced: [tome] });
@@ -304,7 +304,7 @@ describe("otros conjuros", () => {
     const fey: Named = { ref: ref("feat:fey-touched|xphb"), name: "Tocado por los feéricos" };
     const s = sheetOf(times("barbarian", 4), { 4: [{ type: "asi", source: "x", value: { feat: fey } }] });
     expect(otherSpells(s, entries)).toEqual([
-      { spell: { ref: ref("spell:misty step|xphb"), name: "Misty step" }, origin: "Dote: Tocado por los feéricos", innate: true },
+      { spell: { ref: ref("spell:misty step|xphb"), name: "Misty step" }, origin: "Dote: Tocado por los feéricos", giver: fey.ref, innate: true },
     ]);
     expect(derive(s, entries).hasSpells).toBe(true);
   });
@@ -314,7 +314,7 @@ describe("otros conjuros", () => {
       5: [{ type: "optionalFeature", source: "progression:eldritch invocations|warlock|xphb", value: [step] }],
     });
     expect(otherSpells(s, entries)).toEqual([
-      { spell: { ref: ref("spell:levitate|xphb"), name: "Levitate" }, origin: "Invocación: Paso ascendente", ability: "cha" },
+      { spell: { ref: ref("spell:levitate|xphb"), name: "Levitate" }, origin: "Invocación: Paso ascendente", giver: step.ref, ability: "cha" },
     ]);
   });
   it("con legado que da conjuros: tiene conjuros", () => {

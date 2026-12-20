@@ -1,4 +1,5 @@
 // Contenido exportado a FoundryVTT. Sin dependencias en ejecución: lo comparten la web y el módulo de Foundry.
+import type { EffectTarget } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { Ability, EntryKind } from "@/lib/rules/types";
 
 export const FOUNDRY_FORMAT = "roll2go-character";
@@ -20,14 +21,16 @@ export type ExportCatalog = {
   foundry?: unknown;
 };
 
+/** Opción elegida de un rasgo (Protector, Presa del cazador…). `entry` es null si no está en el catálogo. */
+export type ExportChoice = { key: string; name: string; entry: ExportCatalog | null };
+
 export type ExportEntry = ExportCatalog & {
   /** Estable entre exportaciones del mismo personaje. */
   instanceId: string;
   /** Quién lo concede y a qué nivel (de clase en los rasgos; de personaje en dotes y opciones). */
   from?: { instanceId: string | null; level: number };
   uses?: ExportUse[];
-  /** Opciones elegidas del rasgo («Taumaturgo»…). */
-  chosen?: string[];
+  chosen?: ExportChoice[];
 };
 
 export type ExportClass = {
@@ -40,11 +43,17 @@ export type ExportSpell = ExportCatalog & {
   instanceId: string;
   /** `instanceId` de la clase o subclase lanzadora; null si viene de especie, dote o rasgo. */
   caster: string | null;
+  /** «libro:clave» de la clase, especie, dote o rasgo que lo da. */
+  giver: string | null;
   /** Lo que lo da: la clase, la subclase, «Legado: Drow», «Dominio de conjuros»… */
   origin: string;
+  /** null: Roll2Go no la sabe (la ficha usa Inteligencia). */
   ability: Ability | null;
-  /** `spell` y `pact` gastan espacios; `atwill`, nada; `innate`, solo sus usos. */
-  method: "spell" | "pact" | "innate" | "atwill";
+  /**
+   * `spell` y `pact` gastan espacios; `atwill`, nada; `innate`, solo sus usos; `special`, lo que diga el texto de quien lo da
+   * (solo como ritual, una vez al día, a cambio de otro recurso…): no debe ofrecerse como gratuito.
+   */
+  method: "spell" | "pact" | "innate" | "atwill" | "special";
   prepared: "always" | "prepared" | "unprepared";
   /** Lanzamientos sin espacio por descanso largo; con `short`, también vuelven con uno corto. */
   uses?: { max: number; used: number; short?: true };
@@ -57,8 +66,9 @@ export type ExportItem = {
   entry: ExportCatalog | null;
   name: string; quantity: number; equipped: boolean; attuned: boolean;
   container: string | null; used: number; notes: string;
-  /** Solo en los personalizados. */
+  /** Solo en los personalizados: peso por unidad y si se puede equipar. */
   weight?: number;
+  equippable?: boolean;
 };
 
 export type ExportCustom =
@@ -107,6 +117,9 @@ export type FoundryExport = {
   coins: { cp: number; sp: number; ep: number; gp: number; pp: number };
   otherPossessions: string;
   custom: ExportCustom[];
+  /** Efectos y estados creados por el jugador, encendidos o no. No están sumados en ningún valor. */
+  customEffects: { instanceId: string; name: string; mod: number; affects: EffectTarget[]; active: boolean }[];
+  customConditions: { instanceId: string; name: string; description: string; active: boolean }[];
   state: {
     xp: number;
     hp: { current: number; temp: number };
@@ -115,6 +128,8 @@ export type FoundryExport = {
     /** Por `instanceId` de la clase. */
     hitDiceUsed: Record<string, number>;
     exhaustion: number; inspiration: boolean; conditions: string[];
+    /** Efectos de las reglas encendidos en Roll2Go (Furia, Escudo…). Tampoco están sumados. */
+    activeEffects: string[];
   };
   /** Con los objetos equipados y sin efectos encendidos. */
   expected: {

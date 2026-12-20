@@ -6,7 +6,8 @@ import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import type { EntryKind, Ref } from "@/lib/rules/types";
-import type { ExportCatalog, ExportEntry, ExportUse } from "@/lib/shared/foundryExport";
+import { FEATURE_OPTION_LABELS } from "@/lib/rules/dnd2024/levels/featureChoices";
+import type { ExportCatalog, ExportChoice, ExportEntry, ExportUse } from "@/lib/shared/foundryExport";
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
 import { instanceId, uniqueIds } from "./ids";
 
@@ -23,8 +24,22 @@ export function exportCatalog(ref: Ref, entry: CatalogEntry | undefined, fallbac
 
 const exportUse = (u: FeatureUse): ExportUse => ({ key: u.key, name: u.name, max: u.max, used: u.used, short: u.recovery.short });
 
+// Opciones elegidas de cada rasgo, por la clave del rasgo. Las escritas a mano (`builtin`) no tienen entrada de catálogo
+function exportChoices(sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>): Map<string, ExportChoice[]> {
+  const out = new Map<string, ExportChoice[]>();
+  for (const c of sheet.levels.flatMap((l) => l.choices)) {
+    if (c.type !== "featureOption") continue;
+    const { ref, name } = c.value;
+    const entry = ref.book === "builtin" ? null : exportCatalog(ref, entries.get(refKey(ref)), name);
+    const choice = { key: ref.key, name: entry?.name ?? FEATURE_OPTION_LABELS[ref.key] ?? name, entry };
+    out.set(c.source, [...(out.get(c.source) ?? []), choice]);
+  }
+  return out;
+}
+
 export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<string, CatalogEntry>): ExportEntry[] {
   const unique = uniqueIds();
+  const choices = exportChoices(sheet, entries);
   const out: ExportEntry[] = [];
   const add = (ref: Ref, name: string, origin: string, extra: Pick<ExportEntry, "from" | "chosen"> = {}) => {
     const key = refKey(ref);
@@ -49,10 +64,11 @@ export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<st
   }
   for (const g of d.features) {
     for (const f of g.features) {
+      const chosen = choices.get(f.ref.key);
       const giver = g.source === "class" || g.source === "subclass" ? g.ref : null;
       add(f.ref, f.name, giver ? `${refKey(giver)}:${f.level}` : `${g.source}:${f.level}`, {
         from: { instanceId: giver ? instanceId(giver, g.source) : null, level: f.level },
-        ...(f.chosen?.length ? { chosen: f.chosen } : {}),
+        ...(chosen ? { chosen } : {}),
       });
     }
   }

@@ -70,7 +70,7 @@ const exportClasses = (sheet: Dnd2024SheetV2): ExportClass[] => summarizeClasses
 const exportItem = (i: InventoryItem, entries: Map<string, CatalogEntry>): ExportItem => ({
   instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entries.get(refKey(i.ref)), i.name) : null, name: i.name,
   quantity: i.quantity, equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, used: i.used ?? 0, notes: i.notes,
-  ...(i.weight === undefined ? {} : { weight: i.weight }),
+  ...(i.weight === undefined ? {} : { weight: i.weight }), ...(i.equipment === undefined ? {} : { equippable: i.equipment }),
 });
 
 function exportCustom(item: CustomItem): ExportCustom {
@@ -93,7 +93,8 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
     inventory: sheet.inventory.items.map((i) => exportItem(i, entries)),
   };
   const usedBooks = new Set([
-    ...exported.entries.map((e) => e.bookId), ...exported.spells.map((e) => e.bookId), ...exported.inventory.flatMap((i) => i.entry?.bookId ?? []),
+    ...exported.entries.flatMap((e) => [e.bookId, ...(e.chosen ?? []).flatMap((c) => c.entry?.bookId ?? [])]),
+    ...exported.spells.map((e) => e.bookId), ...exported.inventory.flatMap((i) => i.entry?.bookId ?? []),
   ]);
   const speciesSizes = (entries.get(refKey(sheet.species.ref))?.data as SpeciesData | undefined)?.size ?? [];
 
@@ -136,6 +137,8 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
     coins: sheet.inventory.coins,
     otherPossessions: sheet.inventory.other,
     custom: custom.items.map(exportCustom),
+    customEffects: (custom.effects ?? []).map(({ id, ...e }) => ({ instanceId: id, ...e })),
+    customConditions: custom.conditions.map(({ id, ...c }) => ({ instanceId: id, ...c })),
     state: {
       xp: sheet.xp,
       hp: { current: d.hp.current, temp: d.hp.temp },
@@ -145,6 +148,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
         return used ? [[instanceId(c.class.ref, "class"), used]] : [];
       })),
       exhaustion: status.exhaustion, inspiration: status.heroicInspiration, conditions: status.conditions,
+      activeEffects: custom.activeEffects ?? [],
     },
     expected: {
       level: d.level, hpMax: d.hp.max, ac: d.ac, initiative: d.initiative, speed: d.speed, abilities: scores(d),

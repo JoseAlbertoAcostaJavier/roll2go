@@ -8,7 +8,7 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
     s.inventory = {
       items: [
         { id: "a", ref: ref("item:greataxe|xphb"), name: "Gran hacha", quantity: 1, equipped: true, notes: "" },
-        { id: "b", ref: null, name: "Llave", quantity: 2, equipped: false, notes: "De la torre", container: "c", weight: 0.5 },
+        { id: "b", ref: null, name: "Llave", quantity: 2, equipped: false, notes: "De la torre", container: "c", weight: 0.5, equipment: true },
       ],
       coins: { cp: 1, sp: 2, ep: 0, gp: 30, pp: 0 }, other: "Un barco",
     };
@@ -18,7 +18,7 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
     });
     expect(x.inventory[1]).toEqual({
       instanceId: "b", entry: null, name: "Llave", quantity: 2, equipped: false, attuned: false, container: "c", used: 0,
-      notes: "De la torre", weight: 0.5,
+      notes: "De la torre", weight: 0.5, equippable: true,
     });
     expect(x.coins.gp).toBe(30);
     expect(x.otherPossessions).toBe("Un barco");
@@ -29,7 +29,7 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
     });
     expect(build(s).state).toEqual({
       xp: 300, hp: { current: 5, temp: 0 }, slotsUsed: { "1": 2 }, hitDiceUsed: { [CLASS]: 1 },
-      exhaustion: 2, inspiration: true, conditions: ["poisoned"],
+      exhaustion: 2, inspiration: true, conditions: ["poisoned"], activeEffects: [],
     });
   });
   it("valores esperados", () => {
@@ -49,6 +49,18 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
       { instanceId: "x", kind: "feature", section: "otros", name: "Don", source: "DM", text: "<p>&lt;b&gt;a&lt;/b&gt;</p>" },
       { instanceId: "y", kind: "attack", name: "Mordisco", range: "5 pies", hit: "+4", damage: "1d6", notes: "" },
     ]);
+  });
+  it("los efectos y estados creados por el jugador viajan, sin sumarse a nada", () => {
+    const custom = {
+      ...customOf(wizard()), activeEffects: ["mage-armor"],
+      effects: [{ id: "e", name: "Bendición", mod: 5, affects: ["ac" as const], active: true }],
+      conditions: [{ id: "c", name: "Marcado", description: "Por el lich", active: false }],
+    };
+    const x = build(wizard({ custom }));
+    expect(x.customEffects).toEqual([{ instanceId: "e", name: "Bendición", mod: 5, affects: ["ac"], active: true }]);
+    expect(x.customConditions).toEqual([{ instanceId: "c", name: "Marcado", description: "Por el lich", active: false }]);
+    expect(x.state.activeEffects).toEqual(["mage-armor"]);
+    expect(x.expected.ac).toBe(12);
   });
   it("se puede guardar como JSON sin perder nada", () => {
     const x = build();

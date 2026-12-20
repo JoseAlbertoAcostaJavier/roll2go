@@ -28,14 +28,14 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
   // Botón al que vuelve el foco al cancelar la pregunta
   const asked = useRef<LinkChange | null>(null);
 
-  // Crear, cambiar, anular y cancelar quitan el botón pulsado: sin esto el foco caería fuera de la ventana y ni Escape ni el
+  // Crear, cambiar, anular y cancelar quitan o desactivan el botón pulsado: sin esto el foco caería fuera de la ventana y ni Escape ni el
   // tabulador funcionarían
   useEffect(() => {
-    if (document.activeElement !== document.body) return;
+    if (busy || document.activeElement !== document.body) return;
     const back = asking ? null : box.current?.querySelector<HTMLElement>(`[data-change="${asked.current}"]`);
     (back ?? box.current?.querySelector<HTMLElement>("button"))?.focus();
     if (!asking) asked.current = null;
-  }, [key, asking]);
+  }, [key, asking, busy]);
 
   useEffect(() => {
     const abort = new AbortController();

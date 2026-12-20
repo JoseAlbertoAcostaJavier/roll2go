@@ -26,9 +26,9 @@ export { chosenSpells };
 /**
  * `innate`: de especie, legado o dote; si es de nivel 1+, se lanza una vez sin espacio por descanso largo.
  * `ability`: con la que se lanza, si se sabe (la elegida con la dote o la de la concesión); sin ella, Inteligencia
- * (`DEFAULT_SPELL_ABILITY`).
+ * (`DEFAULT_SPELL_ABILITY`). `giver`: la especie, dote, rasgo… que lo da (en los de `SpellsSummary.other`).
  */
-export type OtherSpell = { spell: Named; origin: string; innate?: true; ability?: Ability; uses?: "pb" };
+export type OtherSpell = { spell: Named; origin: string; giver?: Ref; innate?: true; ability?: Ability; uses?: "pb" };
 
 /** Usos por descanso largo de un conjuro innato: el bonificador de competencia con `uses: "pb"` (si se conoce); si no, 1. */
 export const innateMax = (uses: "pb" | undefined, proficiencyBonus: number | undefined): number =>
@@ -280,38 +280,38 @@ export function otherSpells(sheet: Dnd2024SheetV2, entries: Map<string, CatalogE
   const out: OtherSpell[] = [];
   type Grants = { level: number; ref: Ref; ability?: Ability; uses?: "pb" }[] | undefined;
   // `ability`: la elegida con la dote; si no, la de cada concesión y, si no, Inteligencia
-  const addGrants = (grants: Grants, origin: string, innate = false, chosen?: Ability, fallback?: Ability) =>
+  const addGrants = (grants: Grants, giver: Ref, origin: string, innate = false, chosen?: Ability, fallback?: Ability) =>
     out.push(...(grants ?? []).filter((g) => g.level <= level).map((g) => {
       const ability = chosen ?? g.ability ?? fallback;
       return {
-        spell: named(g.ref, entries), origin, ...(ability ? { ability } : {}),
+        spell: named(g.ref, entries), origin, giver, ...(ability ? { ability } : {}),
         ...(innate ? { innate: true as const } : {}),
         ...(g.uses ? { uses: g.uses } : {}),
       };
     }));
 
   const species = entries.get(refKey(sheet.species.ref))?.data as SpeciesData | undefined;
-  addGrants(species?.spells, `Especie: ${sheet.species.name}`, true);
+  addGrants(species?.spells, sheet.species.ref, `Especie: ${sheet.species.name}`, true);
   if (sheet.lineage) {
     const lineage = entries.get(refKey(sheet.lineage.ref))?.data as LineageData | undefined;
-    addGrants(lineage?.spells, `Legado: ${sheet.lineage.name}`, true);
+    addGrants(lineage?.spells, sheet.lineage.ref, `Legado: ${sheet.lineage.name}`, true);
   }
   const casterRefs = new Set(casters(sheet, entries).map((c) => refKey(c.ref)));
   for (const c of summarizeClasses(sheet.levels)) {
     if (casterRefs.has(refKey(c.class.ref)) || (c.subclass && casterRefs.has(refKey(c.subclass.ref)))) continue;
-    addGrants((entries.get(refKey(c.class.ref))?.data as ClassData | undefined)?.spells?.filter((g) => g.level <= c.level), c.class.name);
+    addGrants((entries.get(refKey(c.class.ref))?.data as ClassData | undefined)?.spells?.filter((g) => g.level <= c.level), c.class.ref, c.class.name);
     if (!c.subclass) continue;
     const sub = entries.get(refKey(c.subclass.ref))?.data as SubclassData | undefined;
-    addGrants(sub?.spells?.filter((g) => g.level <= c.level), c.subclass.name);
+    addGrants(sub?.spells?.filter((g) => g.level <= c.level), c.subclass.ref, c.subclass.name);
   }
   // Dotes: sus conjuros fijos y los elegidos con ellas (solo de las que conserva)
   const chosen = chosenFeatSpells(sheet.levels);
   for (const f of characterFeats(sheet, background(sheet, entries))) {
     const origin = `Dote: ${f.name ?? named(f.ref, entries).name}`;
     const ability = chosenFeatAbility(sheet.levels).get(refKey(f.ref));
-    addGrants(featData(f.ref, entries)?.spells, origin, true, ability);
+    addGrants(featData(f.ref, entries)?.spells, f.ref, origin, true, ability);
     out.push(...(chosen.get(refKey(f.ref)) ?? []).map((spell) => ({
-      spell, origin, innate: true as const, ...(ability ? { ability } : {}),
+      spell, origin, giver: f.ref, innate: true as const, ...(ability ? { ability } : {}),
     })));
   }
   // Invocaciones (y demás rasgos opcionales) con conjuros fijos o elegidos (Pacto del tomo, con su nombre de origen):
@@ -323,9 +323,9 @@ export function otherSpells(sheet: Dnd2024SheetV2, entries: Map<string, CatalogE
     const data = entries.get(refKey(o.ref))?.data as OptionalFeatureData | undefined;
     const name = o.name || named(o.ref, entries).name;
     const kind = data?.featureType?.includes("EI") ? "Invocación" : "Rasgo";
-    if (data?.spells?.length) addGrants(data.spells, `${kind}: ${name}`, false, undefined, invokerAbility);
+    if (data?.spells?.length) addGrants(data.spells, o.ref, `${kind}: ${name}`, false, undefined, invokerAbility);
     out.push(...(chosen.get(refKey(o.ref)) ?? []).map((spell) => ({
-      spell, origin: name, ...(invokerAbility ? { ability: invokerAbility } : {}),
+      spell, origin: name, giver: o.ref, ...(invokerAbility ? { ability: invokerAbility } : {}),
     })));
   }
   return out;
