@@ -40,13 +40,14 @@ export type ExportSpell = ExportCatalog & {
   instanceId: string;
   /** `instanceId` de la clase o subclase lanzadora; null si viene de especie, dote o rasgo. */
   caster: string | null;
+  /** Lo que lo da: la clase, la subclase, «Legado: Drow», «Dominio de conjuros»… */
   origin: string;
   ability: Ability | null;
   /** `spell` y `pact` gastan espacios; `atwill`, nada; `innate`, solo sus usos. */
   method: "spell" | "pact" | "innate" | "atwill";
   prepared: "always" | "prepared" | "unprepared";
-  /** Lanzamientos sin espacio por descanso largo. */
-  uses?: { max: number; used: number };
+  /** Lanzamientos sin espacio por descanso largo; con `short`, también vuelven con uno corto. */
+  uses?: { max: number; used: number; short?: true };
 };
 
 export type ExportItem = {

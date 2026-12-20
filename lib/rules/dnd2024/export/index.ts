@@ -14,6 +14,7 @@ import { FOUNDRY_FORMAT, FOUNDRY_FORMAT_VERSION, type ExportBook, type ExportCla
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
 import { exportEntries } from "./entries";
 import { instanceId } from "./ids";
+import { exportSpells } from "./spells";
 
 export type ExportInput = {
   character: { id: string; name: string; pronouns: string[]; backstory: string; updatedAt: Date; hasPortrait: boolean; url: string };
@@ -105,7 +106,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
     speed: own.speed,
     classes: exportClasses(sheet),
     entries: exportEntries(sheet, d, entries),
-    spells: [],
+    spells: exportSpells(d, entries),
     inventory: [],
     coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     otherPossessions: "",
