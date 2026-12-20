@@ -5,7 +5,8 @@ import type { Derived, FeatureUse } from "@/lib/rules/dnd2024/derive";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
-import type { EntryKind, Ref } from "@/lib/rules/types";
+import { heldOptionalFeatures } from "@/lib/rules/dnd2024/levels/held";
+import type { BackgroundData, EntryKind, Ref } from "@/lib/rules/types";
 import { FEATURE_OPTION_LABELS } from "@/lib/rules/dnd2024/levels/featureChoices";
 import type { ExportCatalog, ExportChoice, ExportEntry, ExportUse } from "@/lib/shared/foundryExport";
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
@@ -37,6 +38,21 @@ function exportChoices(sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>
   return out;
 }
 
+// Clase o subclase cuya progresión da un rasgo opcional («progression:maneuvers|battle master|fighter|xphb») y su nivel en ella
+function optionGiver(sheet: Dnd2024SheetV2, option: { ref: Ref; level: number }): { instanceId: string | null; level: number } {
+  const source = heldOptionalFeatures(sheet.levels).find((o) => refKey(o.ref) === refKey(option.ref) && o.level === option.level)?.source;
+  const owner = source?.split("|").slice(1).join("|");
+  const taken = sheet.levels[option.level - 1];
+  for (const c of summarizeClasses(sheet.levels)) {
+    for (const [kind, ref] of [["class", c.class.ref], ["subclass", c.subclass?.ref]] as const) {
+      if (ref && ref.key === `${kind}:${owner}`) {
+        return { instanceId: instanceId(ref, kind), level: taken && refKey(taken.class.ref) === refKey(c.class.ref) ? taken.classLevel : c.level };
+      }
+    }
+  }
+  return { instanceId: null, level: option.level };
+}
+
 export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<string, CatalogEntry>): ExportEntry[] {
   const unique = uniqueIds();
   const choices = exportChoices(sheet, entries);
@@ -62,12 +78,23 @@ export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<st
       addNamed(c.subclass, "subclass", { from: { instanceId: instanceId(c.class.ref, "class"), level: chosen?.classLevel ?? c.level } });
     }
   }
+  // Dote de origen: la primera vez que sale en el nivel 1
+  let originFeat = (entries.get(refKey(sheet.background.ref))?.data as BackgroundData | undefined)?.feat ?? sheet.background.feat ?? null;
+  const fromOf = (g: Derived["features"][number], f: { ref: Ref; level: number }): NonNullable<ExportEntry["from"]> => {
+    if ((g.source === "class" || g.source === "subclass") && g.ref) return { instanceId: instanceId(g.ref, g.source), level: f.level };
+    if (g.source === "option") return optionGiver(sheet, f);
+    if (originFeat && f.level === 1 && refKey(originFeat) === refKey(f.ref)) {
+      originFeat = null;
+      return { instanceId: instanceId(sheet.background.ref, "background"), level: 1 };
+    }
+    return { instanceId: null, level: f.level };
+  };
   for (const g of d.features) {
     for (const f of g.features) {
       const chosen = choices.get(f.ref.key);
       const giver = g.source === "class" || g.source === "subclass" ? g.ref : null;
       add(f.ref, f.name, giver ? `${refKey(giver)}:${f.level}` : `${g.source}:${f.level}`, {
-        from: { instanceId: giver ? instanceId(giver, g.source) : null, level: f.level },
+        from: fromOf(g, f),
         ...(chosen ? { chosen } : {}),
       });
     }

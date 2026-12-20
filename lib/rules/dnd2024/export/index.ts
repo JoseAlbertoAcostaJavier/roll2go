@@ -4,6 +4,7 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
 import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
+import { itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { CustomItem, Dnd2024SheetV2, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
@@ -49,12 +50,12 @@ const scores = (d: Derived) => Object.fromEntries(ABILITIES.map((a) => [a, d.abi
 function exportLanguages(sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>): FoundryExport["proficiencies"]["languages"] {
   const levels = Object.fromEntries(summarizeClasses(sheet.levels).map((c) => [bareName(c.class.ref.key), c.level]));
   const all = [
-    ...fixedLanguages(levels).map((key) => ({ key, name: FIXED_LANGUAGE_NAMES_ES[languageName(key)] ?? bareName(key) })),
+    ...fixedLanguages(levels).map((key) => ({ key, bookId: null, name: FIXED_LANGUAGE_NAMES_ES[languageName(key)] ?? bareName(key) })),
     ...chosenLanguageRefs(sheet).map((r) => {
       const e = entries.get(refKey(r));
-      return { key: r.key, name: e ? (e.nameEs ?? e.name) : bareName(r.key) };
+      return { key: r.key, bookId: r.book, name: e ? (e.nameEs ?? e.name) : bareName(r.key) };
     }),
-    ...sheet.languages.split(/[,;\n]/).map((l) => l.trim()).filter(Boolean).map((name) => ({ key: null, name })),
+    ...sheet.languages.split(/[,;\n]/).map((l) => l.trim()).filter(Boolean).map((name) => ({ key: null, bookId: null, name })),
   ];
   const seen = new Set<string>();
   return all.filter(({ name }) => !seen.has(normalizeName(name)) && seen.add(normalizeName(name)));
@@ -67,11 +68,16 @@ const exportClasses = (sheet: Dnd2024SheetV2): ExportClass[] => summarizeClasses
   hp: sheet.levels.filter((l) => refKey(l.class.ref) === refKey(c.class.ref)).map((l) => (l.hp.method === "max" ? "max" : l.hp.value)),
 }));
 
-const exportItem = (i: InventoryItem, entries: Map<string, CatalogEntry>): ExportItem => ({
-  instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entries.get(refKey(i.ref)), i.name) : null, name: i.name,
-  quantity: i.quantity, equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, used: i.used ?? 0, notes: i.notes,
-  ...(i.weight === undefined ? {} : { weight: i.weight }), ...(i.equipment === undefined ? {} : { equippable: i.equipment }),
-});
+function exportItem(i: InventoryItem, entries: Map<string, CatalogEntry>): ExportItem {
+  const entry = i.ref ? entries.get(refKey(i.ref)) : undefined;
+  const uses = itemUses(entry);
+  return {
+    instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entry, i.name) : null, name: i.name, quantity: i.quantity,
+    equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, notes: i.notes,
+    ...(uses ? { uses: { max: uses.max, used: Math.min(i.used ?? 0, uses.max), kind: uses.kind } } : {}),
+    ...(i.weight === undefined ? {} : { weight: i.weight }), ...(i.equipment === undefined ? {} : { equippable: i.equipment }),
+  };
+}
 
 function exportCustom(item: CustomItem): ExportCustom {
   if (item.kind !== "feature") {
@@ -127,7 +133,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
       })) as FoundryExport["proficiencies"]["skills"],
       armor: own.armor, weapons: own.weapons, tools: own.tools,
       languages: exportLanguages(sheet, entries),
-      masteries: currentMasteries(sheet).map((r) => r.key),
+      masteries: currentMasteries(sheet).map((r) => ({ key: r.key, bookId: r.book })),
     },
     defenses: own.defenses.map(({ kind, type }) => ({ kind, type })),
     darkvision: own.darkvision,

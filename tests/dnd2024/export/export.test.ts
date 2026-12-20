@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import { B, build, CLASS, ref, wizard, wizardEntries as entries } from "./sample";
+import { B, build, CLASS, ref, warlock, warlockEntries, wizard, wizardEntries as entries } from "./sample";
 
 describe("buildFoundryExport: identidad, competencias y rasgos", () => {
   it("identidad y versión del formato", () => {
@@ -14,12 +14,12 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(x.abilities).toEqual({ str: 8, dex: 14, con: 13, int: 17, wis: 13, cha: 10 });
     expect(x.proficiencies.saves).toEqual(["int", "wis"]);
     expect(x.proficiencies.skills).toEqual({ insight: 1, perception: 1, religion: 1 });
-    expect(x.proficiencies.languages).toEqual([{ key: "language:common|xphb", name: "Común" }]);
+    expect(x.proficiencies.languages).toEqual([{ key: "language:common|xphb", bookId: null, name: "Común" }]);
     expect(x.darkvision).toBe(120);
   });
   it("idiomas escritos a mano, sin repetir los que ya conoce", () => {
     expect(build(wizard({ languages: "Común, Élfico; Orco" })).proficiencies.languages).toEqual([
-      { key: "language:common|xphb", name: "Común" }, { key: null, name: "Élfico" }, { key: null, name: "Orco" },
+      { key: "language:common|xphb", bookId: null, name: "Común" }, { key: null, bookId: null, name: "Élfico" }, { key: null, bookId: null, name: "Orco" },
     ]);
   });
   it("clase con los PG de cada nivel", () => {
@@ -78,6 +78,26 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
       { key: option.key, name: "Sage", entry: { text: "<p>Su regla</p>" } },
       { key: "option:aspect-of-the-wilds:owl", name: "Búho", entry: null },
     ]);
+  });
+  it("las invocaciones dicen qué clase las da, y la dote de origen, su trasfondo", () => {
+    const s = warlock();
+    const step = ref("optionalFeature:ascendant step|xphb");
+    s.levels[0].choices.push({
+      type: "optionalFeature", source: "progression:eldritch invocations|warlock|xphb", value: [{ ref: step, name: "Paso ascendente" }],
+    });
+    const list = build(s, warlockEntries).entries;
+    expect(list.find((e) => e.key === step.key)!.from).toEqual({ instanceId: `${B}:class:warlock|xphb@class`, level: 1 });
+    expect(list.find((e) => e.kind === "feat")!.from).toEqual({ instanceId: `${B}:background:acolyte|xphb@background`, level: 1 });
+  });
+  it("una dote elegida al subir no viene del trasfondo", () => {
+    const s = wizard();
+    s.levels[1].choices.push({ type: "asi", source: "x", value: { feat: { ref: ref("feat:fey-touched|xphb"), name: "Feérico" } } });
+    expect(build(s).entries.find((e) => e.key === "feat:fey-touched|xphb")!.from).toEqual({ instanceId: null, level: 2 });
+  });
+  it("maestrías e idiomas elegidos llevan su libro", () => {
+    const x = build(wizard({ weaponMasteries: [ref("item:greataxe|xphb")], languageChoices: [ref("language:elvish|xphb")] }));
+    expect(x.proficiencies.masteries).toEqual([{ key: "item:greataxe|xphb", bookId: B }]);
+    expect(x.proficiencies.languages[1]).toEqual({ key: "language:elvish|xphb", bookId: B, name: "elvish" });
   });
   it("una entrada borrada del catálogo conserva su nombre", () => {
     const cat = new Map(entries);

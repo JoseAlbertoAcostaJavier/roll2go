@@ -1,4 +1,8 @@
 // Contenido exportado a FoundryVTT. Sin dependencias en ejecución: lo comparten la web y el módulo de Foundry.
+//
+// HTML seguro: solo `text` y `details.backstory`. Todo lo demás que escribe el jugador es TEXTO PLANO (los otros `details`,
+// `otherPossessions`, las notas de los objetos, `details` y `notes` de lo personalizado, la descripción de los estados): hay que
+// escaparlo antes de ponerlo en un campo HTML. `data` es el dato del catálogo tal cual y puede llevar BBCode.
 import type { EffectTarget } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { Ability, EntryKind } from "@/lib/rules/types";
 
@@ -27,7 +31,7 @@ export type ExportChoice = { key: string; name: string; entry: ExportCatalog | n
 export type ExportEntry = ExportCatalog & {
   /** Estable entre exportaciones del mismo personaje. */
   instanceId: string;
-  /** Quién lo concede y a qué nivel (de clase en los rasgos; de personaje en dotes y opciones). */
+  /** Quién lo concede y a qué nivel: de clase en rasgos y opciones; de personaje en las dotes (null: elegida al subir). */
   from?: { instanceId: string | null; level: number };
   uses?: ExportUse[];
   chosen?: ExportChoice[];
@@ -65,7 +69,9 @@ export type ExportItem = {
   /** null en los objetos personalizados. */
   entry: ExportCatalog | null;
   name: string; quantity: number; equipped: boolean; attuned: boolean;
-  container: string | null; used: number; notes: string;
+  container: string | null; notes: string;
+  /** Lo que declara su texto. `uses`: al agotarse se gasta la unidad; `charges`: se recargan. */
+  uses?: { max: number; used: number; kind: "uses" | "charges" };
   /** Solo en los personalizados: peso por unidad y si se puede equipar. */
   weight?: number;
   equippable?: boolean;
@@ -101,16 +107,18 @@ export type FoundryExport = {
     /** 0,5 = media competencia; 2 = pericia. Solo las que no son 0. */
     skills: Record<string, 0.5 | 1 | 2>;
     armor: string[]; weapons: string[]; tools: string[];
-    /** `key` es null en los escritos a mano. */
-    languages: { key: string | null; name: string }[];
-    /** Claves de las armas con maestría. */
-    masteries: string[];
+    /** `key` es null en los escritos a mano; `bookId`, también en los que da la clase (Común…). */
+    languages: { key: string | null; bookId: string | null; name: string }[];
+    /** Armas con maestría. */
+    masteries: { key: string; bookId: string }[];
   };
   /** Sin las de objetos y efectos. `type` null: elección sin hacer. */
   defenses: { kind: "resist" | "immune" | "vulnerable" | "conditionImmune"; type: string | null }[];
+  /** Con los rasgos de clase y especie ya incluidos: para comprobar, no para escribir (FoundryVTT los suma otra vez). */
   darkvision: number;
   speed: number;
   classes: ExportClass[];
+  /** Si hay legado, su velocidad y sus defensas sustituyen a las de la especie. */
   entries: ExportEntry[];
   spells: ExportSpell[];
   inventory: ExportItem[];

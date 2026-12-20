@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
-import { B, build, CLASS, ref, wizard } from "./sample";
+import { B, build, CLASS, ref, wizard, wizardEntries } from "./sample";
 
 describe("buildFoundryExport: inventario, estado y valores esperados", () => {
   it("inventario: id de línea, estado y objetos personalizados", () => {
@@ -14,14 +15,22 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
     };
     const x = build(s);
     expect(x.inventory[0]).toMatchObject({
-      instanceId: "a", name: "Gran hacha", equipped: true, attuned: false, container: null, used: 0, entry: { key: "item:greataxe|xphb" },
+      instanceId: "a", name: "Gran hacha", equipped: true, attuned: false, container: null, entry: { key: "item:greataxe|xphb" },
     });
     expect(x.inventory[1]).toEqual({
-      instanceId: "b", entry: null, name: "Llave", quantity: 2, equipped: false, attuned: false, container: "c", used: 0,
+      instanceId: "b", entry: null, name: "Llave", quantity: 2, equipped: false, attuned: false, container: "c",
       notes: "De la torre", weight: 0.5, equippable: true,
     });
     expect(x.coins.gp).toBe(30);
     expect(x.otherPossessions).toBe("Un barco");
+  });
+  it("cargas de un objeto: las que declara su texto y las gastadas", () => {
+    const k = refKey(ref("item:greataxe|xphb"));
+    const cat = new Map(wizardEntries).set(k, { ...wizardEntries.get(k)!, descriptionEs: "Esta varita tiene 7 cargas." });
+    const s = wizard();
+    s.inventory.items.push({ id: "w", ref: ref("item:greataxe|xphb"), name: "Varita", quantity: 1, equipped: false, notes: "", used: 3 });
+    expect(build(s, cat).inventory[0].uses).toEqual({ max: 7, used: 3, kind: "charges" });
+    expect(build(s).inventory[0].uses).toBeUndefined();
   });
   it("estado de juego", () => {
     const s = wizard({
