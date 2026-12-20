@@ -4,7 +4,7 @@ import type { ExportChoice, ExportCustom, ExportEntry, FoundryExport } from "@/l
 import { normalize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { applyUses, baseItem, damagePart, LONG, usesData } from "./base";
-import { asList, importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
+import { asList, importFlags, isRec, MODULE_ID, plainToHtml, slug, type Ctx } from "./context";
 import { convertMechanics, makeEffect } from "./mechanics";
 
 // Reservas de dados de subclase: el libro las da en una tabla, que aquí llega como escala
@@ -31,13 +31,26 @@ export function speciesSystem(species: unknown, lineage: unknown): Rec {
   };
 }
 
+/**
+ * Apunta en el objeto qué contador de Roll2Go lleva, para devolver sus usos con «Actualizar Roll2Go». Los que solo dice el
+ * texto (con `formula`) no los cuenta Roll2Go: no se apuntan.
+ */
+function markUse(item: ItemSource, use: NonNullable<ExportEntry["uses"]>[number] | undefined): void {
+  if (!use || use.formula) return;
+  const mark = isRec(item.flags?.[MODULE_ID]) ? item.flags[MODULE_ID] : {};
+  item.flags = { ...item.flags, [MODULE_ID]: { ...mark, useKey: use.key } };
+}
+
 export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, ctx: Ctx): Converted<ItemSource> {
   const type = TYPES[entry.kind] ?? "feat";
   const item = baseItem(entry.instanceId, entry, match, type, ctx);
   const bookMax = isRec(entry.foundry) && isRec(entry.foundry.system) ? entry.foundry.system["uses.max"] : undefined;
   const maxFormula = bookMax ?? entry.uses?.[0]?.formula;
   // Con varios contadores (una especie), cada uno va a su propio rasgo
-  if (entry.uses?.length === 1 && type === "feat") applyUses(item.system, entry.uses[0], maxFormula, ctx);
+  if (entry.uses?.length === 1 && type === "feat") {
+    applyUses(item.system, entry.uses[0], maxFormula, ctx);
+    markUse(item, entry.uses[0]);
+  }
   if (match) return { value: item, missing: [] };
 
   if (type === "race") Object.assign(item.system, speciesSystem(entry.data, null));
@@ -65,19 +78,19 @@ export function grantedItem(
     flags: { ...(doc.source.flags ?? {}), ...importFlags(instanceId, species) },
   };
   if (use) applyUses(item.system, use, undefined, ctx);
+  markUse(item, use);
   return item;
 }
 
 /** Contador de la especie sin rasgo propio en los compendios: uno con su nombre, para no perder los usos. */
 export function counterItem(instanceId: string, species: ExportEntry, use: NonNullable<ExportEntry["uses"]>[number], ctx: Ctx): Converted<ItemSource> {
-  return {
-    value: {
-      _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: "icons/svg/item-bag.svg", effects: [],
-      system: { type: { value: "race" }, identifier: slug(use.name), source: { rules: "2024" }, uses: usesData(use, undefined, ctx) },
-      flags: importFlags(instanceId, species),
-    },
-    missing: ["textOnly"],
+  const value: ItemSource = {
+    _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: "icons/svg/item-bag.svg", effects: [],
+    system: { type: { value: "race" }, identifier: slug(use.name), source: { rules: "2024" }, uses: usesData(use, undefined, ctx) },
+    flags: importFlags(instanceId, species),
   };
+  markUse(value, use);
+  return { value, missing: ["textOnly"] };
 }
 
 /** Opción elegida de un rasgo («Protector»), como rasgo aparte. Las que no están en ningún catálogo son solo un nombre. */
@@ -136,7 +149,7 @@ export function customEffectItem(e: CustomEffect, ctx: Ctx): Converted<ItemSourc
   const changes = e.affects.flatMap((a) => (EFFECT_KEYS[a] ?? []).map((key) => ({ key, type: "add", phase: "initial", value: e.mod })));
   return {
     value: {
-      _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: "icons/svg/aura.svg", system: { identifier: slug(e.name) },
+    _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: "icons/svg/aura.svg", system: { identifier: slug(e.name) },
       effects: [makeEffect(ctx, e.name, changes, { disabled: !e.active })], flags: importFlags(e.instanceId, null),
     },
     missing: [],
