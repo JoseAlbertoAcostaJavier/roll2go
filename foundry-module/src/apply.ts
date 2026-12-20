@@ -1,5 +1,6 @@
 // Escribe el plan en FoundryVTT. Si algo falla, deja el personaje como estaba.
 import { isRec, MODULE_ID } from "./convert/context";
+import { fingerprint } from "./fingerprint";
 import type { ImportPlan } from "./plan";
 import type { ItemSource, Rec } from "./types";
 
@@ -8,6 +9,7 @@ export type Origin = { characterId: string; url: string; updatedAt: string };
 export type ApplyResult = { ok: true; portraitFailed: boolean } | { ok: false; restored: boolean; error: string };
 
 const running = new Set<string>();
+const FLAG = `flags.${MODULE_ID}`;
 
 // El HTML ya viene limpio de Roll2Go, pero un archivo lo puede haber escrito cualquiera
 function cleaned(item: ItemSource): ItemSource {
@@ -34,11 +36,19 @@ async function uploadPortrait(actor: FoundryActor, portrait: Blob): Promise<stri
   return (result && result.path) || null;
 }
 
-async function restore(actor: FoundryActor, before: Rec, created: string[]): Promise<boolean> {
+type Saved = { name: unknown; img: unknown; system: unknown; flags?: unknown; items?: Rec[] };
+
+/** Devuelve el personaje a la copia de antes: quita lo creado, vuelve a poner lo quitado y deshace lo actualizado. */
+async function restore(actor: FoundryActor, before: Saved, plan: ImportPlan): Promise<boolean> {
   try {
-    const left = created.filter((id) => actor.items.get(id));
-    if (left.length) await actor.deleteEmbeddedDocuments("Item", left);
-    await actor.update({ name: before.name, img: before.img, system: before.system }, { recursive: false, diff: false });
+    const old = new Map((before.items ?? []).map((i) => [String(i._id), i]));
+    const created = plan.create.map((i) => String(i._id)).filter((id) => !old.has(id) && actor.items.get(id));
+    if (created.length) await actor.deleteEmbeddedDocuments("Item", created);
+    const removed = plan.remove.filter((id) => old.has(id) && !actor.items.get(id)).map((id) => old.get(id)!);
+    if (removed.length) await actor.createEmbeddedDocuments("Item", removed, { keepId: true });
+    const updated = plan.update.map((i) => old.get(String(i._id))).filter((i): i is Rec => !!i);
+    if (updated.length) await actor.updateEmbeddedDocuments("Item", updated, { recursive: false, diff: false });
+    await actor.update({ name: before.name, img: before.img, system: before.system, flags: before.flags ?? {} }, { recursive: false, diff: false });
     return true;
   } catch (err) {
     console.error("Roll2Go Importer | No se pudo restaurar el personaje:", err);
@@ -49,28 +59,48 @@ async function restore(actor: FoundryActor, before: Rec, created: string[]): Pro
 export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: Origin, portrait: Blob | null): Promise<ApplyResult> {
   if (running.has(actor.id)) return { ok: false, restored: true, error: "busy" };
   running.add(actor.id);
-  const before = actor.toObject();
-  const ids = plan.items.map((i) => String(i._id));
+  const before = actor.toObject() as Saved;
   try {
-    // Los objetos primero: de las clases y la especie dependen los PG máximos con los que se guardan los actuales
-    if (plan.items.length) {
-      const created = await actor.createEmbeddedDocuments("Item", plan.items.map(cleaned), { keepId: true });
+    // Si la página se cierra a mitad, la próxima vez se sabrá
+    await actor.update({ [`${FLAG}.pending`]: true });
+    // Lo que ya estaba se sustituye entero: sus actividades cambian de id en cada importación
+    if (plan.update.length) await actor.updateEmbeddedDocuments("Item", plan.update.map(cleaned), { recursive: false, diff: false });
+    if (plan.create.length) {
+      const created = await actor.createEmbeddedDocuments("Item", plan.create.map(cleaned), { keepId: true });
       // FoundryVTT descarta en silencio los que no valen
-      if (created.length !== plan.items.length) throw new Error(`${created.length}/${plan.items.length}`);
+      if (created.length !== plan.create.length) throw new Error(`${created.length}/${plan.create.length}`);
     }
-    const image = portrait ? await uploadPortrait(actor, portrait).catch(() => null) : null;
+    if (plan.remove.length) await actor.deleteEmbeddedDocuments("Item", plan.remove);
+    // Después de los objetos: de las clases y la especie dependen los PG máximos
     const biography = plan.actorUpdate["system.details.biography.value"];
     await actor.update({
       ...plan.actorUpdate,
       ...(typeof biography === "string" ? { "system.details.biography.value": foundry.utils.cleanHTML(biography) } : {}),
-      ...(plan.originalClass ? { "system.details.originalClass": plan.originalClass } : {}), ...(image ? { img: image } : {}),
-      [`flags.${MODULE_ID}`]: origin,
+      ...(plan.originalClass ? { "system.details.originalClass": plan.originalClass } : {}),
+      [FLAG]: { ...origin, lines: plan.lines },
     });
-    return { ok: true, portraitFailed: !!portrait && !image };
+    if (plan.keepDamage !== null) {
+      const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};
+      await actor.update({ "system.attributes.hp.value": Math.max(0, Number(hp.max ?? 0) - plan.keepDamage) });
+    }
+    // Huella de lo que guardó FoundryVTT, con sus valores por defecto: así se sabrá si alguien lo edita
+    const written = [...plan.update, ...plan.create].map((i) => String(i._id)).flatMap((id) => {
+      const saved = actor.items.get(id)?.toObject() as { name: string; system: Rec; effects?: unknown[] } | undefined;
+      return saved ? [{ _id: id, [`${FLAG}.hash`]: fingerprint(saved) }] : [];
+    });
+    if (written.length) await actor.updateEmbeddedDocuments("Item", written);
+    await actor.update({ [`${FLAG}.pending`]: false });
   } catch (err) {
     console.error("Roll2Go Importer | Error al importar:", err);
-    return { ok: false, restored: await restore(actor, before, ids), error: err instanceof Error ? err.message : String(err) };
-  } finally {
     running.delete(actor.id);
+    return { ok: false, restored: await restore(actor, before, plan), error: err instanceof Error ? err.message : String(err) };
   }
+  // El retrato, al final: si no se puede subir, el personaje ya está bien
+  let image: string | null = null;
+  if (portrait) {
+    image = await uploadPortrait(actor, portrait).catch(() => null);
+    if (image) await actor.update({ img: image }).catch(() => (image = null));
+  }
+  running.delete(actor.id);
+  return { ok: true, portraitFailed: !!portrait && !image };
 }

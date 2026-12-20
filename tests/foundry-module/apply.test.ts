@@ -1,43 +1,112 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyPlan } from "@/foundry-module/src/apply";
+import { MODULE_ID } from "@/foundry-module/src/convert/context";
+import { fingerprint } from "@/foundry-module/src/fingerprint";
 import type { ImportPlan } from "@/foundry-module/src/plan";
-import type { Rec } from "@/foundry-module/src/types";
+import type { ItemSource, Rec } from "@/foundry-module/src/types";
 
-// Un actor en memoria con las dos operaciones de FoundryVTT que usa el módulo
-function fakeActor(id: string, fail: { create?: number; update?: boolean } = {}) {
-  const items = new Map<string, Rec>([["mine", { _id: "mine" }]]);
-  const updates: { data: Rec; options?: Rec }[] = [];
+type Step = "pending" | "updateItems" | "create" | "remove" | "actor" | "hp" | "hashes" | "done" | "portrait";
+
+/**
+ * Un actor en memoria con las operaciones de FoundryVTT que usa el módulo. `fail`: el paso que da error. Los PG máximos los
+ * «calcula» como 10 por objeto de clase, para ver que el daño se aplica después.
+ */
+function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restore?: boolean } = {}) {
+  const items = new Map<string, Rec>([
+    ["mine", { _id: "mine", name: "Botín", type: "loot", system: {}, flags: {} }],
+    ["old", { _id: "old", name: "Viejo", type: "feat", system: { description: { value: "antes" } }, flags: { [MODULE_ID]: { instanceId: "o" } } }],
+    ["gone", { _id: "gone", name: "Quitado", type: "spell", system: {}, flags: { [MODULE_ID]: { instanceId: "g" } } }],
+  ]);
+  const flags: Rec = {};
+  const system: Rec = { details: { xp: 5 }, attributes: { hp: { value: 0, max: 0 } } };
   const steps: string[] = [];
+  let restoring = false;
+  const step = (name: string) => {
+    steps.push(name);
+    if (restoring && fail.restore) throw new Error("tampoco");
+    // Un fallo pasajero: al deshacer, el mismo paso ya funciona
+    if (!restoring && fail.at === name) {
+      fail.at = undefined;
+      throw new Error(`falla ${name}`);
+    }
+  };
+  const live = () => {
+    const level = [...items.values()].filter((i) => i.type === "class").length;
+    (system.attributes as Rec).hp = { ...((system.attributes as Rec).hp as Rec), max: level * 10 };
+  };
+  const toObject = () => structuredClone({ name: actor.name, img: actor.img, system, flags, items: [...items.values()] });
   const actor = {
-    id, name: "Antes", type: "character", isOwner: true, img: "a.png", system: {},
-    items: Object.assign({ [Symbol.iterator]: () => items.values() }, { get: (i: string) => items.get(i) }),
-    toObject: () => ({ name: "Antes", img: "a.png", system: { details: { xp: 5 } } }),
+    id, name: "Antes", type: "character", isOwner: true, img: "a.png", system, flags,
+    items: Object.assign({ [Symbol.iterator]: () => items.values() }, {
+      get: (i: string) => (items.has(i) ? { ...items.get(i), toObject: () => structuredClone(items.get(i)) } : undefined),
+    }),
+    toObject,
     update: async (data: Rec, options?: Rec) => {
-      steps.push("update");
-      if (fail.update && !options) throw new Error("no se puede");
-      updates.push({ data, options });
+      if (options?.recursive === false) {
+        restoring = true;
+        step("restoreActor");
+        Object.assign(actor, { name: data.name, img: data.img });
+        Object.assign(system, data.system);
+        for (const k of Object.keys(flags)) delete flags[k];
+        Object.assign(flags, data.flags);
+        return;
+      }
+      const mark = data[`flags.${MODULE_ID}.pending`];
+      step(mark === true ? "pending" : mark === false ? "done" : "system.attributes.hp.value" in data ? "hp" : "img" in data && Object.keys(data).length === 1 ? "portrait" : "actor");
+      for (const [k, v] of Object.entries(data)) {
+        if (k === "name") actor.name = v as string;
+        else if (k === "img") actor.img = v as string;
+        else if (k.startsWith(`flags.${MODULE_ID}`)) {
+          const key = k.split(".").slice(2).join(".");
+          if (key) flags[MODULE_ID] = { ...(flags[MODULE_ID] as Rec), [key]: v };
+          else flags[MODULE_ID] = { ...(flags[MODULE_ID] as Rec), ...(v as Rec) };
+        } else if (k === "system.attributes.hp.value") ((system.attributes as Rec).hp as Rec).value = v;
+      }
     },
     createEmbeddedDocuments: async (_: string, data: Rec[]) => {
-      steps.push("create");
-      const kept = data.slice(0, fail.create ?? data.length);
-      for (const i of kept) items.set(String(i._id), i);
+      step(restoring ? "recreate" : "create");
+      const kept = fail.dropOnCreate ? data.slice(1) : data;
+      for (const i of kept) items.set(String(i._id), structuredClone(i));
+      live();
       return kept;
     },
-    deleteEmbeddedDocuments: async (_: string, ids: string[]) => ids.forEach((i) => items.delete(i)),
+    updateEmbeddedDocuments: async (_: string, data: Rec[]) => {
+      const hashes = data.every((d) => `flags.${MODULE_ID}.hash` in d);
+      step(restoring ? "revert" : hashes ? "hashes" : "updateItems");
+      for (const d of data) {
+        const had = items.get(String(d._id));
+        if (!had) continue;
+        if (hashes) items.set(String(d._id), { ...had, flags: { ...(had.flags as Rec), [MODULE_ID]: { ...((had.flags as Rec)[MODULE_ID] as Rec), hash: d[`flags.${MODULE_ID}.hash`] } } });
+        else items.set(String(d._id), structuredClone(d));
+      }
+      return data;
+    },
+    deleteEmbeddedDocuments: async (_: string, ids: string[]) => {
+      step(restoring ? "undoCreate" : "remove");
+      ids.forEach((i) => items.delete(i));
+      live();
+    },
   };
-  return { actor: actor as unknown as FoundryActor, items, updates, steps };
+  return { actor: actor as unknown as FoundryActor, items, flags, system, steps, snapshot: toObject() };
 }
-const plan = (): ImportPlan => {
-  const items = ["a", "b"].map((_id) => ({ _id, name: _id, type: "feat", system: { description: { value: "<script>x</script>ok" } } })) as unknown as ImportPlan["items"];
+
+const feat = (_id: string, name: string, extra: Rec = {}) =>
+  ({ _id, name, type: "feat", system: { description: { value: "<script>x</script>ok" } }, flags: { [MODULE_ID]: { instanceId: _id, sent: "s" } }, ...extra }) as unknown as ItemSource;
+function plan(extra: Partial<ImportPlan> = {}): ImportPlan {
+  const create = [feat("a", "A"), { ...feat("c", "Mago"), type: "class" } as ItemSource];
+  const update = [feat("old", "Viejo", { system: { description: { value: "después" } } })];
   return {
     actorUpdate: { name: "Elara", "system.details.biography.value": "<p>hola</p><script>x</script>" },
-    items, create: items, update: [], remove: [], changes: [], keepDamage: null, lines: [], report: [], warnings: [], originalClass: "a",
+    items: [...create, ...update], create, update, remove: ["gone"], changes: [], keepDamage: null, lines: ["l1"], report: [], warnings: [],
+    originalClass: "c", ...extra,
   };
-};
+}
 const origin = { characterId: "c", url: "http://r/c", updatedAt: "hoy" };
+const picker = { createDirectory: vi.fn(async () => null), upload: vi.fn(async () => ({ path: "worlds/w/roll2go/1.png" })) };
 
 beforeEach(() => {
-  vi.stubGlobal("foundry", { utils: { cleanHTML: (s: string) => s.replace(/<script>.*?<\/script>/g, "") } });
+  vi.stubGlobal("foundry", { utils: { cleanHTML: (s: string) => s.replace(/<script>.*?<\/script>/g, "") }, applications: { apps: { FilePicker: { implementation: picker } } } });
+  vi.stubGlobal("game", { world: { id: "w" } });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -46,25 +115,64 @@ afterEach(() => {
 });
 
 describe("applyPlan", () => {
-  it("crea los objetos, después actualiza el actor, y limpia el HTML", async () => {
-    const { actor, items, updates, steps } = fakeActor("1");
+  it("en orden: marca en curso, actualizar, crear, quitar, actor, huellas y fin; el HTML limpio", async () => {
+    const { actor, items, flags, steps } = fakeActor("1");
     expect(await applyPlan(actor, plan(), origin, null)).toEqual({ ok: true, portraitFailed: false });
-    expect(steps).toEqual(["create", "update"]);
+    expect(steps).toEqual(["pending", "updateItems", "create", "remove", "actor", "hashes", "done"]);
+    expect([...items.keys()].sort()).toEqual(["a", "c", "mine", "old"]);
     expect(items.get("a")).toMatchObject({ system: { description: { value: "ok" } } });
-    expect(updates[0].data).toEqual({
-      name: "Elara", "system.details.biography.value": "<p>hola</p>", "system.details.originalClass": "a", "flags.roll2go-importer": origin,
-    });
+    expect(items.get("old")).toMatchObject({ system: { description: { value: "después" } } });
+    // La huella es la de lo que quedó guardado
+    const a = items.get("a")!;
+    expect((a.flags as Rec)[MODULE_ID]).toMatchObject({ hash: fingerprint(a as never) });
+    expect(flags[MODULE_ID]).toMatchObject({ ...origin, lines: ["l1"], pending: false });
+    expect(actor.name).toBe("Elara");
   });
-  it.each([["FoundryVTT descarta un objeto", { create: 1 }], ["falla el actor", { update: true }]])("%s: todo vuelve a como estaba", async (_, fail) => {
-    const { actor, items, updates } = fakeActor("2", fail);
+
+  it("el daño conservado se aplica sobre el máximo que calcula FoundryVTT", async () => {
+    const { actor, system, steps } = fakeActor("2");
+    await applyPlan(actor, plan({ keepDamage: 3 }), origin, null);
+    expect(steps).toContain("hp");
+    expect(((system.attributes as Rec).hp as Rec).value).toBe(7);
+  });
+
+  it.each<Step>(["updateItems", "create", "remove", "actor", "hashes"])("si falla «%s», todo queda como estaba", async (at) => {
+    const { actor, items, flags, snapshot } = fakeActor(`3${at}`, { at });
+    const result = await applyPlan(actor, plan(), origin, null);
+    expect(result).toMatchObject({ ok: false, restored: true });
+    expect([...items.values()].sort((x, y) => String(x._id).localeCompare(String(y._id)))).toEqual(snapshot.items.sort((x, y) => String(x._id).localeCompare(String(y._id))));
+    expect(flags).toEqual(snapshot.flags);
+    expect(actor.name).toBe("Antes");
+  });
+
+  it("FoundryVTT descarta un objeto sin decir nada: también se deshace", async () => {
+    const { actor, items } = fakeActor("4", { dropOnCreate: true });
     expect(await applyPlan(actor, plan(), origin, null)).toMatchObject({ ok: false, restored: true });
-    expect([...items.keys()]).toEqual(["mine"]);
-    expect(updates).toEqual([{ data: { name: "Antes", img: "a.png", system: { details: { xp: 5 } } }, options: { recursive: false, diff: false } }]);
+    expect(items.has("c")).toBe(false);
   });
+
+  it("si tampoco se puede deshacer, se dice y la marca «en curso» se queda", async () => {
+    const { actor, flags } = fakeActor("5", { at: "actor", restore: true });
+    expect(await applyPlan(actor, plan(), origin, null)).toMatchObject({ ok: false, restored: false });
+    expect(flags[MODULE_ID]).toMatchObject({ pending: true });
+  });
+
+  it("el retrato va al final; si falla, es un aviso y no se deshace nada", async () => {
+    const ok = fakeActor("6");
+    const blob = new Blob(["x"], { type: "image/png" });
+    expect(await applyPlan(ok.actor, plan(), origin, blob)).toEqual({ ok: true, portraitFailed: false });
+    expect(ok.steps.at(-1)).toBe("portrait");
+    expect(ok.actor.img).toBe("worlds/w/roll2go/1.png");
+    picker.upload.mockRejectedValueOnce(new Error("sin permiso"));
+    const bad = fakeActor("7");
+    expect(await applyPlan(bad.actor, plan(), origin, blob)).toEqual({ ok: true, portraitFailed: true });
+    expect(bad.actor.name).toBe("Elara");
+  });
+
   it("dos a la vez sobre el mismo personaje: la segunda no empieza", async () => {
-    const { actor, steps } = fakeActor("3");
+    const { actor, steps } = fakeActor("8");
     const results = await Promise.all([applyPlan(actor, plan(), origin, null), applyPlan(actor, plan(), origin, null)]);
     expect(results.map((r) => r.ok)).toEqual([true, false]);
-    expect(steps).toEqual(["create", "update"]);
+    expect(steps.filter((s) => s === "pending")).toHaveLength(1);
   });
 });

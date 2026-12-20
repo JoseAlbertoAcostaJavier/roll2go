@@ -126,7 +126,11 @@ export function validateExport(value: unknown): ReadResult {
   const errors: string[] = [];
   exported(value, "", errors);
   if (!errors.length) errors.push(...repeatedIds(value as FoundryExport));
-  return errors.length ? { ok: false, error: "invalid", detail: errors.slice(0, 5).join(", ") } : { ok: true, data: value as FoundryExport };
+  if (errors.length) return { ok: false, error: "invalid", detail: errors.slice(0, 5).join(", ") };
+  const data = value as FoundryExport;
+  // Se guarda en el personaje y algún día se enseñará como enlace: nada de «javascript:»
+  if (!/^https?:\/\//i.test(data.character.url)) data.character.url = "";
+  return { ok: true, data };
 }
 
 export function parseFile(text: string): ReadResult {

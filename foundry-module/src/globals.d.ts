@@ -8,14 +8,16 @@ type FoundryPack = {
   getIndex(options: { fields: string[] }): Promise<Iterable<FoundryIndexEntry>>;
 };
 type FoundryDocument = { toObject(): Record<string, unknown> };
-type FoundryItem = {
+type FoundryItem = FoundryDocument & {
   id: string; name: string; type: string; flags: Record<string, unknown>; system: Record<string, unknown>;
 };
 type FoundryActor = FoundryDocument & {
   id: string; name: string; type: string; isOwner: boolean; img: string | null; system: Record<string, unknown>;
+  flags: Record<string, unknown>;
   items: Iterable<FoundryItem> & { get(id: string): FoundryItem | undefined };
   update(data: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
   createEmbeddedDocuments(type: "Item", data: unknown[], options?: Record<string, unknown>): Promise<FoundryItem[]>;
+  updateEmbeddedDocuments(type: "Item", data: unknown[], options?: Record<string, unknown>): Promise<unknown[]>;
   deleteEmbeddedDocuments(type: "Item", ids: string[]): Promise<unknown>;
 };
 type FoundryNotice = (message: string) => void;

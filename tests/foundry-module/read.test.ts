@@ -45,6 +45,15 @@ describe("validateExport", () => {
     expect(r).toMatchObject({ ok: false, error: "invalid" });
     expect(!r.ok && r.detail).toContain(path);
   });
+  it("la dirección del personaje solo puede ser http o https; si no, se queda vacía", () => {
+    const x = full();
+    x.character.url = "javascript:alert(1)";
+    const r = validateExport(x);
+    expect(r.ok && r.data.character.url).toBe("");
+    const y = full();
+    y.character.url = "https://roll2go.example/characters/1";
+    expect(validateExport(y)).toMatchObject({ ok: true, data: { character: { url: "https://roll2go.example/characters/1" } } });
+  });
   it("distingue otro archivo, otra versión y otro sistema", () => {
     expect(validateExport({ a: 1 })).toEqual({ ok: false, error: "notRoll2Go" });
     expect(validateExport(null)).toEqual({ ok: false, error: "notRoll2Go" });
