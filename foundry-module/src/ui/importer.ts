@@ -1,0 +1,361 @@
+// La ventana de importación, una por personaje. Guarda el estado y llama a las piezas: leer, emparejar, planear y aplicar.
+import type { FoundryExport } from "@/lib/shared/foundryExport";
+import { applyPlan } from "../apply";
+import { compare, expectedValues, readValues, type Difference } from "../check";
+import { MODULE_ID } from "../convert/context";
+import { foundryLibrary } from "../library";
+import { matchAll } from "../match/match";
+import { recall, remember } from "../memory";
+import { buildPlan, type Blocked, type ImportPlan, type ReportLine } from "../plan";
+import { fetchCharacter, fetchPortrait } from "../read/client";
+import { linkText, parseLink, type Link } from "../read/link";
+import { parseFile } from "../read/validate";
+import { SECTIONS, type Section } from "../types";
+
+const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const t = (key: string) => game.i18n.localize(`ROLL2GO.${key}`);
+const tf = (key: string, data: Record<string, string | number>) => game.i18n.format(`ROLL2GO.${key}`, data);
+const setting = <T>(key: string) => game.settings.get(MODULE_ID, key) as T;
+const saveSetting = (key: string, value: unknown) => game.settings.set(MODULE_ID, key, value);
+
+type Tab = "import" | "advanced" | "help";
+type Subtab = "main" | "options" | "sources";
+type Source = { id: string; enabled: boolean };
+type Options = { spanish: boolean; compendiumIcons: boolean };
+type Message = { kind: "error" | "info" | "success"; text: string };
+
+const DEFAULT_PACKS = [/^dnd-players-handbook\./, /^dnd5e\.(?:classes|origins|feats|spells|equipment)24$/];
+const isDefault = (id: string) => DEFAULT_PACKS.some((re) => re.test(id));
+const SUPPORTED = { major: "6", minor: "1" };
+
+/** Compendios de objetos a la vista: los guardados, en su orden, y después los nuevos. */
+function loadSources(): Source[] {
+  const packs = [...game.packs].filter((p) => p.documentName === "Item" && p.visible && (!p.metadata.system || p.metadata.system === "dnd5e")).map((p) => p.collection);
+  const saved = (setting<Record<string, Source[]>>("sources")[game.world.id] ?? []).filter((s) => packs.includes(s.id));
+  const fresh = packs.filter((id) => !saved.some((s) => s.id === id)).map((id) => ({ id, enabled: isDefault(id) }));
+  return [...saved, ...fresh.sort((a, b) => Number(b.enabled) - Number(a.enabled) || Number(/^dnd-/.test(b.id)) - Number(/^dnd-/.test(a.id)))];
+}
+
+export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
+  static readonly #open = new Map<string, Importer>();
+
+  static open(actor: FoundryActor): void {
+    const app = this.#open.get(actor.id) ?? new Importer(actor);
+    this.#open.set(actor.id, app);
+    if (app.rendered) app.bringToFront();
+    else void app.render(true);
+  }
+
+  static override DEFAULT_OPTIONS = {
+    classes: ["roll2go-importer", "standard-form"],
+    tag: "div",
+    window: { icon: "fa-solid fa-dice-d20", resizable: true },
+    position: { width: 720, height: "auto" },
+    actions: {
+      tab: Importer.#onTab, subtab: Importer.#onSubtab, read: Importer.#onRead, import: Importer.#onImport, move: Importer.#onMove,
+      forget: Importer.#onForget, toggleReport: Importer.#onToggleReport, report: Importer.#onDownloadReport,
+    },
+  };
+  static override PARTS = { body: { template: `modules/${MODULE_ID}/templates/importer.hbs`, scrollable: [".r2g-scroll"] } };
+
+  readonly #actor: FoundryActor;
+  #tab: Tab = "import";
+  #subtab: Subtab = "main";
+  #linkText = "";
+  #link: Link | null = null;
+  #data: FoundryExport | null = null;
+  #matched: Awaited<ReturnType<typeof matchAll>> | null = null;
+  #portrait: Blob | null = null;
+  #portraitUrl: string | null = null;
+  #sections: Set<Section>;
+  #options: Options;
+  #sources: Source[];
+  #busy = false;
+  #message: Message | null = null;
+  #showReport = false;
+  /** Con un enlace recordado, se lee solo al abrir, una vez. */
+  #autoRead: boolean;
+  #done: { report: ReportLine[]; differences: Difference[] } | null = null;
+
+  constructor(actor: FoundryActor) {
+    super({ id: `${MODULE_ID}-${actor.id}` });
+    this.#actor = actor;
+    const memory = recall(game.world.id, actor.id);
+    this.#linkText = memory.link ?? "";
+    this.#autoRead = !!memory.link;
+    this.#sections = new Set(memory.sections?.filter((s) => SECTIONS.includes(s)) ?? SECTIONS.filter((s) => s !== "image"));
+    if (!game.user.can("FILES_UPLOAD")) this.#sections.delete("image");
+    this.#options = { spanish: true, compendiumIcons: true, ...setting<Partial<Options>>("options") };
+    this.#sources = loadSources();
+  }
+
+  override get title(): string {
+    return tf("title", { name: this.#actor.name });
+  }
+
+  // ---------- plan ----------
+
+  #plan(): ImportPlan | Blocked | null {
+    if (!this.#data || !this.#matched) return null;
+    const items = [...this.#actor.items];
+    return buildPlan({
+      data: this.#data, matched: this.#matched, sections: this.#sections, options: this.#options, makeId: () => foundry.utils.randomID(),
+      actor: {
+        hasRoll2GoItems: items.some((i) => !!i.flags[MODULE_ID]),
+        hasClass: items.some((i) => ["class", "subclass", "race", "background"].includes(i.type)),
+      },
+    });
+  }
+
+  async #match(): Promise<void> {
+    if (!this.#data) return;
+    const packs = this.#sources.filter((s) => s.enabled).map((s) => s.id);
+    this.#matched = await matchAll(this.#data, foundryLibrary(packs));
+  }
+
+  async #use(data: FoundryExport): Promise<void> {
+    this.#data = data;
+    this.#done = null;
+    await this.#match();
+  }
+
+  #fail(text: string): void {
+    this.#message = { kind: "error", text };
+  }
+
+  // Muestra «Leyendo…» mientras dura `work`; cualquier fallo inesperado se dice
+  async #run(work: () => Promise<void>): Promise<void> {
+    if (this.#busy) return;
+    this.#busy = true;
+    this.#message = null;
+    await this.render();
+    try {
+      await work();
+    } catch (err) {
+      console.error("Roll2Go Importer |", err);
+      this.#fail(t("errors.unexpected"));
+    } finally {
+      this.#busy = false;
+      if (this.rendered) await this.render();
+    }
+  }
+
+  // ---------- leer ----------
+
+  async #isTrusted(origin: string): Promise<boolean> {
+    const origins = setting<string[]>("origins");
+    if (origins.includes(origin)) return true;
+    // `origin` sale de `URL`: no puede llevar HTML
+    const ok = await DialogV2.confirm({ window: { title: t("newOrigin.title") }, content: `<p>${tf("newOrigin.text", { origin })}</p>` });
+    if (ok) await saveSetting("origins", [...origins, origin]);
+    return !!ok;
+  }
+
+  #reset(): void {
+    this.#data = null;
+    this.#matched = null;
+    this.#link = null;
+    this.#done = null;
+    this.#setPortrait(null);
+  }
+
+  #setPortrait(blob: Blob | null): void {
+    if (this.#portraitUrl) URL.revokeObjectURL(this.#portraitUrl);
+    this.#portrait = blob;
+    this.#portraitUrl = blob && URL.createObjectURL(blob);
+  }
+
+  async #readLink(): Promise<void> {
+    this.#reset();
+    const link = parseLink(this.#linkText);
+    if (typeof link === "string") {
+      if (link !== "empty") this.#fail(t(`errors.${link}`));
+      return;
+    }
+    if (!(await this.#isTrusted(link.origin))) return;
+    const result = await fetchCharacter(link);
+    if (!result.ok) {
+      this.#fail(tf(`errors.${result.error}`, { origin: link.origin, detail: result.detail ?? "" }));
+      return;
+    }
+    this.#link = link;
+    if (result.data.character.hasPortrait) this.#setPortrait(await fetchPortrait(link));
+    await this.#use(result.data);
+    this.#remember();
+  }
+
+  async #readFile(file: File): Promise<void> {
+    this.#reset();
+    const result = parseFile(await file.text());
+    if (!result.ok) {
+      this.#fail(tf(`errors.${result.error}`, { origin: "", detail: result.detail ?? "" }));
+      return;
+    }
+    await this.#use(result.data);
+    this.#tab = "import";
+  }
+
+  #remember(): void {
+    remember(game.world.id, this.#actor.id, { ...(this.#link ? { link: linkText(this.#link) } : {}), sections: [...this.#sections] });
+  }
+
+  // ---------- importar ----------
+
+  async #import(): Promise<void> {
+    const plan = this.#plan();
+    const data = this.#data;
+    if (!plan || !data) return;
+    if ("blocked" in plan) {
+      this.#fail(t(`blocked.${plan.blocked}`));
+      return;
+    }
+    const origin = { characterId: data.character.id, url: data.character.url, updatedAt: data.character.updatedAt };
+    const result = await applyPlan(this.#actor, plan, origin, this.#sections.has("image") ? this.#portrait : null);
+    if (!result.ok) {
+      this.#fail(result.error === "busy" ? t("errors.busy") : tf(result.restored ? "errors.restored" : "errors.notRestored", { detail: result.error }));
+      return;
+    }
+    const differences = compare(expectedValues(data.expected), readValues(this.#actor), this.#sections);
+    this.#done = { report: plan.report, differences };
+    this.#message = { kind: "success", text: tf("done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
+    this.#remember();
+  }
+
+  // ---------- pintar ----------
+
+  override async _prepareContext(): Promise<Record<string, unknown>> {
+    const plan = this.#done ? null : this.#plan();
+    const blocked = plan && "blocked" in plan ? plan.blocked : null;
+    const report = this.#done?.report ?? (plan && !("blocked" in plan) ? plan.report : []);
+    const manual = report.filter((r) => r.status === "manual");
+    const manualIn = (s: Section) => manual.filter((r) => r.section === s).length;
+    const canUpload = game.user.can("FILES_UPLOAD");
+    const [major, minor] = game.system.version.split(".");
+    const x = this.#data;
+    const nameOf = (id: string | null) => {
+      const e = x?.entries.find((y) => y.instanceId === id);
+      return e ? (this.#options.spanish && e.nameEs) || e.name : (id ?? "");
+    };
+    return {
+      rootId: this.id, tabs: (["import", "advanced", "help"] as Tab[]).map((id) => ({ id, label: t(`tabs.${id}`), active: id === this.#tab })),
+      subtabs: (["main", "options", "sources"] as Subtab[]).map((id) => ({ id, label: t(`subtabs.${id}`), active: id === this.#subtab })),
+      isImport: this.#tab === "import", isAdvanced: this.#tab === "advanced", isHelp: this.#tab === "help",
+      isMain: this.#subtab === "main", isOptions: this.#subtab === "options", isSources: this.#subtab === "sources",
+      link: this.#linkText, linkOk: !!this.#link, busy: this.#busy, message: this.#message, portrait: this.#portraitUrl,
+      character: x && {
+        name: x.character.name, id: x.character.id,
+        line: x.classes.map((c) => `${nameOf(c.instanceId)} ${c.level}${c.subclass ? ` (${nameOf(c.subclass)})` : ""}`).join(" / "),
+      },
+      sections: SECTIONS.map((id) => ({
+        id, label: t(`sections.${id}`), checked: this.#sections.has(id), disabled: id === "image" && !canUpload, manual: manualIn(id) || "",
+      })),
+      options: (["spanish", "compendiumIcons"] as const).map((id) => ({ id, label: t(`options.${id}`), hint: t(`options.${id}Hint`), checked: this.#options[id] })),
+      sources: this.#sources.map((s, i) => ({
+        ...s, label: game.packs.get(s.id)?.metadata.label ?? s.id, first: i === 0, last: i === this.#sources.length - 1,
+      })),
+      noSources: this.#sources.every((s) => !s.enabled),
+      blocked: blocked && t(`blocked.${blocked}`), canImport: !!plan && !blocked && !this.#busy && this.#sections.size > 0,
+      unsupported: major === SUPPORTED.major && minor !== SUPPORTED.minor ? tf("version", { version: game.system.version }) : null,
+      warnings: plan && !("blocked" in plan) ? plan.warnings.map((w) => t(`warnings.${w}`)) : [],
+      summary: report.length ? tf("summary", { complete: report.length - manual.length, manual: manual.length }) : null,
+      showReport: this.#showReport,
+      report: SECTIONS.map((s) => ({
+        label: t(`sections.${s}`),
+        lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
+      })).filter((g) => g.lines.length),
+      done: !!this.#done,
+      differences: this.#done?.differences.map((d) => ({ ...d, label: `${t(`values.${d.label}`)}${d.detail ? ` (${nameOf(d.detail)})` : ""}` })) ?? [],
+    };
+  }
+
+  override async _onRender(): Promise<void> {
+    const on = (selector: string, handler: (input: HTMLInputElement) => void) => {
+      for (const input of this.element.querySelectorAll<HTMLInputElement>(selector)) input.addEventListener("change", () => handler(input));
+    };
+    on('input[name="link"]', (input) => {
+      this.#linkText = input.value;
+      void this.#run(() => this.#readLink());
+    });
+    on('input[name="file"]', (input) => {
+      const file = input.files?.[0];
+      if (file) void this.#run(() => this.#readFile(file));
+    });
+    on("input[data-section]", (input) => {
+      this.#sections[input.checked ? "add" : "delete"](input.dataset.section as Section);
+      this.#done = null;
+      void this.render();
+    });
+    on("input[data-option]", (input) => {
+      this.#options = { ...this.#options, [input.dataset.option as keyof Options]: input.checked };
+      this.#done = null;
+      void saveSetting("options", this.#options).then(() => this.render());
+    });
+    on("input[data-source]", (input) => {
+      this.#changeSources(this.#sources.map((s) => (s.id === input.dataset.source ? { ...s, enabled: input.checked } : s)));
+    });
+    if (this.#autoRead) {
+      this.#autoRead = false;
+      void this.#run(() => this.#readLink());
+    }
+  }
+
+  override _onClose(): void {
+    this.#setPortrait(null);
+    Importer.#open.delete(this.#actor.id);
+  }
+
+  #changeSources(sources: Source[]): void {
+    this.#sources = sources;
+    this.#done = null;
+    void this.#run(async () => {
+      await saveSetting("sources", { ...setting<Record<string, Source[]>>("sources"), [game.world.id]: sources });
+      await this.#match();
+    });
+  }
+
+  // ---------- acciones ----------
+
+  static #onTab(this: Importer, _e: Event, target: HTMLElement): void {
+    this.#tab = target.dataset.tab as Tab;
+    void this.render();
+  }
+  static #onSubtab(this: Importer, _e: Event, target: HTMLElement): void {
+    this.#subtab = target.dataset.tab as Subtab;
+    void this.render();
+  }
+  static #onRead(this: Importer): void {
+    this.#linkText = this.element.querySelector<HTMLInputElement>('input[name="link"]')?.value ?? "";
+    void this.#run(() => this.#readLink());
+  }
+  static #onImport(this: Importer): void {
+    void this.#run(() => this.#import());
+  }
+  static #onMove(this: Importer, _e: Event, target: HTMLElement): void {
+    const from = this.#sources.findIndex((s) => s.id === target.dataset.source);
+    const to = from + Number(target.dataset.by);
+    if (from < 0 || to < 0 || to >= this.#sources.length) return;
+    const sources = [...this.#sources];
+    [sources[from], sources[to]] = [sources[to], sources[from]];
+    this.#changeSources(sources);
+  }
+  static #onForget(this: Importer): void {
+    remember(game.world.id, this.#actor.id, {});
+    this.#linkText = "";
+    this.#reset();
+    this.#message = { kind: "info", text: t("forgotten") };
+    void this.render();
+  }
+  static #onToggleReport(this: Importer): void {
+    this.#showReport = !this.#showReport;
+    void this.render();
+  }
+  static #onDownloadReport(this: Importer): void {
+    const { report, differences } = this.#done ?? { report: [], differences: [] };
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ report, differences }, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `roll2go-${this.#actor.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}

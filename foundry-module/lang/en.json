@@ -1,0 +1,140 @@
+{
+  "ROLL2GO": {
+    "title": "Roll2Go Importer: {name}",
+    "open": "Import from Roll2Go",
+    "link": "Character link",
+    "linkOk": "Link read",
+    "linkPlaceholder": "Paste the link you copied in Roll2Go",
+    "read": "Read",
+    "working": "One moment…",
+    "sectionsNav": "Sections",
+    "importNav": "Import sections",
+    "tabs": {
+      "import": "Import",
+      "advanced": "Advanced",
+      "help": "Help"
+    },
+    "subtabs": {
+      "main": "Import",
+      "options": "Options",
+      "sources": "Sources"
+    },
+    "whatToImport": "What to import",
+    "manualCount": "({count} by hand)",
+    "import": "Import character",
+    "sections": {
+      "name": "Name",
+      "abilities": "Abilities and proficiencies",
+      "classes": "Classes",
+      "origin": "Species and background",
+      "features": "Features and feats",
+      "hp": "Hit points",
+      "hitDice": "Hit dice spent",
+      "slots": "Spell slots spent",
+      "uses": "Uses spent",
+      "xp": "Experience",
+      "languages": "Languages",
+      "weapons": "Weapons",
+      "gear": "Gear",
+      "coins": "Coins",
+      "spells": "Spells",
+      "biography": "Biography",
+      "image": "Image"
+    },
+    "options": {
+      "spanish": "Use Spanish names and text",
+      "spanishHint": "When Roll2Go has them. Otherwise the English text stays.",
+      "compendiumIcons": "Use compendium icons",
+      "compendiumIconsHint": "Otherwise each type gets a generic icon."
+    },
+    "sourcesHint": "Compendiums searched for each feature, spell and item, in order. Anything missing from all of them is created from Roll2Go data.",
+    "noSources": "No compendium is ticked: everything will be created from Roll2Go data.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "details": "Details",
+    "summary": "{complete} complete and {manual} to apply by hand",
+    "showReport": "View changes",
+    "manual": "by hand",
+    "done": "{name} has been imported.",
+    "differences": "These values differ from Roll2Go. Check them on the sheet:",
+    "noDifferences": "The values on the sheet match Roll2Go.",
+    "value": "Value",
+    "values": {
+      "level": "Level",
+      "hpMax": "Max HP",
+      "ac": "Armor Class",
+      "initiative": "Initiative",
+      "speed": "Speed",
+      "abilities": "Ability",
+      "saves": "Saving throw",
+      "skills": "Skill",
+      "slots": "Spell slots",
+      "spellDc": "Spell save DC"
+    },
+    "file": "Import from a file",
+    "fileHint": "Use this when FoundryVTT cannot reach Roll2Go. Download the file from the character sheet, under “Exportar a FoundryVTT”.",
+    "linkAndReport": "Link and report",
+    "forgetHint": "The link is stored only in this browser. Other players cannot see it.",
+    "forget": "Forget the link",
+    "forgotten": "The link is no longer stored in this browser.",
+    "downloadReport": "Download the report",
+    "newOrigin": {
+      "title": "New address",
+      "text": "You are about to request a character from {origin}. Continue only if this is your Roll2Go address."
+    },
+    "version": "The module is tested with dnd5e 6.1 and you have {version}. Back up the world before importing.",
+    "help": {
+      "step1": "In Roll2Go, open the character sheet, choose “Exportar a FoundryVTT” and create the link.",
+      "step2": "Copy the link and paste it above.",
+      "step3": "Tick what you want and choose “Import character”.",
+      "manualTitle": "What “by hand” means",
+      "manual": "The feature is imported with its text, but FoundryVTT does not apply all of its effect. “View changes” gives the reason for each.",
+      "connectionTitle": "If it does not connect",
+      "connection": "A localhost address only works on the computer running Roll2Go. Otherwise, download the file and import it under Advanced."
+    },
+    "blocked": {
+      "alreadyImported": "This character was already imported from Roll2Go. To bring changes over, create a new character and import there.",
+      "hasClass": "This sheet already has a class, species or background. Use an empty character, or untick classes, origin and features."
+    },
+    "warnings": {
+      "spellsWithoutClass": "You are importing spells without their class: FoundryVTT will not know which ability casts them.",
+      "activeState": "Conditions and effects active in Roll2Go are not imported."
+    },
+    "reasons": {
+      "textOnly": "Roll2Go only has its text.",
+      "scale": "It depends on a class value FoundryVTT does not have.",
+      "formula": "It has a formula that cannot be carried over.",
+      "cost": "The resource it spends is not deducted automatically.",
+      "effect": "One of its effects is not applied automatically.",
+      "summon": "The creature it summons is not created.",
+      "enchant": "Its item enhancement is not applied automatically.",
+      "cast": "The spell it casts is not linked.",
+      "transform": "The transformation is not applied automatically.",
+      "howToCast": "Check how it is cast: the feature that grants it has its own rules.",
+      "tool": "The tool is not chosen yet or does not exist in dnd5e.",
+      "usesUnknown": "Keep track of its uses yourself.",
+      "included": "Already included in another feature."
+    },
+    "errors": {
+      "format": "This does not look like a Roll2Go link. Copy it again from the sheet.",
+      "noKey": "The link is missing the key at the end. Copy all of it from Roll2Go.",
+      "unreachable": "Roll2Go cannot be reached at {origin}. A localhost address only works on the computer running it. You can ask for the file and import it under Advanced.",
+      "mixedContent": "The browser does not let FoundryVTT, on HTTPS, connect to {origin}, which is not. Import the file under Advanced.",
+      "badLink": "This link no longer works: it was revoked or the character does not exist. Ask for a new one.",
+      "outdated": "The sheet is from an earlier version. Open it once in Roll2Go and try again.",
+      "tooMany": "Too many attempts. Wait a few minutes.",
+      "server": "Roll2Go had an error. Try again later.",
+      "notJson": "It cannot be read: this is not a Roll2Go file.",
+      "tooBig": "The file is too large.",
+      "notRoll2Go": "The file is not a Roll2Go character for FoundryVTT.",
+      "newerFormat": "The character uses a newer format. Update the Roll2Go Importer module.",
+      "otherSystem": "The character is not D&D 2024.",
+      "invalid": "The character data is not valid ({detail}).",
+      "unexpected": "Something went wrong. Check the browser console and try again.",
+      "busy": "This character is already being imported.",
+      "restored": "The import failed and the sheet is back as it was. Reason: {detail}",
+      "notRestored": "The import failed and the sheet could not be restored: check it before continuing. Reason: {detail}",
+      "portrait": "The image could not be uploaded."
+    }
+  }
+}

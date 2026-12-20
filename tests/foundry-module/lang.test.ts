@@ -1,0 +1,44 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { SECTIONS } from "@/foundry-module/src/types";
+
+const ROOT = path.resolve(import.meta.dirname, "../../foundry-module");
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+const flat = (o: object, prefix = ""): [string, string][] =>
+  Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [[prefix + k, v] as [string, string]] : flat(v as object, `${prefix}${k}.`)));
+const [es, en] = ["es", "en"].map((l) => new Map(flat(JSON.parse(read(`lang/${l}.json`)).ROLL2GO)));
+const files = readdirSync(ROOT, { recursive: true, encoding: "utf8" }).filter((f) => /^(?:src|templates)[\\/].*\.(?:ts|hbs)$/.test(f));
+const sources = files.map(read).join("\n");
+
+// Las claves que se forman en marcha, con los valores que pueden tomar
+const union = (file: string, type: string) => [...new RegExp(`type ${type} = ([^;]+);`).exec(read(file))![1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+const literals = (re: RegExp) => [...sources.matchAll(re)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)].map((n) => n[1]));
+const dynamic = [
+  ...SECTIONS.map((s) => `sections.${s}`),
+  ...[...union("src/read/client.ts", "FetchError"), ...union("src/read/validate.ts", "ReadError"), ...union("src/read/link.ts", "LinkError")]
+    .filter((e) => e !== "empty").map((e) => `errors.${e}`),
+  ...literals(/(?:missing\.(?:push|add)|missing: |reasons: )[([]([^)\]]*)/g).map((r) => `reasons.${r}`),
+  ...[...read("src/check.ts").matchAll(/key: "(\w+)"/g)].map((m) => `values.${m[1]}`),
+  ...["alreadyImported", "hasClass"].map((b) => `blocked.${b}`), ...["spellsWithoutClass", "activeState"].map((w) => `warnings.${w}`),
+  ...["scale", "formula", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
+  ...["import", "advanced", "help"].map((x) => `tabs.${x}`), ...["main", "options", "sources"].map((x) => `subtabs.${x}`),
+  ...["spanish", "compendiumIcons"].flatMap((x) => [`options.${x}`, `options.${x}Hint`]),
+];
+const used = [...sources.matchAll(/ROLL2GO\.([\w.]+)/g), ...sources.matchAll(/\btf?\("([\w.]+)"/g)].map((m) => m[1]);
+
+describe("textos del módulo", () => {
+  it("español e inglés tienen las mismas claves y los mismos huecos", () => {
+    expect([...es.keys()].sort()).toEqual([...en.keys()].sort());
+    const gaps = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
+    for (const [key, text] of es) expect(gaps(en.get(key)!), key).toEqual(gaps(text));
+  });
+  it("toda clave usada existe", () => {
+    expect(used.length).toBeGreaterThan(40);
+    expect([...new Set([...used, ...dynamic])].filter((k) => !es.has(k))).toEqual([]);
+  });
+  it("no sobra ningún texto", () => {
+    const known = new Set([...used, ...dynamic, "errors.restored", "errors.notRestored"]);
+    expect([...es.keys()].filter((k) => !known.has(k))).toEqual([]);
+  });
+});

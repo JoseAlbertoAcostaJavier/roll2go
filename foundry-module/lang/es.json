@@ -1,0 +1,140 @@
+{
+  "ROLL2GO": {
+    "title": "Roll2Go Importer: {name}",
+    "open": "Importar desde Roll2Go",
+    "link": "Enlace del personaje",
+    "linkOk": "Enlace leído",
+    "linkPlaceholder": "Pega aquí el enlace copiado en Roll2Go",
+    "read": "Leer",
+    "working": "Un momento…",
+    "sectionsNav": "Apartados",
+    "importNav": "Apartados de Importar",
+    "tabs": {
+      "import": "Importar",
+      "advanced": "Avanzado",
+      "help": "Ayuda"
+    },
+    "subtabs": {
+      "main": "Importar",
+      "options": "Opciones",
+      "sources": "Fuentes"
+    },
+    "whatToImport": "Qué quieres importar",
+    "manualCount": "({count} a mano)",
+    "import": "Importar personaje",
+    "sections": {
+      "name": "Nombre",
+      "abilities": "Características y competencias",
+      "classes": "Clases",
+      "origin": "Especie y trasfondo",
+      "features": "Rasgos y dotes",
+      "hp": "Puntos de golpe",
+      "hitDice": "Dados de golpe gastados",
+      "slots": "Espacios de conjuro gastados",
+      "uses": "Usos gastados",
+      "xp": "Experiencia",
+      "languages": "Idiomas",
+      "weapons": "Armas",
+      "gear": "Equipo",
+      "coins": "Monedas",
+      "spells": "Conjuros",
+      "biography": "Biografía",
+      "image": "Imagen"
+    },
+    "options": {
+      "spanish": "Usar los nombres y textos en español",
+      "spanishHint": "Cuando Roll2Go los tiene. Si no, se queda el inglés.",
+      "compendiumIcons": "Usar los iconos de los compendios",
+      "compendiumIconsHint": "Si no, se usa un icono genérico de cada tipo."
+    },
+    "sourcesHint": "Compendios donde buscar cada rasgo, conjuro y objeto, por orden. Lo que no esté en ninguno se crea con los datos de Roll2Go.",
+    "noSources": "No hay ningún compendio marcado: todo se creará con los datos de Roll2Go.",
+    "moveUp": "Subir {name}",
+    "moveDown": "Bajar {name}",
+    "details": "Detalles",
+    "summary": "{complete} completos y {manual} que tendrás que aplicar a mano",
+    "showReport": "Ver cambios",
+    "manual": "a mano",
+    "done": "{name} se ha importado.",
+    "differences": "Estos valores no coinciden con los de Roll2Go. Revísalos en la ficha:",
+    "noDifferences": "Los valores de la ficha coinciden con los de Roll2Go.",
+    "value": "Valor",
+    "values": {
+      "level": "Nivel",
+      "hpMax": "PG máximos",
+      "ac": "Clase de Armadura",
+      "initiative": "Iniciativa",
+      "speed": "Velocidad",
+      "abilities": "Característica",
+      "saves": "Salvación",
+      "skills": "Habilidad",
+      "slots": "Espacios de conjuro",
+      "spellDc": "CD de conjuros"
+    },
+    "file": "Importar desde un archivo",
+    "fileHint": "Sirve cuando FoundryVTT no puede conectar con Roll2Go. Descarga el archivo desde la ficha, en «Exportar a FoundryVTT».",
+    "linkAndReport": "Enlace e informe",
+    "forgetHint": "El enlace se guarda solo en este navegador. Los demás jugadores no lo ven.",
+    "forget": "Olvidar el enlace",
+    "forgotten": "El enlace ya no está guardado en este navegador.",
+    "downloadReport": "Descargar el informe",
+    "newOrigin": {
+      "title": "Dirección nueva",
+      "text": "Vas a pedir un personaje a {origin}. Continúa solo si es la dirección de tu Roll2Go."
+    },
+    "version": "El módulo está probado con dnd5e 6.1 y tienes la {version}. Haz una copia del mundo antes de importar.",
+    "help": {
+      "step1": "En Roll2Go, abre la ficha del personaje, pulsa «Exportar a FoundryVTT» y crea el enlace.",
+      "step2": "Copia el enlace y pégalo arriba.",
+      "step3": "Marca lo que quieres importar y pulsa «Importar personaje».",
+      "manualTitle": "Qué significa «a mano»",
+      "manual": "El rasgo se importa con su texto, pero FoundryVTT no aplica todo su efecto. En «Ver cambios» tienes el motivo de cada uno.",
+      "connectionTitle": "Si no conecta",
+      "connection": "Una dirección con localhost solo funciona en el ordenador donde está abierto Roll2Go. En otro caso, descarga el archivo e impórtalo en Avanzado."
+    },
+    "blocked": {
+      "alreadyImported": "Este personaje ya se importó desde Roll2Go. Para traer los cambios, crea un personaje nuevo e impórtalo ahí.",
+      "hasClass": "Esta ficha ya tiene clase, especie o trasfondo. Usa un personaje vacío o desmarca clases, origen y rasgos."
+    },
+    "warnings": {
+      "spellsWithoutClass": "Vas a importar conjuros sin su clase: FoundryVTT no sabrá con qué característica se lanzan.",
+      "activeState": "Las condiciones y los efectos activos en Roll2Go no se importan."
+    },
+    "reasons": {
+      "textOnly": "Roll2Go solo tiene su texto.",
+      "scale": "Depende de un valor de la clase que FoundryVTT no tiene.",
+      "formula": "Tiene una fórmula que no se puede pasar.",
+      "cost": "El recurso que gasta no se descuenta solo.",
+      "effect": "Un efecto suyo no se aplica solo.",
+      "summon": "La criatura que invoca no se crea.",
+      "enchant": "La mejora que da a un objeto no se aplica sola.",
+      "cast": "El conjuro que lanza no está enlazado.",
+      "transform": "La transformación no se aplica sola.",
+      "howToCast": "Revisa cómo se lanza: el rasgo que lo da tiene reglas propias.",
+      "tool": "Falta elegir la herramienta o no existe en dnd5e.",
+      "usesUnknown": "Lleva tú la cuenta de sus usos.",
+      "included": "Ya va incluido en otro rasgo."
+    },
+    "errors": {
+      "format": "No parece un enlace de Roll2Go. Cópialo de nuevo desde la ficha.",
+      "noKey": "Al enlace le falta la clave del final. Cópialo entero desde Roll2Go.",
+      "unreachable": "No se llega a Roll2Go en {origin}. Si la dirección es localhost, solo funciona en el ordenador donde está abierto. Puedes pedir el archivo e importarlo en Avanzado.",
+      "mixedContent": "El navegador no deja que FoundryVTT, con HTTPS, conecte con {origin}, que no lo usa. Importa el archivo en Avanzado.",
+      "badLink": "Este enlace ya no sirve: se anuló o el personaje no existe. Pide uno nuevo.",
+      "outdated": "La ficha es de una versión anterior. Ábrela una vez en Roll2Go y vuelve a intentarlo.",
+      "tooMany": "Demasiados intentos seguidos. Espera unos minutos.",
+      "server": "Roll2Go ha tenido un error. Inténtalo más tarde.",
+      "notJson": "No se puede leer: no es un archivo de Roll2Go.",
+      "tooBig": "El archivo es demasiado grande.",
+      "notRoll2Go": "El archivo no es un personaje de Roll2Go para FoundryVTT.",
+      "newerFormat": "El personaje usa un formato más nuevo. Actualiza el módulo Roll2Go Importer.",
+      "otherSystem": "El personaje no es de D&D 2024.",
+      "invalid": "Los datos del personaje no son válidos ({detail}).",
+      "unexpected": "Ha ocurrido un error. Mira la consola del navegador y vuelve a intentarlo.",
+      "busy": "Ya se está importando este personaje.",
+      "restored": "No se ha podido importar y la ficha se ha dejado como estaba. Motivo: {detail}",
+      "notRestored": "No se ha podido importar ni dejar la ficha como estaba: revísala antes de seguir. Motivo: {detail}",
+      "portrait": "No se ha podido subir la imagen."
+    }
+  }
+}

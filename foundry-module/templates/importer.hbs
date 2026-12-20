@@ -1,0 +1,110 @@
+<section class="r2g">
+  <header class="r2g-header">
+    <div class="r2g-portrait">{{#if portrait}}<img src="{{portrait}}" alt="">{{else}}<i class="fa-solid fa-user" aria-hidden="true"></i>{{/if}}</div>
+    <div class="r2g-link">
+      <label for="{{rootId}}-link">{{localize "ROLL2GO.link"}} {{#if linkOk}}<i class="fa-solid fa-circle-check r2g-ok" role="img" aria-label="{{localize "ROLL2GO.linkOk"}}"></i>{{/if}}</label>
+      <div class="r2g-row">
+        <input id="{{rootId}}-link" type="text" name="link" value="{{link}}" placeholder="{{localize "ROLL2GO.linkPlaceholder"}}" autocomplete="off" spellcheck="false" {{disabled busy}}>
+        <button type="button" data-action="read" {{disabled busy}}>{{localize "ROLL2GO.read"}}</button>
+      </div>
+      {{#if character}}<p class="r2g-character"><strong>{{character.name}}</strong> · {{character.line}} <span class="r2g-id">{{character.id}}</span></p>{{/if}}
+    </div>
+  </header>
+
+  <nav class="r2g-tabs" aria-label="{{localize "ROLL2GO.sectionsNav"}}">
+    {{#each tabs}}<button type="button" data-action="tab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+  </nav>
+
+  <div role="status" aria-live="polite">
+    {{#if busy}}<p class="r2g-message">{{localize "ROLL2GO.working"}}</p>{{/if}}
+    {{#if message}}<p class="r2g-message r2g-{{message.kind}}">{{message.text}}</p>{{/if}}
+    {{#if unsupported}}<p class="r2g-message">{{unsupported}}</p>{{/if}}
+    {{#if blocked}}<p class="r2g-message r2g-error">{{blocked}}</p>{{/if}}
+  </div>
+
+  <div class="r2g-scroll">
+    {{#if isImport}}
+      <nav class="r2g-subtabs" aria-label="{{localize "ROLL2GO.importNav"}}">
+        {{#each subtabs}}<button type="button" data-action="subtab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+      </nav>
+
+      {{#if isMain}}
+        <fieldset>
+          <legend>{{localize "ROLL2GO.whatToImport"}}</legend>
+          <div class="r2g-sections">
+            {{#each sections}}
+              <label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-s-{{id}}" data-section="{{id}}" {{checked checked}} {{disabled disabled}}>
+                {{label}}{{#if manual}} <span class="r2g-manual">{{localize "ROLL2GO.manualCount" count=manual}}</span>{{/if}}</label>
+            {{/each}}
+          </div>
+        </fieldset>
+      {{/if}}
+
+      {{#if isOptions}}
+        <fieldset>
+          <legend>{{localize "ROLL2GO.subtabs.options"}}</legend>
+          {{#each options}}
+            <div class="r2g-option"><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-o-{{id}}" data-option="{{id}}" {{checked checked}}> {{label}}</label><p class="hint">{{hint}}</p></div>
+          {{/each}}
+        </fieldset>
+      {{/if}}
+
+      {{#if isSources}}
+        <fieldset>
+          <legend>{{localize "ROLL2GO.subtabs.sources"}}</legend>
+          <p class="hint">{{localize "ROLL2GO.sourcesHint"}}</p>
+          {{#if noSources}}<p class="r2g-message">{{localize "ROLL2GO.noSources"}}</p>{{/if}}
+          <ul class="r2g-sources">
+            {{#each sources}}
+              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-c-{{id}}" data-source="{{id}}" {{checked enabled}} {{disabled @root.busy}}> {{label}} <span class="r2g-id">{{id}}</span></label>
+                <button type="button" class="icon fa-solid fa-chevron-up" id="{{@root.rootId}}-u-{{id}}" data-action="move" data-source="{{id}}" data-by="-1" aria-label="{{localize "ROLL2GO.moveUp" name=label}}" {{disabled first}}></button>
+                <button type="button" class="icon fa-solid fa-chevron-down" id="{{@root.rootId}}-d-{{id}}" data-action="move" data-source="{{id}}" data-by="1" aria-label="{{localize "ROLL2GO.moveDown" name=label}}" {{disabled last}}></button></li>
+            {{/each}}
+          </ul>
+        </fieldset>
+      {{/if}}
+
+      {{#unless done}}<button type="button" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{localize "ROLL2GO.import"}}</button>{{/unless}}
+
+      {{#if summary}}
+        <fieldset>
+          <legend>{{localize "ROLL2GO.details"}}</legend>
+          <div class="r2g-row"><span>{{summary}}</span><button type="button" data-action="toggleReport" aria-expanded="{{showReport}}">{{localize "ROLL2GO.showReport"}}</button></div>
+          {{#each warnings}}<p class="r2g-message">{{this}}</p>{{/each}}
+          {{#if done}}
+            {{#if differences}}
+              <p>{{localize "ROLL2GO.differences"}}</p>
+              <table><thead><tr><th scope="col">{{localize "ROLL2GO.value"}}</th><th scope="col">Roll2Go</th><th scope="col">FoundryVTT</th></tr></thead>
+                <tbody>{{#each differences}}<tr><th scope="row">{{label}}</th><td>{{roll2go}}</td><td>{{foundry}}</td></tr>{{/each}}</tbody></table>
+            {{else}}<p>{{localize "ROLL2GO.noDifferences"}}</p>{{/if}}
+          {{/if}}
+          {{#if showReport}}
+            {{#each report}}
+              <h4>{{label}}</h4>
+              <ul class="r2g-report">{{#each lines}}<li class="{{#if manual}}r2g-manual{{/if}}"><i class="fa-solid {{#if manual}}fa-hand{{else}}fa-check{{/if}}" aria-hidden="true"></i> {{name}}{{#if manual}} — {{localize "ROLL2GO.manual"}}.{{/if}} {{reasons}}</li>{{/each}}</ul>
+            {{/each}}
+          {{/if}}
+        </fieldset>
+      {{/if}}
+    {{/if}}
+
+    {{#if isAdvanced}}
+      <fieldset>
+        <legend>{{localize "ROLL2GO.file"}}</legend>
+        <p class="hint">{{localize "ROLL2GO.fileHint"}}</p>
+        <input type="file" name="file" accept=".json,application/json" aria-label="{{localize "ROLL2GO.file"}}" {{disabled busy}}>
+      </fieldset>
+      <fieldset>
+        <legend>{{localize "ROLL2GO.linkAndReport"}}</legend>
+        <p class="hint">{{localize "ROLL2GO.forgetHint"}}</p>
+        <div class="r2g-row"><button type="button" data-action="forget">{{localize "ROLL2GO.forget"}}</button><button type="button" data-action="report" {{disabled (not done)}}>{{localize "ROLL2GO.downloadReport"}}</button></div>
+      </fieldset>
+    {{/if}}
+
+    {{#if isHelp}}
+      <ol class="r2g-help"><li>{{localize "ROLL2GO.help.step1"}}</li><li>{{localize "ROLL2GO.help.step2"}}</li><li>{{localize "ROLL2GO.help.step3"}}</li></ol>
+      <h4>{{localize "ROLL2GO.help.manualTitle"}}</h4><p>{{localize "ROLL2GO.help.manual"}}</p>
+      <h4>{{localize "ROLL2GO.help.connectionTitle"}}</h4><p>{{localize "ROLL2GO.help.connection"}}</p>
+    {{/if}}
+  </div>
+</section>

@@ -1,0 +1,28 @@
+/* Usa las variables de FoundryVTT para seguir su tema claro u oscuro. */
+.roll2go-importer .r2g { display: flex; flex-direction: column; gap: 0.75rem; }
+.roll2go-importer .r2g-header { display: flex; gap: 0.75rem; align-items: flex-start; }
+.roll2go-importer .r2g-portrait { flex: 0 0 72px; height: 72px; display: grid; place-items: center; font-size: 2rem; border: 1px solid var(--color-border, currentColor); border-radius: 6px; overflow: hidden; }
+.roll2go-importer .r2g-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: top; border: 0; }
+.roll2go-importer .r2g-link { flex: 1; min-width: 0; }
+.roll2go-importer .r2g-row { display: flex; gap: 0.5rem; align-items: center; }
+.roll2go-importer .r2g-row input { flex: 1; min-width: 0; }
+.roll2go-importer .r2g-row button { flex: 0 0 auto; width: auto; }
+.roll2go-importer .r2g-character { margin: 0.35rem 0 0; }
+.roll2go-importer .r2g-id { opacity: 0.7; font-size: 0.85em; }
+.roll2go-importer .r2g-ok { color: var(--color-level-success, #3c9a5f); }
+.roll2go-importer .r2g-tabs, .roll2go-importer .r2g-subtabs { display: flex; gap: 0.25rem; }
+.roll2go-importer .r2g-tabs button, .roll2go-importer .r2g-subtabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; }
+.roll2go-importer .r2g-tabs button.active, .roll2go-importer .r2g-subtabs button.active { border-bottom-color: #c8323c; font-weight: 700; }
+.roll2go-importer .r2g-scroll { display: flex; flex-direction: column; gap: 0.75rem; max-height: 60vh; overflow-y: auto; }
+.roll2go-importer .r2g-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.4rem 1rem; }
+.roll2go-importer label.checkbox { display: flex; align-items: center; gap: 0.35rem; }
+.roll2go-importer .r2g-message { margin: 0 0 0.35rem; padding: 0.4rem 0.6rem; border-left: 3px solid currentColor; }
+.roll2go-importer .r2g-error { border-left-color: var(--color-level-error, #c8323c); }
+.roll2go-importer .r2g-success { border-left-color: var(--color-level-success, #3c9a5f); }
+.roll2go-importer .r2g-manual { font-style: italic; }
+.roll2go-importer .r2g-sources, .roll2go-importer .r2g-report { list-style: none; margin: 0; padding: 0; }
+.roll2go-importer .r2g-sources li { display: flex; align-items: center; gap: 0.25rem; }
+.roll2go-importer .r2g-sources label { flex: 1; }
+.roll2go-importer .r2g-sources button { flex: 0 0 2rem; }
+.roll2go-importer .r2g-import { font-weight: 700; padding: 0.5rem; }
+.window-header .roll2go-open img { width: 1rem; height: 1rem; border: 0; display: block; margin: auto; }
