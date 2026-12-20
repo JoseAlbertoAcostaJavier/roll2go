@@ -2,10 +2,11 @@
 import type { FoundryExport } from "@/lib/shared/foundryExport";
 import { applyPlan } from "../apply";
 import { compare, expectedValues, readValues, type Difference } from "../check";
-import { MODULE_ID } from "../convert/context";
+import { isRec, MODULE_ID } from "../convert/context";
+import type { Change, ChangeKind } from "../diff";
 import { foundryLibrary } from "../library";
 import { matchAll } from "../match/match";
-import { recall, remember } from "../memory";
+import { defaultSections, recall, remember } from "../memory";
 import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
 import { snapshotOf, type ActorSnapshot } from "../snapshot";
 import type { Rec } from "../types";
@@ -26,6 +27,8 @@ type Source = { id: string; enabled: boolean };
 type Options = ImportOptions;
 type Message = { kind: "error" | "info" | "success"; text: string };
 
+const OPTIONS = ["spanish", "compendiumIcons", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"] as const;
+const CHANGE_KINDS: ChangeKind[] = ["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"];
 const DEFAULT_PACKS = [/^dnd-players-handbook\./, /^dnd5e\.(?:classes|origins|feats|spells|equipment)24$/];
 const isDefault = (id: string) => DEFAULT_PACKS.some((re) => re.test(id));
 const SUPPORTED = { major: "6", minor: "1" };
@@ -78,7 +81,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   #showReport = false;
   /** Con un enlace recordado, se lee solo al abrir, una vez. */
   #autoRead: boolean;
-  #done: { report: ReportLine[]; differences: Difference[] } | null = null;
+  #done: { report: ReportLine[]; differences: Difference[]; changes: Change[]; keepDamage: number | null } | null = null;
 
   constructor(actor: FoundryActor) {
     super({ id: `${MODULE_ID}-${actor.id}` });
@@ -86,7 +89,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     const memory = recall(game.world.id, actor.id);
     this.#linkText = memory.link ?? "";
     this.#autoRead = !!memory.link;
-    this.#sections = new Set(memory.sections?.filter((s) => SECTIONS.includes(s)) ?? SECTIONS.filter((s) => s !== "image"));
+    const imported = isRec(actor.flags[MODULE_ID]) && typeof actor.flags[MODULE_ID].characterId === "string";
+    this.#sections = new Set(memory.sections?.filter((s) => SECTIONS.includes(s)) ?? defaultSections(imported));
     if (!game.user.can("FILES_UPLOAD")) this.#sections.delete("image");
     this.#options = { ...DEFAULT_OPTIONS, ...setting<Partial<Options>>("options") };
     this.#sources = loadSources();
@@ -233,6 +237,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#fail(t(`blocked.${plan.blocked}`));
       return;
     }
+    const again = this.#isSameCharacter();
     const origin = { characterId: data.character.id, url: data.character.url, updatedAt: data.character.updatedAt };
     const result = await applyPlan(this.#actor, plan, origin, this.#sections.has("image") ? this.#portrait : null);
     if (!result.ok) {
@@ -240,9 +245,15 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const differences = compare(expectedValues(data.expected), readValues(this.#actor), this.#sections);
-    this.#done = { report: plan.report, differences };
-    this.#message = { kind: "success", text: tf("done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
+    this.#done = { report: plan.report, differences, changes: plan.changes, keepDamage: plan.keepDamage };
+    this.#message = { kind: "success", text: tf(again ? "updated" : "done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
     this.#remember();
+  }
+
+  /** La ficha ya es del personaje leído: importar es actualizarla. */
+  #isSameCharacter(): boolean {
+    const mark = this.#actor.flags[MODULE_ID];
+    return !!this.#data && isRec(mark) && mark.characterId === this.#data.character.id;
   }
 
   // ---------- pintar ----------
@@ -273,7 +284,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       sections: SECTIONS.map((id) => ({
         id, label: t(`sections.${id}`), checked: this.#sections.has(id), disabled: id === "image" && !canUpload, manual: manualIn(id) || "",
       })),
-      options: (["spanish", "compendiumIcons"] as const).map((id) => ({ id, label: t(`options.${id}`), hint: t(`options.${id}Hint`), checked: this.#options[id] })),
+      options: OPTIONS.map((id) => ({ id, label: t(`options.${id}`), hint: t(`options.${id}Hint`), checked: this.#options[id] })),
       sources: this.#sources.map((s, i) => ({
         ...s, label: game.packs.get(s.id)?.metadata.label ?? s.id, first: i === 0, last: i === this.#sources.length - 1,
       })),
@@ -287,8 +298,22 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
         label: t(`sections.${s}`),
         lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
       })).filter((g) => g.lines.length),
-      done: !!this.#done,
+      done: !!this.#done, again: this.#isSameCharacter(),
+      ...this.#changesContext(plan && !("blocked" in plan) ? plan : this.#done),
       differences: this.#done?.differences.map((d) => ({ ...d, label: `${t(`values.${d.label}`)}${d.detail ? ` (${nameOf(d.detail)})` : ""}` })) ?? [],
+    };
+  }
+
+  /** Lo que cambia en una ficha ya importada, agrupado. Nada si todo es nuevo. */
+  #changesContext(from: { changes: Change[]; keepDamage: number | null } | null): Record<string, unknown> {
+    const changes = from?.changes ?? [];
+    if (!changes.some((c) => c.kind !== "create") && !from?.keepDamage) return { changes: [], changeSummary: null, keepDamage: null };
+    const count = (kind: ChangeKind) => changes.filter((c) => c.kind === kind).length;
+    return {
+      changeSummary: tf("changes.summary", { create: count("create"), update: count("update"), remove: count("remove"), keep: count("keepEdited") + count("keepMissing") + count("skipDeleted") }),
+      changes: CHANGE_KINDS.map((kind) => ({ label: t(`changes.${kind}`), names: changes.filter((c) => c.kind === kind).map((c) => c.name).join(", ") }))
+        .filter((g) => g.names),
+      keepDamage: from?.keepDamage ? tf("changes.keepDamage", { damage: from.keepDamage }) : null,
     };
   }
 

@@ -20,10 +20,11 @@ const dynamic = [
     .filter((e) => e !== "empty").map((e) => `errors.${e}`),
   ...literals(/(?:missing\.(?:push|add)|missing: |reasons: )[([]([^)\]]*)/g).map((r) => `reasons.${r}`),
   ...[...read("src/check.ts").matchAll(/key: "(\w+)"/g)].map((m) => `values.${m[1]}`),
-  ...["alreadyImported", "hasClass"].map((b) => `blocked.${b}`), ...["spellsWithoutClass", "activeState"].map((w) => `warnings.${w}`),
+  ...["otherCharacter", "hasClass"].map((b) => `blocked.${b}`), ...["spellsWithoutClass", "activeState", "handMade", "interrupted"].map((w) => `warnings.${w}`),
+  ...["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"].map((c) => `changes.${c}`),
   ...["scale", "formula", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
   ...["import", "advanced", "help"].map((x) => `tabs.${x}`), ...["main", "options", "sources"].map((x) => `subtabs.${x}`),
-  ...["spanish", "compendiumIcons"].flatMap((x) => [`options.${x}`, `options.${x}Hint`]),
+  ...["spanish", "compendiumIcons", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"].flatMap((x) => [`options.${x}`, `options.${x}Hint`]),
 ];
 const used = [...sources.matchAll(/ROLL2GO\.([\w.]+)/g), ...sources.matchAll(/\btf?\("([\w.]+)"/g)].map((m) => m[1]);
 
@@ -38,7 +39,7 @@ describe("textos del módulo", () => {
     expect([...new Set([...used, ...dynamic])].filter((k) => !es.has(k))).toEqual([]);
   });
   it("no sobra ningún texto", () => {
-    const known = new Set([...used, ...dynamic, "errors.restored", "errors.notRestored"]);
+    const known = new Set([...used, ...dynamic, "errors.restored", "errors.notRestored", "done", "updated"]);
     expect([...es.keys()].filter((k) => !known.has(k))).toEqual([]);
   });
 });

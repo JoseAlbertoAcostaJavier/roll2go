@@ -45,7 +45,15 @@
       "spanish": "Use Spanish names and text",
       "spanishHint": "When Roll2Go has them. Otherwise the English text stays.",
       "compendiumIcons": "Use compendium icons",
-      "compendiumIconsHint": "Otherwise each type gets a generic icon."
+      "compendiumIconsHint": "Otherwise each type gets a generic icon.",
+      "keepEdited": "Keep what was edited by hand in FoundryVTT",
+      "keepEditedHint": "A feature, spell or item you changed here is not overwritten. Classes are always updated.",
+      "usePrepared": "Use the prepared spells from Roll2Go",
+      "usePreparedHint": "Otherwise the ones you prepared here stay.",
+      "removeMissing": "Remove items that are no longer in Roll2Go",
+      "removeMissingHint": "Only what the module added. Loot you added here is never touched.",
+      "restoreDeleted": "Add back imported items that were deleted here",
+      "restoreDeletedHint": "Otherwise what you deleted in FoundryVTT does not come back."
     },
     "sourcesHint": "Compendiums searched for each feature, spell and item, in order. Anything missing from all of them is created from Roll2Go data.",
     "noSources": "No compendium is ticked: everything will be created from Roll2Go data.",
@@ -93,12 +101,14 @@
       "connection": "A localhost address only works on the computer running Roll2Go. Otherwise, download the file and import it under Advanced."
     },
     "blocked": {
-      "alreadyImported": "This character was already imported from Roll2Go. To bring changes over, create a new character and import there.",
-      "hasClass": "This sheet already has a class, species or background. Use an empty character, or untick classes, origin and features."
+      "hasClass": "This sheet already has a class the module did not add. Remove it or untick Classes.",
+      "otherCharacter": "This sheet belongs to another Roll2Go character. Use a new character or its own sheet."
     },
     "warnings": {
       "spellsWithoutClass": "You are importing spells without their class: FoundryVTT will not know which ability casts them.",
-      "activeState": "Conditions and effects active in Roll2Go are not imported."
+      "activeState": "Conditions and effects active in Roll2Go are not imported.",
+      "handMade": "The sheet has things added by hand: they stay as they are.",
+      "interrupted": "The last import was interrupted. This one completes it."
     },
     "reasons": {
       "textOnly": "Roll2Go only has its text.",
@@ -135,6 +145,19 @@
       "restored": "The import failed and the sheet is back as it was. Reason: {detail}",
       "notRestored": "The import failed and the sheet could not be restored: check it before continuing. Reason: {detail}",
       "portrait": "The image could not be uploaded."
+    },
+    "update": "Update character",
+    "updated": "{name} has been updated.",
+    "changes": {
+      "title": "Changes to the sheet",
+      "summary": "{create} new, {update} updated, {remove} removed and {keep} kept",
+      "create": "New",
+      "update": "Updated",
+      "remove": "Removed",
+      "keepEdited": "Kept: edited by hand",
+      "keepMissing": "Kept: no longer in Roll2Go",
+      "skipDeleted": "Not added back: deleted here",
+      "keepDamage": "The damage taken is kept ({damage} HP)."
     }
   }
 }

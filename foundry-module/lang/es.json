@@ -45,7 +45,15 @@
       "spanish": "Usar los nombres y textos en español",
       "spanishHint": "Cuando Roll2Go los tiene. Si no, se queda el inglés.",
       "compendiumIcons": "Usar los iconos de los compendios",
-      "compendiumIconsHint": "Si no, se usa un icono genérico de cada tipo."
+      "compendiumIconsHint": "Si no, se usa un icono genérico de cada tipo.",
+      "keepEdited": "Mantener lo editado a mano en FoundryVTT",
+      "keepEditedHint": "Un rasgo, conjuro u objeto que hayas cambiado aquí no se pisa. Las clases se actualizan siempre.",
+      "usePrepared": "Usar los conjuros preparados de Roll2Go",
+      "usePreparedHint": "Si no, se quedan los que hayas preparado aquí.",
+      "removeMissing": "Quitar los objetos que ya no están en Roll2Go",
+      "removeMissingHint": "Solo lo que puso el módulo. El botín que añadiste aquí no se toca nunca.",
+      "restoreDeleted": "Volver a añadir los objetos importados que se borraron aquí",
+      "restoreDeletedHint": "Si no, lo que borraste en FoundryVTT no vuelve."
     },
     "sourcesHint": "Compendios donde buscar cada rasgo, conjuro y objeto, por orden. Lo que no esté en ninguno se crea con los datos de Roll2Go.",
     "noSources": "No hay ningún compendio marcado: todo se creará con los datos de Roll2Go.",
@@ -93,12 +101,14 @@
       "connection": "Una dirección con localhost solo funciona en el ordenador donde está abierto Roll2Go. En otro caso, descarga el archivo e impórtalo en Avanzado."
     },
     "blocked": {
-      "alreadyImported": "Este personaje ya se importó desde Roll2Go. Para traer los cambios, crea un personaje nuevo e impórtalo ahí.",
-      "hasClass": "Esta ficha ya tiene clase, especie o trasfondo. Usa un personaje vacío o desmarca clases, origen y rasgos."
+      "hasClass": "Esta ficha ya tiene una clase que no puso el módulo. Quítala o desmarca «Clases».",
+      "otherCharacter": "Esta ficha es de otro personaje de Roll2Go. Usa un personaje nuevo o el suyo."
     },
     "warnings": {
       "spellsWithoutClass": "Vas a importar conjuros sin su clase: FoundryVTT no sabrá con qué característica se lanzan.",
-      "activeState": "Las condiciones y los efectos activos en Roll2Go no se importan."
+      "activeState": "Las condiciones y los efectos activos en Roll2Go no se importan.",
+      "handMade": "La ficha tiene cosas puestas a mano: se quedan como están.",
+      "interrupted": "La última importación se cortó a medias. Esta la completa."
     },
     "reasons": {
       "textOnly": "Roll2Go solo tiene su texto.",
@@ -135,6 +145,19 @@
       "restored": "No se ha podido importar y la ficha se ha dejado como estaba. Motivo: {detail}",
       "notRestored": "No se ha podido importar ni dejar la ficha como estaba: revísala antes de seguir. Motivo: {detail}",
       "portrait": "No se ha podido subir la imagen."
+    },
+    "update": "Actualizar personaje",
+    "updated": "{name} se ha actualizado.",
+    "changes": {
+      "title": "Cambios en la ficha",
+      "summary": "{create} nuevos, {update} actualizados, {remove} quitados y {keep} conservados",
+      "create": "Nuevos",
+      "update": "Actualizados",
+      "remove": "Quitados",
+      "keepEdited": "Conservados: editados a mano",
+      "keepMissing": "Conservados: ya no están en Roll2Go",
+      "skipDeleted": "No vuelven: se borraron aquí",
+      "keepDamage": "Se conserva el daño recibido ({damage} PG)."
     }
   }
 }

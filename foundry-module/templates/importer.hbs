@@ -64,13 +64,15 @@
         </fieldset>
       {{/if}}
 
-      {{#unless done}}<button type="button" id="{{rootId}}-import" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{localize "ROLL2GO.import"}}</button>{{/unless}}
+      {{#unless done}}<button type="button" id="{{rootId}}-import" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{#if again}}{{localize "ROLL2GO.update"}}{{else}}{{localize "ROLL2GO.import"}}{{/if}}</button>{{/unless}}
 
       {{#if summary}}
         <fieldset>
           <legend>{{localize "ROLL2GO.details"}}</legend>
           <div class="r2g-row"><span>{{summary}}</span><button type="button" id="{{rootId}}-toggle-report" data-action="toggleReport" aria-expanded="{{showReport}}">{{localize "ROLL2GO.showReport"}}</button></div>
           {{#each warnings}}<p class="r2g-message">{{this}}</p>{{/each}}
+          {{#if changeSummary}}<p>{{changeSummary}}</p>{{/if}}
+          {{#if keepDamage}}<p>{{keepDamage}}</p>{{/if}}
           {{#if done}}
             {{#if differences}}
               <p>{{localize "ROLL2GO.differences"}}</p>
@@ -79,6 +81,10 @@
             {{else}}<p>{{localize "ROLL2GO.noDifferences"}}</p>{{/if}}
           {{/if}}
           {{#if showReport}}
+            {{#if changes}}
+              <h4>{{localize "ROLL2GO.changes.title"}}</h4>
+              <dl class="r2g-changes">{{#each changes}}<dt>{{label}}</dt><dd>{{names}}</dd>{{/each}}</dl>
+            {{/if}}
             {{#each report}}
               <h4>{{label}}</h4>
               <ul class="r2g-report">{{#each lines}}<li class="{{#if manual}}r2g-manual{{/if}}"><i class="fa-solid {{#if manual}}fa-hand{{else}}fa-check{{/if}}" aria-hidden="true"></i> {{name}}{{#if manual}} — {{localize "ROLL2GO.manual"}}.{{/if}} {{reasons}}</li>{{/each}}</ul>

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { recall, remember } from "@/foundry-module/src/memory";
+import { SECTIONS } from "@/foundry-module/src/types";
+import { defaultSections, recall, remember } from "@/foundry-module/src/memory";
 import { parseLink, type Link } from "@/foundry-module/src/read/link";
 import { fetchCharacter, fetchPortrait } from "@/foundry-module/src/read/client";
 import { parseFile, validateExport } from "@/foundry-module/src/read/validate";
@@ -103,6 +104,14 @@ describe("fetchCharacter", () => {
 });
 
 describe("memoria del navegador", () => {
+  it("casillas por defecto: la primera vez todo menos la imagen; después, sin lo que cambia jugando", () => {
+    const first = defaultSections(false);
+    expect(first).toHaveLength(SECTIONS.length - 1);
+    expect(first).not.toContain("image");
+    const again = defaultSections(true);
+    for (const s of ["hp", "hitDice", "slots", "uses", "coins", "image"] as const) expect(again).not.toContain(s);
+    expect(again).toContain("classes");
+  });
   it("recuerda por mundo y personaje, y aguanta datos rotos o sin sitio", () => {
     const data = new Map<string, string>();
     const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
