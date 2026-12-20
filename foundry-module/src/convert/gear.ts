@@ -4,7 +4,7 @@ import type { ExportCatalog, ExportItem } from "@/lib/shared/foundryExport";
 import { bundleSize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { baseItem, damagePart } from "./base";
-import { importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
+import { asList, importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
 import { DAMAGE_CODES, toolId, WEAPON_PROPERTIES, weaponId } from "./ids";
 import { makeEffect } from "./mechanics";
 
@@ -18,8 +18,8 @@ function price(copper: unknown): Rec {
 function weapon(d: ItemData, key: string, ctx: Ctx): { type: string; system: Rec } {
   const w = d.weapon!;
   const ranged = d.type === "R";
-  const [normal, long] = (w.range ?? "").split("/").map(Number);
-  const base = damagePart(String(w.damage ?? ""), DAMAGE_CODES[w.damageType]);
+  const [normal, long] = String(w.range ?? "").split("/").map(Number);
+  const base = damagePart(String(w.damage ?? ""), DAMAGE_CODES[String(w.damageType)]);
   const id = ctx.makeId();
   const magical = d.bonuses?.attack ?? d.bonuses?.damage;
   return {
@@ -27,7 +27,7 @@ function weapon(d: ItemData, key: string, ctx: Ctx): { type: string; system: Rec
     system: {
       type: { value: `${w.category === "martial" ? "martial" : "simple"}${ranged ? "R" : "M"}`, baseItem: d.rarity ? "" : weaponId(key) },
       ...(base ? { damage: { base } } : {}), ...(normal ? { range: { value: normal, long: long || null, units: "ft" } } : {}),
-      ...(w.mastery ? { mastery: w.mastery.split("|")[0].toLowerCase() } : {}), ...(magical ? { magicalBonus: magical } : {}),
+      ...(typeof w.mastery === "string" && w.mastery ? { mastery: w.mastery.split("|")[0].toLowerCase() } : {}), ...(magical ? { magicalBonus: magical } : {}),
       activities: { [id]: { _id: id, type: "attack", activation: { type: "action", value: 1 }, attack: { type: { value: ranged ? "ranged" : "melee", classification: "weapon" } }, damage: { includeBase: true, parts: [] } } },
     },
   };
@@ -68,7 +68,7 @@ function fromData(item: ItemSource, d: ItemData, source: ExportCatalog, ctx: Ctx
   const kind = kindOf(d, source, ctx);
   item.type = kind.type;
   const properties = [
-    ...(d.weapon?.properties ?? []).flatMap((p) => WEAPON_PROPERTIES[p.split("|")[0]] ?? []),
+    ...asList(d.weapon?.properties).flatMap((p) => WEAPON_PROPERTIES[String(p).split("|")[0]] ?? []),
     ...(d.armor?.stealthDisadvantage ? ["stealthDisadvantage"] : []), ...(d.container?.weightless ? ["weightlessContents"] : []), ...(d.rarity ? ["mgc"] : []),
   ];
   Object.assign(item.system, kind.system, {

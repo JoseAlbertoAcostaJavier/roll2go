@@ -99,8 +99,21 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   #plan(): ImportPlan | Blocked | null {
     if (!this.#data || !this.#matched) return null;
     const items = [...this.#actor.items];
+    // Los datos del libro vienen de fuera: si algo no se puede convertir, se dice, en lugar de dejar la ventana sin pintar
+    try {
+      return this.#buildPlan(this.#data, this.#matched, items);
+    } catch (err) {
+      console.error("Roll2Go Importer |", err);
+      this.#data = null;
+      this.#matched = null;
+      this.#fail(tf("errors.invalid", { detail: err instanceof Error ? err.message : String(err) }));
+      return null;
+    }
+  }
+
+  #buildPlan(data: FoundryExport, matched: Awaited<ReturnType<typeof matchAll>>, items: FoundryItem[]): ImportPlan | Blocked {
     return buildPlan({
-      data: this.#data, matched: this.#matched, sections: this.#sections, options: this.#options, makeId: () => foundry.utils.randomID(),
+      data, matched, sections: this.#sections, options: this.#options, makeId: () => foundry.utils.randomID(),
       actor: {
         hasRoll2GoItems: items.some((i) => !!i.flags[MODULE_ID]),
         hasClass: items.some((i) => ["class", "subclass", "race", "background"].includes(i.type)),
@@ -129,8 +142,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#busy) return;
     this.#busy = true;
     this.#message = null;
-    await this.render();
     try {
+      await this.render();
       await work();
     } catch (err) {
       console.error("Roll2Go Importer |", err);

@@ -48,7 +48,8 @@ export function applyUses(system: Rec, use: Pick<ExportUse, "max" | "used" | "sh
 }
 
 /** «2d6», «1», «d8» → daño de dnd5e; null si no son dados sueltos o un número. */
-export function damagePart(dice: string, type: string | undefined, bonus = ""): Rec | null {
+export function damagePart(raw: unknown, type: string | undefined, bonus = ""): Rec | null {
+  const dice = String(raw ?? "");
   const m = /^\s*(\d*)d(\d+)\s*$/.exec(dice);
   const types = type ? [type] : [];
   if (m) return { number: Number(m[1] || 1), denomination: Number(m[2]), bonus, types, custom: { enabled: false } };

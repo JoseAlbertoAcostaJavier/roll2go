@@ -103,7 +103,8 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
         sameAs.set(e.key, first);
         continue;
       }
-      if (giver && matches.has(giver.instanceId) && giver.bookId === e.bookId) {
+      // Con opciones elegidas se crea igual: la elección del jugador no puede perderse
+      if (giver && matches.has(giver.instanceId) && giver.bookId === e.bookId && !e.chosen?.length) {
         included.push(e);
         continue;
       }

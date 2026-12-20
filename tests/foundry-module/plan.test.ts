@@ -92,6 +92,24 @@ describe("buildPlan", () => {
     expect(p.report.find((r) => r.name === "Tactical Trick")).toMatchObject({ status: "complete", reasons: ["included"] });
     expect(p.report.filter((r) => r.name === "Second Wind")).toHaveLength(1);
   });
+  it("un rasgo incluido en otro con opciones elegidas: las opciones no se pierden", async () => {
+    const chosen = [{ key: "optionalFeature:ambush|xphb", name: "Ambush", entry: null }];
+    const p = await plan(fighterData([featureOf(fighter, "Tactical Trick", 2, { chosen })]));
+    expect(named(p, "Ambush")).toHaveLength(1);
+  });
+  it("datos del libro con tipos que no tocan: no rompen el plan", async () => {
+    // Un archivo lo puede haber escrito cualquiera: lo que llega como número en lugar de texto se ignora
+    const x = build();
+    const cls = x.entries.find((e) => e.kind === "class")!;
+    Object.assign(cls, { bookId: "otro", data: { ...(cls.data as object), table: { columns: [{ label: "X", id: "x", values: [1, 2, null] }] } } });
+    Object.assign(x.spells[0], { bookId: "otro", data: { level: 1, components: 3, tags: [5, null], time: 1 } });
+    x.inventory.push({
+      instanceId: "raro", name: "Raro", quantity: 1, equipped: true, attuned: false, container: null, notes: "",
+      entry: { kind: "item", key: "item:raro|x", bookId: "otro", identifier: "", name: "Raro", nameEs: null, srd: true, text: "",
+        data: { type: "M", weapon: { range: 5, mastery: 3, properties: "x", damage: 7, damageType: 1 } } } as never,
+    });
+    await expect(plan(x)).resolves.toBeTruthy();
+  });
   it("un rasgo de otro libro en una clase del compendio sí se crea", async () => {
     const p = await plan(fighterData([featureOf(fighter, "Tactical Trick", 2, { bookId: "otro" })]));
     expect(named(p, "Tactical Trick")).toHaveLength(1);

@@ -16,7 +16,8 @@ const identifierOf = (entry: ExportEntry, match: CompendiumDoc | undefined) =>
 type Column = NonNullable<ClassTable["columns"]>[number];
 // Una columna de números o de dados sirve como escala de dnd5e: solo los niveles en que cambia
 function scaleOf(column: Column): { type: "number" | "dice"; scale: Rec } | null {
-  const cells = column.values.map((v) => {
+  const cells = column.values.map((raw) => {
+    const v = String(raw ?? "");
     const dice = /^(\d*)d(\d+)$/.exec(v.trim());
     if (dice) return { number: Number(dice[1] || 1), faces: Number(dice[2]) };
     return /^\+?\d+$/.test(v.trim()) ? { value: Number(v) } : null;

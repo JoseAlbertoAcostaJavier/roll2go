@@ -43,7 +43,7 @@ const DAMAGE_TAGS: Record<string, string> = {
 
 // Sin datos de FoundryVTT: la tirada que dicen sus etiquetas, con sus dados
 function activityFromTags(data: SpellData, ctx: Ctx): Record<string, Rec> {
-  const tags = Array.isArray(data.tags) ? data.tags : [];
+  const tags: string[] = Array.isArray(data.tags) ? data.tags.filter((t: unknown): t is string => typeof t === "string") : [];
   const save = tags.map((t) => SAVES[t.replace("Salvación de ", "")]).find(Boolean);
   const type = tags.map((t) => DAMAGE_TAGS[t.replace(/^Daño /, "")]).find(Boolean);
   const id = ctx.makeId();
