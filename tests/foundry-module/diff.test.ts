@@ -57,6 +57,41 @@ describe("reimportar", () => {
     for (const i of p.create) expect(i.flags?.[MODULE_ID]).toMatchObject({ section: expect.any(String), sent: expect.stringMatching(/^[0-9a-f]{8}$/) });
   });
 
+  it("el mismo archivo dos veces no cambia nada, aunque los ids nuevos salgan al azar", async () => {
+    const random = () => Math.random().toString(36).slice(2, 10).padEnd(16, "x");
+    const first = buildPlan({ data: data(), matched: await matchAll(data(), library), sections: ALL, options: DEFAULT_OPTIONS, actor: EMPTY, makeId: random });
+    if ("blocked" in first) throw new Error(first.blocked);
+    const sheet = applied(first);
+    const again = buildPlan({ data: data(), matched: await matchAll(data(), library), sections: ALL, options: DEFAULT_OPTIONS, actor: snapshotOf(sheet.actor), makeId: random });
+    if ("blocked" in again) throw new Error(again.blocked);
+    expect({ create: again.create, update: again.update, remove: again.remove, play: again.play }).toEqual({ create: [], update: [], remove: [], play: [] });
+  });
+
+  it("un rasgo repetido (#2) conserva su objeto al subir de nivel", async () => {
+    const repeated = (levels: number) => {
+      const x = data(levels);
+      const feat = x.entries.find((e) => e.kind === "feat")!;
+      x.entries.push({ ...feat, instanceId: `${feat.instanceId}#2` });
+      return x;
+    };
+    const sheet = applied(await planFor(repeated(1)));
+    const second = sheet.find((i) => instanceOf(i).endsWith("#2"))!;
+    const p = await planFor(repeated(2), snapshotOf(sheet.actor), AGAIN);
+    expect(p.items.find((i) => instanceOf(i).endsWith("#2"))!._id).toBe(second.id);
+    expect(p.remove).not.toContain(second.id);
+  });
+
+  it("un objeto que cambia de tipo se quita y se crea con el mismo id", async () => {
+    const x = data();
+    x.inventory.push({ instanceId: "linea1", entry: null, name: "Hacha", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 2, equippable: false });
+    const sheet = applied(await planFor(x));
+    const axe = sheet.find((i) => i.name === "Hacha")!;
+    axe.type = "weapon";
+    const p = await planFor(x, snapshotOf(sheet.actor), AGAIN);
+    expect(p.remove).toContain(axe.id);
+    expect(p.create.find((i) => i._id === axe.id)?.type).not.toBe("weapon");
+  });
+
   it("el mismo archivo dos veces no cambia nada", async () => {
     const first = applied(await planFor(data()));
     const again = await planFor(data(), snapshotOf(first.actor), ALL);

@@ -67,12 +67,13 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
     // Lo que ya estaba se sustituye entero: sus actividades cambian de id en cada importación
     if (plan.update.length) await actor.updateEmbeddedDocuments("Item", plan.update.map(cleaned), { recursive: false, diff: false });
     if (plan.play.length) await actor.updateEmbeddedDocuments("Item", plan.play);
+    // Quitar antes de crear: un objeto que cambia de tipo se quita y se vuelve a crear con el mismo id
+    if (plan.remove.length) await actor.deleteEmbeddedDocuments("Item", plan.remove);
     if (plan.create.length) {
       const created = await actor.createEmbeddedDocuments("Item", plan.create.map(cleaned), { keepId: true });
       // FoundryVTT descarta en silencio los que no valen
       if (created.length !== plan.create.length) throw new Error(`${created.length}/${plan.create.length}`);
     }
-    if (plan.remove.length) await actor.deleteEmbeddedDocuments("Item", plan.remove);
     // Después de los objetos: de las clases y la especie dependen los PG máximos
     const biography = plan.actorUpdate["system.details.biography.value"];
     await actor.update({
@@ -94,6 +95,13 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
       }
     }
     if (Object.keys(kept).length) await actor.update(kept);
+    // Lo gastado no pasa del máximo, que con fórmulas (@prof…) solo sabe calcularlo dnd5e
+    const over = [...plan.update.map((i) => String(i._id)), ...plan.play.map((p) => String(p._id))].flatMap((id) => {
+      const uses = actor.items.get(id)?.system.uses;
+      const max = isRec(uses) ? Number(uses.max) : NaN;
+      return isRec(uses) && Number.isFinite(max) && Number(uses.spent) > max ? [{ _id: id, "system.uses.spent": max }] : [];
+    });
+    if (over.length) await actor.updateEmbeddedDocuments("Item", over);
     // Huella de lo que guardó FoundryVTT, con sus valores por defecto: así se sabrá si alguien lo edita
     const written = [...plan.update, ...plan.create].map((i) => String(i._id)).flatMap((id) => {
       const saved = actor.items.get(id)?.toObject() as { name: string; system: Rec; effects?: unknown[] } | undefined;

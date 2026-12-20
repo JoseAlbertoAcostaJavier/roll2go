@@ -66,6 +66,13 @@ describe("snapshotOf", () => {
     expect(s.handMadeClass).toEqual(["wizard"]);
     expect(s.handMade).toBe(true);
   });
+  it("una ficha de la etapa 2, sin lista de líneas: las saca del inventario importado que tiene", () => {
+    const old = snapshotOf({
+      flags: { [MODULE_ID]: { characterId: "c1", url: "", updatedAt: "" } }, system: {},
+      items: [{ id: "A", type: "loot", name: "Cuerda", flags: mark("linea1", null), system: {} }, { id: "B", type: "feat", name: "Rasgo", flags: mark("classFeature:x@c", null), system: {} }],
+    });
+    expect(old.importedLines).toEqual(["linea1"]);
+  });
   it("una ficha vacía", () => {
     expect(snapshotOf({ flags: {}, system: {}, items: [] })).toEqual({
       origin: null, pending: false, items: new Map(), handMadeClass: [], handMade: false, importedLines: [], allIds: [], hp: { value: 0, max: 0, temp: 0 }, slots: {},

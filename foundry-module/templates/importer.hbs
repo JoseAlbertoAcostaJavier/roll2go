@@ -64,6 +64,7 @@
         </fieldset>
       {{/if}}
 
+      {{#if noChanges}}<p class="r2g-message">{{localize "ROLL2GO.noChanges"}}</p>{{/if}}
       {{#unless done}}<button type="button" id="{{rootId}}-import" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{#if again}}{{localize "ROLL2GO.update"}}{{else}}{{localize "ROLL2GO.import"}}{{/if}}</button>{{/unless}}
 
       {{#if summary}}

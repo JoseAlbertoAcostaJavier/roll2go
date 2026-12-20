@@ -90,6 +90,13 @@ export function diffItems(
       out.play.push({ _id: had.id, [`flags.${MODULE_ID}.sent`]: mark.sent, [`flags.${MODULE_ID}.pushed`]: false });
       continue;
     }
+    // Cambia de tipo (un objeto propio que ahora está en el compendio): no se puede sustituir en su sitio
+    if (had.type !== item.type) {
+      out.remove.push(had.id);
+      out.create.push(item);
+      change("update", section, item.name);
+      continue;
+    }
     const play = playChanges(item, had, sections, options);
     const playOnly = () => Object.keys(play).length && out.play.push({ _id: had.id, ...play });
     keepPlay(item, had, sections, options);

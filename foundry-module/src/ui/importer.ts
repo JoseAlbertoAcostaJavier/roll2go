@@ -8,6 +8,7 @@ import { foundryLibrary } from "../library";
 import { matchAll } from "../match/match";
 import { initialSections, recall, remember } from "../memory";
 import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
+import { hash } from "../fingerprint";
 import { snapshotOf, type ActorSnapshot } from "../snapshot";
 import type { Rec } from "../types";
 import { pushLines, PUSH_SECTIONS, type PushLine, type PushSection } from "../push";
@@ -89,6 +90,9 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   #pushSections = new Set<PushSection>(PUSH_SECTIONS);
   /** Casillas de cambios que el jugador ha cambiado respecto a lo propuesto. */
   #pushPicks = new Map<string, boolean>();
+  /** El plan solo se rehace si cambian los datos, las casillas, las opciones o la ficha: cuesta y se pinta a menudo. */
+  #planMemo: { key: string; value: ImportPlan | Blocked } | null = null;
+  #matchVersion = 0;
 
   constructor(actor: FoundryActor) {
     super({ id: `${MODULE_ID}-${actor.id}` });
@@ -114,7 +118,10 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#data || !this.#matched) return null;
     // Los datos del libro vienen de fuera: si algo no se puede convertir, se dice, en lugar de dejar la ventana sin pintar
     try {
-      return this.#buildPlan(this.#data, this.#matched);
+      const key = [this.#matchVersion, this.#data.exportedAt, [...this.#sections].sort().join(), JSON.stringify(this.#options),
+        hash(JSON.stringify(this.#actor.toObject()))].join("|");
+      if (this.#planMemo?.key !== key) this.#planMemo = { key, value: this.#buildPlan(this.#data, this.#matched) };
+      return this.#planMemo.value;
     } catch (err) {
       console.error("Roll2Go Importer |", err);
       this.#data = null;
@@ -147,6 +154,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#data) return;
     const packs = this.#sources.filter((s) => s.enabled).map((s) => s.id);
     this.#matched = await matchAll(this.#data, foundryLibrary(packs));
+    this.#matchVersion++;
   }
 
   async #use(data: FoundryExport): Promise<void> {
@@ -359,6 +367,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
         lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
       })).filter((g) => g.lines.length),
       done: !!this.#done, again: this.#isSameCharacter(), hasUpdateKey: !!this.#updateKey,
+      noChanges: !!plan && !("blocked" in plan) && this.#isSameCharacter() && !plan.create.length && !plan.update.length && !plan.remove.length && !plan.play.length,
       ...this.#changesContext(plan && !("blocked" in plan) ? plan : this.#done),
       differences: this.#done?.differences.map((d) => ({ ...d, label: `${t(`values.${d.label}`)}${d.detail ? ` (${nameOf(d.detail)})` : ""}` })) ?? [],
     };

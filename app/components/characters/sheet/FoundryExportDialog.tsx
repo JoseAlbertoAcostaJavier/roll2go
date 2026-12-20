@@ -225,6 +225,11 @@ function FoundryInstall() {
         id="foundry-manifest" label="Dirección del módulo" value={`${window.location.origin}/foundry/module.json`} done="Dirección copiada"
         className={`${secondaryButtonSm} h-11 shrink-0`} onError={setError}
       />
+      {/^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) && (
+        <p className="mt-2 text-sm text-muted">
+          Esta dirección solo sirve en este ordenador. Si FoundryVTT está en otro, entra en Roll2Go con la dirección de tu red.
+        </p>
+      )}
       {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
     </details>
   );

@@ -231,6 +231,7 @@
         "server": "Roll2Go had an error. Try again later.",
         "changed": "The Roll2Go sheet changed."
       }
-    }
+    },
+    "noChanges": "Features, spells and items already match Roll2Go."
   }
 }

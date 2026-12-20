@@ -78,7 +78,18 @@ function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restor
       for (const d of data) {
         const had = items.get(String(d._id));
         if (!had) continue;
-        if (play) items.set(String(d._id), { ...had, system: { ...(had.system as Rec), prepared: d["system.prepared"] } });
+        if (play) {
+          // Actualización parcial con rutas («system.uses.spent»)
+          const next = structuredClone(had);
+          for (const [path, v] of Object.entries(d)) {
+            if (path === "_id") continue;
+            const keys = path.split(".");
+            let o = next as Rec;
+            for (const k of keys.slice(0, -1)) o = (o[k] ??= {}) as Rec;
+            o[keys.at(-1)!] = v;
+          }
+          items.set(String(d._id), next);
+        }
         else if (hashes) items.set(String(d._id), { ...had, flags: { ...(had.flags as Rec), [MODULE_ID]: { ...((had.flags as Rec)[MODULE_ID] as Rec), hash: d[`flags.${MODULE_ID}.hash`] } } });
         else items.set(String(d._id), structuredClone(d));
       }
@@ -118,10 +129,11 @@ afterEach(() => {
 });
 
 describe("applyPlan", () => {
-  it("en orden: marca en curso, actualizar, crear, quitar, actor, huellas y fin; el HTML limpio", async () => {
+  it("en orden: marca en curso, actualizar, quitar, crear, actor, huellas y fin; el HTML limpio", async () => {
     const { actor, items, flags, steps } = fakeActor("1");
     expect(await applyPlan(actor, plan(), origin, null)).toEqual({ ok: true, portraitFailed: false });
-    expect(steps).toEqual(["pending", "updateItems", "create", "remove", "actor", "hashes", "done"]);
+    // Quitar antes de crear: un objeto que cambia de tipo se quita y se vuelve a crear con el mismo id
+    expect(steps).toEqual(["pending", "updateItems", "remove", "create", "actor", "hashes", "done"]);
     expect([...items.keys()].sort()).toEqual(["a", "c", "mine", "old"]);
     expect(items.get("a")).toMatchObject({ system: { description: { value: "ok" } } });
     expect(items.get("old")).toMatchObject({ system: { description: { value: "después" } } });
@@ -162,13 +174,20 @@ describe("applyPlan", () => {
     expect(bad.items.get("old")).toEqual(bad.snapshot.items.find((i) => i._id === "old"));
   });
 
-  it.each<Step>(["updateItems", "create", "remove", "actor", "hashes"])("si falla «%s», todo queda como estaba", async (at) => {
+  it.each<Step>(["pending", "updateItems", "create", "remove", "actor", "hp", "hashes"])("si falla «%s», todo queda como estaba", async (at) => {
     const { actor, items, flags, snapshot } = fakeActor(`3${at}`, { at });
-    const result = await applyPlan(actor, plan(), origin, null);
+    const result = await applyPlan(actor, plan({ keepDamage: 1 }), origin, null);
     expect(result).toMatchObject({ ok: false, restored: true });
     expect([...items.values()].sort((x, y) => String(x._id).localeCompare(String(y._id)))).toEqual(snapshot.items.sort((x, y) => String(x._id).localeCompare(String(y._id))));
     expect(flags).toEqual(snapshot.flags);
     expect(actor.name).toBe("Antes");
+  });
+
+  it("lo gastado no pasa del máximo que calcula FoundryVTT, aunque sea una fórmula", async () => {
+    const { actor, items } = fakeActor("4b");
+    const update = [{ ...feat("old", "Viejo"), system: { uses: { max: "1", spent: 3 } } } as unknown as ItemSource];
+    await applyPlan(actor, plan({ update, create: [], remove: [] }), origin, null);
+    expect((items.get("old")!.system as Rec).uses).toMatchObject({ spent: 1 });
   });
 
   it("FoundryVTT descarta un objeto sin decir nada: también se deshace", async () => {

@@ -231,6 +231,7 @@
         "server": "Roll2Go ha tenido un error. Inténtalo más tarde.",
         "changed": "La ficha de Roll2Go ha cambiado."
       }
-    }
+    },
+    "noChanges": "Los rasgos, conjuros y objetos ya coinciden con Roll2Go."
   }
 }

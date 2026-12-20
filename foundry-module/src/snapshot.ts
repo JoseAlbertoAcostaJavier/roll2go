@@ -86,7 +86,10 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
   return {
     origin: typeof flags.characterId === "string"
       ? { characterId: flags.characterId, url: String(flags.url ?? ""), updatedAt: String(flags.updatedAt ?? "") } : null,
-    pending: flags.pending === true, items, handMadeClass, handMade, importedLines: strings(flags.lines), allIds,
+    pending: flags.pending === true, items, handMadeClass, handMade, allIds,
+    // Las fichas de la etapa 2 no tienen la lista: se saca del inventario importado que queda
+    importedLines: Array.isArray(flags.lines) ? strings(flags.lines)
+      : [...items.values()].filter((i) => i.section === "gear" || i.section === "weapons").map((i) => i.instanceId),
     hp: { value: num(hp.value), max: num(hp.max), temp: num(hp.temp) },
     slots: Object.fromEntries(Object.entries(isRec(actor.system.spells) ? actor.system.spells : {}).flatMap(([k, v]) =>
       (isRec(v) && typeof v.max === "number" ? [[k, { value: num(v.value), max: v.max }]] : []))),
