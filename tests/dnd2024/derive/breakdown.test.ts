@@ -231,8 +231,8 @@ describe("desglose de CA e iniciativa (derive)", () => {
 
 describe("desglose de velocidad", () => {
   const none = {
-    base: 30, baseLabel: "Velocidad de Enano", barbarianLevel: 0, monkLevel: 0, monkColumn: null,
-    heavyArmor: false, anyArmor: false, shield: false, speedy: false,
+    base: 30, baseLabel: "Velocidad de Enano", barbarianLevel: 0, monkLevel: 0, rangerLevel: 0, auraOfAlacrity: false,
+    monkColumn: null, heavyArmor: false, anyArmor: false, shield: false, speedy: false, boonOfSpeed: false,
   };
   it("solo la de la especie", () => {
     expect(speedBreakdown(none)).toEqual({ parts: [{ label: "Velocidad de Enano", value: 30 }], total: 30 });
@@ -253,6 +253,14 @@ describe("desglose de velocidad", () => {
   });
   it("dote Veloz", () => {
     expect(speedBreakdown({ ...none, speedy: true }).parts).toContainEqual({ label: "Dote: Veloz", value: 10 });
+  });
+  it("Vagabundeo: Explorador 6 sin armadura pesada; Aura de presteza; Don de velocidad", () => {
+    expect(speedBreakdown({ ...none, rangerLevel: 6, anyArmor: true }).total).toBe(40);
+    expect(speedBreakdown({ ...none, rangerLevel: 5 }).total).toBe(30);
+    expect(speedBreakdown({ ...none, rangerLevel: 6, anyArmor: true, heavyArmor: true }).total).toBe(30);
+    expect(speedBreakdown({ ...none, auraOfAlacrity: true, heavyArmor: true }).total).toBe(40);
+    expect(speedBreakdown({ ...none, boonOfSpeed: true }).parts)
+      .toContainEqual({ label: "Don épico: Don de velocidad", value: 30 });
   });
   it("derive: especie, especie perdida, Bárbaro 5, Monje 2 y 6 y Veloz", () => {
     const elf = derive(build(), entries);
