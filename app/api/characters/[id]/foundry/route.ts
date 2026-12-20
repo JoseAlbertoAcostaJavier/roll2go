@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { exportCharacter } from "@/lib/server/characters/foundryExport";
+import { requestOrigin } from "@/lib/server/origin";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { failureResponse } from "@/lib/server/result";
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
   const { id } = await params;
-  const result = await exportCharacter(session.id, id, req.nextUrl.origin);
+  const result = await exportCharacter(session.id, id, requestOrigin(req));
   if (!result.ok) return failureResponse(result);
 
   const filename = encodeURIComponent(`${result.data.character.name}.roll2go.json`);

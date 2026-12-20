@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Download, LoaderCircle } from "lucide-react";
 import Dialog from "@/app/components/ui/Dialog";
 import { ghostButton, labelClass, primaryButton, secondaryButtonSm } from "@/app/components/ui/formStyles";
@@ -24,6 +24,18 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
   const [asking, setAsking] = useState<LinkChange | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  // Botón al que vuelve el foco al cancelar la pregunta
+  const asked = useRef<LinkChange | null>(null);
+
+  // Crear, cambiar, anular y cancelar quitan el botón pulsado: sin esto el foco caería fuera de la ventana y ni Escape ni el
+  // tabulador funcionarían
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const back = asking ? null : box.current?.querySelector<HTMLElement>(`[data-change="${asked.current}"]`);
+    (back ?? box.current?.querySelector<HTMLElement>("button"))?.focus();
+    if (!asking) asked.current = null;
+  }, [key, asking]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -39,6 +51,11 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
     return () => abort.abort();
   }, [url]);
 
+  function ask(method: LinkChange) {
+    asked.current = method;
+    setAsking(method);
+  }
+
   async function change(method: LinkChange) {
     setBusy(true);
     setError("");
@@ -49,6 +66,7 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
         setError(data?.error ?? serverError(res.status));
         return;
       }
+      asked.current = null;
       setKey(method === "POST" ? data.key : null);
       setCopied(false);
       setAsking(null);
@@ -73,7 +91,7 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
   }
 
   return (
-    <div>
+    <div ref={box}>
       {key === undefined && !error && <p className="text-sm text-muted">Cargando…</p>}
       {key === null && (
         <>
@@ -116,7 +134,7 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
               </>
             ) : (
               (Object.keys(CONFIRM) as LinkChange[]).map((method) => (
-                <button key={method} type="button" onClick={() => setAsking(method)} className={method === "POST" ? `${secondaryButtonSm} min-h-10` : ghostButton}>
+                <button key={method} type="button" data-change={method} onClick={(e) => ask(e.currentTarget.dataset.change as LinkChange)} className={method === "POST" ? `${secondaryButtonSm} min-h-10` : ghostButton}>
                   {CONFIRM[method].open}
                 </button>
               ))
