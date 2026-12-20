@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SECTIONS } from "@/foundry-module/src/types";
-import { defaultSections, recall, remember } from "@/foundry-module/src/memory";
+import { defaultSections, initialSections, recall, remember } from "@/foundry-module/src/memory";
 import { parseLink, type Link } from "@/foundry-module/src/read/link";
 import { fetchCharacter, fetchPortrait } from "@/foundry-module/src/read/client";
 import { parseFile, validateExport } from "@/foundry-module/src/read/validate";
@@ -111,6 +111,11 @@ describe("memoria del navegador", () => {
     const again = defaultSections(true);
     for (const s of ["hp", "hitDice", "slots", "uses", "coins", "image"] as const) expect(again).not.toContain(s);
     expect(again).toContain("classes");
+  });
+  it("en una ficha ya importada, lo que cambia jugando empieza sin marcar aunque se recuerde marcado", () => {
+    expect(initialSections(["hp", "classes", "coins"], true)).toEqual(["classes"]);
+    expect(initialSections(["hp", "classes"], false)).toEqual(["hp", "classes"]);
+    expect(initialSections(undefined, true)).toEqual(defaultSections(true));
   });
   it("recuerda por mundo y personaje, y aguanta datos rotos o sin sitio", () => {
     const data = new Map<string, string>();

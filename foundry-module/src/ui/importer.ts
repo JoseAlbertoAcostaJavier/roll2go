@@ -6,7 +6,7 @@ import { isRec, MODULE_ID } from "../convert/context";
 import type { Change, ChangeKind } from "../diff";
 import { foundryLibrary } from "../library";
 import { matchAll } from "../match/match";
-import { defaultSections, recall, remember } from "../memory";
+import { initialSections, recall, remember } from "../memory";
 import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
 import { snapshotOf, type ActorSnapshot } from "../snapshot";
 import type { Rec } from "../types";
@@ -90,7 +90,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#linkText = memory.link ?? "";
     this.#autoRead = !!memory.link;
     const imported = isRec(actor.flags[MODULE_ID]) && typeof actor.flags[MODULE_ID].characterId === "string";
-    this.#sections = new Set(memory.sections?.filter((s) => SECTIONS.includes(s)) ?? defaultSections(imported));
+    this.#sections = new Set(initialSections(memory.sections, imported));
     if (!game.user.can("FILES_UPLOAD")) this.#sections.delete("image");
     this.#options = { ...DEFAULT_OPTIONS, ...setting<Partial<Options>>("options") };
     this.#sources = loadSources();

@@ -29,3 +29,12 @@ const PLAY: readonly Section[] = ["hp", "hitDice", "slots", "uses", "coins"];
 export function defaultSections(imported: boolean): Section[] {
   return SECTIONS.filter((s) => s !== "image" && !(imported && PLAY.includes(s)));
 }
+
+/**
+ * Casillas al abrir la ventana: las recordadas o las de por defecto. En una ficha ya importada, lo que cambia jugando empieza
+ * sin marcar siempre, para no pisar la partida sin querer.
+ */
+export function initialSections(remembered: readonly Section[] | undefined, imported: boolean): Section[] {
+  const known = remembered?.filter((s) => SECTIONS.includes(s));
+  return known ? known.filter((s) => !(imported && PLAY.includes(s))) : defaultSections(imported);
+}
