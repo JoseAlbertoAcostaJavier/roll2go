@@ -203,6 +203,23 @@ describe("perfil", () => {
     expect(db.callsOf("User", "updateOne")).toEqual([]);
   });
 
+  it("destacados: se guardan si todos son personajes suyos (no PNJ)", async () => {
+    const ids = ["c00000000000000000000001", "c00000000000000000000002"];
+    db.results["User.findById"] = { _id: USER };
+    db.results["Character.countDocuments"] = 2;
+    expect(await updateProfile(USER, { ...fields, featuredCharacters: ids }, undefined, false)).toEqual({ ok: true });
+    expect(db.callsOf("Character", "countDocuments")[0][0]).toEqual({ _id: { $in: ids }, owner: USER, status: { $ne: "npc" } });
+    expect(db.callsOf("User", "updateOne")[0][1]).toMatchObject({ $set: { featuredCharacters: ids } });
+  });
+
+  it("destacados: con un personaje ajeno o PNJ no se guarda nada (400)", async () => {
+    db.results["User.findById"] = { _id: USER };
+    db.results["Character.countDocuments"] = 1;
+    expect(await updateProfile(USER, { ...fields, featuredCharacters: ["c00000000000000000000001", "c00000000000000000000009"] }, undefined, false))
+      .toMatchObject({ ok: false, status: 400 });
+    expect(db.callsOf("User", "updateOne")).toEqual([]);
+  });
+
   it("quitar la imagen propia la borra y desmarca la animación", async () => {
     db.results["User.findById"] = { _id: USER, bannerImageId: OLD_IMG };
     expect(await updateProfile(USER, { ...fields, banner: "rotate" }, undefined, false, { remove: true })).toEqual({ ok: true });

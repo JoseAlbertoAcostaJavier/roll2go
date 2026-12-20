@@ -16,7 +16,7 @@ import { Dist } from "@/app/components/ui/DistanceUnit";
 import type { SpeciesData } from "@/lib/rules/types";
 import { portraitSrc } from "@/lib/utils/icons";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
+import DetailHero, { DetailPortrait, DetailThumb } from "@/app/components/systems/DetailHero";
 import { first } from "@/lib/utils/utils";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
@@ -72,10 +72,7 @@ export default async function SpeciesPage(props: Props) {
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
         icon={
-          // El retrato recortado en círculo, como icono de la especie
-          <span aria-hidden="true" className="relative block size-13 overflow-hidden rounded-full border-2 border-white bg-surface shadow-sm">
-            <Image src={portrait} alt="" fill sizes="52px" className="object-cover object-[50%_8%]" />
-          </span>
+          <DetailThumb src={portrait} />
         }
         title={name}
         titleId="species-title"

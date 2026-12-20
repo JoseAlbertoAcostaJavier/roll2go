@@ -15,7 +15,7 @@ export default function SensesBox({ d, className = "" }: {
   });
   return (
     <section className={`${sheetSideBox} ${className}`}>
-      <MobileCollapse title="Sentidos">
+      <MobileCollapse title="Sentidos" help="sentidos">
         <p className={subLabel}>Pasivos</p>
         <ul className="space-y-2 text-sm">
           {passives.map((p) => (

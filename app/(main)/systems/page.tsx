@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import SystemsGrid from "@/app/components/layout/SystemsGrid";
 import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
-import { SECTION_ART } from "@/app/components/home/homeImages";
 
 export const metadata: Metadata = { title: "Sistemas" };
 
@@ -10,13 +9,11 @@ export const metadata: Metadata = { title: "Sistemas" };
 export default function SystemsIndexPage() {
   return (
     <>
-      <PageHeader
-        variant="banner"
-        art={SECTION_ART.systems}
-        title="Sistemas"
-        description="Consulta las reglas de cada sistema en español: especies, clases y sus rasgos. Para crear un personaje necesitas una cuenta."
-      />
-      <PageShell afterBanner>
+      <PageShell>
+        <PageHeader
+          title="Sistemas"
+          description="Consulta las reglas de cada sistema en español: especies, clases y sus rasgos. Para crear un personaje necesitas una cuenta."
+        />
         <SystemsGrid />
       </PageShell>
     </>

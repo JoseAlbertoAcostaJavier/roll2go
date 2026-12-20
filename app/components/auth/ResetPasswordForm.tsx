@@ -2,56 +2,40 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Lock, Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { passwordError } from "@/lib/shared/authRules";
+import { Lock, LoaderCircle } from "lucide-react";
+import { passwordError, PASSWORD_HINT } from "@/lib/shared/authRules";
+import { AuthCard, AuthHeading, AuthSwitch, Field, FormNotice, PasswordInput, submitClass, type FieldMessage } from "@/app/components/auth/AuthField";
 
+/* Nueva contraseña (destino del enlace de recuperación): mismas piezas que el acceso y el registro. */
 export default function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const inputClass = (hasError: boolean, extra = "pr-11") =>
-    `w-full rounded-md border bg-surface-inset py-2.5 pl-10 ${extra} text-fg placeholder:text-muted focus:outline-none transition-colors ${
-      hasError ? "border-danger" : "border-line-strong focus:border-brand"
-    }`;
-    if (!token) {
-      return (
-        <div className="w-full">
-          <h1 className="mb-2 font-heading text-3xl font-extrabold">Enlace no válido</h1>
-          <p className="mb-6 text-sm text-muted">
+  if (!token) {
+    return (
+      <>
+        <AuthHeading title="Enlace no válido" />
+        <AuthCard>
+          <p className="text-center text-sm text-muted">
             Este enlace está incompleto. Pide uno nuevo desde la pantalla de recuperación.
           </p>
-          <Link
-            href="/forgot_password"
-            className="block w-full rounded-md bg-brand py-2.5 text-center font-heading font-bold text-white transition-colors hover:bg-brand-hover"
-          >
-            Pedir un enlace nuevo
-          </Link>
-        </div>
-      );
-    }
+        </AuthCard>
+        <AuthSwitch href="/forgot_password">Pedir un enlace nuevo</AuthSwitch>
+      </>
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-
-    if (!token) {
-      setError("Enlace inválido o incompleto.");
-      return;
-    }
+    setNotice("");
     const invalid = passwordError(password); // las mismas reglas que el registro y el servidor
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
-      return;
-    }
+    const mismatch = password !== confirm ? "Las contraseñas no coinciden." : undefined;
+    setErrors({ password: invalid ?? undefined, confirm: invalid ? undefined : mismatch });
+    if (invalid || mismatch) return;
 
     setLoading(true);
     try {
@@ -60,85 +44,66 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
       });
-      const data = await res.json();
-
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo cambiar la contraseña.");
-
       router.push("/sign_in?reset=success");
     } catch (err) {
-        if (err instanceof Error) {
-            setError(err.message);
-        } else {
-            setError("Ocurrió un error inesperado.");
-        }
-        } finally {
-        setLoading(false);
+      setNotice(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
+      setLoading(false);
     }
   }
 
+  const passwordMsg: FieldMessage = errors.password ? { tone: "error", text: errors.password } : { tone: "hint", text: PASSWORD_HINT };
+  const confirmMsg: FieldMessage = errors.confirm ? { tone: "error", text: errors.confirm } : null;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full">
-      <h1 className="mb-1 font-heading text-3xl font-extrabold">Nueva contraseña</h1>
-      <p className="mb-6 text-sm text-muted">Elige tu nueva clave de acceso.</p>
+    <>
+      <AuthHeading title="Elige una contraseña nueva" description="La usarás a partir de ahora para iniciar sesión." />
+      <AuthCard>
+        <form onSubmit={handleSubmit} noValidate className="w-full">
+          {notice && <FormNotice tone="error">{notice}</FormNotice>}
 
-      <div className="mb-4">
-        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
-          Nueva contraseña
-        </label>
-        <div className="relative">
-          <Lock size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass(!!error && password.length > 0 && password.length < 8)}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((s) => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted hover:text-fg"
-          >
-            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          <div className="mb-2 space-y-3">
+            <Field id="password" label="Nueva contraseña" icon={Lock} message={passwordMsg} lines={2}>
+              {(aria) => (
+                <PasswordInput
+                  id="password"
+                  what="contraseña"
+                  autoComplete="new-password"
+                  invalid={aria["aria-invalid"]}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((s) => ({ ...s, password: undefined }));
+                  }}
+                  {...aria}
+                />
+              )}
+            </Field>
+            <Field id="confirm" label="Repite la contraseña" icon={Lock} message={confirmMsg}>
+              {(aria) => (
+                <PasswordInput
+                  id="confirm"
+                  what="confirmación"
+                  autoComplete="new-password"
+                  invalid={aria["aria-invalid"]}
+                  value={confirm}
+                  onChange={(e) => {
+                    setConfirm(e.target.value);
+                    if (errors.confirm) setErrors((s) => ({ ...s, confirm: undefined }));
+                  }}
+                  {...aria}
+                />
+              )}
+            </Field>
+          </div>
+
+          <button type="submit" disabled={loading} className={submitClass}>
+            {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
+            {loading ? "Actualizando…" : "Actualizar contraseña"}
           </button>
-        </div>
-      </div>
-
-      <div className="mb-6">
-        <label htmlFor="confirm" className="mb-1.5 block text-sm font-semibold">
-          Confirma la contraseña
-        </label>
-        <div className="relative">
-          <Lock size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input
-            id="confirm"
-            type={showConfirm ? "text" : "password"}
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            className={inputClass(!!error && confirm !== "" && confirm !== password)}
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirm((s) => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted hover:text-fg"
-          >
-            {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
-        </div>
-      </div>
-
-      {error && <p className="mb-4 text-sm text-danger" role="alert">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-md bg-brand py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50"
-      >
-        {loading && <LoaderCircle size={18} className="animate-spin" />}
-        {loading ? "Actualizando..." : "Actualizar contraseña"}
-      </button>
-    </form>
+        </form>
+      </AuthCard>
+    </>
   );
 }

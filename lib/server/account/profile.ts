@@ -9,6 +9,7 @@ import { fail, type Result } from "@/lib/server/result";
 
 import { BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, type BannerFocus, type ProfilePrivacy } from "@/lib/shared/profile";
 import { Character } from "@/lib/models/Character";
+import { HAS_PORTRAIT } from "@/lib/shared/defaultPortraits";
 
 /** Lo que se edita del perfil (ya validado). Las preferencias y la privacidad, si vienen, también se guardan. */
 export type ProfileInput = {
@@ -24,6 +25,8 @@ export type ProfileInput = {
   banner?: string;
   /** Encuadre de la portada (ya acotado con `bannerFocusOf`). */
   bannerFocus?: BannerFocus;
+  /** Personajes destacados (ya acotados con `featuredOf`): deben ser suyos y no PNJ. */
+  featuredCharacters?: string[];
 };
 
 /** Cambios en la imagen propia de portada: una nueva (sustituye a la anterior) o quitarla. */
@@ -60,11 +63,17 @@ export async function updateProfile(
   if (fields.banner === BANNER_CUSTOM && !hasCustom) return fail(400, "Sube una imagen para usarla como portada.");
   if (fields.banner !== undefined && fields.banner !== BANNER_CUSTOM) {
     if (fields.banner !== BANNER_ROTATE && fields.banner !== BANNER_NONE) {
-      const own = await Character.exists({ _id: fields.banner, owner: userId, portraitId: { $exists: true, $ne: null } });
+      const own = await Character.exists({ _id: fields.banner, owner: userId, ...HAS_PORTRAIT });
       if (!own) return fail(400, "Elige como portada uno de tus personajes con retrato.");
     }
   }
   if (fields.banner !== undefined) set.banner = fields.banner;
+  if (fields.featuredCharacters !== undefined) {
+    const ids = fields.featuredCharacters;
+    const own = ids.length ? await Character.countDocuments({ _id: { $in: ids }, owner: userId, status: { $ne: "npc" } }) : 0;
+    if (own !== ids.length) return fail(400, "Elige como destacados solo personajes tuyos.");
+    set.featuredCharacters = ids;
+  }
   const unset: Record<string, ""> = {};
   let createdId: unknown;
   let createdBanner: unknown;

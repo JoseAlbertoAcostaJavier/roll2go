@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import { CompendiumCrumbs, type Crumb } from "@/app/components/systems/CatalogHeader";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 
@@ -38,5 +39,21 @@ export function DetailPortrait({ children, compact = false }: { children: ReactN
     <div className={`relative mx-auto w-full overflow-hidden rounded-lg border border-line lg:sticky lg:top-6 ${compact ? "aspect-[4/5] max-w-xs" : "aspect-[5/7] max-w-sm"}`}>
       {children}
     </div>
+  );
+}
+
+/* Miniatura cuadrada sin borde, con las esquinas apenas redondeadas (como en Nivel20): el icono de la cabecera de los
+   detalles y de las filas de subclases. Con `emblem` (clases que lo tienen) muestra el emblema cuadrado de color; sin él, el
+   retrato encuadrado en la cabeza. */
+export function DetailThumb({ src, emblem, size = 52 }: { src: string; emblem?: string | null; size?: number }) {
+  return (
+    <span aria-hidden="true" className="relative block shrink-0 overflow-hidden rounded-md bg-surface" style={{ width: size, height: size }}>
+      {emblem ? (
+        // eslint-disable-next-line @next/next/no-img-element -- SVG pequeño, sin optimizar
+        <img src={emblem} alt="" className="size-full scale-[1.04] object-cover" />
+      ) : (
+        <Image src={src} alt="" fill sizes={`${size}px`} className="object-cover object-[50%_8%]" />
+      )}
+    </span>
   );
 }

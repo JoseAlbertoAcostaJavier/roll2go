@@ -3,8 +3,9 @@
 // petición del cliente sobre la hoja guardada y devuelven la hoja nueva. Las hojas guardadas antes no tienen el campo.
 import { SKILL_ABILITIES } from "../derive/abilities";
 import type { DefenseKind } from "../derive/defenses";
+import { TOGGLE_EFFECTS } from "../derive/effects";
 import { CONDITION_NAMES, DAMAGE_TYPE_NAMES } from "./labels";
-import { SKILL_LEVELS, type CustomItem, type Dnd2024SheetV2, type NoteCategory, type SheetCustom, type SkillLevel } from "./sheet";
+import { EFFECT_TARGETS, SKILL_LEVELS, type EffectTarget, type CustomItem, type Dnd2024SheetV2, type NoteCategory, type SheetCustom, type SkillLevel } from "./sheet";
 
 export type { CustomItem, NoteCategory, SheetCustom };
 
@@ -13,6 +14,7 @@ export const MANUAL_DEFENSE_SOURCE = "Añadida a mano";
 
 export const CUSTOM_LIMITS = {
   items: 200, notes: 30, keys: 400, keyLength: 300,
+  effectMod: 99,
   name: 80, short: 60, text: 4000, noteText: 10000,
 } as const;
 
@@ -40,6 +42,10 @@ export type CustomOp =
   | { op: "basicActive"; key: string; active: boolean; core: boolean }
   | { op: "basicEdit"; key: string; name: string; details: string }
   | { op: "basicEditClear"; key: string }
+  | { op: "addEffect"; name: string; mod: number; affects: EffectTarget[] }
+  /** `id`: un efecto propio o uno de `TOGGLE_EFFECTS`. */
+  | { op: "effectActive"; id: string; active: boolean }
+  | { op: "removeEffect"; id: string }
   /** `auto`: quita lo puesto a mano y vuelve a lo que dan las reglas. */
   | { op: "skill"; id: string; level: SkillLevel | "auto" };
 
@@ -58,7 +64,7 @@ export function customOf(sheet: Pick<Dnd2024SheetV2, "custom">): SheetCustom {
   return {
     items: c?.items ?? [], notes: c?.notes ?? [], defenses: c?.defenses ?? [], conditions: c?.conditions ?? [],
     order: c?.order ?? {}, hidden: c?.hidden ?? [], basics: c?.basics ?? { on: [], off: [], edits: [] },
-    skills: c?.skills ?? {},
+    skills: c?.skills ?? {}, effects: c?.effects ?? [], activeEffects: c?.activeEffects ?? [],
   };
 }
 
@@ -168,6 +174,34 @@ export function applyCustom(sheet: Dnd2024SheetV2, op: unknown, newId: () => str
     case "removeCondition": {
       if (typeof op.id !== "string") return fail("Petición no válida.");
       return done({ ...c, conditions: c.conditions.filter((x) => x.id !== op.id) });
+    }
+    case "addEffect": {
+      const name = text(op.name, CUSTOM_LIMITS.name);
+      if (!name) return fail("Ponle un nombre al efecto (máximo 80 caracteres).");
+      const mod = op.mod;
+      if (typeof mod !== "number" || !Number.isInteger(mod) || Math.abs(mod) > CUSTOM_LIMITS.effectMod)
+        return fail(`El modificador va de -${CUSTOM_LIMITS.effectMod} a +${CUSTOM_LIMITS.effectMod}.`);
+      const given = op.affects;
+      if (!Array.isArray(given) || !given.every((t) => EFFECT_TARGETS.includes(t as EffectTarget))) return fail("Petición no válida.");
+      const affects = EFFECT_TARGETS.filter((t) => given.includes(t));
+      if (mod !== 0 && affects.length === 0) return fail("Elige a qué afecta.");
+      const effects = c.effects ?? [];
+      if (effects.length >= CUSTOM_LIMITS.notes) return fail("Has llegado al máximo de efectos propios.");
+      return done({ ...c, effects: [...effects, { id: newId(), name, mod, affects, active: true }] });
+    }
+    case "effectActive": {
+      if (typeof op.id !== "string" || typeof op.active !== "boolean") return fail("Petición no válida.");
+      const { id, active } = op;
+      if (TOGGLE_EFFECTS.some((e) => e.id === id)) {
+        const others = (c.activeEffects ?? []).filter((x) => x !== id);
+        return done({ ...c, activeEffects: active ? [...others, id] : others });
+      }
+      if (!c.effects?.some((e) => e.id === id)) return fail("Ese efecto ya no existe.");
+      return done({ ...c, effects: c.effects.map((e) => (e.id === id ? { ...e, active } : e)) });
+    }
+    case "removeEffect": {
+      if (typeof op.id !== "string") return fail("Petición no válida.");
+      return done({ ...c, effects: (c.effects ?? []).filter((e) => e.id !== op.id) });
     }
     case "order": {
       if (typeof op.section !== "string" || op.section.length > CUSTOM_LIMITS.keyLength) return fail("Petición no válida.");

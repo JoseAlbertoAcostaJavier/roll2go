@@ -4,7 +4,9 @@ import { Fragment, type ReactNode } from "react";
 import { useDistanceUnit } from "@/app/components/ui/DistanceUnit";
 import { localizeDistances } from "@/lib/utils/distance";
 import { splitInlineTables } from "@/lib/utils/inlineTables";
+import Link from "next/link";
 import VideoFrame from "@/app/components/ui/VideoFrame";
+import { splitMentions } from "@/lib/utils/mentions";
 import { parseBbcode, plainText, safeUrl, videoEmbedUrl, type BbNode } from "@/lib/utils/bbcode";
 
 // Quita los saltos de línea del principio y del final de un elemento de lista
@@ -21,23 +23,47 @@ const linkClass = "text-brand-soft underline hover:text-fg";
 
 const isHeading = (n: BbNode | undefined) => n?.type === "el" && n.tag === "h";
 
-function render(nodes: BbNode[]): ReactNode[] {
+// Las menciones «@usuario» solo se enlazan en lo que escriben los usuarios (variante «user»)
+type RenderOpts = { mentions: boolean };
+const NO_MENTIONS: RenderOpts = { mentions: false };
+
+function withMentions(text: string, key: number): ReactNode {
+  const parts = splitMentions(text);
+  if (!parts.some((p) => p.type === "mention")) return text;
+  return (
+    <Fragment key={key}>
+      {parts.map((p, j) =>
+        p.type === "text" ? p.text : (
+          <Link
+            key={j}
+            href={`/users/${p.username}`}
+            className="rounded bg-brand/10 px-1 font-semibold text-brand-soft no-underline hover:bg-brand/20 hover:text-fg"
+          >
+            @{p.username}
+          </Link>
+        ),
+      )}
+    </Fragment>
+  );
+}
+
+function render(nodes: BbNode[], opts: RenderOpts = NO_MENTIONS): ReactNode[] {
   return nodes.map((n, i) => {
     // Un título ya separa por sí mismo: se quitan los saltos de línea que lo rodean para no duplicar el espacio
     if (n.type === "text") {
       let text = n.text;
       if (isHeading(nodes[i - 1])) text = text.replace(/^[ \t]*\n/, "");
       if (isHeading(nodes[i + 1])) text = text.replace(/\n\s*$/, "");
-      return text;
+      return opts.mentions ? withMentions(text, i) : text;
     }
     if (n.type === "ref")
-      return <span key={i} className="font-semibold text-brand-soft">{render(n.children)}</span>;
+      return <span key={i} className="font-semibold text-brand-soft">{render(n.children, opts)}</span>;
 
     switch (n.tag) {
       case "b":
-        return <strong key={i}>{render(n.children)}</strong>;
+        return <strong key={i}>{render(n.children, opts)}</strong>;
       case "i":
-        return <em key={i}>{render(n.children)}</em>;
+        return <em key={i}>{render(n.children, opts)}</em>;
       // Título de sección: Plus Jakarta Sans en mayúsculas con el trazo rojo de la marca (24 × 2 px) debajo
       case "h":
         return (
@@ -52,10 +78,11 @@ function render(nodes: BbNode[]): ReactNode[] {
       case "url": {
         const label = plainText(n.children);
         const href = safeUrl(n.arg ?? label, ["http:", "https:", "mailto:"]);
-        if (!href) return <span key={i}>{render(n.children)}</span>;
+        if (!href) return <span key={i}>{render(n.children, opts)}</span>;
         return (
           <a key={i} href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={linkClass}>
-            {n.arg ? render(n.children) : label}
+            {/* Sin menciones dentro: serían un enlace dentro de otro */}
+            {n.arg ? render(n.children, NO_MENTIONS) : label}
           </a>
         );
       }
@@ -85,12 +112,12 @@ function render(nodes: BbNode[]): ReactNode[] {
         const Tag = n.arg === "1" ? "ol" : "ul";
         return (
           <Tag key={i} className={`my-2 pl-6 ${n.arg === "1" ? "list-decimal" : "list-disc"}`}>
-            {render(items)}
+            {render(items, opts)}
           </Tag>
         );
       }
       case "*":
-        return <li key={i}>{render(trimItem(n.children))}</li>;
+        return <li key={i}>{render(trimItem(n.children), opts)}</li>;
 
       default:
         return null;
@@ -98,13 +125,13 @@ function render(nodes: BbNode[]): ReactNode[] {
   });
 }
 
-// Texto de reglas, foro y diario: en Literata (la voz de lectura del pergamino, DESIGN.md)
+// Texto de reglas, foro y diario: en Source Sans 3 (DESIGN.md)
 /* Las tablas escritas en línea (cabecera en negrita con columnas separadas por « · » y una fila por línea, como los linajes
    de las especies) se pintan como tablas de verdad; antes se leían como texto corrido (auditoría UI/UX 30-11, COMP-03). */
 export default function Bbcode({ source, className = "", variant = "rules" }: {
   source: string;
   className?: string;
-  /** «rules» (por defecto): texto de reglas y descripciones del compendio, en Literata y con las distancias en la unidad
+  /** «rules» (por defecto): texto de reglas y descripciones del compendio, en Source Sans 3 y con las distancias en la unidad
       elegida. «user»: lo que escriben los usuarios (foro, diario, campaña, noticias, historia), en la letra de la
       interfaz y tal cual (auditoría UI/UX 30-11, CAMP-07 y COMP-10). */
   variant?: "rules" | "user";
@@ -113,10 +140,10 @@ export default function Bbcode({ source, className = "", variant = "rules" }: {
   const rules = variant === "rules";
   const parts = splitInlineTables(rules ? localizeDistances(source, unit) : source);
   return (
-    <div className={`whitespace-pre-wrap break-words leading-relaxed ${rules ? "font-prose" : "font-body"} ${className}`}>
+    <div className={`whitespace-pre-wrap break-words leading-relaxed ${rules ? "rules-prose font-prose font-normal" : "font-body"} ${className}`}>
       {parts.map((p, i) =>
         p.type === "text" ? (
-          <Fragment key={i}>{render(parseBbcode(p.text))}</Fragment>
+          <Fragment key={i}>{render(parseBbcode(p.text), { mentions: !rules })}</Fragment>
         ) : (
           <div key={i} className="my-3 overflow-x-auto whitespace-normal rounded-lg border border-line font-body">
             <table className="w-full border-collapse text-left text-sm">
@@ -128,7 +155,7 @@ export default function Bbcode({ source, className = "", variant = "rules" }: {
                   <tr key={r} className="align-top">
                     {row.map((c, j) => j === 0
                       ? <th key={j} scope="row" className="px-3 py-2 font-semibold text-fg">{c}</th>
-                      : <td key={j} className="px-3 py-2 text-fg/90">{render(parseBbcode(c))}</td>)}
+                      : <td key={j} className="px-3 py-2 text-fg/90">{render(parseBbcode(c), { mentions: !rules })}</td>)}
                   </tr>
                 ))}
               </tbody>

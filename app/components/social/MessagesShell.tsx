@@ -50,7 +50,7 @@ export default function MessagesShell({ conversations, total, children }: {
   }, [router]);
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-4rem)] max-w-app md:grid-cols-[20rem_minmax(0,1fr)] md:gap-4 md:px-5 md:py-5">
+    <div data-messages-shell className="mx-auto grid h-[calc(100dvh-4rem)] max-w-app md:grid-cols-[20rem_minmax(0,1fr)] md:gap-4 md:px-5 md:py-5">
       <aside
         aria-label="Conversaciones"
         className={`min-h-0 flex-col overflow-hidden border-line bg-panel md:flex md:rounded-xl md:border ${open ? "hidden" : "flex"}`}

@@ -31,6 +31,10 @@ const ATTACK_TYPES: Record<string, string> = {
   rs: "Ataque de conjuro a distancia",
 };
 
+// Etiquetas de los perfiles de 2024 (`{@atkr m,r}`, `{@actSave dex}`, `{@actSaveFail}`…)
+const ATTACK_ROLLS: Record<string, string> = { m: "cuerpo a cuerpo", r: "a distancia" };
+const SAVE_FAILS: Record<string, string> = { 1: "Primer fallo:", 2: "Segundo fallo:" };
+
 const ABILITIES: Record<string, string> = {
   str: "Fuerza",
   dex: "Destreza",
@@ -75,6 +79,24 @@ function convertTag(name: string, rawArgs: string): string {
       return "Impacto: ";
     case "atk":
       return `${first.split(",").map((t) => ATTACK_TYPES[t.trim()]).filter(Boolean).join(" o ") || "Ataque"}: `;
+    case "atkr":
+      return `Ataque ${first.split(",").map((t) => ATTACK_ROLLS[t.trim()]).filter(Boolean).join(" o ")}`.trim() + ":";
+    case "actsave":
+      return `Salvación de ${ABILITIES[first] ?? first}:`;
+    case "actsavefail":
+      return SAVE_FAILS[first] ?? "Fallo:";
+    case "actsavefailby":
+      return `Fallo por ${first} o más:`;
+    case "actsavesuccess":
+      return "Éxito:";
+    case "actsavesuccessorfail":
+      return "Fallo o éxito:";
+    case "acttrigger":
+      return "Desencadenante:";
+    case "actresponse":
+      return "Respuesta:";
+    case "recharge":
+      return !first || first === "6" ? "(recarga 6)" : `(recarga ${first}-6)`;
   }
 
   const type = REF_TAGS[tag];

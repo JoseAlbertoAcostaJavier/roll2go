@@ -76,7 +76,7 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
   }
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="sm:relative">
       <button
         type="button"
         onClick={toggle}
@@ -85,20 +85,20 @@ export default function NotificationBell({ initialUnread }: { initialUnread: num
         aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : "Notificaciones"}
         title="Notificaciones"
         // Icono con contador, igual que Mensajes a su lado
-        className={`relative flex size-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft ${
-          open ? "bg-panel text-fg" : "text-muted hover:bg-panel hover:text-fg"
+        className={`relative flex size-11 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft ${
+          open ? "bg-panel-raised text-fg" : "text-muted hover:bg-panel-raised hover:text-fg"
         }`}
       >
         <Bell size={20} aria-hidden="true" />
         {unread > 0 && (
-          <span key={unread} aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full border-2 border-surface bg-brand px-1 text-xs font-bold leading-none text-white">
+          <span key={unread} aria-hidden="true" className="absolute right-0 top-0 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full border-2 border-panel bg-brand px-1 text-xs font-bold leading-none text-white tabular-nums motion-reduce:animate-none">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] origin-top-right animate-pop overflow-hidden rounded-lg border border-line bg-overlay shadow-overlay">
+        <div className="absolute inset-x-3 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] origin-top-right animate-pop overflow-y-auto rounded-xl border border-line bg-overlay shadow-overlay motion-reduce:animate-none sm:inset-x-auto sm:right-0 sm:mt-3 sm:w-96">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <p className="flex items-center gap-2 font-heading text-sm font-bold text-fg">
               Notificaciones

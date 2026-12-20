@@ -12,7 +12,6 @@ import DraftCarousel from "@/app/components/characters/DraftCarousel";
 import NewCharacterDialog from "@/app/components/characters/creator/NewCharacterDialog";
 import ListFilters from "@/app/components/ui/ListFilters";
 import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
-import { SECTION_ART } from "@/app/components/home/homeImages";
 
 export const metadata: Metadata = { title: "Mis personajes" };
 
@@ -54,14 +53,12 @@ export default async function CharactersPage({
 
   return (
     <>
-      <PageHeader
-        variant="banner"
-        art={SECTION_ART.characters}
-        title="Mis personajes"
-        description="Tus héroes y villanos, listos para la mesa: consulta su ficha, súbelos de nivel o empieza uno nuevo."
-        actions={<NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} defaultOpen={first(sp.nuevo) === "1"} />}
-      />
-      <PageShell afterBanner>
+      <PageShell>
+        <PageHeader
+          title="Mis personajes"
+          description="Tus héroes y villanos, listos para la mesa: consulta su ficha, súbelos de nivel o empieza uno nuevo."
+          actions={<NewCharacterDialog systems={systems} campaigns={dialogCampaigns} books={books} defaultOpen={first(sp.nuevo) === "1"} />}
+        />
 
       <ListFilters
         // Sin caja alrededor: el campo y los chips ya delimitan la zona; una línea la separa de las tarjetas

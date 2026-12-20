@@ -68,8 +68,8 @@ export default function ConfirmStep({ level, classLine, hp, features, rows, erro
       <p className="flex items-start gap-2 rounded-md border border-line bg-surface/40 p-3 text-sm text-fg">
         <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-soft" />
         <span>
-          Hasta que confirmes no se guarda nada en la ficha. Después, la subida solo se deshace borrando el último nivel
-          desde la ficha («Borrar nivel»): se quitan sus PG, rasgos y elecciones, y si vuelves a subir, la tirada de PG
+          Hasta que confirmes no se guarda nada en la ficha. Después, la subida solo se deshace volviendo al nivel anterior
+          desde la ficha («Volver a nivel…»): se quitan sus PG, rasgos y elecciones, y si vuelves a subir, la tirada de PG
           dará el mismo resultado.
         </span>
       </p>

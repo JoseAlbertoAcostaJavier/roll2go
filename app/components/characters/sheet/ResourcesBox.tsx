@@ -19,7 +19,7 @@ export default function ResourcesBox({ uses, characterId, isOwner, className = "
   const more = uses.length - VISIBLE;
   return (
     <section className={`${sheetSideBox} ${className}`}>
-      <MobileCollapse title="Recursos">
+      <MobileCollapse title="Recursos" help="recursos">
         {uses.length === 0 ? (
           <p className="text-sm text-muted">Sin recursos</p>
         ) : (

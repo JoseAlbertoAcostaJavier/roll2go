@@ -123,7 +123,7 @@ function skillLevel(proficient: string[], expertise: string[], jackOfAllTrades: 
  */
 export function skillBreakdowns(
   abilities: AbilityScores, proficient: string[], expertise: string[], profBonus: number, jackOfAllTrades: boolean,
-  overrides: SkillOverrides = {},
+  overrides: SkillOverrides = {}, extra: Part[] = [],
 ): Record<string, Breakdown> {
   return Object.fromEntries(Object.entries(SKILL_ABILITIES).map(([id, ability]) => {
     const level = skillLevel(proficient, expertise, jackOfAllTrades, overrides, id);
@@ -132,7 +132,7 @@ export function skillBreakdowns(
       : level === "proficient" ? { label: `Competencia${hand}`, value: profBonus }
       : level === "half" ? { label: overrides[id] ? "Media competencia (a mano)" : "Polivalente", value: Math.floor(profBonus / 2) }
       : { label: `Sin competencia${hand}`, value: 0 };
-    const parts = [modPart(abilities, ability), second];
+    const parts = [modPart(abilities, ability), second, ...extra];
     const total = parts.reduce((s, p) => s + p.value, 0);
     return [id, makeBreakdown(parts, PASSIVE_SKILLS.includes(id) ? [`Valor pasivo: ${10 + total}`] : undefined)];
   }));
@@ -140,9 +140,9 @@ export function skillBreakdowns(
 
 export function skillRows(
   abilities: AbilityScores, proficient: string[], expertise: string[], profBonus: number, jackOfAllTrades = false,
-  overrides: SkillOverrides = {},
+  overrides: SkillOverrides = {}, extra: Part[] = [],
 ): SkillRow[] {
-  const b = skillBreakdowns(abilities, proficient, expertise, profBonus, jackOfAllTrades, overrides);
+  const b = skillBreakdowns(abilities, proficient, expertise, profBonus, jackOfAllTrades, overrides, extra);
   return Object.entries(SKILL_ABILITIES).map(([id, ability]) => {
     const level = skillLevel(proficient, expertise, jackOfAllTrades, overrides, id);
     const proficiency = level === "expertise" ? 2 : level === "proficient" ? 1 : 0;

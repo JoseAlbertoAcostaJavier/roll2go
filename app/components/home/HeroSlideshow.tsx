@@ -17,7 +17,11 @@ const FADE_MS = 1200;
 export default function HeroSlideshow({
   slides,
   interval = HERO_INTERVAL,
-  sizes = "100vw",
+  /* Ancho real que ocupa la imagen: la portada es baja y ancha en escritorio pero casi cuadrada en móvil, así que con
+     `object-cover` la imagen (16:9) se pinta más ancha que la pantalla, y encima el zoom la amplía hasta 1,18×.
+     Con «100vw» Next servía una versión pequeña (828 px en un móvil, 1920 px en escritorio) que se veía estirada.
+     118vw cubre el zoom; 64rem (móvil) y 84rem (desde sm) cubren el alto de la portada multiplicado por 1,78 y el zoom. */
+  sizes = "(min-width: 40rem) max(118vw, 84rem), max(118vw, 64rem)",
   className,
 }: {
   slides: HeroSlide[];
@@ -72,6 +76,7 @@ export default function HeroSlideshow({
             preload={i === 0}
             loading={i === 0 ? undefined : "eager"}
             sizes={sizes}
+            quality={90}
             style={{ animationDuration: `${interval}ms` }}
             className={`object-cover ${slide.position} transition-opacity duration-[1200ms] ease-in-out [transform:scale(1.09)] ${
               active ? "z-[1] opacity-100" : "opacity-0"

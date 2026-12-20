@@ -1,24 +1,24 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
-import type { Coins, Inventory } from "@/lib/rules/dnd2024/sheet/sheet";
+import { LoaderCircle, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import type { Coins, Inventory, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import { MAX_ATTUNED, MAX_COINS, MAX_OTHER, type InventoryOp } from "@/lib/rules/dnd2024/sheet/edits";
 import { effectiveContainer, inventoryWeights } from "@/lib/rules/dnd2024/sheet/inventory";
 import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
-import { attunementLines, inventoryChips, inventoryGroups, loadLevel, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
+import { attunementLines, INVENTORY_SECTIONS, loadLevel, matchesItem, splitInventory, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { rarityName } from "@/lib/rules/dnd2024/sheet/labels";
 import { parseSection } from "@/lib/rules/dnd2024/sheet/sheetSections";
-import type { NewItem } from "./AddItemDialog";
+import AddItemsDialog from "./AddItemsDialog";
 import InventoryFilters from "./InventoryFilters";
 import { clampInt, smallInput } from "./InventoryFields";
 import ItemDialog, { type ItemOwnerControls } from "./ItemDialog";
 import ManageInventory from "./ManageInventory";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
-import InventoryTable, { fmt, weightText, type InventoryActions } from "./InventoryTable";
+import InventoryTable, { COINS, fmt, goldValue, LOAD_BAR, weightText, type InventoryActions } from "./InventoryTable";
 import { useSheetQuery } from "./SheetTabContext";
-import { SectionBar, tagChip, toggleIcon } from "./statUi";
+import { SectionBar, switchThumb, switchTrack, tagChip } from "./statUi";
 
 export type { ItemInfo };
 
@@ -39,16 +39,10 @@ type Props = {
   custom: SheetCustom;
 };
 
-const COINS: { key: keyof Coins; label: string }[] = [
-  { key: "cp", label: "Cobre" }, { key: "sp", label: "Plata" }, { key: "ep", label: "Electro" }, { key: "gp", label: "Oro" }, { key: "pp", label: "Platino" },
-];
-const goldValue = (c: Coins) => c.pp * 10 + c.gp + c.ep / 2 + c.sp / 10 + c.cp / 100;
 const toDraft = (c: Coins) => ({ cp: String(c.cp), sp: String(c.sp), ep: String(c.ep), gp: String(c.gp), pp: String(c.pp) });
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 // Pestaña Equipo: inventario, monedas, peso y otras posesiones. Edita el dueño; el resto solo lee.
-const LOAD_BAR = { ok: "bg-success", near: "bg-warning", over: "bg-brand" } as const;
-
 export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, systemId, books, details, descriptions, custom }: Props) {
   const router = useRouter();
   const [inv, setInv] = useState(inventory);
@@ -56,10 +50,20 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
   const [saving, setSaving] = useState(0);
   const [open, setOpen] = useState<{ id: string; opener: HTMLElement } | null>(null);
   const [manage, setManage] = useState<HTMLElement | null>(null);
+  const [adding, setAdding] = useState<HTMLElement | null>(null);
   const manageButton = useRef<HTMLButtonElement>(null);
   const saved = useRef(inventory);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  // Cambios hechos desde otra pestaña de la ficha (gastar un uso en Combate): llegan con el refresco
+  const [seen, setSeen] = useState(inventory);
+  if (seen !== inventory) {
+    setSeen(inventory);
+    if (saving === 0) setInv(inventory);
+  }
+  useEffect(() => {
+    if (pending.current === 0) saved.current = inventory;
+  }, [inventory]);
 
   // Aplica el cambio al momento y lo envía; las operaciones van en fila para que la última respuesta sea la vigente.
   // Si el servidor no responde 200 se vuelve al último estado confirmado.
@@ -95,6 +99,15 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
     return run;
   }
 
+  // Cambios de «Gestionar inventario», uno tras otro; se para en el primero que falle
+  async function saveAll(ops: InventoryOp[]): Promise<string | null> {
+    for (const op of ops) {
+      const message = await send(op);
+      if (message) return message;
+    }
+    return null;
+  }
+
   const patchLine = (id: string, patch: Partial<Inventory["items"][number]>) => (i: Inventory): Inventory => ({
     ...i,
     items: i.items.map((l) => (l.id === id ? { ...l, ...patch } : l)),
@@ -104,7 +117,6 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
   // de su contenedor, al mover a uno la desequipa y al quitar un contenedor libera lo que llevaba dentro
   const actions: InventoryActions = {
     quantity: (id, quantity) => send({ op: "update", id, quantity }, patchLine(id, { quantity })),
-    notes: (id, notes) => send({ op: "update", id, notes }, patchLine(id, { notes })),
     equip: (id, equipped) => send({ op: "update", id, equipped }, patchLine(id, equipped ? { equipped, container: null } : { equipped })),
     move: (id, container) => send({ op: "move", id, container }, patchLine(id, { container, equipped: false })),
     remove: (id) => send({ op: "remove", id }, (i) => ({
@@ -147,17 +159,20 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
   const over = carried > capacity;
   const load = loadLevel(carried, capacity);
 
-  const chips = inventoryChips(inv.items, info);
-  // Sección y búsqueda de la dirección actual: cambian en el navegador sin ir al servidor
+  // Sección y búsqueda de la vista: cambian en el navegador sin ir al servidor. Todo el inventario va en el DOM (se imprime
+  // entero); el filtro solo oculta en pantalla
   const live = useSheetQuery();
-  const active = parseSection(live.seccion, chips.map((c) => c.id));
+  const active = parseSection(live.seccion, INVENTORY_SECTIONS.map((s) => s.id));
   const q = first(live.q);
-  // Todo el inventario va en el DOM (se imprime entero); el filtro solo oculta en pantalla
-  const all = inventoryGroups(inv.items, info, "todo", "");
-  const shown = new Map(inventoryGroups(inv.items, info, active, q).map((g) => [g.id, g]));
-  const shownLines = [...shown.values()].reduce((n, g) => n + g.lines.length, 0);
-  const nothing = shownLines === 0 && (q.trim() !== "" || active === "equipado" || ![...shown.values()].some((g) => g.container));
+  const { equipment, other } = splitInventory(inv.items, info);
+  const matches = (l: InventoryItem) => matchesItem(l, info[l.id], q);
+  const shows = (id: typeof active) => active === "todo" || active === id;
   const section = (on: boolean) => (on ? "" : "hidden print:block");
+  const tableProps = {
+    matches, info, items: inv.items, readOnly, actions, custom, characterId,
+    onOpen: (id: string, opener: HTMLElement) => setOpen({ id, opener }),
+    onAdd: readOnly ? undefined : (e: React.MouseEvent<HTMLButtonElement>) => setAdding(e.currentTarget),
+  };
 
   return (
     <div className="space-y-6">
@@ -172,7 +187,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         <CoinsEditor coins={inv.coins} readOnly={readOnly} onCommit={(coins) => send({ op: "coins", coins }, (i) => ({ ...i, coins }))} />
 
         <InventoryFilters
-          chips={chips} active={active} q={q}
+          q={q}
           action={readOnly ? undefined : (
             <button
               ref={manageButton}
@@ -202,41 +217,32 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-        <div className={`space-y-5 ${section(active !== "otras")}`}>
-          {nothing && active !== "otras" && <p className="text-sm text-muted print:hidden">Sin objetos.</p>}
-          {all.map((g) => {
-            const s = nothing ? undefined : shown.get(g.id);
-            return (
-              <InventoryTable
-                key={g.id}
-                group={g}
-                shown={s ? new Set(s.lines.map((l) => l.id)) : null}
-                info={info}
-                items={inv.items}
-                readOnly={readOnly}
-                actions={actions}
-                onOpen={(id, opener) => setOpen({ id, opener })}
-                custom={custom}
-                characterId={characterId}
-                onAdd={readOnly ? undefined : (e) => setManage(e.currentTarget)}
-              />
-            );
-          })}
-        </div>
+        {q.trim() && !inv.items.some(matches) && <p className="text-sm text-muted print:hidden">Ningún objeto coincide con la búsqueda.</p>}
+        <InventoryTable
+          {...tableProps} id="equipamiento" title="Equipamiento" lines={equipment} visible={shows("equipamiento")}
+          empty="Sin armas, armaduras, ropa ni mochilas."
+        />
       </section>
 
       {manage && !readOnly && (
         <ManageInventory
           inv={inv}
           info={info}
-          actions={actions}
+          capacity={capacity}
+          onSave={saveAll}
+          onClose={() => setManage(null)}
+          opener={manage}
+        />
+      )}
+
+      {adding && !readOnly && (
+        <AddItemsDialog
           systemId={systemId}
           books={books}
-          onAdd={(item: NewItem) => send({ op: "add", ...item })}
-          onClose={() => setManage(null)}
-          error={error}
-          saving={saving > 0}
-          opener={manage}
+          owned={new Set(inv.items.flatMap((l) => (l.ref ? [l.ref.key] : [])))}
+          onAdd={(items) => send({ op: "addMany", items })}
+          onClose={() => setAdding(null)}
+          opener={adding}
         />
       )}
 
@@ -251,24 +257,27 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
       )}
 
       {/* Sintonización: los objetos que la requieren, con su interruptor */}
-      <section className={`animate-rise space-y-1 ${section(active === "todo")}`} aria-label="Sintonización">
+      <section className={`animate-rise space-y-1 ${section(shows("sintonizacion"))}`} aria-label="Sintonización">
         <SectionBar title="Sintonización" extra={`${attuned}/${MAX_ATTUNED}`} />
         {magic.length === 0 ? <p className="px-3 py-2 text-sm text-muted">Sin objetos que requieran sintonización.</p> : (
           <ul className="divide-y divide-line">
             {magic.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+              <li key={l.id} className={`flex flex-wrap items-center gap-3 px-3 py-2 text-sm ${matches(l) ? "" : "hidden print:flex"}`}>
                 {readOnly ? <span className={`text-xs font-semibold ${l.attuned ? "text-success" : "text-muted"}`}>{l.attuned ? "Sintonizado" : "—"}</span> : (
-                  <button
-                    type="button"
-                    aria-pressed={!!l.attuned}
-                    aria-label={`Sintonizar ${l.name}`}
-                    disabled={!l.attuned && attuned >= MAX_ATTUNED}
+                  <label
                     title={!l.attuned && attuned >= MAX_ATTUNED ? `Solo puedes sintonizar ${MAX_ATTUNED} objetos a la vez` : l.attuned ? "Sintonizado: pulsa para romper el vínculo" : "Sintonizar"}
-                    onClick={() => send({ op: "update", id: l.id, attuned: !l.attuned }, patchLine(l.id, { attuned: !l.attuned }))}
-                    className={`${toggleIcon} print:hidden`}
+                    className={`${switchTrack} after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] print:hidden`}
                   >
-                    <Sparkles size={16} aria-hidden="true" />
-                  </button>
+                    <input
+                      type="checkbox"
+                      className="peer sr-only"
+                      checked={!!l.attuned}
+                      disabled={!l.attuned && attuned >= MAX_ATTUNED}
+                      aria-label={`Sintonizar ${l.name}`}
+                      onChange={() => send({ op: "update", id: l.id, attuned: !l.attuned }, patchLine(l.id, { attuned: !l.attuned }))}
+                    />
+                    <span aria-hidden="true" className={switchThumb} />
+                  </label>
                 )}
                 <span className="font-semibold text-fg">{l.name}</span>
                 {info[l.id]?.rarity && <span className={tagChip}>{rarityName(info[l.id]!.rarity!)}</span>}
@@ -278,10 +287,11 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
         )}
       </section>
 
-      <section className={`animate-rise space-y-2 ${section(active === "todo" || active === "otras")}`} aria-label="Otras posesiones">
-        <SectionBar title="Otras posesiones" />
+      <section className={`animate-rise space-y-2 ${section(shows("otras"))}`}>
+        <InventoryTable {...tableProps} id="otras" title="Otras posesiones" lines={other} visible empty="Sin otras posesiones." />
+        <p className={`px-3 text-xs font-semibold text-muted ${readOnly && !inv.other ? "hidden" : ""}`}>Notas</p>
         {readOnly ? (
-          <p className="whitespace-pre-wrap text-sm">{inv.other || <span className="text-muted">Nada.</span>}</p>
+          <p className="whitespace-pre-wrap px-3 text-sm">{inv.other}</p>
         ) : (
           <OtherField value={inv.other} onCommit={(text) => send({ op: "other", text }, (i) => ({ ...i, other: text }))} />
         )}
@@ -306,14 +316,14 @@ function CoinsEditor({ coins, readOnly, onCommit }: { coins: Coins; readOnly: bo
     if (COINS.some(({ key }) => next[key] !== coins[key])) onCommit(next);
   };
   return (
-    <ul className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md bg-surface px-3 py-2">
+    <ul className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-line bg-surface-inset px-3 py-1.5">
       {COINS.map(({ key, label }) => (
         <li key={key} className="flex items-center gap-1.5">
           <label htmlFor={`coin-${key}`} className="text-xs font-semibold text-fg">{label}:</label>
           {readOnly ? <p className="font-heading font-bold">{coins[key]}</p> : (
             <input
               id={`coin-${key}`} type="number" inputMode="numeric" min={0} max={MAX_COINS}
-              className={`${smallInput} w-16 text-center`} value={draft[key]}
+              className={`${smallInput} h-7 w-14 text-center`} value={draft[key]}
               onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
               onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()}
             />
@@ -333,7 +343,7 @@ function OtherField({ value, onCommit }: { value: string; onCommit: (v: string) 
   }
   return (
     <textarea
-      aria-label="Otras posesiones" rows={4} maxLength={MAX_OTHER} value={draft}
+      aria-label="Notas de otras posesiones" rows={3} maxLength={MAX_OTHER} value={draft}
       className="w-full rounded-md border border-line-strong bg-surface-inset px-3 py-2 text-sm text-fg focus:border-brand focus:outline-none"
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== value && onCommit(draft)}

@@ -3,17 +3,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { field } from "@/app/components/ui/formStyles";
-import SectionChips from "./SectionChips";
+import { INVENTORY_SECTIONS } from "@/lib/rules/dnd2024/sheet/inventoryTable";
+import ShowSelect from "./ShowSelect";
 import { useSetSheetParams } from "./SheetTabContext";
 
-// Búsqueda y chips de la pestaña Inventario. La búsqueda (`q`) espera 300 ms antes de aplicarse (como la tabla de
-// conjuros); los chips cambian la sección. Ninguno navega ni va al servidor: el inventario ya está en la página y
+// Búsqueda y filtro «Mostrar» de la pestaña Inventario. La búsqueda (`q`) espera 300 ms antes de aplicarse (como la tabla de
+// conjuros); «Mostrar» elige la sección. Ninguno navega ni va al servidor: el inventario ya está en la página y
 // se filtra en el navegador. Nada de esto se imprime.
-export default function InventoryFilters({ chips, active, q: urlQ, action }: {
+export default function InventoryFilters({ q: urlQ, action }: {
   /** Botón junto al buscador (el de «Gestionar inventario» para el dueño). */
   action?: ReactNode;
-  chips: { id: string; label: string }[];
-  active: string;
   /** Búsqueda que viene de la URL. */
   q: string;
 }) {
@@ -55,9 +54,9 @@ export default function InventoryFilters({ chips, active, q: urlQ, action }: {
             className={`${field} py-2! pl-9 text-sm`}
           />
         </div>
+        <ShowSelect label="Mostrar del inventario" param="seccion" options={[...INVENTORY_SECTIONS]} />
         {action}
       </div>
-      <SectionChips chips={chips} active={active} label="Filtrar inventario" />
     </div>
   );
 }

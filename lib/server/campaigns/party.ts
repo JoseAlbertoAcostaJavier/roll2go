@@ -8,6 +8,7 @@ import { loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { CONDITION_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import type { PartyRow } from "@/lib/shared/campaignViews";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 export type { PartyRow };
 
@@ -16,7 +17,7 @@ type AccessCampaign = Awaited<ReturnType<typeof getCampaignAccess>>["campaign"];
 /** Personajes aprobados de la campaña con sus valores de mesa y los participantes que aún no tienen personaje. */
 export async function partyOf(campaign: AccessCampaign, viewerId: string) {
   const found = await Character.find({ campaign: campaign._id, campaignStatus: { $ne: "pending" } })
-    .select("_id name owner portraitId status")
+    .select("_id name owner portraitId presetPortrait status")
     .sort({ createdAt: 1 })
     .lean();
   const withChar = new Set(
@@ -32,7 +33,7 @@ export async function partyOf(campaign: AccessCampaign, viewerId: string) {
       const base = {
         id: String(c._id),
         name: c.name as string,
-        portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+        portraitUrl: characterPortraitUrl(c),
         player: cards.get(String(c.owner))?.displayName ?? null,
       };
       try {

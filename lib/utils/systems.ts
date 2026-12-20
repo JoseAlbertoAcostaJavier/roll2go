@@ -57,22 +57,24 @@ export function systemParam(value: string | string[] | undefined): string | null
   return typeof value === "string" && systemById(value) ? value : null;
 }
 
-/** Acceso rápido de la página de un sistema; sin `href`, aún no está construido («Próximamente»). `icon`: nombre de lucide-react. */
-export type QuickLink = { label: string; href: string | null; icon: string };
+/** Acceso rápido de la página de un sistema; sin `href`, aún no está construido («Próximamente»). `icon`: nombre de lucide-react.
+    `group`: «compendium» (reglas del libro) o «play» (lo que hace el jugador con ellas), que se pintan por separado
+    (auditoría UI/UX 30-11, COMP-05). */
+export type QuickLink = { label: string; href: string | null; icon: string; group: "compendium" | "play" };
 
 export function SYSTEM_QUICK_LINKS(systemId: string): QuickLink[] {
   const id = encodeURIComponent(systemId);
   return [
-    { label: "Especies", href: `/systems/${id}/species`, icon: "Users" },
-    { label: "Clases", href: `/systems/${id}/classes`, icon: "Swords" },
-    { label: "Trasfondos", href: `/systems/${id}/backgrounds`, icon: "ScrollText" },
-    { label: "Dotes", href: `/systems/${id}/feats`, icon: "Award" },
-    { label: "Conjuros", href: null, icon: "Sparkles" },
-    { label: "Bestiario", href: null, icon: "Skull" },
-    { label: "Estados", href: null, icon: "HeartPulse" },
-    { label: "Libros de reglas", href: null, icon: "BookOpen" },
-    { label: "Mis personajes", href: `/characters?system=${id}`, icon: "User" },
-    { label: "Campañas", href: `/campaigns?system=${id}`, icon: "Map" },
-    { label: "Crear personaje", href: `/characters/new?system=${id}`, icon: "UserPlus" },
+    { label: "Especies", href: `/systems/${id}/species`, icon: "Users", group: "compendium" },
+    { label: "Clases", href: `/systems/${id}/classes`, icon: "Swords", group: "compendium" },
+    { label: "Trasfondos", href: `/systems/${id}/backgrounds`, icon: "ScrollText", group: "compendium" },
+    { label: "Dotes", href: `/systems/${id}/feats`, icon: "Award", group: "compendium" },
+    { label: "Conjuros", href: `/systems/${id}/spells`, icon: "Sparkles", group: "compendium" },
+    { label: "Bestiario", href: `/systems/${id}/bestiary`, icon: "Skull", group: "compendium" },
+    { label: "Estados", href: `/systems/${id}/conditions`, icon: "HeartPulse", group: "compendium" },
+    { label: "Libros de reglas", href: `/systems/${id}/books`, icon: "BookOpen", group: "compendium" },
+    { label: "Mis personajes", href: `/characters?system=${id}`, icon: "User", group: "play" },
+    { label: "Campañas", href: `/campaigns?system=${id}`, icon: "Map", group: "play" },
+    { label: "Crear personaje", href: `/characters/new?system=${id}`, icon: "UserPlus", group: "play" },
   ];
 }

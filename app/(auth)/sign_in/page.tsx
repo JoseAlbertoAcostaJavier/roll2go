@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import AuthShell from "@/app/components/layout/AuthShell";
+import { AuthSplit } from "@/app/components/auth/AuthLayouts";
 import LoginForm from "@/app/components/auth/LoginForm";
 import { safeRedirect } from "@/lib/server/auth/auth";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
@@ -20,8 +20,8 @@ export default async function LoginPage({
   if (await getCurrentUser()) redirect(redirectTo);
 
   return (
-    <AuthShell>
+    <AuthSplit>
       <LoginForm redirectTo={redirectTo} />
-    </AuthShell>
+    </AuthSplit>
   );
 }

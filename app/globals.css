@@ -84,18 +84,24 @@
     from { opacity: 0; transform: scale(0.94); }
     to { opacity: 1; transform: none; }
   }
+  /* Tirada del lanzador de dados de la portada (DiceRoller): el dado gira y cae en su sitio */
+  --animate-dice-roll: dice-roll 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  @keyframes dice-roll {
+    from { opacity: 0.3; transform: rotate(-200deg) scale(0.6); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 /* Tipografías (cargadas con next/font en layout.tsx): font-heading y font-body.
    "inline" hace que la variable se lea en cada elemento, donde next/font la define. */
 @theme inline {
-  /* Plus Jakarta Sans: interfaz, títulos (800 página, 700 tarjeta), botones y números (700, cifras tabulares) */
+  /* Source Sans 3: interfaz y cifras. Los encabezados semánticos usan la voz display. */
   --font-heading: var(--font-sans-face), system-ui, sans-serif;
   --font-body: var(--font-sans-face), system-ui, sans-serif;
-  /* Literata: prosa de reglas, descripciones, diario y foro */
-  --font-prose: var(--font-literata), Georgia, serif;
-  /* Lilita One: solo el logotipo y los nombres de sistema (no las cifras de la ficha ni los titulares de página) */
-  --font-display: var(--font-display-face), var(--font-sans-face), sans-serif;
+  /* Lectura sin el peso visual de una segunda serif. */
+  --font-prose: var(--font-sans-face), system-ui, sans-serif;
+  /* Rokkitt: titulares y nombres de sistema. */
+  --font-display: var(--font-display-face), Georgia, serif;
 }
 
 @layer base {
@@ -143,48 +149,6 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-soft);
     outline-offset: 2px;
-  }
-}
-
-/* Banda de cabecera de las secciones (PageHeader «banner», DESIGN.md §7.6): el mismo fondo, ilustración y sombra que la
-   tarjeta de esa sección en el Inicio, a todo el ancho y con el remate de piedra abajo. Colores por variables
-   (--ph-base, --ph-light, --ph-shade) desde SECTION_ART en homeImages.ts. */
-@layer components {
-  .page-banner {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background: radial-gradient(ellipse at 88% 0%, var(--ph-light), transparent 70%), var(--ph-base);
-  }
-  /* La ilustración se alinea con el borde derecho del contenido (1280px), no con el de la ventana, y tiene una
-     proporción fija de 2,6:1: así en pantalla completa se ve el personaje de la cabeza al pecho, como en su tarjeta,
-     en lugar de un recorte enorme pegado al borde. */
-  .page-banner__art {
-    position: absolute;
-    z-index: -2;
-    top: 0;
-    bottom: 0;
-    right: max(0px, calc((100% - 80rem) / 2));
-    aspect-ratio: 2.6;
-    max-width: 100%;
-    pointer-events: none;
-    /* Funde la ilustración con el fondo por los lados (a la derecha, por si la ventana es más ancha que el contenido) y
-       por abajo */
-    mask-image: linear-gradient(90deg, transparent, #000 30%, #000 86%, transparent), linear-gradient(0deg, transparent, #000 22%);
-    mask-composite: intersect;
-  }
-  .page-banner__shade {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(90deg, rgb(var(--ph-shade) / 0.94), rgb(var(--ph-shade) / 0.6) 38%, transparent 70%);
-  }
-  /* En móvil el texto ocupa todo el ancho: la ilustración queda detrás, más apagada */
-  @media (max-width: 639px) {
-    .page-banner__shade {
-      background: rgb(var(--ph-shade) / 0.72);
-    }
   }
 }
 
@@ -283,6 +247,12 @@
   }
 }
 
+/* Mensajes: el chat ocupa la altura disponible bajo la barra, como una aplicación de mensajería, sin el pie debajo
+   (evita el doble desplazamiento). */
+[data-app-shell]:has([data-messages-shell]) > footer {
+  display: none;
+}
+
 /* Asistente acoplado (ChatAssistant, desde 1280 px): el contenido y el pie dejan a la derecha el ancho del panel, que
    ocupa esa columna de arriba abajo bajo la barra de navegación. La barra no se estrecha: el panel empieza debajo. */
 html[data-assistant-docked] #main,
@@ -306,6 +276,7 @@ html[data-assistant-docked] [data-app-shell] > footer {
     --animate-pop: fade-in 0.12s ease-out backwards;
     --animate-rise: none;
     --animate-pulse: none;
+    --animate-dice-roll: fade-in 0.15s ease-out backwards;
   }
   *, ::before, ::after {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity !important;
@@ -352,4 +323,48 @@ html[data-assistant-docked] [data-app-shell] > footer {
     animation: none !important;
     box-shadow: none !important;
   }
+}
+
+/* Titulares editoriales; font-heading se conserva como sans para los valores de la ficha. */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display-face), Georgia, serif;
+  text-wrap: balance;
+}
+
+@layer components {
+  .detail-panel {
+    @apply rounded-xl border border-line bg-overlay p-5 shadow-overlay sm:p-8;
+  }
+  .detail-header {
+    @apply mb-5 flex items-start gap-3;
+  }
+  .detail-title {
+    @apply min-w-0 flex-1 text-3xl font-bold leading-tight;
+    overflow-wrap: anywhere;
+  }
+  .detail-close {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg;
+  }
+  .detail-facts {
+    @apply mb-6 grid gap-x-6 gap-y-4 border-y border-line py-4;
+  }
+  .detail-facts dt {
+    @apply mb-1 text-meta font-semibold text-muted;
+  }
+  .detail-facts dd {
+    @apply text-base font-semibold;
+    overflow-wrap: anywhere;
+  }
+  .detail-rows {
+    @apply mb-6 space-y-3 text-base;
+  }
+  .detail-rows dt {
+    @apply font-semibold text-muted;
+  }
+}
+/* El texto de reglas mantiene su tamaño de lectura incluso en paneles con metadatos compactos. */
+.detail-panel .rules-prose {
+  font-size: 1rem;
+  line-height: 1.75;
+  font-weight: 400;
 }

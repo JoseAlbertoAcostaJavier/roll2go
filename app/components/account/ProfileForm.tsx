@@ -12,7 +12,7 @@ import { BannerFraming, PrivacyPreview, ProfileHeaderPreview } from "@/app/compo
 import { PROFILE_SECTIONS, useProfileSection, type ProfileSection } from "@/app/components/account/profileSections";
 import { errorClass, field, labelClass, secondaryButtonSm } from "@/app/components/ui/formStyles";
 import {
-  BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, DEFAULT_BANNER_FOCUS, FIRST_YEAR, PRIVACY_FIELDS, VISIBILITIES,
+  BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, DEFAULT_BANNER_FOCUS, FIRST_YEAR, MAX_FEATURED, PRIVACY_FIELDS, VISIBILITIES,
   type BannerFocus, type ProfileBanner, type ProfilePrivacy, type Visibility,
 } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
@@ -61,6 +61,8 @@ type Values = {
   displayName: string; pronouns: string; location: string; bio: string;
   lookingForGroup: boolean; favoriteSystems: string[]; playingSince: string; privacy: ProfilePrivacy; banner: ProfileBanner;
   bannerFocus: BannerFocus;
+  /** Personajes destacados, en orden. */
+  featured: string[];
 };
 
 /** Campos de cada apartado: para abrir el apartado de un error y marcar los que tienen cambios. */
@@ -89,6 +91,8 @@ export default function ProfileForm({
     banner: ProfileBanner; bannerOptions: { id: string; name: string; portraitUrl: string }[];
     /** Imagen propia de portada ya subida (puede no estar elegida) y el encuadre guardado. */
     bannerImageUrl: string | null; bannerFocus: BannerFocus;
+    /** Destacados elegidos y los personajes que se pueden destacar (no PNJ). */
+    featured: string[]; featuredOptions: { id: string; name: string; portraitUrl: string | null }[];
   };
 }) {
   const router = useRouter();
@@ -103,6 +107,7 @@ export default function ProfileForm({
     privacy: initial.privacy,
     banner: initial.banner,
     bannerFocus: initial.bannerFocus,
+    featured: initial.featured,
   }), [initial]);
   // Lo último guardado: con ello se sabe si hay cambios pendientes
   const [baseline, setBaseline] = useState<Values>(start);
@@ -136,7 +141,7 @@ export default function ProfileForm({
   // Apartados con cambios sin guardar: se marcan en la navegación para no olvidarlos al cambiar de uno a otro
   const changed = (s: ProfileSection) =>
     s === "publico" ? avatar !== null || removeAvatar || FIELDS_OF.publico.some((f) => f !== "avatar" && v[f as keyof Values] !== baseline[f as keyof Values])
-    : s === "jugador" ? v.lookingForGroup !== baseline.lookingForGroup || v.playingSince !== baseline.playingSince || v.favoriteSystems.join() !== baseline.favoriteSystems.join()
+    : s === "jugador" ? v.lookingForGroup !== baseline.lookingForGroup || v.playingSince !== baseline.playingSince || v.favoriteSystems.join() !== baseline.favoriteSystems.join() || v.featured.join() !== baseline.featured.join()
     : s === "portada" ? v.banner !== baseline.banner || JSON.stringify(v.bannerFocus) !== JSON.stringify(baseline.bannerFocus) || bannerFile !== null || removeBannerImage
     : JSON.stringify(v.privacy) !== JSON.stringify(baseline.privacy);
 
@@ -275,6 +280,7 @@ export default function ProfileForm({
       fd.set("banner", v.banner);
       fd.set("removeAvatar", String(removeAvatar));
       fd.set("bannerFocus", JSON.stringify(v.bannerFocus));
+      fd.set("featured", v.featured.join(","));
       fd.set("removeBannerImage", String(removeBannerImage));
       if (bannerFile) fd.set("bannerImage", bannerFile.file);
       if (avatar) fd.set("avatar", avatar);
@@ -520,6 +526,53 @@ export default function ProfileForm({
             <p id="playingSince-help" className="mt-1 text-xs text-muted">Tu perfil lo muestra como experiencia («11 años jugando al rol»).</p>
             {errors.playingSince && <p className={errorClass} role="alert">{errors.playingSince}</p>}
           </div>
+
+          {/* Destacados (auditoría UI/UX 30-11, PROF-02): hasta MAX_FEATURED, en el orden en que se marcan */}
+          <fieldset className="mt-6">
+            <legend className={labelClass}>Personajes destacados</legend>
+            <p id="featured-help" className="mb-3 text-xs text-muted">
+              Hasta {MAX_FEATURED}, en el orden en que los marques. Se ven en grande al principio de tu perfil, para quien pueda ver tus
+              personajes{v.privacy.characters === "everyone" ? "" : ` (ahora: ${VISIBILITIES.find((o) => o.id === v.privacy.characters)?.label.toLowerCase()})`}. Sin destacados, se muestran los recientes.
+            </p>
+            {initial.featuredOptions.length === 0 ? (
+              <p className="text-sm text-muted">Aún no tienes personajes que destacar.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2" aria-describedby="featured-help">
+                {initial.featuredOptions.map((c) => {
+                  const pos = v.featured.indexOf(c.id);
+                  const on = pos >= 0;
+                  const full = !on && v.featured.length >= MAX_FEATURED;
+                  return (
+                    <label
+                      key={c.id}
+                      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
+                        on ? "border-brand bg-brand/10 text-fg" : full ? "cursor-not-allowed border-line text-muted opacity-60" : "border-line-strong text-muted hover:border-fg hover:text-fg"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={on}
+                        disabled={full}
+                        onChange={() => set("featured", on ? v.featured.filter((id) => id !== c.id) : [...v.featured, c.id])}
+                      />
+                      <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface text-xs font-bold">
+                        {on ? (
+                          <span className="grid size-full place-items-center bg-brand text-white tabular-nums">{pos + 1}</span>
+                        ) : c.portraitUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.portraitUrl} alt="" className="size-full object-cover" />
+                        ) : (
+                          c.name.charAt(0).toUpperCase()
+                        )}
+                      </span>
+                      {c.name}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
         </section>
       )}
 
@@ -654,7 +707,10 @@ export default function ProfileForm({
           <h2 id="privacidad-title" className={blockTitle}>Privacidad</h2>
           <p className={blockHint}>
             Quién puede ver cada apartado de tu perfil. Tú siempre lo ves todo. Con alguien bloqueado (en cualquier sentido) nunca
-            contáis como amigos.
+            contáis como amigos.{" "}
+            <Link href="/social?tab=circulo&bloqueados=1#bloqueados" className="font-semibold text-brand-soft hover:underline">
+              Gestionar bloqueados
+            </Link>
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             {PRIVACY_FIELDS.map((f) => (

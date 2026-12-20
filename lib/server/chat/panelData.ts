@@ -13,6 +13,7 @@ import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { SpellData } from "@/lib/rules/types";
 import { refDetailLabel, type CampaignPanelInfo, type LinkableData, type RefDetail } from "@/lib/shared/assistantPanel";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 /* Datos de presentación del panel del Asistente de Rol: la tarjeta del contexto, lo que se puede vincular en el modo
    general y los detalles de las referencias. Nada de esto autoriza preguntas: el servidor vuelve a decidir el contexto
@@ -46,10 +47,10 @@ export async function listLinkable(userId: string): Promise<LinkableData> {
   await connectDB();
   const [characters, campaigns] = await Promise.all([
     Character.find({ owner: oid(userId) })
-      .select("name systemId status portraitId updatedAt sheet.species sheet.lineage sheet.classes sheet.classesSummary")
+      .select("name systemId status portraitId presetPortrait updatedAt sheet.species sheet.lineage sheet.classes sheet.classesSummary")
       .sort({ updatedAt: -1 })
       .limit(50)
-      .lean<{ _id: unknown; name: string; systemId: string; status?: string; portraitId?: unknown; sheet?: SheetLite }[]>(),
+      .lean<{ _id: unknown; name: string; systemId: string; status?: string; portraitId?: unknown; presetPortrait?: string; sheet?: SheetLite }[]>(),
     Campaign.find({ members: oid(userId), status: "active" })
       .select("name systemId owner imageId")
       .sort({ updatedAt: -1 })
@@ -62,7 +63,7 @@ export async function listLinkable(userId: string): Promise<LinkableData> {
       name: c.name,
       systemId: c.systemId,
       summary: characterLine(c.sheet),
-      portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+      portraitUrl: characterPortraitUrl(c),
     })),
     campaigns: campaigns.map((c) => ({
       id: String(c._id),

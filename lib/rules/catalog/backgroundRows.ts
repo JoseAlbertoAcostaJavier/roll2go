@@ -23,8 +23,9 @@ export type BackgroundRow = {
   equipment: string[];
   description: string;
   translated: boolean;
-  /** Presentación narrativa del trasfondo (de 5etools, en inglés); vacía si no hay. */
+  /** Presentación narrativa, preferentemente en español; vacía si no hay. */
   lore: string;
+  loreTranslated: boolean;
   facets: Facets;
 };
 
@@ -50,7 +51,8 @@ export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): Ba
     // se muestra. Los antiguos traen después sus rasgos y su ambientación, y esos sí
     description: onlySummaryList(e.descriptionEs || e.description) ? "" : e.descriptionEs || e.description,
     translated: !!e.descriptionEs || !e.description,
-    lore: e.lore ?? "",
+    lore: e.loreEs || e.lore || "",
+    loreTranslated: !!e.loreEs || !e.lore,
     facets: backgroundFacets(e),
   };
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { EMPTY_SPELL_FILTER, type SpellFilter } from "@/lib/rules/dnd2024/spells/spellFilters";
+import { EMPTY_SPELL_FILTER, type SpellFilter, type SpellListOption } from "@/lib/rules/dnd2024/spells/spellFilters";
 import { spellSchoolName } from "@/lib/rules/dnd2024/spells/spellTextClient";
 import { field } from "@/app/components/ui/formStyles";
 import useDismiss from "@/app/components/ui/useDismiss";
@@ -63,7 +63,7 @@ function TagSelect({ id, tags, value, onChange }: {
 
 // Filtros de las listas Disponibles y Todos: nombre, Trucos y niveles 1–9, escuela y etiquetas (tiene que tenerlas
 // todas). `tags`: las etiquetas de la lista.
-export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9, minLevel = 0 }: {
+export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9, minLevel = 0, classes }: {
   id: string;
   value: SpellFilter;
   onChange: (v: SpellFilter) => void;
@@ -72,12 +72,14 @@ export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9, 
   maxLevel?: number;
   /** Nivel más bajo (1: sin «Trucos», cuando los trucos van en otra vista). Con un solo nivel no hay casillas. */
   minLevel?: number;
+  /** Clases por las que filtrar; sin ellas no hay desplegable (la lista ya es de una clase). */
+  classes?: SpellListOption[];
 }) {
   const levelChips = LEVELS.filter((l) => l >= minLevel && l <= maxLevel);
   const set = (patch: Partial<SpellFilter>) => onChange({ ...value, ...patch });
   const toggleLevel = (l: number) =>
     set({ levels: value.levels.includes(l) ? value.levels.filter((x) => x !== l) : [...value.levels, l] });
-  const active = value.name || value.levels.length || value.school || value.tags.length;
+  const active = value.name || value.levels.length || value.school || value.tags.length || value.list;
 
   return (
     <div className="mb-4 space-y-3 print:hidden" role="search" aria-label="Filtrar conjuros">
@@ -94,6 +96,18 @@ export default function SpellFilters({ id, value, onChange, tags, maxLevel = 9, 
             onChange={(e) => set({ name: e.target.value })}
           />
         </div>
+        {classes && (
+          <select
+            id={`${id}-class`}
+            aria-label="Clase"
+            className={`${field} min-w-0 flex-1 basis-40`}
+            value={value.list}
+            onChange={(e) => set({ list: e.target.value })}
+          >
+            <option value="">Todas las clases</option>
+            {classes.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        )}
         <select
           id={`${id}-school`}
           aria-label="Escuela"

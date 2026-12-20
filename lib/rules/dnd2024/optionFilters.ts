@@ -1,7 +1,8 @@
 // Filtros del creador para elegir especie y clase. Cada opción se resume en «facetas» (grupo → valores); dentro de un grupo
 // basta con un valor marcado y entre grupos tienen que cumplirse todos. Módulo puro.
 import type { EntryOption } from "@/lib/rules/catalog/types";
-import { normalizeName } from "@/lib/rules/schemas";
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
+import { itemSearchAliases } from "@/lib/rules/catalog/itemSearch";
 import type { BackgroundData, ClassData, LineageData, SpeciesData } from "@/lib/rules/types";
 import { ABILITY_NAMES, sizeName, skillName } from "./sheet/labels";
 
@@ -118,8 +119,8 @@ export const matchesFilters = (facets: Facets, state: FilterState) =>
   Object.entries(state).every(([group, wanted]) => !wanted.length || wanted.some((v) => facets[group]?.includes(v)));
 
 export function matchesSearch(option: EntryOption, query: string) {
-  const q = normalizeName(query.trim());
-  return !q || normalizeName(option.nameEs ?? option.name).includes(q) || normalizeName(option.name).includes(q);
+  return matchesTextSearch(query, option.nameEs, option.name) ||
+    (option.ref.key.startsWith("item:") && itemSearchAliases(option.ref.key).some((alias) => matchesTextSearch(query, alias)));
 }
 
 /* Libros pensados para las reglas de 2024: los publicados a partir del Manual del Jugador 2024 (17/09/2024, fechas de

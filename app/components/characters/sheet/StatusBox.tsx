@@ -216,7 +216,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
   return (
     <>
     <section aria-label="Defensas" className={`${sheetSideBox} min-w-0 ${defensesClassName}`}>
-      <MobileCollapse title="Defensas">
+      <MobileCollapse title="Defensas" help="defensas">
         {/* Sin defensas, una línea en vez de cuatro recuadros vacíos; el dueño los despliega para añadir */}
         {defenses.length === 0 && !addingDefense ? (
           <p className="flex items-center justify-between gap-2 text-sm text-muted">
@@ -266,7 +266,7 @@ export default function StatusBox({ characterId, isOwner, defenses, status, show
           <Settings size={16} aria-hidden="true" />
         </button>
       )}
-      <MobileCollapse title="Estados" openWhen={hasStatus}>
+      <MobileCollapse title="Estados" help="estados" openWhen={hasStatus}>
         {!hasStatus && <p className="text-sm text-muted">Sin estados</p>}
         {hasStatus && (
           <ul className="space-y-1 text-sm">

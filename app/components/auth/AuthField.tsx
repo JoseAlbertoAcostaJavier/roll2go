@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
-import { Check, Eye, EyeOff, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, Eye, EyeOff, type LucideIcon } from "lucide-react";
 
 /* Piezas de los formularios de inicio de sesión y registro: etiqueta, campo con icono y una línea de mensaje debajo
    que siempre ocupa su sitio (así la tarjeta no salta cuando aparece o desaparece un error). */
@@ -33,7 +34,7 @@ export function Field({ id, label, icon: Icon, message, aside, lines = 1, childr
   const msgId = `${id}-msg`;
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <label htmlFor={id} className="text-sm font-semibold text-fg">
           {label}
         </label>
@@ -98,12 +99,38 @@ export function FormNotice({ tone, children }: { tone: "error" | "ok"; children:
   );
 }
 
-/** Encabezado alineado a la izquierda, igual en las dos pantallas. */
-export function AuthHeading({ title, description }: { title: string; description: ReactNode }) {
+/** Título centrado sobre la tarjeta del formulario. */
+export function AuthHeading({ title, description }: { title: string; description?: ReactNode }) {
   return (
-    <header className="mb-8">
-      <h1 className="font-heading text-3xl font-extrabold text-fg">{title}</h1>
-      <p className="mt-2 text-sm text-muted">{description}</p>
+    <header className="space-y-2 text-center">
+      <h1 className="font-heading text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">{title}</h1>
+      {description && <p className="text-sm text-muted">{description}</p>}
     </header>
   );
 }
+
+/** Tarjeta del formulario en las pantallas de dos columnas. */
+export function AuthCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-4xl border border-line bg-panel/90 p-5 shadow-[0_20px_70px_-30px_rgb(0_0_0/0.8)] backdrop-blur sm:p-8">
+      {children}
+    </div>
+  );
+}
+
+/** Botón ancho bajo la tarjeta para cambiar de pantalla («¿No tienes cuenta? Regístrate gratis»). */
+export function AuthSwitch({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="group flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-panel px-4 py-4 text-center text-sm font-semibold text-fg transition-colors hover:border-brand/60 hover:bg-brand/10 hover:text-brand-soft"
+    >
+      {children}
+      <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+/** Botón principal de los formularios. */
+export const submitClass =
+  "flex w-full items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-60";

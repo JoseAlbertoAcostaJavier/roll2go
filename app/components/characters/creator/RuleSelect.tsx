@@ -6,7 +6,8 @@ import { Check, ChevronDown, LoaderCircle, SearchX, X } from "lucide-react";
 import type { EntryOption } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
 import { isEdition2024 } from "@/lib/rules/dnd2024/optionFilters";
-import { normalizeName } from "@/lib/rules/schemas";
+import { matchesSearch } from "@/lib/rules/dnd2024/optionFilters";
+import { searchScore } from "@/lib/rules/catalog/search";
 import { labelClass } from "../../ui/formStyles";
 import useDismiss from "../../ui/useDismiss";
 
@@ -98,9 +99,10 @@ export default function RuleSelect({
   const selected = options.find((o) => sameRef(value, o.ref)) ?? (picked && sameRef(value, picked.ref) ? picked : null);
   const filtered = useMemo(() => {
     if (loadOptions) return remote?.list ?? [];
-    const q = normalizeName(query.trim());
+    const q = query.trim();
     if (!q) return options;
-    return options.filter((o) => normalizeName(displayName(o)).includes(q) || normalizeName(o.name).includes(q));
+    return options.filter((o) => matchesSearch(o, q))
+      .sort((a, b) => searchScore(q, displayName(a), a.name) - searchScore(q, displayName(b), b.name));
   }, [options, query, loadOptions, remote]);
 
   const listId = `${id}-list`;

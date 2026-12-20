@@ -59,6 +59,12 @@ describe("spellTableRows", () => {
       ["Amigos", "Curar heridas", "Descarga de fuego", "Escudo", "Paso brumoso", "Puerta arcana", "Taumaturgia", "Volar"]);
     expect(rows.find((r) => r.name === "Dormir")).toBeUndefined();
   });
+  it("marca los siempre preparados (y solo esos)", () => {
+    const withAlways = spellTableRows({ ...summary, blocks: [{ ...block, always: [{ spell: named("spell:sleep|xphb"), origin: "Mago: Dominio" }] }] }, entries);
+    expect(withAlways.find((r) => r.name === "Dormir")?.alwaysPrepared).toBe(true);
+    expect(withAlways.find((r) => r.name === "Escudo")?.alwaysPrepared).toBe(false);
+    expect(withAlways.find((r) => r.name === "Descarga de fuego")?.alwaysPrepared).toBe(false);
+  });
   it("la curación gana sobre el efecto de las etiquetas, sin tipo de daño", () => {
     expect(row("Curar heridas").effect).toEqual({ damageTypeId: null, label: "2d8 Curación" });
   });

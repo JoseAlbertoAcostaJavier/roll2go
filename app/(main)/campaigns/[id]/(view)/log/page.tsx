@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ChevronLeft, Globe, Link2, Lock, NotebookPen, Pencil, Plus } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
-import ConfirmAction from "@/app/components/ui/ConfirmAction";
+import LogEntryMenu from "@/app/components/campaigns/LogEntryMenu";
 import { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { listLogEntries, type LogView } from "@/lib/server/campaigns/queries";
 import LocalDate from "@/app/components/ui/LocalDate";
 import UserLink from "@/app/components/ui/UserLink";
 import { first, pageFrom } from "@/lib/utils/utils";
 import Pagination from "@/app/components/ui/Pagination";
-import { primaryButton } from "@/app/components/ui/formStyles";
+import { chip, chipActive, primaryButton } from "@/app/components/ui/formStyles";
 
 const VIEWS: [LogView, string][] = [
   ["all", "Todo"],
@@ -71,9 +71,8 @@ export default async function CampaignLogPage({
             key={key}
             href={href(1, key)}
             aria-current={!filtered && v === key ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
-              !filtered && v === key ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"
-            }`}
+            // El chip común de filtro (formStyles), con objetivo táctil de 44 px (CAMP-09)
+            className={`${chip.replace("min-h-8", "min-h-11")} font-semibold ${!filtered && v === key ? chipActive : ""}`}
           >
             {label}
             {key === "sessions" && sessions > 0 && (
@@ -209,14 +208,7 @@ export default async function CampaignLogPage({
                         <Pencil size={14} aria-hidden="true" /> Editar
                       </Link>
                     )}
-                    {(mine || isDm) && <ConfirmAction
-                      url={`/api/campaigns/${id}/log/${e._id}`}
-                      // El DM puede retirar notas ajenas (moderación): se dice así y se confirma aparte
-                      label={mine ? "Borrar" : "Borrar como DM"}
-                      question={mine ? "¿Borrar esta nota?" : "¿Borrar la nota de otro participante? Su autor la perderá."}
-                      confirmLabel="Sí, borrar"
-                      tone="danger"
-                    />}
+                    {(mine || isDm) && <LogEntryMenu url={`/api/campaigns/${id}/log/${e._id}`} mine={mine} />}
                   </footer>
                 )}
               </article>

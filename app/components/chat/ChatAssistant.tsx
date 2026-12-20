@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -67,6 +67,28 @@ const suggestion =
 const headerButton =
   "flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-soft";
 const menuItem = "flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-fg hover:bg-panel-raised disabled:text-muted disabled:hover:bg-transparent";
+
+/* Nombre visible de los botones de icono de la cabecera, al pasar el ratón o al llegar con el teclado. El botón ya lleva su
+   `aria-label`, así que la etiqueta es solo visual (auditoría UI/UX 30-11, ASIS-11). */
+function Tip({ label, align = "center", hidden = false, className = "flex", children }: {
+  label: string; align?: "center" | "end"; hidden?: boolean; className?: string; children: React.ReactNode;
+}) {
+  return (
+    <span className={`group/tip relative ${className}`}>
+      {children}
+      {!hidden && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-full z-30 mt-1 whitespace-nowrap rounded-md border border-line bg-overlay px-2 py-1 text-xs font-semibold text-fg opacity-0 shadow-overlay transition-opacity delay-300 group-hover/tip:opacity-100 group-has-[:focus-visible]/tip:opacity-100 group-has-[:focus-visible]/tip:delay-0 motion-reduce:transition-none ${
+            align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
+          }`}
+        >
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const TILE_ICONS: Record<StartTile["icon"], typeof BookOpen> = {
   rules: BookOpen, character: UserPlus, encounter: Swords, help: Compass, session: CalendarDays, threads: Waypoints,
@@ -141,8 +163,9 @@ export default function ChatAssistant() {
   const [view, setView] = useState<"chat" | "history">("chat");
   const [menuOpen, setMenuOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
-  // Conversación recuperada del historial al entrar en un contexto (para el aviso «Conversación recuperada»)
-  const [restored, setRestored] = useState<string | null>(null);
+  /* Conversación recuperada del historial: cuántos mensajes vienen de antes, para marcar el corte en el hilo. Se avisa una
+     vez por conversación y pestaña (sessionStorage), no en cada recarga (auditoría UI/UX 30-11, ASIS-10) */
+  const [restored, setRestored] = useState<{ key: string; count: number } | null>(null);
   // «Adaptar a campaña» (por defecto, sí): guarda el contexto en el que se ha quitado; otro personaje vuelve a tenerla
   const [theoreticalFor, setTheoreticalFor] = useState<string | null>(null);
   const adapt = theoreticalFor === null || theoreticalFor !== scopeKey(scope);
@@ -205,9 +228,15 @@ export default function ChatAssistant() {
           return;
         }
         if (!saved.length) return;
-        // Aviso temporal (no ocupa sitio en la conversación)
-        setRestored(key);
-        setTimeout(() => setRestored((r) => (r === key ? null : r)), 6000);
+        let firstTime = true;
+        try {
+          const seen = `roll2go:asistente-recuperada:${key}`;
+          firstTime = !sessionStorage.getItem(seen);
+          sessionStorage.setItem(seen, "1");
+        } catch {
+          // Sin sessionStorage (modo privado estricto): se avisa siempre
+        }
+        if (firstTime) setRestored({ key, count: saved.length });
         const merge = (c: Conversation): Conversation => ({ ...c, messages: [...saved, ...c.messages] });
         if (key === GENERAL) setGeneral(merge);
         else setEntity((c) => (c?.key === key ? merge(c) : c ? c : merge(emptyConversation(key))));
@@ -475,8 +504,29 @@ export default function ChatAssistant() {
       onLink={link}
       onUnlink={unlink}
       compact={compact}
-      onExpand={() => setContextOpen(true)}
+      expanded={contextOpen}
+      onExpand={() => setContextOpen((o) => !o)}
     />
+  );
+
+  // Contexto en una línea que se despliega al pulsarla: fijo bajo la cabecera con la conversación empezada y, en el modo
+  // ficha, también al abrir (la tarjeta entera ocupaba ~170 px y empujaba las sugerencias; ASIS-07)
+  const collapsibleContext = (
+    <>
+      {contextCard(true)}
+      <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${contextOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="min-h-0 overflow-hidden">
+          {contextOpen && (
+            <div className="max-h-[45dvh] overflow-y-auto pb-1.5 pt-1">
+              {contextCard(false)}
+              <button onClick={() => setContextOpen(false)} className="mt-1.5 text-xs font-semibold text-muted hover:text-fg">
+                Ocultar el contexto
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 
   /* Renderizado: botón flotante y panel con cabecera, contexto, conversación (o historial) y campo de texto. */
@@ -531,36 +581,44 @@ export default function ChatAssistant() {
             </span>
             <span className="flex shrink-0 items-center">
               {view === "history" ? (
-                <button className={headerButton} onClick={() => setView("chat")} aria-label="Volver a la conversación" title="Volver a la conversación">
-                  <ArrowLeft size={18} />
-                </button>
+                <Tip label="Volver a la conversación">
+                  <button className={headerButton} onClick={() => setView("chat")} aria-label="Volver a la conversación">
+                    <ArrowLeft size={18} />
+                  </button>
+                </Tip>
               ) : (
                 <>
-                  <button
-                    className={headerButton}
-                    onClick={() => (hasMessages ? setConfirmDelete(true) : inputRef.current?.focus())}
-                    aria-label="Nueva conversación"
-                    title="Nueva conversación"
-                  >
-                    <SquarePen size={17} />
-                  </button>
-                  <button className={headerButton} onClick={() => { setMenuOpen(false); setView("history"); }} aria-label="Historial de conversaciones" title="Historial">
-                    <History size={18} />
-                  </button>
+                  <Tip label="Nueva conversación">
+                    <button
+                      className={headerButton}
+                      onClick={() => (hasMessages ? setConfirmDelete(true) : inputRef.current?.focus())}
+                      aria-label="Nueva conversación"
+                    >
+                      <SquarePen size={17} />
+                    </button>
+                  </Tip>
+                  <Tip label="Historial">
+                    <button className={headerButton} onClick={() => { setMenuOpen(false); setView("history"); }} aria-label="Historial de conversaciones">
+                      <History size={18} />
+                    </button>
+                  </Tip>
                 </>
               )}
-              <button
-                className={`${headerButton} hidden sm:flex`}
-                onClick={() => changeSize({ ...size, mode: size.mode === "floating" ? "expanded" : "floating" })}
-                aria-label={size.mode === "floating" ? "Ampliar asistente" : "Reducir asistente"}
-                title={size.mode === "floating" ? "Ampliar" : "Reducir"}
-              >
-                {size.mode === "floating" ? <Maximize2 size={16} /> : <Minimize2 size={16} />}
-              </button>
-              <span className="relative">
-                <button className={headerButton} onClick={() => setMenuOpen((o) => !o)} aria-label="Más opciones" aria-expanded={menuOpen} aria-haspopup="menu">
-                  <EllipsisVertical size={18} />
+              <Tip label={size.mode === "floating" ? "Ampliar" : "Reducir"} className="hidden sm:flex">
+                <button
+                  className={headerButton}
+                  onClick={() => changeSize({ ...size, mode: size.mode === "floating" ? "expanded" : "floating" })}
+                  aria-label={size.mode === "floating" ? "Ampliar asistente" : "Reducir asistente"}
+                >
+                  {size.mode === "floating" ? <Maximize2 size={16} /> : <Minimize2 size={16} />}
                 </button>
+              </Tip>
+              <span className="relative">
+                <Tip label="Más opciones" hidden={menuOpen}>
+                  <button className={headerButton} onClick={() => setMenuOpen((o) => !o)} aria-label="Más opciones" aria-expanded={menuOpen} aria-haspopup="menu">
+                    <EllipsisVertical size={18} />
+                  </button>
+                </Tip>
                 {menuOpen && (
                   <div role="menu" className="absolute right-0 top-10 z-20 w-60 animate-fade-in rounded-lg border border-line bg-panel p-1 text-sm shadow-overlay motion-reduce:animate-none">
                     <button role="menuitem" onClick={() => { setMenuOpen(false); setView("chat"); setConfirmDelete(true); }} disabled={!hasMessages} className={menuItem}>
@@ -580,9 +638,11 @@ export default function ChatAssistant() {
                   </div>
                 )}
               </span>
-              <button className={headerButton} onClick={() => setOpen(false)} aria-label="Cerrar asistente">
-                <X size={19} />
-              </button>
+              <Tip label="Cerrar" align="end">
+                <button className={headerButton} onClick={() => setOpen(false)} aria-label="Cerrar asistente">
+                  <X size={19} />
+                </button>
+              </Tip>
             </span>
           </header>
 
@@ -610,19 +670,7 @@ export default function ChatAssistant() {
               {/* Con la conversación empezada, el contexto queda fijo bajo la cabecera en una línea y se despliega al pulsarlo */}
               {hasMessages && (
                 <div className="border-b border-line bg-panel-raised/60 px-3 py-1.5">
-                  {contextCard(true)}
-                  <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${contextOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                    <div className="min-h-0 overflow-hidden">
-                      {contextOpen && (
-                        <div className="max-h-[45dvh] overflow-y-auto pb-1.5 pt-1">
-                          {contextCard(false)}
-                          <button onClick={() => setContextOpen(false)} className="mt-1.5 text-xs font-semibold text-muted hover:text-fg">
-                            Ocultar el contexto
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  {collapsibleContext}
                 </div>
               )}
 
@@ -637,7 +685,9 @@ export default function ChatAssistant() {
                           <p className="mt-1 text-sm text-muted">Tu compañero de aventuras dentro y fuera de la mesa.</p>
                         </div>
                       )}
-                      {contextCard(false)}
+                      {scope?.mode === "character" ? (
+                        <div className="rounded-xl border border-line bg-panel-raised/60 px-2 py-1">{collapsibleContext}</div>
+                      ) : contextCard(false)}
                       {scope && (
                         <div className="text-center">
                           <h2 className="font-heading text-lg font-bold text-fg">{empty.title}</h2>
@@ -677,11 +727,12 @@ export default function ChatAssistant() {
                     </div>
                   )}
 
-                  {messages.map((m, i) =>
-                    m.role === "user" ? (
-                      <p key={i} className={userBubble}>{m.text}</p>
+                  {messages.map((m, i) => (
+                    <Fragment key={i}>
+                    {m.role === "user" ? (
+                      <p className={userBubble}>{m.text}</p>
                     ) : (
-                      <div key={i} className={modelMessage}>
+                      <div className={modelMessage}>
                         <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted">
                           <Bot size={14} className="text-brand-soft" aria-hidden="true" /> Asistente de Rol
                         </p>
@@ -692,8 +743,22 @@ export default function ChatAssistant() {
                         {/* Copiar y valorar (se guarda en el servidor). La pregunta es la burbuja anterior */}
                         {m.text && serverKey && <ChatFeedback conversationKey={serverKey} question={messages[i - 1]?.role === "user" ? messages[i - 1].text : ""} answer={m.text} />}
                       </div>
-                    ),
-                  )}
+                    )}
+                    {/* Corte tras lo recuperado: un separador en el hilo, no un aviso encima del campo de texto */}
+                    {restored?.key === activeKey && i === restored.count - 1 && (
+                      <div role="status" className="flex items-center gap-2 text-xs text-muted">
+                        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+                        <History size={13} className="shrink-0" aria-hidden="true" />
+                        <span>Conversación anterior</span>
+                        <span aria-hidden="true">·</span>
+                        <button onClick={() => { setRestored(null); setConfirmDelete(true); }} className="font-semibold text-muted underline-offset-2 hover:text-fg hover:underline">
+                          Empezar de cero
+                        </button>
+                        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+                      </div>
+                    )}
+                    </Fragment>
+                  ))}
                   {loading && (
                     <p className="flex items-center gap-2 text-sm text-muted" role="status">
                       <Bot size={15} className="text-brand-soft" aria-hidden="true" />
@@ -707,19 +772,6 @@ export default function ChatAssistant() {
                   )}
                 </div>
 
-                {/* Aviso temporal: conversación anterior recuperada */}
-                {restored === activeKey && hasMessages && (
-                  <div role="status" className="absolute inset-x-3 bottom-2 flex animate-fade-up items-center gap-2 rounded-lg border border-line bg-panel-raised px-3 py-2 text-xs text-fg shadow-overlay motion-reduce:animate-none">
-                    <History size={14} className="shrink-0 text-brand-soft" aria-hidden="true" />
-                    <span className="flex-1">Conversación anterior recuperada.</span>
-                    <button onClick={() => { setRestored(null); setConfirmDelete(true); }} className="font-semibold text-brand-soft hover:underline">
-                      Empezar de cero
-                    </button>
-                    <button onClick={() => setRestored(null)} className="flex text-muted hover:text-fg" aria-label="Cerrar el aviso">
-                      <X size={14} />
-                    </button>
-                  </div>
-                )}
               </div>
 
               {error && <p className="px-4 pb-2 text-sm text-danger" role="alert">{error}</p>}

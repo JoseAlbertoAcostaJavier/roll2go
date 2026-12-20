@@ -25,7 +25,11 @@ const CharacterSchema = new Schema(
     // En activo, retirado o fallecido
     status: { type: String, enum: ["active", "retired", "dead", "npc"], default: "active" },
     portraitId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
+    // Retrato elegido del catálogo (archivo de lib/shared/defaultPortraits.ts) en lugar de uno subido. Excluye a portraitId.
+    presetPortrait: { type: String, maxlength: 120 },
     imageId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
+    // Ilustración tomada del catálogo (al elegir un retrato de él se usa también aquí). Excluye a imageId.
+    presetImage: { type: String, maxlength: 120 },
     backstory: { type: String, default: "", maxlength: 100000 }, // BBCode
     // La hoja del personaje: cada sistema tiene campos distintos, así que es flexible
     sheet: { type: Schema.Types.Mixed, default: {} },

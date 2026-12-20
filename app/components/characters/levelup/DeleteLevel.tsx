@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Trash2 } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import MaskIcon from "@/app/components/ui/MaskIcon";
 import { CampaignDialog } from "@/app/components/campaigns/CharacterActions";
 
 const secondaryButton =
@@ -17,10 +18,11 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
   redirectTo?: string;
   /** Aspecto del botón, si no es el de por defecto. */
   buttonClass?: string;
-  /** Solo el icono de la papelera (la cabecera de la ficha): el texto va en la etiqueta accesible y en el título. */
+  /** Solo el icono (la cabecera de la ficha): el texto va en la etiqueta accesible y en el título. */
   iconOnly?: boolean;
 }) {
   const router = useRouter();
+  const label = `Volver a nivel ${level - 1}`;
   const [asking, setAsking] = useState<HTMLElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -51,14 +53,14 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
         type="button"
         onClick={(e) => setAsking(e.currentTarget)}
         aria-haspopup="dialog"
-        aria-label={iconOnly ? `Borrar el nivel ${level}` : undefined}
-        title={iconOnly ? `Borrar el nivel ${level}` : undefined}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
         className={buttonClass ?? secondaryButton}
       >
-        <Trash2 size={16} aria-hidden="true" /> {!iconOnly && "Borrar nivel"}
+        <MaskIcon src="/assets/icons/sheet/UI/redo.svg" size={16} /> {!iconOnly && label}
       </button>
       {asking && (
-        <CampaignDialog title={`Borrar el nivel ${level}`} opener={asking} onClose={() => !loading && setAsking(null)}>
+        <CampaignDialog title={label} opener={asking} onClose={() => !loading && setAsking(null)}>
           <p className="mb-5 text-sm text-muted">Se perderán los PG, rasgos y elecciones del nivel {level}.</p>
           {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
           <div className="flex flex-wrap justify-end gap-3">
@@ -67,7 +69,7 @@ export default function DeleteLevel({ characterId, level, redirectTo, buttonClas
             </button>
             <button type="button" onClick={run} disabled={loading} className="flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-50">
               {loading && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-              Borrar nivel {level}
+              {label}
             </button>
           </div>
         </CampaignDialog>

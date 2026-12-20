@@ -3,6 +3,7 @@
 import { cleanText } from "@/lib/utils/utils";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { ItemData, Ref } from "@/lib/rules/types";
+import { canEquip, itemUses, stackTarget } from "./itemUse";
 import type { Coins, Dnd2024SheetV2, Inventory, InventoryItem } from "./sheet";
 
 export type EditResult = { ok: true; sheet: Dnd2024SheetV2 } | { ok: false; error: string };
@@ -12,13 +13,20 @@ export const MAX_QUANTITY = 9999;
 export const MAX_COINS = 9_999_999;
 export const MAX_ITEM_NAME = 80;
 export const MAX_ITEM_NOTES = 500;
+export const MAX_ITEM_WEIGHT = 9999;
+/** Objetos distintos que se añaden de una vez. */
+export const MAX_ADD = 50;
 export const MAX_OTHER = 5000;
 export const MAX_ITEMS = 300;
 const COIN_KEYS: (keyof Coins)[] = ["cp", "sp", "ep", "gp", "pp"];
 
+/** Objeto que se añade: del catálogo (`ref`) o personalizado (`name`, con su peso por unidad y si va en «Equipamiento»). */
+export type NewItem = { ref?: Ref; name?: string; quantity?: number; notes?: string; weight?: number; equipment?: boolean };
+
 export type InventoryOp =
-  | { op: "add"; ref?: Ref; name?: string; quantity?: number; notes?: string }
-  | { op: "update"; id: string; quantity?: number; notes?: string; equipped?: boolean; attuned?: boolean }
+  | ({ op: "add" } & NewItem)
+  | { op: "addMany"; items: NewItem[] }
+  | { op: "update"; id: string; quantity?: number; notes?: string; equipped?: boolean; attuned?: boolean; used?: number }
   | { op: "remove"; id: string }
   | { op: "move"; id: string; container: string | null }
   | { op: "coins"; coins: Coins }
@@ -52,8 +60,6 @@ export function applyHp(sheet: Dnd2024SheetV2, input: unknown, maxHp: number): E
 const itemData = (e: CatalogEntry | null) => e?.data as ItemData | undefined;
 const isShield = (d: ItemData | undefined) => d?.armor?.category === "shield";
 const isBodyArmor = (d: ItemData | undefined) => !!d?.armor && !isShield(d);
-/** Si tiene sentido equiparlo: arma, armadura o un objeto con efectos. */
-export const canEquip = (d: ItemData | undefined) => !!d && (!!d.weapon || !!d.armor || !!d.defenses || !!d.bonuses);
 
 const QUANTITY_ERROR = `La cantidad va de 0 a ${MAX_QUANTITY}.`;
 const NOTES_ERROR = `Las notas admiten ${MAX_ITEM_NOTES} caracteres como máximo.`;
@@ -91,8 +97,20 @@ export function applyInventoryOp(
   };
 
   switch (op.op) {
+    // Varios a la vez: o se añaden todos o ninguno
+    case "addMany": {
+      if (!Array.isArray(op.items) || op.items.length === 0 || op.items.length > MAX_ADD)
+        return fail(`Puedes añadir entre 1 y ${MAX_ADD} objetos a la vez.`);
+      let next = sheet;
+      for (const item of op.items) {
+        if (!isObj(item)) return fail("Petición no válida.");
+        const r = applyInventoryOp(next, { ...item, op: "add" }, resolveItem, makeId);
+        if (!r.ok) return r;
+        next = r.sheet;
+      }
+      return { ok: true, sheet: next };
+    }
     case "add": {
-      if (inv.items.length >= MAX_ITEMS) return fail(`El inventario admite ${MAX_ITEMS} líneas como máximo.`);
       const quantity = op.quantity === undefined ? 1 : op.quantity;
       if (!isInt(quantity) || quantity < 0 || quantity > MAX_QUANTITY) return fail(QUANTITY_ERROR);
       const notes = op.notes === undefined ? "" : cleanNotes(op.notes);
@@ -110,7 +128,22 @@ export function applyInventoryOp(
         if (!name) return fail("Escribe un nombre.");
         if (name.length > MAX_ITEM_NAME) return fail(`El nombre admite ${MAX_ITEM_NAME} caracteres como máximo.`);
       }
-      const line: InventoryItem = { id: makeId(), ref, name, quantity, equipped: false, notes };
+      // Peso y sección propios, solo en los personalizados
+      const own: Pick<InventoryItem, "weight" | "equipment"> = {};
+      if (!ref && op.weight !== undefined) {
+        if (typeof op.weight !== "number" || !Number.isFinite(op.weight) || op.weight < 0 || op.weight > MAX_ITEM_WEIGHT)
+          return fail(`El peso va de 0 a ${MAX_ITEM_WEIGHT} lb.`);
+        if (op.weight > 0) own.weight = Math.round(op.weight * 100) / 100;
+      }
+      if (!ref && op.equipment === true) own.equipment = true;
+      // Si ya lo lleva, se suma a esa línea en vez de crear otra
+      const same = stackTarget(inv.items, { ref, name, notes, ...own }, itemData(ref ? resolveItem(ref) : null));
+      if (same) {
+        if (same.quantity + quantity > MAX_QUANTITY) return fail(QUANTITY_ERROR);
+        return save({ ...inv, items: inv.items.map((i) => (i.id === same.id ? { ...i, quantity: i.quantity + quantity } : i)) });
+      }
+      if (inv.items.length >= MAX_ITEMS) return fail(`El inventario admite ${MAX_ITEMS} líneas como máximo.`);
+      const line: InventoryItem = { id: makeId(), ref, name, quantity, equipped: false, notes, ...own };
       return save({ ...inv, items: [...inv.items, line] });
     }
     case "update": {
@@ -126,6 +159,20 @@ export function applyInventoryOp(
         if (notes === null) return fail(NOTES_ERROR);
         next.notes = notes;
       }
+      // Usos o cargas gastados entre todas las unidades; al agotar una unidad de usos, esa unidad se gasta
+      if (op.used !== undefined) {
+        const uses = itemUses(line.ref ? resolveItem(line.ref) : null);
+        if (!uses) return fail("Ese objeto no tiene usos.");
+        const max = uses.max * next.quantity;
+        if (!isInt(op.used) || op.used < 0 || op.used > max) return fail(`Los usos van de 0 a ${max}.`);
+        let used = op.used;
+        while (uses.kind === "uses" && used >= uses.max && next.quantity > 1) {
+          used -= uses.max;
+          next.quantity--;
+        }
+        if (used > 0) next.used = used;
+        else delete next.used;
+      }
       let items = inv.items;
       if (op.attuned !== undefined) {
         if (typeof op.attuned !== "boolean") return fail("Petición no válida.");
@@ -137,7 +184,8 @@ export function applyInventoryOp(
         if (typeof op.equipped !== "boolean") return fail("Petición no válida.");
         if (op.equipped) {
           const data = itemData(line.ref ? resolveItem(line.ref) : null);
-          if (!canEquip(data)) return fail("Solo se pueden equipar armaduras, escudos, armas y objetos con resistencias o inmunidades.");
+          if (line.ref ? !canEquip(data, line.ref.key) : !line.equipment)
+            return fail("Solo se pueden equipar armas, armaduras, escudos, ropa, mochilas y objetos que se llevan puestos.");
           items = unequipSameKind(items, line, data);
         }
         next.equipped = op.equipped;

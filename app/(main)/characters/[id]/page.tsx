@@ -19,20 +19,20 @@ import { actionIcon } from "@/lib/rules/dnd2024/sheet/actionIcons";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import {
-  currentMasteries, isMasteryWeapon, masteryCount, masteryLabel, masteryMeleeOnly,
+  currentMasteries, inInventory, isMasteryWeapon, masteryCount, masteryMeleeOnly, masterySource,
 } from "@/lib/rules/dnd2024/levels/masteries";
 import { parsePronouns, pronounsText } from "@/lib/rules/dnd2024/creation/names";
 import { spellListOf } from "@/lib/rules/dnd2024/spells/spellcasting";
 import { spellTableRows } from "@/lib/rules/dnd2024/spells/spellTable";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
-import { canEquip } from "@/lib/rules/dnd2024/sheet/edits";
+import { canEquip } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { itemActions } from "@/lib/rules/dnd2024/sheet/itemActions";
 import { hitDicePools } from "@/lib/rules/dnd2024/sheet/rest";
 import { statusOf } from "@/lib/rules/dnd2024/sheet/status";
 import { shortRestRestores } from "@/lib/rules/dnd2024/spells/spellOps";
-import { sizeName, speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
+import { MASTERY_TEXTS, masteryName, sizeName, speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
 import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
-import type { ActionData, BackgroundData, ItemData, SpeciesData } from "@/lib/rules/types";
+import type { ActionData, BackgroundData, ItemData, Ref, SpeciesData } from "@/lib/rules/types";
 import type { JoinableCampaign } from "@/app/components/characters/sheet/JoinCampaignDialog";
 import SheetTabs from "@/app/components/characters/sheet/SheetTabs";
 import { characterLine } from "@/lib/server/chat/panelData";
@@ -46,9 +46,10 @@ import BackgroundTab from "@/app/components/characters/sheet/BackgroundTab";
 import NotesTab from "@/app/components/characters/sheet/NotesTab";
 import FeaturesTab from "@/app/components/characters/sheet/FeaturesTab";
 import EquipmentTab, { type ItemInfo } from "@/app/components/characters/sheet/EquipmentTab";
-import MasteriesEditor from "@/app/components/characters/sheet/MasteriesEditor";
+import MasteriesEditor, { type MasteryOption } from "@/app/components/characters/sheet/MasteriesEditor";
 import SpellsTab from "@/app/components/characters/spells/SpellsTab";
 import type { CharacterStatus } from "@/app/components/characters/sheet/StatusBadge";
+import { characterImageUrl, characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -61,7 +62,7 @@ const BASE_TABS: SheetTab[] = ["acciones", "inventario", "rasgos", "trasfondo"];
 // Avisos al volver de una acción (`?saved=…`)
 const NOTICES: Record<string, string> = {
   level: "Nivel guardado correctamente",
-  "level-deleted": "Nivel borrado",
+  "level-deleted": "Has vuelto al nivel anterior",
   creation: "Creación rehecha correctamente",
 };
 
@@ -136,8 +137,8 @@ export default async function CharacterPage({ params, searchParams }: Props) {
       ...cap.items.map((i) => `${i.count} × ${admittedNames.get(refKey(i.ref)) ?? bareName(i.ref.key)}`),
     ].join(", ") || null;
     itemInfo[line.id] = {
-      weight: data?.weight ?? 0,
-      equippable: canEquip(data),
+      weight: data?.weight ?? line.weight ?? 0,
+      equippable: line.ref ? canEquip(data, line.ref.key) : !!line.equipment,
       nameEn: entry?.name ?? null,
       type: data?.type ?? null,
       rarity: data?.rarity ?? null,
@@ -162,21 +163,24 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     });
   }
 
-  // Maestrías con armas: las actuales y, para cambiarlas, las armas con maestría y competencia (del Bárbaro, solo
-  // cuerpo a cuerpo)
+  // Maestrías con armas: las actuales y, para cambiarlas, las armas del inventario con maestría y competencia (del
+  // Bárbaro, solo cuerpo a cuerpo)
   const allowedMasteries = masteryCount(sheet, entries);
   const masteryRefs = currentMasteries(sheet);
   const masteryWeapons = allowedMasteries > 0 || masteryRefs.length > 0 ? await listMasteryWeapons(found.books) : [];
-  const weaponLabel = (w: (typeof masteryWeapons)[number]) =>
-    masteryLabel(w.nameEs ?? w.name, (w.data as ItemData | null)?.weapon?.mastery);
+  const masteryOption = (ref: Ref, w: (typeof masteryWeapons)[number] | undefined): MasteryOption => {
+    const property = (w?.data as ItemData | null | undefined)?.weapon?.mastery;
+    return {
+      id: refKey(ref), name: w ? (w.nameEs ?? w.name) : bareName(ref.key), property: property ? masteryName(property) : "",
+      text: property ? (MASTERY_TEXTS[property.toLowerCase()] ?? "") : "", source: masterySource(ref, sheet, entries),
+    };
+  };
   const masteryOptions = masteryWeapons
     .filter((w) => isMasteryWeapon(w.data as ItemData, masteryMeleeOnly(sheet, entries))
+      && inInventory(w.ref, sheet.inventory.items)
       && weaponProficient(w.data as ItemData, [w.name, bareName(w.ref.key)], d.weapons))
-    .map((w) => ({ id: refKey(w.ref), label: weaponLabel(w) }));
-  const masteryCurrent = masteryRefs.map((r) => {
-    const w = masteryWeapons.find((x) => refKey(x.ref) === refKey(r));
-    return { id: refKey(r), label: w ? weaponLabel(w) : bareName(r.key) };
-  });
+    .map((w) => masteryOption(w.ref, w));
+  const masteryCurrent = masteryRefs.map((r) => masteryOption(r, masteryWeapons.find((x) => refKey(x.ref) === refKey(r))));
 
   // Conjuros: los que ya tiene el personaje (en todas las pestañas: se imprimen) y la lista de cada clase lanzadora, sin
   // descripción; se filtra en el navegador. Las pestañas cambian en el navegador (`SheetTabContext`), así que las listas
@@ -267,7 +271,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
       <AssistantContextScope
         scope={{
           mode: "character", stage: "sheet", characterId: id, systemId: c.systemId, title: c.name,
-          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
+          summary: characterLine(c.sheet), ...(characterPortraitUrl(c) ? { portraitUrl: characterPortraitUrl(c)! } : {}),
           ...(campaign && !campaign.pending ? { campaign: { id: campaign.id, name: campaign.name } } : {}),
         }}
       />
@@ -287,7 +291,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
           id,
           name: c.name,
           pronouns: pronounsText(parsePronouns(((c.pronouns ?? []) as string[]).join(",")) ?? []),
-          portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+          portraitUrl: characterPortraitUrl(c),
           status: (c.status ?? "active") as CharacterStatus,
           classes,
           species,
@@ -328,6 +332,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             itemDescriptions={itemDescriptions}
             custom={custom}
             itemActions={itemActions(sheet.inventory.items, entries)}
+            effects={d.effects}
             mastery={(
               <MasteriesEditor
                 key={d.level}
@@ -349,7 +354,7 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             pronouns={(c.pronouns ?? []) as string[]}
             sheet={sheet}
             backstory={c.backstory ?? ""}
-            imageUrl={c.imageId ? `/api/images/${c.imageId}` : null}
+            imageUrl={characterImageUrl(c)}
             background={background}
             feat={feat}
           />

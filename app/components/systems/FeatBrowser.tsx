@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
+
 import { useMemo, useState } from "react";
 import { ChevronRight, SearchX } from "lucide-react";
 import { sortFeatRows, type FeatRow, type FeatSort } from "@/lib/rules/catalog/featRows";
@@ -8,6 +10,7 @@ import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import OnlySpanish from "@/app/components/systems/OnlySpanish";
+import SortToggle from "@/app/components/systems/SortToggle";
 import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar";
 import StatDialog from "@/app/components/characters/sheet/StatDialog";
 
@@ -32,7 +35,7 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
   const groups = useMemo(() => filterGroups("feat", rows.map((r) => r.facets)), [rows]);
   const sorted = useMemo(() => sortFeatRows(rows, sort), [rows, sort]);
   const q = fold(query.trim());
-  const shown = sorted.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
+  const shown = sorted.filter((r) => matchesTextSearch(q, r.name, r.nameEn) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
 
   // Grupos por categoría, en el orden de los filtros; dentro, el orden elegido
   const narrowed = !!q || onlyEs || Object.values(filters).some((v) => Array.isArray(v) ? v.length > 0 : !!v);
@@ -56,23 +59,7 @@ export default function FeatBrowser({ rows }: { rows: FeatRow[] }) {
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      {/* Orden: control segmentado, aparte de la barra de filtros */}
-      <div role="group" aria-label="Ordenar por" className="flex items-center gap-2 text-xs font-semibold text-muted">
-        <span aria-hidden="true">Ordenar por</span>
-        <span className="inline-flex rounded-md border border-line-strong bg-surface p-0.5">
-          {SORTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={sort === s.id}
-              onClick={() => setSort(s.id)}
-              className={`rounded px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-soft ${sort === s.id ? "bg-brand/10 text-fg ring-1 ring-brand" : "text-muted hover:bg-line hover:text-fg"}`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </span>
-      </div>
+      <SortToggle options={SORTS} value={sort} onChange={setSort} />
       {untranslated > 0 && <OnlySpanish checked={onlyEs} onChange={setOnlyEs} hidden={untranslated} />}
       </div>
 

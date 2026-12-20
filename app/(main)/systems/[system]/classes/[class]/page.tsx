@@ -14,16 +14,15 @@ import { ABILITY_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import { spellListOf } from "@/lib/rules/dnd2024/spells/spellcasting";
 import { inSpellList } from "@/lib/rules/catalog/spellRows";
 import type { ClassData, Ref } from "@/lib/rules/types";
-import { portraitSrc } from "@/lib/utils/icons";
+import { classEmblemSrc, portraitSrc } from "@/lib/utils/icons";
 import Image from "next/image";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
+import DetailHero, { DetailPortrait, DetailThumb } from "@/app/components/systems/DetailHero";
 import { first } from "@/lib/utils/utils";
-import RoundIcon from "@/app/components/ui/RoundIcon";
 import ClassTable from "@/app/components/catalog/ClassTable";
 import ShareButton from "@/app/components/systems/ShareButton";
 import FeatureLink, { type FeatureInfo } from "@/app/components/systems/FeatureLink";
-import ClassSpellBrowser from "@/app/components/systems/ClassSpellBrowser";
+import SpellBrowser from "@/app/components/systems/SpellBrowser";
 import { DetailRow, DetailTabs, FeatureRows, type TabDef } from "@/app/components/systems/DetailParts";
 
 type Props = {
@@ -101,7 +100,7 @@ export default async function ClassPage(props: Props) {
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
-        icon={<RoundIcon kind="class" id={entry.identifier || classId} label="" size={52} />}
+        icon={<DetailThumb src={portraitSrc("class", entry.identifier || classId)} emblem={classEmblemSrc(entry.identifier || classId)} />}
         title={name}
         titleId="class-title"
         basic={entry.srd52}
@@ -190,7 +189,7 @@ export default async function ClassPage(props: Props) {
         {tab === "conjuros" && (
           <div className="p-5 sm:p-6">
             <h2 className="mb-4 font-heading text-lg font-bold text-fg">{tabs.find((t) => t.id === "conjuros")?.label}</h2>
-            {classSpells.length === 0 ? <p className="text-muted">No hay conjuros de esta clase en tus libros.</p> : <ClassSpellBrowser spells={classSpells} query="tab=conjuros" />}
+            {classSpells.length === 0 ? <p className="text-muted">No hay conjuros de esta clase en tus libros.</p> : <SpellBrowser spells={classSpells} query="tab=conjuros" />}
           </div>
         )}
 
@@ -206,7 +205,7 @@ export default async function ClassPage(props: Props) {
                         href={subclassHref(system, entrySlug(entry, keys), s, keys)}
                         className="group/sub flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-brand/45 hover:bg-panel/50"
                       >
-                        <RoundIcon kind="class" id={entry.identifier || classId} label="" size={36} />
+                        <DetailThumb src={portraitSrc("class", entry.identifier || classId)} emblem={classEmblemSrc(entry.identifier || classId)} size={40} />
                         <span className="min-w-0 flex-1">
                           <span className="block font-heading text-lg font-bold text-fg">{s.nameEs ?? s.name}</span>
                           <span className="block text-xs text-muted">{s.bookName}</span>

@@ -1,6 +1,7 @@
 import DiceRoller from "@/app/components/ui/DiceRoller";
 
-/* «Prueba una tirada»: el lanzador de dados de siempre, en un bloque compacto (funciona sin cuenta). */
+/* «Prueba una tirada»: el lanzador de dados de siempre, en un bloque compacto (funciona sin cuenta). Una sola tarjeta: el
+   lanzador va sin la suya (auditoría UI/UX 30-11, HOME-06). */
 export default function DiceDemo() {
   return (
     <section aria-labelledby="dice-title" className="mx-auto max-w-app px-5 pt-16 sm:pt-20">
@@ -12,7 +13,7 @@ export default function DiceDemo() {
             Sin cuenta y al momento.
           </p>
         </div>
-        <DiceRoller />
+        <DiceRoller bare />
       </div>
     </section>
   );

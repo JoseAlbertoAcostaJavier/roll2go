@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { DICE_EXAMPLES, idleDiceMessage } from "@/lib/shared/dice";
+import MaskIcon from "@/app/components/ui/MaskIcon";
 /*
   Roll define la estructura de un lanzamiento de dados. 
   Quick es un array de expresiones de dados predefinidas para lanzamientos rápidos.
@@ -12,8 +13,12 @@ import { DICE_EXAMPLES, idleDiceMessage } from "@/lib/shared/dice";
 */
 type Roll = { id: string; dice: string; sides: number; rolls: number[]; modifier: number; total: number };
 const QUICK = ["1d4", "1d6", "1d8", "1d10", "1d12", "1d20", "1d100"];
+// Silueta del dado tirado (public/assets/icons/dice); el d100 se pinta como un d10
+const DICE_ICON: Record<number, string> = { 4: "d4", 6: "d6", 8: "d8", 10: "d10", 12: "d12", 20: "d20", 100: "d10" };
 
-export default function DiceRoller() {
+/* `bare`: sin tarjeta propia ni título, para ir dentro de un bloque que ya los tiene (la portada; auditoría UI/UX 30-11,
+   HOME-06: era una tarjeta dentro de otra). */
+export default function DiceRoller({ bare = false }: { bare?: boolean }) {
   const titleId = useId(); // único aunque haya varias en la página (la portada ya tiene su propio «dice-title»)
   const [expr, setExpr] = useState("1d20");
   const [history, setHistory] = useState<Roll[]>([]);
@@ -44,8 +49,8 @@ export default function DiceRoller() {
         : { box: "border-line", num: "text-fg" };
 
   return (
-    <section aria-labelledby={titleId} className="rounded-xl border border-line bg-panel p-5 sm:p-6">
-      <h2 id={titleId} className="mb-3.5 font-heading text-lg font-bold">Tirar dados</h2>
+    <section aria-labelledby={bare ? undefined : titleId} aria-label={bare ? "Tirar dados" : undefined} className={bare ? "" : "rounded-xl border border-line bg-panel p-5 sm:p-6"}>
+      {!bare && <h2 id={titleId} className="mb-3.5 font-heading text-lg font-bold">Tirar dados</h2>}
 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {QUICK.map((d) => (
@@ -101,9 +106,15 @@ export default function DiceRoller() {
       >
         {last ? (
           <>
-            <strong className={`font-heading text-5xl font-extrabold leading-none ${tone.num}`}>
-              {last.total}
-            </strong>
+            {/* El dado gira y cae con el total encima (sin animación si se pide movimiento reducido) */}
+            <span key={last.id} className="relative grid size-24 animate-dice-roll place-items-center">
+              {DICE_ICON[last.sides] && (
+                <MaskIcon src={`/assets/icons/dice/${DICE_ICON[last.sides]}.svg`} size={96} className="absolute inset-0 text-line-strong" />
+              )}
+              <strong className={`relative font-heading text-5xl font-extrabold leading-none drop-shadow ${tone.num}`}>
+                {last.total}
+              </strong>
+            </span>
             <span className="text-sm">
               {last.dice} → [{last.rolls.join(", ")}]
               {last.modifier ? ` ${last.modifier > 0 ? "+" : ""}${last.modifier}` : ""}

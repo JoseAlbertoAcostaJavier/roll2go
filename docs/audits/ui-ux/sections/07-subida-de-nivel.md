@@ -69,4 +69,5 @@ Paso 1 = «Qué ganas en el nivel 2» (rasgos nuevos + elecciones pendientes), c
 - [x] P1 LVL-01 Plegar multiclase y separar las no elegibles (Bajo) — hecho (Fase 0, 30-11-2026) · el marcado «EN» de las clases sin traducir queda para la Fase 1 (1.2)
 - [x] P1 LVL-03 Fade (Bajo, junto a G-01) — hecho (Fase 0, 30-11-2026)
 - [x] P2 LVL-02 Pericia con chips (Bajo) — hecho (01-12-2026)
-- [ ] P2 LVL-04, LVL-05 (Bajo)
+- [x] P2 LVL-05 Antes → después siempre visible (Bajo) — hecho (Fase 3, 01-12-2026)
+- [x] P2 LVL-04 (Bajo) — hecho (06-12-2026): barra pegada abajo

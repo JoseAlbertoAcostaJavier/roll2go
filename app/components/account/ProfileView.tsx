@@ -1,17 +1,13 @@
 
 import Link from "next/link";
 import {
-  CalendarDays,
   Dices,
   Eye,
   Lock,
-  MapPin,
   Pencil,
   Sparkles,
-  UserRound,
   Swords,
   ChevronRight,
-  type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -196,24 +192,12 @@ export default function ProfileView({
                 className="mt-3 block h-0.5 w-12 rounded-full bg-brand"
               />
 
-              {/* Metadatos */}
-              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-                {p.pronouns && (
-                  <Meta icon={UserRound} label="Pronombres">
-                    {p.pronouns}
-                  </Meta>
-                )}
-
-                {p.location && (
-                  <Meta icon={MapPin} label="Ubicación">
-                    {p.location}
-                  </Meta>
-                )}
-
-                <Meta icon={CalendarDays} label="Miembro">
-                  Miembro desde {monthYear(p.memberSince)}
-                </Meta>
-              </ul>
+              {/* Metadatos con su etiqueta a la vista: los iconos solos se leían mal (auditoría UI/UX 30-11, PROF-03) */}
+              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                {p.pronouns && <Meta label="Pronombres">{p.pronouns}</Meta>}
+                {p.location && <Meta label="Ubicación">{p.location}</Meta>}
+                <Meta label="Miembro desde">{monthYear(p.memberSince)}</Meta>
+              </dl>
             </div>
 
             {/* Acciones */}
@@ -505,25 +489,12 @@ function AvatarRing({
 // Metadatos
 // -----------------------------------------------------------------------------
 
-function Meta({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-}) {
+function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="inline-flex items-center gap-1.5">
-      <Icon
-        size={14}
-        aria-hidden="true"
-        className="shrink-0 text-muted"
-      />
-      <span className="sr-only">{label}: </span>
-      <span>{children}</span>
-    </li>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="truncate text-sm font-semibold text-fg">{children}</dd>
+    </div>
   );
 }
 
@@ -635,17 +606,20 @@ function Summary({
 }) {
   const self = p.viewer === "self";
 
-  const featured =
+  const recent =
     p.characters?.filter((character) => character.status !== "npc").slice(0, 4) ??
     null;
+  // Destacados elegidos por el dueño (PROF-02); sin ellos, los recientes
+  const chosen = p.featured && p.featured.length > 0 ? p.featured : null;
+  const featured = chosen ?? recent;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      {/* Personajes recientes (los últimos que ha tocado) */}
+      {/* Destacados o, si no eligió ninguno, personajes recientes (los últimos que ha tocado) */}
       <section aria-labelledby="featured-title" className="min-w-0">
         <SectionHeading
           id="featured-title"
-          title="Personajes recientes"
+          title={chosen ? "Personajes destacados" : "Personajes recientes"}
           action={
             featured && featured.length > 0
               ? {
@@ -677,11 +651,21 @@ function Summary({
                 : undefined
             }
           />
+        ) : chosen ? (
+          <FeaturedGrid list={chosen} linked={self} />
         ) : (
-          <CharacterGrid
-            list={featured}
-            linked={self}
-          />
+          <>
+            <CharacterGrid
+              list={featured}
+              linked={self}
+            />
+            {self && (
+              <p className="mt-3 text-sm text-muted">
+                <Link href="/settings/profile#jugador" className="font-semibold text-brand-soft hover:underline">Elige tus destacados</Link>{" "}
+                para mostrar en grande hasta tres personajes.
+              </p>
+            )}
+          </>
         )}
       </section>
 
@@ -811,6 +795,48 @@ function FriendRow({ friend }: { friend: UserCard }) {
 // -----------------------------------------------------------------------------
 // Galería de personajes
 // -----------------------------------------------------------------------------
+
+/* Destacados: tarjetas altas con el retrato grande (3:4) y el nombre encima; sin retrato, el emblema de la clase. */
+function FeaturedGrid({ list, linked }: { list: ProfileCharacter[]; linked: boolean }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {list.map((c) => {
+        const card = (
+          <>
+            <span className="absolute inset-0 grid place-items-center bg-linear-to-br from-line/60 to-surface text-3xl font-bold text-muted">
+              {c.portraitUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.portraitUrl} alt="" loading="lazy" className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105" />
+              ) : c.classes[0]?.icon ? (
+                <MaskIcon src={classGlyphSrc(c.classes[0].icon)} size={72} className="opacity-50" />
+              ) : (
+                initialsOf(c.name)
+              )}
+            </span>
+            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/55 to-transparent px-3 pb-3 pt-10">
+              <span className="block truncate font-heading text-lg font-extrabold text-white">{c.name}</span>
+              <span className="block truncate text-sm text-white/80">
+                {[c.species, c.classes.map((k) => `${k.name}${k.level ? ` ${k.level}` : ""}`).join(" / ")].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </>
+        );
+        const shape = "group relative block aspect-[3/4] overflow-hidden rounded-xl border border-line bg-panel";
+        return (
+          <li key={c.id}>
+            {linked ? (
+              <Link href={`/characters/${c.id}`} className={`${shape} transition-colors hover:border-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft`}>
+                {card}
+              </Link>
+            ) : (
+              <div className={shape}>{card}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function CharacterGrid({
   list,

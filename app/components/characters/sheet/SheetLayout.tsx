@@ -97,7 +97,7 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
     {/* Contenedor de consulta (@container): las tres columnas dependen del ancho real de la ficha, no del de la ventana,
         para que con el asistente acoplado pase a dos columnas en vez de apretarse */}
     <div className="@container space-y-3 max-md:pb-16 print:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-[108rem]:pl-6 print:hidden">
         <Link href={header.backHref} className={`flex w-max items-center gap-1 text-sm text-muted hover:text-fg ${hitArea}`}>
           <ChevronLeft size={16} aria-hidden="true" /> Volver
         </Link>
@@ -114,7 +114,8 @@ export default function SheetLayout({ d, header, headerKey, characterId, isOwner
         <HpBox d={d} characterId={characterId} isOwner={isOwner} version={version} pools={pools} recoversOther={recoversOther} />
       </div>
 
-      <div className="grid animate-rise items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] @6xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
+      {/* `isolate` sin fondo: la cola del dragón (en CombatBox, z negativo) queda detrás de la caja y delante de la página */}
+      <div className="isolate grid animate-rise items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_14rem] @6xl:grid-cols-[minmax(0,1fr)_15rem]" style={{ animationDelay: "50ms" }}>
         <AbilityStrip d={d} show={show} />
         <CombatBox d={d} show={show} />
       </div>

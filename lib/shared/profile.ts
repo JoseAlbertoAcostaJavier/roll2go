@@ -68,6 +68,14 @@ export const BANNER_CUSTOM = "custom";
 export const bannerOf = (raw: unknown): ProfileBanner =>
   raw === BANNER_NONE || raw === BANNER_CUSTOM || (typeof raw === "string" && /^[a-f0-9]{24}$/.test(raw)) ? (raw as string) : BANNER_ROTATE;
 
+/** Personajes destacados que se pueden elegir como mucho. */
+export const MAX_FEATURED = 3;
+/** Ids de personajes destacados recibidos («id,id,id»): válidos, sin repetir y como mucho MAX_FEATURED. */
+export function featuredOf(raw: unknown): string[] {
+  if (typeof raw !== "string") return [];
+  return [...new Set(raw.split(",").map((s) => s.trim()).filter((s) => /^[a-f0-9]{24}$/.test(s)))].slice(0, MAX_FEATURED);
+}
+
 /* Encuadre de la portada: el punto de la imagen que queda a la vista (x, y en %) y el zoom. No recorta la imagen: se
    aplica con CSS (object-position + scale), así vale igual para retratos, imágenes propias y GIF animados (recortar
    un GIF en el navegador perdería la animación). */

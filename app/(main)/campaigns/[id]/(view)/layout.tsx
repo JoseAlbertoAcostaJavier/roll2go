@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, ChevronLeft, ScrollText, Settings, Table2, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ScrollText, Settings, Users } from "lucide-react";
 import SessionDate from "@/app/components/campaigns/SessionDate";
 import CampaignTabs from "@/app/components/campaigns/CampaignTabs";
 import CampaignHeaderFrame from "@/app/components/campaigns/CampaignHeaderFrame";
@@ -88,12 +88,8 @@ export default async function CampaignLayout({
                 <span>Mi ficha <span className="font-normal text-muted">· {header.myCharacter.name}</span></span>
               </Link>
             )}
-            {/* Acción propia de cada rol: el jugador va a su ficha, el DM a la tabla de todo el grupo */}
-            {isDm && header.characters > 0 && (
-              <Link href={`/campaigns/${id}/characters`} className={`${secondaryButtonSm} min-h-10`}>
-                <Table2 size={16} aria-hidden="true" /> Pantalla del DM
-              </Link>
-            )}
+            {/* La Pantalla del DM ya no se repite aquí: está en «El grupo» del Resumen y en la pestaña Personajes
+                (auditoría UI/UX 30-11, CAMP-04). «Mi ficha» solo sale si quien mira tiene un personaje en la campaña */}
             {isDm && (
               <Link href={`/campaigns/${id}/edit`} className={`${secondaryButtonSm} min-h-10`}>
                 <Settings size={14} aria-hidden="true" /> Ajustes

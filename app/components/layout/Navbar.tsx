@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -44,6 +44,13 @@ type NavSystemsItem = {
 };
 
 type NavItem = NavLinkItem | NavSystemsItem;
+
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+const isScrolled = () => window.scrollY > 8;
+const serverScrolled = () => false;
 
 // --------------------------------------------------
 // CONFIGURACIÓN DEL NAVBAR
@@ -97,6 +104,7 @@ export default function Navbar({
   unreadMessages?: number;
 }) {
   const pathname = usePathname() ?? "";
+  const scrolled = useSyncExternalStore(subscribeScroll, isScrolled, serverScrolled);
 
   // Guardamos la ruta en la que se abrió el menú.
   // Si la ruta cambia, el menú se cierra automáticamente.
@@ -190,8 +198,8 @@ export default function Navbar({
             aria-current={active ? "page" : undefined}
             className={`
               flex min-h-12 items-center gap-3
-              border-l-4 px-5 py-3
-              text-sm font-bold uppercase tracking-wide
+              rounded-md px-4 py-3
+              text-meta font-bold uppercase tracking-wide
               transition-colors duration-200
               focus-visible:outline-none
               focus-visible:ring-2
@@ -199,8 +207,8 @@ export default function Navbar({
               focus-visible:ring-brand-soft
               ${
                 active
-                  ? "border-brand bg-panel text-fg"
-                  : "border-transparent text-muted hover:bg-panel hover:text-fg"
+                  ? "text-fg"
+                  : "text-muted hover:text-fg"
               }
             `}
           >
@@ -211,6 +219,7 @@ export default function Navbar({
             />
 
             {item.label}
+            {active && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-brand" />}
           </Link>
         );
       }
@@ -234,8 +243,8 @@ export default function Navbar({
             focus-visible:ring-brand-soft
             ${
               active
-                ? "bg-panel/60 text-fg"
-                : "text-muted hover:bg-panel/40 hover:text-fg"
+                ? "text-fg"
+                : "text-muted hover:text-fg"
             }
           `}
         >
@@ -256,14 +265,14 @@ export default function Navbar({
           {/* Indicador de sección activa */}
           <span
             className={`
-              absolute inset-x-0 bottom-0 h-[3px]
+              absolute inset-x-3 bottom-0 h-[3px] rounded-t-full
               origin-center bg-brand
               transition-transform duration-300
               motion-reduce:transition-none
               ${
                 active
                   ? "scale-x-100"
-                  : "scale-x-0 group-hover:scale-x-100"
+                  : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100"
               }
             `}
             aria-hidden="true"
@@ -276,30 +285,34 @@ export default function Navbar({
   // RENDERIZADO
   // --------------------------------------------------
 
+  /* A partir de 1920 px el contenido de la barra se alinea con el contenedor de la página (max-w-app + px-5): el logo y el
+     texto de la portada comparten eje en monitores grandes (auditoría UI/UX 30-11, HOME-09). */
   return (
     <header
-      className="
-        relative z-50 isolate
-        flex h-16 w-full items-center justify-between
-        gap-2 border-b border-line
-        bg-surface px-3 text-fg
-        sm:px-4 lg:px-8
-      "
+      className={`
+        sticky top-0 z-50 isolate
+        flex h-16 w-full shrink-0 items-center justify-between
+        gap-1 border-b border-line
+        bg-panel px-2 text-fg uppercase transition-shadow duration-200 motion-reduce:transition-none
+        sm:gap-2 sm:px-5 lg:px-8
+        min-[120rem]:px-[calc((100%_-_var(--container-app))/2_+_1.25rem)]
+        ${scrolled ? "shadow-overlay" : "shadow-none"}
+      `}
     >
       {/* ==============================================
           IZQUIERDA: LOGO Y NAVEGACIÓN
       ============================================== */}
 
-      <div className="flex h-full min-w-0 items-center gap-2 nav:gap-5">
+      <div className="flex h-full min-w-0 items-center gap-2 nav:gap-8">
 
         {/* Botón menú móvil */}
         <button
           ref={menuButtonRef}
           type="button"
           className="
-            flex shrink-0 items-center justify-center
-            rounded-md p-2 text-muted
-            transition-colors hover:bg-panel hover:text-fg
+            flex size-11 shrink-0 items-center justify-center
+            rounded-md text-muted
+            transition-colors hover:text-fg
             focus-visible:outline-none
             focus-visible:ring-2 focus-visible:ring-brand-soft
             nav:hidden
@@ -317,7 +330,7 @@ export default function Navbar({
         {/* Logo */}
         <Link
           href="/"
-          className="flex shrink-0 items-center py-2"
+          className="flex min-h-11 shrink-0 items-center rounded-md py-2 nav:pr-2"
           aria-label="Roll2Go, ir a inicio"
           onClick={closeMenu}
         >
@@ -326,11 +339,11 @@ export default function Navbar({
             alt="Roll2Go"
             priority
             className="
-              h-auto w-28
+              h-auto w-20 min-[360px]:w-28
               transition-opacity duration-200
               hover:opacity-90
-              sm:w-36
-              2xl:w-44
+              sm:w-32
+              2xl:w-36
             "
           />
         </Link>
@@ -350,7 +363,7 @@ export default function Navbar({
 
       <div className="
         flex shrink-0 items-center
-        gap-2 py-2 sm:gap-4
+        gap-1 py-2 sm:gap-3
       ">
         {user ? (
           <>
@@ -359,7 +372,9 @@ export default function Navbar({
               <MessagesButton initialUnread={unreadMessages} />
               <NotificationBell initialUnread={unread} />
             </div>
-            <UserMenu user={user} />
+            <div className="ml-1 border-l border-line pl-2 sm:ml-2 sm:pl-4">
+              <UserMenu user={user} />
+            </div>
           </>
         ) : (
           <>
@@ -367,11 +382,11 @@ export default function Navbar({
             <Link
               href="/sign_in"
               className="
-                flex h-10 items-center gap-2
+                flex h-11 min-w-11 items-center justify-center gap-2
                 whitespace-nowrap rounded-md
-                px-2 text-sm font-medium
+                px-2 sm:px-3 text-meta font-bold tracking-wide
                 text-muted transition-colors
-                hover:bg-panel hover:text-fg
+                hover:text-fg
                 focus-visible:outline-none
                 focus-visible:ring-2 focus-visible:ring-brand-soft
               "
@@ -388,12 +403,12 @@ export default function Navbar({
             <Link
               href="/sign_up"
               className="
-                flex h-10 items-center justify-center
+                flex h-11 items-center justify-center
                 whitespace-nowrap rounded-md
-                border border-line-strong bg-panel px-3 sm:px-4
-                text-xs font-bold uppercase tracking-wider
-                text-fg transition-colors duration-200
-                hover:border-fg
+                border border-brand bg-brand px-3 sm:px-4
+                text-meta font-bold tracking-wide
+                text-white transition-colors duration-200
+                hover:border-brand-hover hover:bg-brand-hover
                 focus-visible:outline-none
                 focus-visible:ring-2 focus-visible:ring-brand-soft
                 focus-visible:ring-offset-2
@@ -434,10 +449,10 @@ export default function Navbar({
         aria-label="Menú principal móvil"
         aria-hidden={!menuOpen}
         className={`
-          absolute inset-x-0 top-full z-50
-          flex flex-col overflow-y-auto
-          border-b border-line
-          bg-overlay py-2
+          absolute inset-x-3 top-full z-50 mt-2 sm:inset-x-5
+          flex max-h-[calc(100dvh-5rem)] flex-col gap-1 overflow-y-auto overscroll-contain
+          rounded-xl border border-line
+          bg-panel p-2
           shadow-overlay
           transition-[opacity,transform,visibility]
           duration-200 ease-out

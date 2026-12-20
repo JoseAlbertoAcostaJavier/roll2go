@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AuthShell from "@/app/components/layout/AuthShell";
+import { AuthCentered } from "@/app/components/auth/AuthLayouts";
 import VerifyConfirm from "@/app/components/auth/VerifyConfirm";
 
 export const metadata: Metadata = { title: "Confirmar cuenta" };
@@ -11,8 +11,8 @@ export default async function ConfirmPage({
 }) {
   const { token } = await searchParams;
   return (
-    <AuthShell>
+    <AuthCentered>
       <VerifyConfirm token={typeof token === "string" ? token : ""} />
-    </AuthShell>
+    </AuthCentered>
   );
 }

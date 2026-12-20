@@ -2,43 +2,51 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronRight, LoaderCircle, TriangleAlert, X } from "lucide-react";
-import type { Inventory, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
-import { effectiveContainer } from "@/lib/rules/dnd2024/sheet/inventory";
-import { inventoryGroups, type InventoryGroup, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
-import AddItemDialog, { type NewItem } from "./AddItemDialog";
-import { NotesField, QuantityField } from "./InventoryFields";
-import { containerTitle, fmt, type InventoryActions } from "./InventoryTable";
+import { ChevronDown, LoaderCircle, Minus, TriangleAlert, X } from "lucide-react";
+import type { Coins, Inventory, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
+import { MAX_COINS, type InventoryOp } from "@/lib/rules/dnd2024/sheet/edits";
+import { effectiveContainer, inventoryWeights } from "@/lib/rules/dnd2024/sheet/inventory";
+import { draftEquip, draftMove, draftRemove, draftUpdate, inventoryDiff } from "@/lib/rules/dnd2024/sheet/inventoryDraft";
+import { inventoryGroups, loadLevel, splitInventory, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
+import { field, primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
+import { clampInt, NotesField, QuantityField } from "./InventoryFields";
+import { COINS, fmt, goldValue, LOAD_BAR, weightText } from "./InventoryTable";
+import { switchThumb, switchTrack } from "./statUi";
+import { setQuantitySteps, useQuantitySteps } from "./useQuantitySteps";
 
 const smallButton =
   "rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 const iconButton =
   "rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 
+const TABS = [{ id: "items", label: "Objetos" }, { id: "load", label: "Carga" }, { id: "coins", label: "Monedas" }] as const;
+
 type Props = {
   inv: Inventory;
   info: Record<string, ItemInfo>;
-  actions: InventoryActions;
-  systemId: string;
-  books: string[];
-  onAdd: (item: NewItem) => Promise<string | null>;
+  /** Capacidad de carga, en libras. */
+  capacity: number;
+  /** Envía los cambios; devuelve un mensaje de error o null. */
+  onSave: (ops: InventoryOp[]) => Promise<string | null>;
   onClose: () => void;
-  /** Mensaje de error del último guardado (vacío si no hay). */
-  error: string;
-  /** Hay cambios sin confirmar por el servidor. */
-  saving: boolean;
-  /** Botón que abrió el panel (capturado al pulsar); recibe el foco al cerrar. */
+  /** Botón que abrió la ventana (capturado al pulsar); recibe el foco al cerrar. */
   opener: HTMLElement | null;
 };
 
-// Panel «Gestionar inventario» (spec §4): a la derecha desde `sm` y a pantalla completa por debajo. Todo se guarda al
-// momento con la cola de envíos de la pestaña. Foco atrapado, Escape cierra y el foco vuelve al botón que lo abrió.
-export default function ManageInventory({ inv, info, actions, systemId, books, onAdd, onClose, error, saving, opener }: Props) {
+/* Ventana «Gestionar inventario», como «Equipment» de Roll20: objetos en tarjetas (equipar, quitar y desplegar), carga y
+   monedas. Nada se guarda hasta pulsar «Guardar»; «Cancelar» lo descarta. Foco atrapado y Escape cierra. */
+export default function ManageInventory({ inv, info, capacity, onSave, onClose, opener }: Props) {
   const uid = useId();
   const box = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [draft, setDraft] = useState(inv);
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("items");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const steps = useQuantitySteps();
+  const ops = inventoryDiff(inv, draft);
 
-  // Con el panel abierto, la página de detrás no se desplaza
+  // Con la ventana abierta, la página de detrás no se desplaza
   useEffect(() => {
     closeButton.current?.focus();
     const overflow = document.body.style.overflow;
@@ -56,57 +64,69 @@ export default function ManageInventory({ inv, info, actions, systemId, books, o
     };
   }, [opener]);
 
-  // Al mover o quitar, la fila (y con ella el foco) puede desaparecer: el foco se queda en el panel
-  const keepFocus = () =>
+  // Al quitar una fila desaparece con el foco: se queda en la ventana
+  function remove(id: string) {
+    setDraft((d) => draftRemove(d, id));
     requestAnimationFrame(() => {
       if (box.current && !box.current.contains(document.activeElement)) box.current.focus();
     });
-  const guarded: InventoryActions = {
-    ...actions,
-    move: (id, container) => {
-      actions.move(id, container);
-      keepFocus();
-    },
-    remove: (id) => {
-      actions.remove(id);
-      keepFocus();
-    },
-  };
+  }
+
+  async function save() {
+    if (ops.length === 0) return onClose();
+    setBusy(true);
+    setError("");
+    const message = await onSave(ops);
+    setBusy(false);
+    if (message) setError(message);
+    else onClose();
+  }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    // Lo que ya gastó el menú «Mover» o el diálogo de añadir (Escape, Tab) no es del panel
+    // Lo que ya gastó el menú «Mover» (Escape, Tab) no es de la ventana
     if (e.defaultPrevented) return;
     if (e.key === "Escape") {
       e.preventDefault();
-      // Al salir del campo que se está editando se guarda lo escrito
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      onClose();
+      if (!busy) onClose();
     } else if (e.key === "Tab" && box.current) {
-      if ((e.target as HTMLElement).closest('[role="dialog"]') !== box.current) return;
       const items = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), a[href]")];
       const [first, last] = [items[0], items[items.length - 1]];
-      if (document.activeElement === box.current) {
+      const at = document.activeElement;
+      if (at === box.current || (e.shiftKey ? at === first : at === last)) {
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
       }
     }
   }
 
-  const groups = inventoryGroups(inv.items, info, "todo", "");
-  const containers = groups.filter((g) => g.container).map((g) => ({ id: g.id, name: g.title }));
+  const { equipment, other } = splitInventory(draft.items, info);
+  const containers = draft.items.filter((l) => info[l.id]?.container).map((l) => ({ id: l.id, name: l.name }));
+  const list = (title: string, lines: InventoryItem[], empty: string) => (
+    <section aria-label={title}>
+      <h4 className="mb-2 text-sm font-semibold text-muted">{title}</h4>
+      {lines.length === 0 ? <p className="text-sm text-muted">{empty}</p> : (
+        <ul className="space-y-2">
+          {lines.map((l) => (
+            <Row
+              key={l.id} line={l} data={info[l.id]} where={effectiveContainer(l, draft.items, info)} containers={containers}
+              onEquip={(on) => setDraft((d) => draftEquip(d, info, l.id, on))}
+              onMove={(to) => setDraft((d) => draftMove(d, l.id, to))}
+              onUpdate={(p) => setDraft((d) => draftUpdate(d, l.id, p))}
+              onRemove={() => remove(l.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 
   // En `document.body`: un antepasado con `transform` (la animación de entrada de la ficha) haría que `fixed` se
   // colocara respecto a él y no a la ventana
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in justify-end bg-black/70 print:hidden"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/70 p-2 sm:p-4 print:hidden"
+      // Pulsar fuera cierra solo si no se pierde nada
+      onClick={(e) => e.target === e.currentTarget && ops.length === 0 && !busy && onClose()}
     >
       <div
         ref={box}
@@ -115,31 +135,50 @@ export default function ManageInventory({ inv, info, actions, systemId, books, o
         aria-labelledby={`${uid}-title`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="h-full w-full overflow-y-auto border-l border-line bg-panel outline-none sm:max-w-xl"
+        className="flex h-[52rem] max-h-full w-full max-w-3xl animate-pop flex-col rounded-xl border border-line bg-panel shadow-overlay outline-none"
       >
-        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-panel px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <h3 id={`${uid}-title`} className="min-w-0 flex-1 font-heading text-xl font-bold">Gestionar inventario</h3>
-          <button ref={closeButton} type="button" onClick={onClose} aria-label="Cerrar" className={iconButton}>
+          <button ref={closeButton} type="button" disabled={busy} onClick={onClose} aria-label="Cerrar" className={iconButton}>
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {(error || saving) && (
-          <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-sm sm:px-6">
-            {error && <p role="alert" className="min-w-0 flex-1 text-danger">{error}</p>}
-            {saving && (
-              <span className="ml-auto inline-flex items-center gap-1 text-muted" role="status">
-                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Guardando
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-6 p-4 sm:p-6">
-          <AddItemDialog systemId={systemId} books={books} onAdd={onAdd} />
-          {groups.map((g) => (
-            <Group key={g.id} group={g} info={info} items={inv.items} containers={containers} actions={guarded} />
+        <div className="flex gap-5 px-4 pt-3 sm:px-6" role="group" aria-label="Apartados">
+          {TABS.map((t) => (
+            <button
+              key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}
+              className={`border-b-2 pb-1.5 font-heading font-bold transition-colors ${tab === t.id ? "border-brand text-fg" : "border-line-strong text-muted hover:text-fg"}`}
+            >
+              {t.label}
+            </button>
           ))}
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
+          {tab === "items" && (
+            <>
+              <label className="flex cursor-pointer items-center gap-3 border-b border-line pb-4 text-sm">
+                <span className={switchTrack}>
+                  <input type="checkbox" className="peer sr-only" checked={steps} onChange={(e) => setQuantitySteps(e.target.checked)} />
+                  <span aria-hidden="true" className={switchThumb} />
+                </span>
+                Cambiar cantidades con − y + en la ficha
+              </label>
+              {list("Equipamiento", equipment, "Sin armas, armaduras, ropa ni mochilas.")}
+              <div className="border-t border-line pt-4">{list("Otras posesiones", other, "Sin otras posesiones.")}</div>
+            </>
+          )}
+          {tab === "load" && <Load inv={draft} info={info} capacity={capacity} />}
+          {tab === "coins" && <CoinFields coins={draft.coins} onChange={(coins) => setDraft((d) => ({ ...d, coins }))} />}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-3 sm:px-6">
+          {error && <p role="alert" className="mr-auto text-sm text-danger">{error}</p>}
+          <button type="button" disabled={busy} onClick={onClose} className={secondaryButton}>Cancelar</button>
+          <button type="button" disabled={busy} onClick={() => void save()} className={primaryButton}>
+            {busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />} Guardar
+          </button>
         </div>
       </div>
     </div>,
@@ -147,135 +186,122 @@ export default function ManageInventory({ inv, info, actions, systemId, books, o
   );
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
-function Group({ group: g, info, items, containers, actions }: {
-  group: InventoryGroup;
-  info: Record<string, ItemInfo>;
-  items: InventoryItem[];
-  containers: { id: string; name: string }[];
-  actions: InventoryActions;
-}) {
-  const uid = useId();
-  const [details, setDetails] = useState(false);
-  const c = g.container;
-  const capacity = c ? (c.capacity.weight !== null ? `${fmt(c.capacity.weight)} lb` : c.capacity.text) : null;
-  const loose = round2(g.lines.reduce((n, l) => n + (info[l.id]?.weight ?? 0) * l.quantity, 0));
-
-  return (
-    <section aria-labelledby={`${uid}-h`}>
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h4 id={`${uid}-h`} className="min-w-0 font-heading text-sm font-bold text-fg">
-          {c ? containerTitle(g) : `${g.title} (${g.lines.length}) — ${fmt(loose)} lb`}
-        </h4>
-        {c?.over && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-soft">
-            <TriangleAlert size={14} aria-hidden="true" /> Sobrecargado
-          </span>
-        )}
-        {c && (
-          <button
-            type="button"
-            aria-expanded={details}
-            aria-controls={`${uid}-details`}
-            onClick={() => setDetails((d) => !d)}
-            className={`${smallButton} ml-auto inline-flex items-center gap-1`}
-          >
-            {details ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
-            Detalles del contenedor
-          </button>
-        )}
-      </div>
-
-      {c && details && (
-        <div id={`${uid}-details`} className="mb-2 space-y-2 rounded-md border border-line bg-surface p-3 text-sm">
-          <p><span className="font-semibold">Capacidad:</span> {capacity ?? "Sin límite"}</p>
-          {info[c.line.id]?.container?.weightless && <p className="text-muted">No cuenta para el peso cargado</p>}
-          <button type="button" onClick={() => actions.remove(c.line.id)} className={smallButton}>Quitar contenedor</button>
-        </div>
-      )}
-
-      {g.lines.length === 0 ? (
-        <p className="text-sm text-muted">Sin objetos.</p>
-      ) : (
-        <ul className="divide-y divide-line rounded-md border border-line">
-          {g.lines.map((l) => (
-            <Row
-              key={l.id}
-              line={l}
-              data={info[l.id]}
-              where={effectiveContainer(l, items, info)}
-              containers={containers}
-              actions={actions}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function Row({ line: l, data, where, containers, actions }: {
+function Row({ line: l, data, where, containers, onEquip, onMove, onUpdate, onRemove }: {
   line: InventoryItem;
   data: ItemInfo | undefined;
   where: string | null;
   containers: { id: string; name: string }[];
-  actions: InventoryActions;
+  onEquip: (on: boolean) => void;
+  onMove: (to: string | null) => void;
+  onUpdate: (p: { quantity?: number; notes?: string }) => void;
+  onRemove: () => void;
 }) {
   const uid = useId();
-  const [expanded, setExpanded] = useState(false);
-  const equippable = where === null && !!data?.equippable;
-  // «Mover»: no en los contenedores ni si no hay contenedores; el destino no incluye donde ya está
-  const targets: { id: string | null; name: string }[] = [
-    ...(where !== null ? [{ id: null, name: "Equipo" }] : []),
+  const [open, setOpen] = useState(false);
+  const equippable = data ? data.equippable : !!l.equipment;
+  // «Mover»: no en los contenedores; el destino no incluye donde ya está
+  const targets: { id: string | null; name: string }[] = data?.container ? [] : [
+    ...(where !== null ? [{ id: null, name: "Fuera del contenedor" }] : []),
     ...containers.filter((x) => x.id !== where && x.id !== l.id),
   ];
-  // Una línea recién añadida, sin sus datos todavía, no se mueve hasta saber si es un contenedor
-  const movable = !!data && !data.container && containers.length > 0 && targets.length > 0;
-
+  const inside = containers.find((x) => x.id === where)?.name;
   return (
-    <li className="px-3 py-2">
-      <div className="flex items-center gap-2">
-        <span className="flex w-5 shrink-0 justify-center">
-          {equippable && (
-            // Casilla de 16 px con zona pulsable de 24 × 32 px (la etiqueta la reenvía a la casilla)
-            <label className="relative inline-flex h-4 w-4 after:absolute after:left-1/2 after:top-1/2 after:h-8 after:w-6 after:-translate-x-1/2 after:-translate-y-1/2">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-brand"
-                checked={l.equipped}
-                aria-label={`Equipar ${l.name}`}
-                onChange={(e) => actions.equip(l.id, e.target.checked)}
-              />
-            </label>
-          )}
-        </span>
-        <span className="min-w-0 flex-1 wrap-break-word text-sm font-semibold">
+    <li className="rounded-md border border-line bg-surface/40">
+      <div className="flex min-h-14 items-center gap-3 px-3 py-2 sm:px-4">
+        <span className="min-w-0 flex-1 wrap-break-word font-semibold">
           {l.name}
-          {l.quantity > 1 && <span className="ml-1 font-normal text-muted">×{l.quantity}</span>}
+          {l.quantity !== 1 && <span className="ml-1.5 text-sm font-normal text-muted">×{l.quantity}</span>}
+          {inside && <span className="block text-xs font-normal text-muted">En {inside}</span>}
         </span>
-        {movable && <MoveMenu name={l.name} targets={targets} onMove={(to) => actions.move(l.id, to)} />}
+        {equippable && (
+          <label className="relative flex cursor-pointer items-center gap-2 text-sm font-semibold after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']">
+            <span className="max-sm:sr-only">Equipado</span>
+            <span className={switchTrack}>
+              <input type="checkbox" className="peer sr-only" checked={l.equipped} aria-label={`Equipar ${l.name}`} onChange={(e) => onEquip(e.target.checked)} />
+              <span aria-hidden="true" className={switchThumb} />
+            </span>
+          </label>
+        )}
         <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={`${uid}-more`}
-          aria-label={`${expanded ? "Plegar" : "Desplegar"} ${l.name}`}
-          onClick={() => setExpanded((x) => !x)}
-          className={iconButton}
+          type="button" aria-label={`Quitar ${l.name}`} title="Quitar" onClick={onRemove}
+          className="relative grid size-6 shrink-0 place-items-center rounded-full border border-danger text-danger transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-danger/15"
         >
-          {expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+          <Minus size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button" aria-expanded={open} aria-controls={`${uid}-more`} aria-label={`${open ? "Plegar" : "Desplegar"} ${l.name}`}
+          onClick={() => setOpen((x) => !x)} className={iconButton}
+        >
+          <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       </div>
-      {expanded && (
-        <div id={`${uid}-more`} className="mt-2 flex flex-wrap items-center gap-2 pl-7">
-          <QuantityField label={`Cantidad de ${l.name}`} value={l.quantity} onCommit={(v) => actions.quantity(l.id, v)} />
-          <div className="min-w-40 flex-1">
-            <NotesField label={`Notas de ${l.name}`} value={l.notes} onCommit={(v) => actions.notes(l.id, v)} />
-          </div>
-          <button type="button" aria-label={`Quitar ${l.name}`} onClick={() => actions.remove(l.id)} className={smallButton}>Quitar</button>
+      {open && (
+        <div id={`${uid}-more`} className="flex flex-wrap items-end gap-3 border-t border-line px-3 py-3 text-xs font-semibold text-muted sm:px-4">
+          <div><span className="mb-1 block">Cantidad</span><QuantityField label={`Cantidad de ${l.name}`} value={l.quantity} onCommit={(quantity) => onUpdate({ quantity })} /></div>
+          <div className="min-w-40 flex-1"><span className="mb-1 block">Notas</span><NotesField label={`Notas de ${l.name}`} value={l.notes} onCommit={(notes) => onUpdate({ notes })} /></div>
+          {targets.length > 0 && <MoveMenu name={l.name} targets={targets} onMove={onMove} />}
         </div>
       )}
     </li>
+  );
+}
+
+function Load({ inv, info, capacity }: { inv: Inventory; info: Record<string, ItemInfo>; capacity: number }) {
+  const { carried } = inventoryWeights(inv.items, info);
+  const load = loadLevel(carried, capacity);
+  const groups = inventoryGroups(inv.items, info).filter((g) => g.container);
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <p className="font-semibold">Peso total: {weightText(carried)} <span className="font-normal text-muted">de {weightText(capacity)}</span></p>
+        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface">
+          <div className={`h-full rounded-full ${LOAD_BAR[load.tone]}`} style={{ width: `${load.ratio * 100}%` }} />
+        </div>
+        {load.tone === "over" && <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-soft"><TriangleAlert size={14} aria-hidden="true" /> Supera la capacidad de carga</p>}
+      </div>
+      {groups.length > 0 && (
+        <section aria-label="Contenedores">
+          <h4 className="mb-2 text-sm font-semibold text-muted">Contenedores</h4>
+          <ul className="space-y-2">
+            {groups.map(({ id, title, lines, container }) => {
+              const c = container!;
+              return (
+                <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-surface/40 px-3 py-3 text-sm sm:px-4">
+                  <span className="min-w-0 flex-1 font-semibold">
+                    {title}
+                    <span className="block text-xs font-normal text-muted">
+                      {lines.length === 1 ? "1 objeto" : `${lines.length} objetos`}{c.capacity.weightless && " · El contenido no pesa"}
+                    </span>
+                  </span>
+                  <span className={c.over ? "font-semibold text-brand-soft" : "text-muted"}>
+                    {c.capacity.weight !== null ? `${fmt(c.weight)}/${fmt(c.capacity.weight)} lb` : `${fmt(c.weight)} lb${c.capacity.text ? ` (${c.capacity.text})` : ""}`}
+                    {c.over && " · Sobrecargado"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function CoinFields({ coins, onChange }: { coins: Coins; onChange: (c: Coins) => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {COINS.map(({ key, label }) => (
+          <label key={key} className="text-sm font-semibold text-muted">{label}
+            <input
+              type="number" inputMode="numeric" min={0} max={MAX_COINS} value={coins[key]} onFocus={(e) => e.target.select()}
+              onChange={(e) => onChange({ ...coins, [key]: clampInt(e.target.value, MAX_COINS, 0) })} className={`${field} mt-1 text-center`}
+            />
+          </label>
+        ))}
+      </div>
+      <p className="text-sm text-muted">En total: {fmt(goldValue(coins))} po</p>
+    </div>
   );
 }
 

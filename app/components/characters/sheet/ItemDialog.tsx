@@ -7,6 +7,7 @@ import { MAX_QUANTITY } from "@/lib/rules/dnd2024/sheet/edits";
 import { splitItemStats, type ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
 import { iconSrc } from "@/lib/utils/icons";
 import { MoveMenu } from "./ManageInventory";
+import { Dist } from "@/app/components/ui/DistanceUnit";
 import StatDialog from "./StatDialog";
 
 // Iconos a todo color (con su propio fondo), de /public: se pintan con <img>, no con MaskIcon
@@ -23,7 +24,7 @@ export type ItemOwnerControls = {
 };
 
 const stepButton =
-  "flex h-8 w-8 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-fg disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
+  "flex h-11 w-11 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-brand hover:text-fg disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 const smallButton =
   "rounded-md border border-line px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft";
 
@@ -57,9 +58,9 @@ export default function ItemDialog({ details, description, onClose, opener, owne
         {[details.subtitle, details.location].filter(Boolean).join(" · ")}
       </p>
       {stats.length > 0 && (
-        <dl className={`mb-4 grid gap-2 ${STAT_COLS[stats.length]}`}>
+        <dl className={`detail-facts ${STAT_COLS[stats.length]}`}>
           {stats.map((r) => (
-            <div key={r.label} className="min-w-0 rounded-lg border border-line bg-surface/80 px-3 py-2">
+            <div key={r.label} className="min-w-0">
               <dt className="text-xs font-semibold text-muted">{r.label}</dt>
               <dd className="mt-0.5 flex min-w-0 items-center gap-1.5 font-heading text-base font-bold text-fg wrap-break-word">
                 {r.icon && <MaskIcon src={iconSrc("damageType", r.icon)} size={16} className="shrink-0 text-brand-soft" />}
@@ -70,7 +71,7 @@ export default function ItemDialog({ details, description, onClose, opener, owne
         </dl>
       )}
       {rows.length > 0 && (
-        <dl className="mb-4 space-y-1 text-sm">
+        <dl className="detail-rows">
           {rows.map((r) => (
             <div key={r.label} className="flex flex-wrap gap-x-2">
               <dt className="font-bold">{r.label}:</dt>
@@ -87,12 +88,12 @@ export default function ItemDialog({ details, description, onClose, opener, owne
         : <p className="text-sm text-muted">Sin descripción.</p>}
 
       {details.mastery && (
-        <section className="mt-4 rounded-lg border border-brand/40 bg-brand/5 p-3 text-sm">
+        <section className="mt-6 border-t border-line pt-5 text-base">
           <h4 className="mb-1 flex items-center gap-1.5 font-bold">
             <Star size={14} aria-hidden="true" className="fill-brand-soft text-brand-soft" />
             Maestría: {details.mastery.name}
           </h4>
-          <p className="text-muted">{details.mastery.text}</p>
+          <p className="text-muted"><Dist>{details.mastery.text}</Dist></p>
         </section>
       )}
 

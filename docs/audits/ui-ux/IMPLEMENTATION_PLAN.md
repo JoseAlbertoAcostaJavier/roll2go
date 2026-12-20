@@ -24,6 +24,51 @@ Implementada salvo 0.8. Verificación: 1843 tests pasan, `tsc` y ESLint limpios,
 | 0.11 | ✅ | El H1 contiene solo el nombre; el pronombre sigue al lado con «Pronombres:» para lectores. |
 | 0.12 | ✅ | Menú Sistemas: D&D 5.5 primero y «Todos los sistemas» al final; diálogo de nuevo personaje con D&D 5.5 primero. |
 
+## Últimos pendientes de las secciones (06-12-2026)
+
+Pedida por el usuario: cerrar lo que quedaba en el plan y en las secciones. Verificación: 1872 tests, `tsc` y ESLint limpios. Comprobado en el navegador con la cuenta de prueba, sin errores de consola: sistema a 1440, Inicio a 2560, lista y fichas de personaje, subida de nivel, diario («⋯» → «Borrar entrada»), cabecera de campaña sin «Pantalla del DM», perfil, Ajustes (columna de 720 px), chip del creador a 390 («… · PG 10 · CA 9») y asistente (contexto en una línea y etiqueta «Historial») ([ficha](screenshots/character-sheet/after-p4-sheet-1440.png), [asistente](screenshots/assistant/after-p4-compact-tooltip-1440.png), [diario](screenshots/campaigns/after-p4-log-menu-1440.png)). De paso se corrigió una clave duplicada en Competencias (`ProficienciesBox`): dos herramientas con el mismo nombre en español («Herramientas de ladrón») salían dos veces.
+
+| Pendiente | Estado | Resultado |
+|---|---|---|
+| Widget de sesión (HOME-03) | ✅ | Sin campaña preseleccionada: «Elige campaña…» y el botón desactivado hasta elegir. |
+| Portada pública (HOME-04) | ✅ | La sección editorial usa otra ilustración (bardo) para no repetir la del sistema. |
+| D&D 5.5 destacado (HOME-05) | ✅ | Tarjeta grande «Disponible» con «Crear personaje» y «Explorar las reglas»; los demás, en un carrusel «En desarrollo» atenuado. |
+| Nombres duplicados (HOME-08) | ✅ | El logotipo es decorativo y el nombre va una vez en `sr-only`. |
+| Eje a 2560 (HOME-09) | ✅ | Desde 1920 px el contenido de la barra se alinea con `max-w-app`: logo y título de la portada en x = 652 a 2560 px. |
+| Registro (AUTH-04, AUTH-05) | ✅ | Sin «Repite la contraseña» (el ojo deja comprobarla; el servidor sigue aceptándola); hueco de la ayuda solo cuando es de dos líneas. |
+| Portada del sistema (COMP-05) | ✅ | Dos bloques: «Jugar» (Crear personaje como acción principal, Mis personajes, Campañas) y «Compendio» (solo lo disponible y «Más secciones en desarrollo») ([captura](screenshots/compendium/after-p4-system-1440.png)). |
+| «Sin campaña» (CHAR-06) | ✅ | La tarjeta solo nombra la campaña cuando la hay. |
+| Resumen del creador (CRE-07) | ✅ | Ya era fijo en escritorio y plegable en móvil; ahora el chip móvil enseña «Nombre · PG · CA» y el resumen lista habilidades y equipo elegidos. |
+| Barra de la subida de nivel (LVL-04) | ✅ | Pegada abajo, como en el creador. |
+| Inspiración e Iniciativa (SHEET-07) | ✅ | Inspiración es un interruptor (`role="switch"`, riel que se enciende); Iniciativa, una fila con el número en su caja como Velocidad. |
+| Acciones de una línea (SHEET-08) | ✅ | Rasgos a una línea (el texto completo en su ficha); las acciones de objetos, juntas en una fila «Acciones de objetos (n)» plegada; al imprimir salen completas. |
+| Trazo rojo de las cajas (SHEET-09) | ✅ | `boxTitle` sin trazo; sigue en catálogo y BBCode (DESIGN.md). |
+| Pantalla del DM duplicada (CAMP-04) | ✅ | Fuera de la cabecera: queda en «El grupo» y en la pestaña Personajes. «Mi ficha» solo si quien mira tiene personaje. |
+| Borrar en el diario (CAMP-09) | ✅ | «Borrar» dentro de un menú «⋯» (`LogEntryMenu`, con confirmación); filtro con `chip`/`chipActive`. |
+| Metadatos del perfil (PROF-03) | ✅ | Fila con etiquetas visibles: Pronombres · Ubicación · Miembro desde. |
+| Contenedor de Ajustes (SET-03) | ✅ | `max-w-app` con el apartado en una columna de 720 px. |
+| Contexto del asistente (ASIS-07) | ✅ | En modo ficha arranca en una línea que se despliega («Detalles»). |
+| Conversación recuperada (ASIS-10) | ✅ | Una vez por conversación y pestaña (`sessionStorage`), como separador en el hilo con «Empezar de cero», no encima del campo de texto. |
+| Iconos de la cabecera del asistente (ASIS-11) | ✅ | Etiqueta visible al pasar el ratón o con el teclado. |
+| Sin tocar | — | HOME-01 (descartado), HOME-07 y ASIS-13 (el asistente sigue flotante, preferencia del usuario), SOC-01 (en espera). |
+
+## Estado de la Fase 3 (01-12-2026)
+
+| Mejora | Estado | Resultado |
+|---|---|---|
+| Descubrimiento «Buscan grupo» (SOC-01) | ⏸ en espera | El usuario lo replantea como buscador de campañas y marketplace de libros (con libros creados por los jugadores); se definirá con sus imágenes. No se ha tocado código. |
+| Destacados y portada del perfil (PROF-01, PROF-02) | ✅ | PROF-01 ya estaba resuelto (encuadre con punto focal y zoom, ancho común `max-w-app`). Destacados: hasta 3 en Ajustes › Perfil de jugador, en orden; el perfil los muestra en tarjetas 3:4 con el retrato grande ([perfil](screenshots/profile/after-1440x900-featured.png), [ajustes](screenshots/settings/after-1440x900-featured-picker.png)). Validación en servidor (suyos y no PNJ) y tests. |
+| Mensajes y notificaciones (SOC-03, SOC-05) | ✅ | Mensajes sin pie y sin desplazamiento de página (`scrollHeight − innerHeight` = 0) ([captura](screenshots/social/after-1440x900-messages.png)); Notificaciones con «Configurar avisos» (el ancho de lectura ya era común). |
+| Menciones en el foro (CAMP-10) | ✅ | «@anneta» como enlace al perfil con aspecto de chip ([captura](screenshots/campaigns/after-1440x900-forum-mention.png)); `lib/utils/mentions.ts` con 4 tests (no confunde correos). |
+| Demo de dados (HOME-06) | ✅ | Una sola tarjeta; resultado sobre la silueta del dado con giro breve (fundido con movimiento reducido) ([captura](screenshots/home/after-1440x900-dice-demo.png)). |
+| Retratos por defecto (CHAR-04) | ✅ | El usuario añadió las ilustraciones (`public/assets/default-portraits/<especie>/`) y el catálogo (`lib/shared/defaultPortraits.ts`, `loadPortraitCatalog`) para elegirlas en el creador y en la edición. Desde el 06-12-2026 también sirven de portada del perfil (`HAS_PORTRAIT`). |
+| Antes → después en la subida de nivel (LVL-05) | ✅ | Tabla siempre visible: nivel, PG (dado y media hasta elegir), competencia y espacios de conjuro («1.º 2 → 1.º 3», pacto) ([captura](screenshots/level-up/after-1440x900-before-after.png)). LVL-02 ya estaba hecho. |
+| Enlace a «Bloqueados» (SOC-04) | ✅ | «Gestionar bloqueados» en Ajustes › Privacidad abre la lista en Mi círculo ([captura](screenshots/social/after-1440x900-blocked.png)). |
+| «Guardar cambios» sin cambios (SET-01) | ✅ | Neutro y con el texto «Sin cambios». |
+| Pista de desplazamiento (CAMP-08, tabla del mago) | ✅ | `ScrollFade` en las tablas de clase y subclase ([mago a 390](screenshots/compendium/after-390x844-mago-table-fade.png)); las pestañas de campaña ya lo tenían y ahora comparten el hook. |
+
+Verificación: 1864 tests, `tsc` y `lint` limpios; comprobado en el navegador con la cuenta de prueba (los destacados elegidos para la captura se quitaron después).
+
 ## Tanda de pendientes (01-12-2026)
 
 Pedida por el usuario tras la Fase 2. Verificación: 1855 tests, `tsc` y ESLint limpios, navegador a 390, 1024, 1440 y 2560.

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { ChevronsUp } from "lucide-react";
 import type { ClassData, Ref } from "@/lib/rules/types";
 import { classTableRows } from "@/lib/rules/dnd2024/catalog/classTable";
+import ScrollFade from "@/app/components/ui/ScrollFade";
 
 // Las columnas de espacios de conjuro (`slots-1`…`slots-9`) van bajo un mismo encabezado y con el número de nivel como título
 const SLOT_COLUMN = /^slots-(\d)$/;
@@ -21,7 +22,7 @@ export default function ClassTable({ data, featureName, renderFeature, currentLe
   const label = (c: (typeof columns)[number]) => (c.id && SLOT_COLUMN.exec(c.id)?.[1]) ?? c.label;
   const featuresAt = (level: number) => data.features.filter((f) => f.level === level);
   return (
-    <div data-class-table className={`overflow-auto rounded-md border border-line ${className}`}>
+    <ScrollFade data-class-table className={`overflow-auto rounded-md border border-line ${className}`}>
       <table className="w-full text-left">
         <thead className="sticky top-0 z-10 bg-panel text-muted">
           {slots > 0 && (
@@ -68,6 +69,6 @@ export default function ClassTable({ data, featureName, renderFeature, currentLe
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollFade>
   );
 }

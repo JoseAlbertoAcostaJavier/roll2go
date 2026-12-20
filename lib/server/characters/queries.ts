@@ -15,6 +15,7 @@ import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
 import type { ClassData, SpeciesData } from "@/lib/rules/types";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 type LoadedCharacter = NonNullable<Awaited<ReturnType<typeof loadCharacterFor>>>["character"];
 
@@ -60,7 +61,7 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
 
   const [characters, statuses, books] = await Promise.all([
     Character.find(filter)
-      .select("name systemId status campaign campaignStatus portraitId updatedAt sheet.species sheet.lineage sheet.classes sheet.classesSummary")
+      .select("name systemId status campaign campaignStatus portraitId presetPortrait updatedAt sheet.species sheet.lineage sheet.classes sheet.classesSummary")
       .sort(sort === "name" ? { name: 1 } : { updatedAt: -1 })
       .collation({ locale: "es", strength: 2 })
       .limit(100)
@@ -90,7 +91,7 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
     return {
       id: String(c._id),
       name: c.name,
-      portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+      portraitUrl: characterPortraitUrl(c),
       species: s.species?.name ? speciesLabel(s.species.name, s.lineage?.name) : "",
       classes,
       canLevelUp: level >= 1 && level < MAX_LEVEL,

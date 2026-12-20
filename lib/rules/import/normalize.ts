@@ -10,7 +10,7 @@ import type {
 } from "../types";
 import { normalizeName, validateEntryData } from "../schemas";
 import { activationFor } from "./activation";
-import { entriesToBbcode } from "./toBbcode";
+import { entriesToBbcode, inlineTags } from "./toBbcode";
 import { ABILITY_NAMES, CHOICE_LABELS, FEAT_CATEGORIES, proficiencyName, skillName, toolName } from "../dnd2024/sheet/labels";
 import { spellComponents, spellDuration, spellRange, spellTags, spellTime } from "../dnd2024/spells/spellText";
 import { spellcastingMode } from "../dnd2024/spells/spellcastingModes";
@@ -776,7 +776,47 @@ const defenseList = (v: unknown, field: string): string[] => asArr(v).flatMap((x
   if (typeof x.special === "string") return [x.special];
   return defenseList(x[field], field);
 });
-const monsterBlocks = (v: unknown) => asArr(v).flatMap((b) => (isObj(b) ? [{ name: str(b.name), text: entriesToBbcode(asArr(b.entries)) }] : []));
+const monsterBlocks = (v: unknown) => asArr(v).flatMap((b) => (isObj(b) ? [{ name: inlineTags(str(b.name)), text: entriesToBbcode(asArr(b.entries)) }] : []));
+
+// Usos de los conjuros de una criatura: «2e» (2 de cada uno) → «2/día cada uno»
+const PER_REST: Record<string, string> = { daily: "día", rest: "descanso", restLong: "descanso largo" };
+const spellNames = (v: unknown) => asArr(v).map((s) => inlineTags(isObj(s) ? str(s.entry) : str(s))).filter(Boolean).join(", ");
+
+/** Bloques «Spellcasting» de una criatura que van en la sección `where` (`displayAs`; sin él, los rasgos). */
+const spellBlocks = (raw: Rec, where: string) => asArr(raw.spellcasting).flatMap((s) => {
+  if (!isObj(s) || (str(s.displayAs) || "trait") !== where) return [];
+  const hidden = asArr(s.hidden);
+  const lines: string[] = [];
+  const add = (label: string, spells: unknown) => {
+    const names = spellNames(spells);
+    if (names) lines.push(`[*][b]${label}:[/b] ${names}`);
+  };
+  if (!hidden.includes("will")) add("A voluntad", s.will);
+  for (const [field, label] of Object.entries(PER_REST)) {
+    if (hidden.includes(field) || !isObj(s[field])) continue;
+    const uses = Object.entries(s[field]).sort((a, b) => parseInt(b[0]) - parseInt(a[0]));
+    for (const [n, spells] of uses) add(`${parseInt(n)}/${label}${n.endsWith("e") ? " cada uno" : ""}`, spells);
+  }
+  if (!hidden.includes("spells") && isObj(s.spells)) {
+    for (const [level, v] of Object.entries(s.spells)) {
+      if (!isObj(v)) continue;
+      const slots = typeof v.slots === "number" ? ` (${v.slots} ${v.slots === 1 ? "espacio" : "espacios"})` : "";
+      add(level === "0" ? "Trucos" : `Nivel ${level}${slots}`, v.spells);
+    }
+  }
+  const text = [entriesToBbcode(asArr(s.headerEntries)), lines.length ? `[list]\n${lines.join("\n")}\n[/list]` : "", entriesToBbcode(asArr(s.footerEntries))].filter(Boolean).join("\n\n");
+  return [{ name: inlineTags(str(s.name)), text }];
+});
+
+// Bonificador de iniciativa: Destreza más la competencia las veces que diga el perfil (2024)
+function monsterInitiative(raw: Rec, cr: string): number {
+  if (typeof raw.initiative === "number") return raw.initiative;
+  const init = isObj(raw.initiative) ? raw.initiative : {};
+  if (typeof init.initiative === "number") return init.initiative;
+  const times = typeof init.proficiency === "number" ? init.proficiency : 0;
+  const dex = typeof raw.dex === "number" ? Math.floor((raw.dex - 10) / 2) : 0;
+  return dex + times * Math.max(2, Math.ceil((Number(cr) || 0) / 4) + 1);
+}
 const stringMap = (v: unknown) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === "string")) as Record<string, string> : {});
 
 export function normalizeMonster(raw: Rec): NormalizedEntry {
@@ -788,6 +828,7 @@ export function normalizeMonster(raw: Rec): NormalizedEntry {
     return isObj(v) && typeof v.number === "number" ? [[k, v.number]] : [];
   }));
   const score = (a: string) => (typeof raw[a] === "number" ? (raw[a] as number) : 0);
+  const cr = isObj(raw.cr) ? str(raw.cr.cr) : str(raw.cr);
   const data: EntryData["monster"] = {
     size: asArr(raw.size).map(str),
     type: isObj(type.type) ? asArr(type.type.choose).map(str).join("/") : str(type.type),
@@ -804,16 +845,18 @@ export function normalizeMonster(raw: Rec): NormalizedEntry {
     senses: asArr(raw.senses).map(str),
     passive: typeof raw.passive === "number" ? raw.passive : 0,
     languages: asArr(raw.languages).map(str),
-    cr: isObj(raw.cr) ? str(raw.cr.cr) : str(raw.cr),
+    cr,
+    initiative: monsterInitiative(raw, cr),
+    gear: asArr(raw.gear).map((g) => stripSource(isObj(g) ? str(g.item) : str(g))).filter(Boolean),
     resist: defenseList(raw.resist, "resist"),
     immune: defenseList(raw.immune, "immune"),
     vulnerable: defenseList(raw.vulnerable, "vulnerable"),
     conditionImmune: defenseList(raw.conditionImmune, "conditionImmune"),
-    traits: monsterBlocks(raw.trait),
-    actions: monsterBlocks(raw.action),
-    bonus: monsterBlocks(raw.bonus),
-    reactions: monsterBlocks(raw.reaction),
-    legendary: monsterBlocks(raw.legendary),
+    traits: [...monsterBlocks(raw.trait), ...spellBlocks(raw, "trait")],
+    actions: [...monsterBlocks(raw.action), ...spellBlocks(raw, "action")],
+    bonus: [...monsterBlocks(raw.bonus), ...spellBlocks(raw, "bonus")],
+    reactions: [...monsterBlocks(raw.reaction), ...spellBlocks(raw, "reaction")],
+    legendary: [...monsterBlocks(raw.legendary), ...spellBlocks(raw, "legendary")],
     environment: asArr(raw.environment).map(str),
   };
   return entry<"monster">(header("monster", raw, keyOf("monster", str(raw.name), str(raw.source))), data);

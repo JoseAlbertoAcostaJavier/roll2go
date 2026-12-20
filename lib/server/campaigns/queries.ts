@@ -18,6 +18,7 @@ import { system as rpgSystems } from "@/lib/utils/systems";
 import { escapeRegex } from "@/lib/utils/utils";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
 import type { MyCampaignCharacter } from "@/lib/shared/campaignViews";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 type AccessCampaign = Awaited<ReturnType<typeof getCampaignAccess>>["campaign"];
 
@@ -73,7 +74,7 @@ export async function listMyCampaigns(userId: string, { q, owner, status, sort, 
   const dmIds = campaigns.filter((c) => String(c.owner) === userId).map((c) => c._id);
   const [myCharacters, pending] = await Promise.all([
     Character.find({ owner: userId, campaign: { $in: ids } })
-      .select("name campaign campaignStatus portraitId sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
+      .select("name campaign campaignStatus portraitId presetPortrait sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
       .sort({ createdAt: 1 })
       .lean(),
     dmIds.length
@@ -93,7 +94,7 @@ export async function listMyCampaigns(userId: string, { q, owner, status, sort, 
       id: String(ch._id),
       name: ch.name,
       summary: summaryOf(ch.sheet ?? {}),
-      portraitUrl: ch.portraitId ? `/api/images/${ch.portraitId}` : null,
+      portraitUrl: characterPortraitUrl(ch),
       pending: ch.campaignStatus === "pending",
     });
   }
@@ -210,7 +211,7 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, 
   // Grupo: personajes aprobados, los del que mira primero
   const party = (
     await Character.find({ campaign: campaign._id, campaignStatus: { $ne: "pending" } })
-      .select("name owner portraitId sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
+      .select("name owner portraitId presetPortrait sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
       .sort({ createdAt: 1 })
       .lean()
   ) ?? [];
@@ -220,7 +221,7 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, 
       name: c.name as string,
       summary: summaryOf(c.sheet ?? {}),
       level: classesOf(c.sheet ?? {}).reduce((sum, k) => sum + (k.level ?? 0), 0),
-      portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+      portraitUrl: characterPortraitUrl(c),
       player: cards.get(String(c.owner))?.displayName ?? null,
       isOwn: userId ? String(c.owner) === userId : false,
     }))
@@ -262,7 +263,7 @@ export async function listCampaignCharacters(campaign: AccessCampaign, userId: s
 
   const visible = isDm ? {} : { $or: [{ campaignStatus: { $ne: "pending" } }, { owner: userId }] };
   const found = await Character.find({ campaign: campaign._id, ...visible })
-    .select("name owner status portraitId campaignStatus sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
+    .select("name owner status portraitId presetPortrait campaignStatus sheet.species.name sheet.classes.name sheet.classes.level sheet.classesSummary")
     .sort({ createdAt: 1 })
     .lean();
   // Pendientes primero (sort es estable: dentro de cada grupo se mantiene el orden de creación)
@@ -274,7 +275,7 @@ export async function listCampaignCharacters(campaign: AccessCampaign, userId: s
     return {
       id: String(c._id),
       name: c.name,
-      portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+      portraitUrl: characterPortraitUrl(c),
       summary: summaryOf(c.sheet ?? {}),
       status: c.status ?? "active",
       pending: c.campaignStatus === "pending",

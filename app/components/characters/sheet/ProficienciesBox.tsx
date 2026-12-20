@@ -3,19 +3,22 @@ import MobileCollapse from "./MobileCollapse";
 import { fieldBox, sheetSideBox, subLabel, tagChip } from "./statUi";
 import type { SheetData } from "./types";
 
-// Competencias e idiomas: armas, armaduras, herramientas e idiomas, cada uno como etiquetas dentro de su recuadro
+// Competencias e idiomas: armas, armaduras, herramientas e idiomas, cada uno como etiquetas dentro de su recuadro.
+// Ids distintos pueden traducirse igual (la misma herramienta de dos libros, «Herramientas de ladrón»): se nombra una vez.
+const unique = (names: string[]) => [...new Set(names)];
+
 export default function ProficienciesBox({ d, className = "" }: {
   d: Pick<SheetData, "armor" | "weapons" | "tools" | "languages">; className?: string;
 }) {
   const rows = [
-    { label: "Armas", values: d.weapons.map(proficiencyName) },
-    { label: "Armaduras", values: d.armor.map(proficiencyName) },
-    { label: "Herramientas", values: d.tools.map(toolName) },
-    { label: "Idiomas", values: d.languages },
+    { label: "Armas", values: unique(d.weapons.map(proficiencyName)) },
+    { label: "Armaduras", values: unique(d.armor.map(proficiencyName)) },
+    { label: "Herramientas", values: unique(d.tools.map(toolName)) },
+    { label: "Idiomas", values: unique(d.languages) },
   ];
   return (
     <section className={`${sheetSideBox} ${className}`}>
-      <MobileCollapse title="Competencias e idiomas">
+      <MobileCollapse title="Competencias e idiomas" help="competencias">
         <dl className="space-y-3">
           {rows.map((o) => (
             <div key={o.label}>

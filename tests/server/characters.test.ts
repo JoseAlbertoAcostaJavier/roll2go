@@ -42,6 +42,10 @@ vi.mock("@/lib/server/campaigns/campaignEligibility", () => ({
   joinReasons: async (_user: string, checks: unknown[]) => checks.map(() => "no se puede"),
 }));
 vi.mock("@/lib/server/notifications/notify", () => ({ notify: async () => {} }));
+// Catálogo de retratos con un solo archivo (el real puede estar vacío)
+vi.mock("@/lib/server/characters/portraitCatalog", () => ({
+  isCatalogPortrait: async (f: unknown) => f === "elf/elf-1.png",
+}));
 
 const queries = await import("@/lib/server/characters/queries");
 const { createCharacter } = await import("@/lib/server/characters/creation");
@@ -225,6 +229,78 @@ describe("alta y edición", () => {
     const notes = new FormData();
     notes.set("notes", "hola");
     expect(await updateCharacter(OWNER, CHAR, notes)).toEqual({ ok: false, status: 409, error: "antigua" });
+  });
+
+  describe("retrato del catálogo", () => {
+    const updateOf = () => db.callsOf("Character", "updateOne")[0][1] as { $set?: Record<string, unknown>; $unset?: Record<string, unknown> };
+
+    it("elegir uno sustituye al retrato subido (que se borra)", async () => {
+      state.found = { character: character({ portraitId: "img1" }), outdated: false };
+      db.results["Character.updateOne"] = { matchedCount: 1 };
+      const form = new FormData();
+      form.set("presetPortrait", "elf/elf-1.png");
+      expect(await updateCharacter(OWNER, CHAR, form)).toEqual({ ok: true });
+      expect(updateOf()).toEqual({ $set: { presetPortrait: "elf/elf-1.png" }, $unset: { portraitId: "" } });
+      expect(db.callsOf("CampaignImage", "deleteMany")[0][0]).toEqual({ _id: { $in: ["img1"] } });
+    });
+
+    it("vacío lo quita; uno que no está en el catálogo da error y no guarda nada", async () => {
+      state.found = { character: character({ presetPortrait: "elf/elf-1.png" }), outdated: false };
+      db.results["Character.updateOne"] = { matchedCount: 1 };
+      const clear = new FormData();
+      clear.set("presetPortrait", "");
+      expect(await updateCharacter(OWNER, CHAR, clear)).toEqual({ ok: true });
+      expect(updateOf()).toEqual({ $unset: { presetPortrait: "" } });
+
+      db.reset();
+      const bad = new FormData();
+      bad.set("presetPortrait", "../otro.png");
+      expect(await updateCharacter(OWNER, CHAR, bad)).toEqual({
+        ok: false, status: 400, errors: { portrait: "Ese retrato ya no está disponible. Elige otro." },
+      });
+      expect(db.callsOf("Character", "updateOne")).toEqual([]);
+    });
+
+    it("sin cambios de retrato no toca ni el subido ni el elegido", async () => {
+      state.found = { character: character({ portraitId: "img1", presetPortrait: "elf/elf-1.png" }), outdated: false };
+      db.results["Character.updateOne"] = { matchedCount: 1 };
+      const form = new FormData();
+      form.set("name", "Grog");
+      await updateCharacter(OWNER, CHAR, form);
+      const update = updateOf();
+      expect(update.$unset).toBeUndefined();
+      expect(update.$set).not.toHaveProperty("presetPortrait");
+      expect(update.$set).not.toHaveProperty("presetImage");
+    });
+
+    it("la misma imagen como ilustración sustituye a la subida; subir una la quita", async () => {
+      state.found = { character: character({ portraitId: "img1", imageId: "img2" }), outdated: false };
+      db.results["Character.updateOne"] = { matchedCount: 1 };
+      const form = new FormData();
+      form.set("presetPortrait", "elf/elf-1.png");
+      form.set("presetImage", "elf/elf-1.png");
+      expect(await updateCharacter(OWNER, CHAR, form)).toEqual({ ok: true });
+      expect(updateOf()).toEqual({
+        $set: { presetPortrait: "elf/elf-1.png", presetImage: "elf/elf-1.png" },
+        $unset: { portraitId: "", imageId: "" },
+      });
+      expect(db.callsOf("CampaignImage", "deleteMany")[0][0]).toEqual({ _id: { $in: ["img1", "img2"] } });
+
+      db.reset();
+      const bad = new FormData();
+      bad.set("presetImage", "../otro.png");
+      expect(await updateCharacter(OWNER, CHAR, bad)).toEqual({
+        ok: false, status: 400, errors: { image: "Esa imagen ya no está disponible. Elige otra." },
+      });
+
+      db.reset();
+      state.found = { character: character({ presetImage: "elf/elf-1.png" }), outdated: false };
+      db.results["Character.updateOne"] = { matchedCount: 1 };
+      const remove = new FormData();
+      remove.set("removeImage", "true");
+      expect(await updateCharacter(OWNER, CHAR, remove)).toEqual({ ok: true });
+      expect(updateOf()).toEqual({ $unset: { imageId: "", presetImage: "" } });
+    });
   });
 
   describe("campos de trasfondo y notas", () => {

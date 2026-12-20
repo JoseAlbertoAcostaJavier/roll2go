@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { hpRatio, hpTone } from "@/lib/rules/dnd2024/sheet/hpTone";
+import { hpTone } from "@/lib/rules/dnd2024/sheet/hpTone";
 import { LoaderCircle } from "lucide-react";
 import MaskIcon from "@/app/components/ui/MaskIcon";
 import { sheetUiSrc } from "@/lib/utils/icons";
@@ -20,26 +20,15 @@ export const REST_EVENT = "roll2go:rest";
 /** Evento de ventana con los PG que muestra el editor (`detail`: `{ current, temp }`), para la barra de mesa móvil. */
 export const HP_EVENT = "roll2go:hp";
 
-// Barra de vida: los PG actuales en verde, amarillo o rojo según lo que queda y, a continuación, los temporales
+// Barra de vida: los PG actuales en verde, amarillo o rojo según lo que queda y, a continuación, los temporales. Como en
+// Roll20, el color va solo en la barra del pie de la caja (antes la caja entera se tintaba)
 const TONE_BAR = { healthy: "bg-success", wounded: "bg-warning", critical: "bg-brand" } as const;
-const TONE_FILL = { healthy: "bg-success/15", wounded: "bg-warning/15", critical: "bg-brand/20" } as const;
-
-/** Relleno de fondo de la caja de PG: ocupa la parte de la caja que corresponde a la vida que queda, en su tono. */
-export function HpFill({ current, max }: { current: number; max: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`absolute inset-y-0 left-0 -z-10 transition-[width,background-color] duration-300 print:hidden ${TONE_FILL[hpTone(current, max)]}`}
-      style={{ width: `${hpRatio(current, max) * 100}%` }}
-    />
-  );
-}
-
-export function HpBar({ current, max, temp }: Hp & { max: number }) {
+/** Barra al pie de la caja de PG, de 6 px como en Roll20 (`thin`: 4 px, para la barra de mesa y los descansos). */
+export function HpBar({ current, max, temp, thin = false }: Hp & { max: number; thin?: boolean }) {
   const total = Math.max(max, current + temp, 1);
   const color = TONE_BAR[hpTone(current, max)];
   return (
-    <div aria-hidden="true" className="flex h-1 overflow-hidden bg-surface print:hidden">
+    <div aria-hidden="true" className={`flex overflow-hidden bg-surface print:hidden ${thin ? "h-1" : "h-1.5"}`}>
       <div className={`transition-[width] duration-300 ${color}`} style={{ width: `${(current / total) * 100}%` }} />
       {temp > 0 && <div className="bg-sky-400 transition-[width] duration-300" style={{ width: `${(temp / total) * 100}%` }} />}
     </div>
@@ -50,8 +39,9 @@ const numberField =
   "h-12 w-14 rounded-md border border-line-strong bg-surface-inset px-1 text-center font-heading text-lg font-bold text-fg focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 const bigField =
   "h-9 min-w-8 rounded-md border border-transparent bg-transparent px-1 text-center font-heading text-xl font-bold text-fg hover:border-line focus:border-brand focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+// Daño y Curar: botones grises con el corazón, a los lados de la cantidad (Roll20)
 const actionButton =
-  "flex h-12 w-11 shrink-0 items-center justify-center bg-line/60 transition-colors enabled:hover:bg-line disabled:opacity-40";
+  "flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-line-strong bg-panel-raised transition-colors enabled:hover:border-fg enabled:hover:bg-line disabled:opacity-40";
 const caption = "mt-1 text-center text-xs font-medium text-fg";
 
 function Stepper({ label, value, max, onChange, big = false }: {
@@ -220,8 +210,7 @@ export default function HpEditor({ characterId, max, current, temp, version, res
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 print:hidden">
         {/* Actuales / Máximos y Temporales */}
         <div className="grid min-w-56 flex-1 grid-cols-[minmax(10rem,1fr)_auto] gap-x-2">
-          <div className="relative isolate flex h-12 items-center justify-center gap-3 overflow-hidden rounded-md border border-line-strong bg-surface pb-1">
-            <HpFill current={hp.current} max={max} />
+          <div className="relative flex h-12 items-center justify-center gap-3 overflow-hidden rounded-md border border-line-strong bg-surface-inset pb-1.5">
             <Stepper big label="PG actuales" value={hp.current} max={max} onChange={(v) => update({ current: v })} />
             <span aria-hidden="true" className="text-muted">/</span>
             <span className="min-w-8 text-center font-heading text-xl font-bold text-fg"><span className="sr-only">máximos: </span>{max}</span>
@@ -236,7 +225,7 @@ export default function HpEditor({ characterId, max, current, temp, version, res
         </div>
         {/* Daño · cantidad · Curar */}
         <div>
-          <div className="flex overflow-hidden rounded-md border border-line-strong">
+          <div className="flex gap-1.5">
             <button type="button" aria-label="Daño" title="Daño" className={actionButton} onClick={damage} disabled={delta === 0 || (hp.current === 0 && hp.temp === 0)}>
               <MaskIcon src={sheetUiSrc("heart-minus")} size={20} className="text-brand-soft" />
             </button>
@@ -247,7 +236,7 @@ export default function HpEditor({ characterId, max, current, temp, version, res
               value={amount}
               aria-label="Cantidad de curación o daño"
               onChange={(e) => setAmount(e.target.value)}
-              className={`${numberField} rounded-none! border-0!`}
+              className={numberField}
             />
             <button type="button" aria-label="Curar" title="Curar" className={actionButton} onClick={heal} disabled={delta === 0 || hp.current >= max}>
               <MaskIcon src={sheetUiSrc("heart-plus")} size={20} className="text-success" />

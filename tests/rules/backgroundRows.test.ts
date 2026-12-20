@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { backgroundRow, onlySummaryList, sortBackgroundRows } from "@/lib/rules/catalog/backgroundRows";
+import loreEs from "@/lib/rules/i18n/es-lore.json";
 
 const entry = (key: string, data: object, over: Partial<CatalogEntry> = {}) =>
   ({
@@ -14,6 +15,16 @@ const data2024 = {
 };
 
 describe("backgroundRow", () => {
+  it("muestra la narración traducida sin la marca EN y conserva el original como alternativa", () => {
+    const original = "You devoted yourself to service in a temple.";
+    const translated = loreEs["background:acolyte|xphb"];
+    const row = backgroundRow(entry("background:acolyte|xphb", data2024, { lore: original, loreEs: translated }), () => "");
+    expect(row).toMatchObject({ lore: translated, loreTranslated: true });
+    const untranslated = backgroundRow(entry("background:acolyte|xphb", data2024, { lore: original, loreEs: "" }), () => "");
+    expect(untranslated).toMatchObject({ lore: original, loreTranslated: false });
+    expect(backgroundRow(entry("background:acolyte|xphb", data2024), () => "")).toMatchObject({ lore: "", loreTranslated: true });
+  });
+
   it("resume dote, habilidades, características, herramientas y equipo, con sus facetas y la marca de 2024", () => {
     const row = backgroundRow(entry("background:acolyte|xphb", data2024), (r) => (r.key.startsWith("feat") ? "Iniciado en la magia" : "Libro"));
     expect(row).toMatchObject({

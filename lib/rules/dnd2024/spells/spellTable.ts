@@ -22,6 +22,8 @@ export type SpellRow = {
   damage: { dice: string; damageTypeId: string | null; healing: boolean } | null;
   /** Clase con la que se prepara (interruptor de la tabla); null si no se prepara (trucos, siempre preparados, aprendidos…). */
   prepare: Ref | null;
+  /** Siempre preparado por un rasgo (dominio, juramento…): la tabla le pone el interruptor fijo con la estrella. */
+  alwaysPrepared: boolean;
   /** «Mago», «Especie: Tiefling», «Dote: …». */
   origin: string;
   /** Arcano místico, conjuros distintivos y de especie con usos por descanso largo. */
@@ -168,17 +170,18 @@ const canPrepareBlock = (block: CasterBlock | null) => !!block && block.mode !==
  */
 export function spellTableRows(spells: SpellsSummary, entries: Map<string, CatalogEntry>, options: SpellTableOptions = {}): SpellRow[] {
   const level = options.level ?? 1;
-  const row = (ref: Ref, entry: CatalogEntry, data: SpellData, caster: CastingBonus | null, origin: string, limited: SpellRow["limited"], block: CasterBlock | null, prepare: Ref | null): SpellRow => ({
+  const row = (ref: Ref, entry: CatalogEntry, data: SpellData, caster: CastingBonus | null, origin: string, limited: SpellRow["limited"], block: CasterBlock | null, prepare: Ref | null, alwaysPrepared = false): SpellRow => ({
     ref, key: refKey(ref), name: entry.nameEs ?? entry.name, nameEn: entry.name, level: data.level,
     school: spellSchoolName(data.school), schoolId: data.school, time: data.time, timeShort: timeShort(data.time), ...spellRangeParts(data.range, data.area),
     duration: data.duration, components: data.components, concentration: data.concentration, ritual: data.ritual,
-    hit: hitOf(data.tags, caster), effect: effectOf(data.tags, data), damage: damageOf(data, level), prepare, origin, limited,
+    hit: hitOf(data.tags, caster), effect: effectOf(data.tags, data), damage: damageOf(data, level), prepare, alwaysPrepared, origin, limited,
     casterClass: block?.class ?? null, tags: data.tags,
   });
 
   const rows = usableSpells(spells, entries).map(({ ref, block, caster, origin, entry, data, limited }) => {
     const prepared = canPrepareBlock(block) && block!.prepared.some((p) => refKey(p) === refKey(ref));
-    return row(ref, entry, data, caster, origin, limited, block, prepared ? block!.class : null);
+    const always = !limited && data.level > 0 && !!block?.always.some((a) => refKey(a.spell.ref) === refKey(ref));
+    return row(ref, entry, data, caster, origin, limited, block, prepared ? block!.class : null, always);
   });
 
   if (options.listsOf) {

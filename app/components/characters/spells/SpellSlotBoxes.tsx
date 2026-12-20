@@ -2,8 +2,8 @@
 
 import UseBoxes from "@/app/components/characters/sheet/UseBoxes";
 
-// Cuadrados de los espacios de un nivel (los de la tabla y los de la vista de gestión): huecos los libres, marcados los
-// gastados. Pulsar uno libre gasta hasta él; uno gastado, lo recupera (y los siguientes). Sin `onSet`, solo lectura.
+// Rombos de los espacios de un nivel (los de la tabla y los de la vista de gestión): rellenos los libres, solo contorno los
+// gastados, que van a la derecha (ver UseBoxes). Sin `onSet`, solo lectura.
 export default function SpellSlotBoxes({ level, count, used, onSet, busy, pact = false, spellLevel, size = "sm", tag = false, className = "" }: {
   /** "1".."9" o "pact": lo que recibe `onSet`. */
   level: string;

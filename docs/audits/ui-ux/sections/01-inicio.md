@@ -82,8 +82,9 @@ El Inicio público es la página más cuidada de Roll2Go: ilustración a sangre,
 
 - [ ] P1 HOME-01 Hub con contenido propio (Medio) — descartado por el usuario (Fase 2): el Inicio no será un panel personal
 - [x] P2 HOME-02 Una imagen y un color por sección (Bajo) — hecho (Fase 1, 30-11-2026) · «Borradores» pasa a la tarjeta Personajes y entra Comunidad
-- [ ] P2 HOME-03 Widget de sesión sin preselección arbitraria (Bajo)
-- [ ] P2 HOME-04 Acortar la portada pública (Bajo)
-- [ ] P2 HOME-05 D&D 5.5 destacado frente a «Próximamente» (Bajo)
+- [x] P2 HOME-03 Widget de sesión sin preselección arbitraria (Bajo) — hecho (06-12-2026)
+- [x] P2 HOME-04 Acortar la portada pública (Bajo) — hecho (06-12-2026)
+- [x] P2 HOME-05 D&D 5.5 destacado frente a «Próximamente» (Bajo) — hecho (06-12-2026)
 - [ ] P2 HOME-07 FAB fuera para visitantes (Bajo) — descartado en la Fase 0: el asistente funciona sin sesión; se resolverá con el modo acoplado (ASIS-01)
-- [ ] P3 HOME-06, HOME-08, HOME-09 (Bajo)
+- [x] P3 HOME-06 Demo de dados sin tarjeta anidada y con animación (Bajo) — hecho (Fase 3, 01-12-2026)
+- [x] P3 HOME-08, HOME-09 (Bajo) — hecho (06-12-2026)

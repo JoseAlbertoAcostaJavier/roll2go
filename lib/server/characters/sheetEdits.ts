@@ -14,7 +14,7 @@ import { derive } from "@/lib/rules/dnd2024/derive";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
 import { BASIC_OPS, applyCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { basicOpError } from "@/lib/server/characters/basicActions";
-import { applyHp, applyInventoryOp } from "@/lib/rules/dnd2024/sheet/edits";
+import { applyHp, applyInventoryOp, MAX_ADD } from "@/lib/rules/dnd2024/sheet/edits";
 import { bareName, isRef, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { LEVEL_CHANGED } from "@/lib/rules/dnd2024/levels/levelOps";
 import { masteryCount, masteryMeleeOnly, validateMasteries } from "@/lib/rules/dnd2024/levels/masteries";
@@ -55,14 +55,14 @@ export async function saveInventory(
   // de un libro usable y es un objeto)
   const isItem = (e: CatalogEntry | null | undefined): e is CatalogEntry => !!e && e.ref.key.startsWith("item:");
   const items = new Map([...found.entries].filter(([, e]) => isItem(e)));
-  const added = (body as { ref?: { book?: unknown; key?: unknown } } | null)?.ref;
-  if (added && typeof added.book === "string" && typeof added.key === "string") {
-    const r: Ref = { book: added.book, key: added.key };
-    if (!items.has(refKey(r))) {
-      const entry = await resolveRef(r, found.books);
-      if (isItem(entry)) items.set(refKey(r), entry);
-    }
-  }
+  type Added = { ref?: { book?: unknown; key?: unknown } } | null | undefined;
+  const many = (body as { items?: unknown } | null)?.items;
+  const added = [body as Added, ...(Array.isArray(many) ? (many as Added[]).slice(0, MAX_ADD) : [])].flatMap((a): Ref[] => (
+    typeof a?.ref?.book === "string" && typeof a.ref.key === "string" ? [{ book: a.ref.book, key: a.ref.key }] : []));
+  await Promise.all(added.filter((r) => !items.has(refKey(r))).map(async (r) => {
+    const entry = await resolveRef(r, found.books);
+    if (isItem(entry)) items.set(refKey(r), entry);
+  }));
 
   const result = applyInventoryOp(found.sheet, body, (r) => items.get(refKey(r)) ?? null, newId);
   if (!result.ok) return fail(400, result.error);
@@ -175,7 +175,7 @@ export async function applySpellOperation(
 }
 
 // Campos que toca un descanso
-const REST_FIELDS = ["slotsUsed", "limitedUsed", "hp", "hitDiceUsed", "exhaustion", "featureUses"] as const;
+const REST_FIELDS = ["slotsUsed", "limitedUsed", "hp", "hitDiceUsed", "exhaustion", "featureUses", "custom"] as const;
 
 /* Un descanso corto o largo (spec del descanso corto §4). Las tiradas de los dados de golpe las hace el servidor. Se
    escribe en una sola actualización y solo si esos campos siguen como se leyeron. */

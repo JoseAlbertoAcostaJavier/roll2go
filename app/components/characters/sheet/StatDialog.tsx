@@ -72,23 +72,23 @@ export default function StatDialog({ title, subject, description, breakdown, uni
         aria-labelledby={`${uid}-title`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`max-h-full w-full ${wide ? "max-w-2xl" : "max-w-lg"} animate-pop outline-none overflow-y-auto rounded-xl border border-line bg-overlay p-5 shadow-overlay sm:p-6`}
+        className={`max-h-full w-full ${wide ? "max-w-2xl" : "max-w-lg"} animate-pop outline-none overflow-y-auto detail-panel`}
       >
-        <div className="mb-4 flex items-start gap-3">
-          <h3 id={`${uid}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">{title}</h3>
+        <div className="detail-header">
+          <h3 id={`${uid}-title`} className="detail-title">{title}</h3>
           <button
             ref={closeButton}
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg"
+            className="detail-close"
           >
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         {description && (
-          <p className="mb-4 rounded-md border border-line bg-surface p-3 text-sm">{description}</p>
+          <p className="mb-6 border-b border-line pb-5 text-base leading-relaxed">{description}</p>
         )}
 
         {breakdown && (

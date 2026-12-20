@@ -9,7 +9,6 @@ import LfgToggle from "@/app/components/social/LfgToggle";
 import ConfirmAction from "@/app/components/ui/ConfirmAction";
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
-import { SECTION_ART } from "@/app/components/home/homeImages";
 import { requireUser } from "@/lib/server/auth/currentUser";
 import type { Relation } from "@/lib/shared/users";
 import { socialOverview, type SocialPerson } from "@/lib/server/social/queries";
@@ -47,13 +46,11 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader
-        variant="banner"
-        art={SECTION_ART.social}
-        title="Social"
-        description="Tu círculo de juego: encuentra jugadores, gestiona tus amistades y escribe a tu grupo."
-      />
-      <PageShell afterBanner>
+      <PageShell>
+        <PageHeader
+          title="Social"
+          description="Tu círculo de juego: encuentra jugadores, gestiona tus amistades y escribe a tu grupo."
+        />
       <nav aria-label="Apartados de Social" className="overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex min-w-max gap-1">
           {TABS.map(({ id, label, icon: Icon }) => {
@@ -86,7 +83,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 
       <div className="pt-6">
         {tab === "circulo" && (
-          <Circle friends={friends} blocked={blockedUsers} lookingForGroup={lookingForGroup} username={me.username} />
+          <Circle friends={friends} blocked={blockedUsers} lookingForGroup={lookingForGroup} username={me.username} openBlocked={first(sp.bloqueados) === "1"} />
         )}
         {tab === "explorar" && <UserSearch initialQuery={first(sp.q) ?? ""} mySystems={favoriteSystems} />}
         {tab === "solicitudes" && <Requests incoming={incoming} outgoing={outgoing} />}
@@ -100,11 +97,13 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
 // Mi círculo
 // -----------------------------------------------------------------------------
 
-function Circle({ friends, blocked, lookingForGroup, username }: {
+function Circle({ friends, blocked, lookingForGroup, username, openBlocked }: {
   friends: SocialPerson[];
   blocked: { id: string; username: string; displayName: string }[];
   lookingForGroup: boolean;
   username: string;
+  /** Llega desde Ajustes › Privacidad («Gestionar bloqueados»): la lista se abre. */
+  openBlocked: boolean;
 }) {
   const lfg = friends.filter((f) => f.lookingForGroup);
   return (
@@ -178,8 +177,8 @@ function Circle({ friends, blocked, lookingForGroup, username }: {
           </p>
         </section>
 
-        {blocked.length > 0 && (
-          <details className="group rounded-xl border border-line bg-panel">
+        {/* Siempre presente (aunque esté vacía): Ajustes › Privacidad enlaza aquí */}
+          <details id="bloqueados" open={openBlocked || undefined} className="group scroll-mt-24 rounded-xl border border-line bg-panel">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-heading text-base font-bold text-fg [&::-webkit-details-marker]:hidden">
               <span className="flex items-center gap-2">
                 <Ban size={16} className="text-muted" aria-hidden="true" /> Bloqueados
@@ -188,6 +187,9 @@ function Circle({ friends, blocked, lookingForGroup, username }: {
               <ChevronDown size={18} className="text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
             <p className="border-t border-line px-5 pt-3 text-xs text-muted">No te ven en el buscador ni pueden escribirte. Tú tampoco a ellos.</p>
+            {blocked.length === 0 && (
+              <p className="px-5 pb-4 pt-2 text-sm text-muted">No has bloqueado a nadie. Puedes hacerlo desde el menú «⋯» de cualquier persona.</p>
+            )}
             <ul className="divide-y divide-line">
               {blocked.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -206,7 +208,6 @@ function Circle({ friends, blocked, lookingForGroup, username }: {
               ))}
             </ul>
           </details>
-        )}
       </aside>
     </div>
   );

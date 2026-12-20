@@ -6,7 +6,7 @@ import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
 import { Campaign } from "@/lib/models/Campaign";
-import { escapeRegex } from "@/lib/utils/utils";
+import { User } from "@/lib/models/User";
 import { visibleBooksOf } from "@/lib/server/catalog/books";
 import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
@@ -16,6 +16,11 @@ import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spel
 import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
 import type { CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
 import type { NameRow } from "@/lib/rules/catalog/mentions";
+import { compareItemRows, itemRowOf, type ItemRow } from "@/lib/rules/catalog/itemRows";
+import type { BookSummary } from "@/lib/rules/catalog/bookCatalog";
+import type { MonsterOption } from "@/lib/rules/catalog/monsterRows";
+import { searchScore } from "@/lib/rules/catalog/search";
+import { catalogSearchFilter } from "./searchFilter";
 
 export { pickBooks };
 export type { CatalogEntry, EntryOption, SpellOption };
@@ -117,11 +122,11 @@ export async function listEntries(opts: {
   const parent = opts.parent ?? "";
   const q = normalizeName((opts.q ?? "").trim());
   const ids = validIds(opts.books);
-  return cachedList("rules-entries-v13", [kind, parent, q], ids, async (names) => {
+  return cachedList("rules-entries-v15", [kind, parent, q], ids, async (names) => {
     const withData = KINDS_WITH_DATA.includes(kind);
     const filter: Record<string, unknown> = { book: { $in: ids }, kind, ...NOT_SUPERSEDED };
     if (parent) filter["parent.key"] = parent;
-    if (q) filter.nameLower = { $regex: "^" + escapeRegex(q) };
+    if (q) Object.assign(filter, catalogSearchFilter(q, kind));
     const docs = (await BookEntry.find(filter)
       .select("-description -descriptionEs -foundry")
       .sort({ nameLower: 1 })
@@ -129,6 +134,7 @@ export async function listEntries(opts: {
       .lean()) as unknown as EntryDoc[];
     return docs
       .filter((d) => names.has(String(d.book)) && validateEntryData(kind, d.data).ok)
+      .sort((a, b) => q ? searchScore(q, a.nameEs, a.name) - searchScore(q, b.nameEs, b.name) : 0)
       .map((d) => toOption(d, names.get(String(d.book))!, withData));
   });
 }
@@ -161,6 +167,21 @@ export function listChoiceItems(books: string[]): Promise<EntryOption[]> {
   }, () => true);
 }
 
+/** Objetos de los libros dados en filas ligeras, para la ventana «Añadir objetos»; ordenados por nombre. */
+export async function listItemRows(books: string[]): Promise<ItemRow[]> {
+  const ids = validIds(books);
+  return cachedList("rules-item-rows-v2", [], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "item", ...NOT_SUPERSEDED })
+      .select("book key name nameEs nameLower data description descriptionEs")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as FullEntryDoc[];
+    return docs
+      .filter((d) => names.has(String(d.book)) && validateEntryData("item", d.data).ok)
+      .map((d) => itemRowOf(toEntry(d, names.get(String(d.book))!)))
+      .sort(compareItemRows);
+  });
+}
+
 /** Conjuros de los libros dados con datos y resumen, para la pestaña Conjuros (sin el límite del listado); ordenados por nombre. */
 export async function listSpells(books: string[]): Promise<SpellOption[]> {
   const ids = validIds(books);
@@ -183,6 +204,59 @@ export async function listSpells(books: string[]): Promise<SpellOption[]> {
   });
 }
 
+/** Criaturas de los libros dados sin su perfil (son miles), para el Bestiario; ordenadas por nombre. El perfil se pide con `getEntry`. */
+export async function listMonsters(books: string[]): Promise<MonsterOption[]> {
+  const ids = validIds(books);
+  return cachedList("rules-monsters-v1", [], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "monster", ...NOT_SUPERSEDED, "data.type": { $type: "string" } })
+      .select("book key name nameEs nameLower srd52 data.type data.alignment data.cr")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as (EntryDoc & { data: Partial<MonsterOption["data"]> })[];
+    return docs.filter((d) => names.has(String(d.book))).map((d) => ({
+      ...toOption(d, names.get(String(d.book))!, false),
+      data: { type: d.data.type ?? "", alignment: d.data.alignment ?? [], cr: d.data.cr ?? "" },
+    }));
+  });
+}
+
+/** Libros dados con su presentación y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
+export async function listBookSummaries(books: string[]): Promise<BookSummary[]> {
+  const ids = validIds(books);
+  return cachedList("rules-book-summaries-v2", [], ids, async () => {
+    const [docs, counts] = await Promise.all([
+      Book.find({ _id: { $in: ids } }).lean(),
+      BookEntry.aggregate<{ _id: { book: unknown; kind: EntryKind }; n: number }>([
+        { $match: { book: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) }, ...NOT_SUPERSEDED } },
+        { $group: { _id: { book: "$book", kind: "$kind" }, n: { $sum: 1 } } },
+      ]),
+    ]);
+    type Doc = { _id: unknown; owner?: unknown; key?: string; systemId: string; name: string; description?: string; visibility?: string; license?: { type?: BookSummary["license"]; attribution?: string } };
+    const list = docs as unknown as Doc[];
+    const owners = [...new Set(list.flatMap((b) => (b.owner ? [String(b.owner)] : [])))];
+    const users = (await User.find({ _id: { $in: owners } }).select("username displayName").lean()) as unknown as { _id: unknown; username: string; displayName?: string }[];
+    const author = new Map(users.map((u) => [String(u._id), { id: String(u._id), name: u.displayName || u.username, username: u.username }]));
+    return list
+      .map((b) => ({
+        id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: b.description ?? "",
+        license: b.license?.type ?? "own", attribution: b.license?.attribution ?? "",
+        visibility: b.visibility === "public" ? "public" as const : "private" as const,
+        author: b.owner ? (author.get(String(b.owner)) ?? null) : null,
+        counts: Object.fromEntries(counts.filter((c) => String(c._id.book) === String(b._id)).map((c) => [c._id.kind, c.n])),
+      }));
+  });
+}
+
+/** Entradas de un libro (nombre, tipo y referencia), para su página en Libros de reglas; ordenadas por nombre. */
+export async function listBookContents(bookId: string): Promise<(EntryOption & { kind: EntryKind; parent: string | null })[]> {
+  return cachedList("rules-book-contents-v1", [], validIds([bookId]), async (names) => {
+    const docs = (await BookEntry.find({ book: bookId, ...NOT_SUPERSEDED })
+      .select("book key kind name nameEs nameLower srd52 parent")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as (EntryDoc & { kind: EntryKind; parent?: { key: string } })[];
+    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? "", false), kind: d.kind, parent: d.parent?.key ?? null }));
+  });
+}
+
 /** Acciones básicas de combate (entradas `action`) de los libros dados, completas y ordenadas por nombre. */
 export async function listActions(books: string[]): Promise<CatalogEntry[]> {
   const ids = validIds(books);
@@ -197,8 +271,8 @@ export async function listActions(books: string[]): Promise<CatalogEntry[]> {
   });
 }
 
-/** Especies, legados, clases, subclases, rasgos opcionales, dotes o trasfondos de los libros dados, completas (con descripción) y válidas, para las páginas de la sección Sistemas. */
-export async function listFullEntries(books: string[], kind: "species" | "lineage" | "class" | "subclass" | "optionalFeature" | "feat" | "background"): Promise<CatalogEntry[]> {
+/** Especies, legados, clases, subclases, rasgos opcionales, dotes, trasfondos o estados de los libros dados, completas (con descripción) y válidas, para las páginas de la sección Sistemas. */
+export async function listFullEntries(books: string[], kind: "species" | "lineage" | "class" | "subclass" | "optionalFeature" | "feat" | "background" | "condition"): Promise<CatalogEntry[]> {
   const ids = validIds(books);
   return cachedList("rules-full-v5", [kind], ids, async (names) => {
     const docs = (await BookEntry.find({ book: { $in: ids }, kind, ...NOT_SUPERSEDED })
@@ -237,6 +311,7 @@ export async function listSpellRows(books: string[], list: string): Promise<Spel
 type FullEntryDoc = EntryDoc & {
   description?: string;
   lore?: string;
+  loreEs?: string;
   descriptionEs?: string;
   identifier?: string;
   parent?: { book: unknown; key: string };
@@ -248,6 +323,7 @@ const toEntry = (d: FullEntryDoc, bookName: string): CatalogEntry => ({
   description: d.description ?? "",
   descriptionEs: d.descriptionEs ?? "",
   lore: d.lore ?? "",
+  loreEs: d.loreEs ?? "",
   identifier: d.identifier ?? "",
   page: d.page ?? null,
   parent: d.parent ? { book: String(d.parent.book), key: d.parent.key } : null,

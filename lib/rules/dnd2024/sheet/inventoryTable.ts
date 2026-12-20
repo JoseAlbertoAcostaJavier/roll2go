@@ -1,4 +1,6 @@
-// Búsqueda, chips de filtro y secciones de la pestaña Inventario. Módulo puro.
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
+import { itemSearchAliases } from "@/lib/rules/catalog/itemSearch";
+// Búsqueda y secciones de la pestaña Inventario. Módulo puro.
 import { effectiveContainer, inventoryWeights, type WeightInfo } from "./inventory";
 import { itemTypeName, rarityName, weaponPropertyName } from "./labels";
 import type { InventoryItem } from "./sheet";
@@ -33,7 +35,8 @@ export function matchesItem(line: InventoryItem, info: ItemInfo | undefined, q: 
     if (info.rarity) parts.push(rarityName(info.rarity));
     parts.push(...info.properties.map(weaponPropertyName));
   }
-  return searchText(parts.join(" ")).includes(needle);
+  return matchesTextSearch(needle, ...parts) ||
+    (!!line.ref && itemSearchAliases(line.ref.key).some((alias) => matchesTextSearch(needle, alias)));
 }
 
 type Info = Record<string, ItemInfo | undefined>;
@@ -42,14 +45,21 @@ type Info = Record<string, ItemInfo | undefined>;
 export const attunementLines = (items: InventoryItem[], info: Info): InventoryItem[] =>
   items.filter((l) => info[l.id]?.attunement || l.attuned);
 
-/** Chips de filtro, en orden: Todo, Equipado, un chip por línea contenedora y Otras posesiones. */
-export function inventoryChips(items: InventoryItem[], info: Info): { id: string; label: string }[] {
-  return [
-    { id: "todo", label: "Todo" },
-    { id: "equipado", label: "Equipado" },
-    ...items.filter((i) => info[i.id]?.container).map((i) => ({ id: i.id, label: i.name })),
-    { id: "otras", label: "Otras posesiones" },
-  ];
+/** Secciones de la pestaña, en orden; el id va en `?seccion=` («todo» las muestra todas). */
+export const INVENTORY_SECTIONS = [
+  { id: "todo", label: "Todo" },
+  { id: "equipamiento", label: "Equipamiento" },
+  { id: "sintonizacion", label: "Sintonización" },
+  { id: "otras", label: "Otras posesiones" },
+] as const;
+
+/**
+ * Reparte el inventario, como la hoja de Roll20: en «Equipamiento» lo que se puede equipar (armas, armaduras, ropa,
+ * mochilas) y en «Otras posesiones» el resto, esté suelto o dentro de un contenedor.
+ */
+export function splitInventory(items: InventoryItem[], info: Info): { equipment: InventoryItem[]; other: InventoryItem[] } {
+  const isEquipment = (l: InventoryItem) => info[l.id]?.equippable || l.equipped || !!l.equipment;
+  return { equipment: items.filter(isEquipment), other: items.filter((l) => !isEquipment(l)) };
 }
 
 export type InventoryGroup = {
@@ -59,16 +69,12 @@ export type InventoryGroup = {
   container: { line: InventoryItem; weight: number; capacity: ContainerInfo; over: boolean } | null;
 };
 
-/**
- * Grupos de la sección activa: «Equipo» (lo suelto) y uno por contenedor. Con `q`, solo las líneas que casan y sin
- * grupos vacíos.
- */
-export function inventoryGroups(items: InventoryItem[], info: Info, section: string, q: string): InventoryGroup[] {
+/** Grupos de «Gestionar inventario»: «Equipo» (lo suelto) y uno por contenedor, aunque esté vacío. */
+export function inventoryGroups(items: InventoryItem[], info: Info): InventoryGroup[] {
   const { byContainer } = inventoryWeights(items, info);
-  const loose = (i: InventoryItem) => effectiveContainer(i, items, info) === null;
-  const equipo = (lines: InventoryItem[]): InventoryGroup => ({ id: "equipo", title: "Equipo", lines, container: null });
-  const containers = (): InventoryGroup[] =>
-    items.flatMap((line) => {
+  return [
+    { id: "equipo", title: "Equipo", lines: items.filter((i) => effectiveContainer(i, items, info) === null), container: null },
+    ...items.flatMap((line): InventoryGroup[] => {
       const capacity = info[line.id]?.container;
       if (!capacity) return [];
       const weight = byContainer[line.id] ?? 0;
@@ -78,18 +84,8 @@ export function inventoryGroups(items: InventoryItem[], info: Info, section: str
         lines: items.filter((i) => effectiveContainer(i, items, info) === line.id),
         container: { line, weight, capacity, over: capacity.weight !== null && weight > capacity.weight },
       }];
-    });
-
-  let groups: InventoryGroup[];
-  if (section === "otras") return [];
-  if (section === "equipado") groups = [equipo(items.filter((i) => i.equipped))];
-  else if (section === "todo") groups = [equipo(items.filter(loose)), ...containers()];
-  else groups = containers().filter((g) => g.id === section);
-
-  if (!searchText(q).trim()) return groups;
-  return groups
-    .map((g) => ({ ...g, lines: g.lines.filter((l) => matchesItem(l, info[l.id], q)) }))
-    .filter((g) => g.lines.length > 0);
+    }),
+  ];
 }
 
 /** Carga para la barra del inventario: proporción ocupada (0-1, tope 1) y su nivel (holgada, cerca del límite o pasada). */

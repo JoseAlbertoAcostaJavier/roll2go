@@ -29,6 +29,7 @@ export type CatalogEntry = EntryOption & {
   foundry: unknown;
   /** Presentación narrativa (los trasfondos), aparte de las reglas; vacía si no hay. */
   lore?: string;
+  loreEs?: string;
 };
 
 /** Conjuro del listado de la ficha: con sus datos (sin la mejora) y la línea de resumen, sin la descripción. */

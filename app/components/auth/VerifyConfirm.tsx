@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, LoaderCircle, X } from "lucide-react";
+import { NoticeCard } from "@/app/components/auth/AuthLayouts";
 
 type State = { status: "loading" | "ok" | "error"; message?: string; email?: string };
 
@@ -32,50 +33,53 @@ export default function VerifyConfirm({ token }: { token: string }) {
       .catch(() => setState({ status: "error", message: "No se pudo conectar con el servidor." }));
   }, [token]);
 
+  const button =
+    "inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover";
+
   if (state.status === "loading") {
     return (
-      <div className="flex w-full flex-col items-center gap-4 py-10 text-center" role="status">
-        <LoaderCircle size={36} className="animate-spin text-brand-soft" aria-hidden="true" />
-        <p className="text-muted">Verificando tu cuenta...</p>
-      </div>
+      <NoticeCard>
+        <div className="flex flex-col items-center gap-4 py-6 text-center" role="status">
+          <LoaderCircle size={36} className="animate-spin text-brand-soft" aria-hidden="true" />
+          <p className="text-lg text-muted">Verificando tu cuenta…</p>
+        </div>
+      </NoticeCard>
     );
   }
 
   if (state.status === "ok") {
     return (
-      <div className="w-full">
-        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
-          <Check size={28} aria-hidden="true" />
+      <NoticeCard>
+        <div className="space-y-4">
+          <div className="flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
+            <Check size={24} aria-hidden="true" />
+          </div>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">¡Cuenta verificada!</h1>
+          <p className="text-lg text-muted">Tu correo está confirmado. Ya puedes iniciar sesión y empezar a jugar.</p>
         </div>
-        <h1 className="mb-2 font-heading text-3xl font-extrabold">¡Cuenta verificada!</h1>
-        <p className="mb-6 text-sm text-muted">Tu correo está confirmado. Ya puedes iniciar sesión.</p>
-        <Link
-          href="/sign_in"
-          className="block w-full rounded-md bg-brand py-2.5 text-center font-heading font-bold text-white transition-colors hover:bg-brand-hover"
-        >
+        <Link href="/sign_in" className={`mt-5 ${button}`}>
           Iniciar sesión
         </Link>
-      </div>
+      </NoticeCard>
     );
   }
 
   return (
-    <div className="w-full">
-      <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
-        <X size={28} aria-hidden="true" />
+    <NoticeCard>
+      <div className="space-y-4">
+        <div className="flex size-12 items-center justify-center rounded-full bg-brand/15 text-brand-soft">
+          <X size={24} aria-hidden="true" />
+        </div>
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">No se pudo verificar</h1>
+        <p className="text-lg text-muted">{state.message}</p>
       </div>
-      <h1 className="mb-2 font-heading text-3xl font-extrabold">No se pudo verificar</h1>
-      <p className="mb-6 text-sm text-muted">{state.message}</p>
 
       {state.email ? (
-        <Link
-          href={`/verify?email=${encodeURIComponent(state.email)}`}
-          className="block w-full rounded-md bg-brand py-2.5 text-center font-heading font-bold text-white transition-colors hover:bg-brand-hover"
-        >
+        <Link href={`/verify?email=${encodeURIComponent(state.email)}`} className={`mt-5 ${button}`}>
           Pedir un nuevo enlace
         </Link>
       ) : (
-        <p className="text-sm text-muted">
+        <p className="mt-5 text-sm text-muted">
           <Link href="/sign_in" className="font-semibold text-fg hover:text-brand-soft">
             Iniciar sesión
           </Link>{" "}
@@ -86,6 +90,6 @@ export default function VerifyConfirm({ token }: { token: string }) {
           .
         </p>
       )}
-    </div>
+    </NoticeCard>
   );
 }

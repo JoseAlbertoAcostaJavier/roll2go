@@ -14,8 +14,8 @@ const ordered = [...system].sort((a, b) => Number(isSystemAvailable(b)) - Number
 function SystemLabel({ s }: { s: (typeof system)[number] }) {
   return (
     <span className="min-w-0">
-      <span className="block truncate text-sm font-bold normal-case tracking-normal text-fg">{s.name}</span>
-      <span className="block text-xs font-normal normal-case tracking-normal text-muted">
+      <span className="block truncate text-sm font-bold tracking-normal text-fg">{s.name}</span>
+      <span className="block text-xs font-normal tracking-normal text-muted">
         {isSystemAvailable(s) ? s.edition : "En desarrollo"}
       </span>
     </span>
@@ -64,22 +64,22 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
     return (
       <details className="group/sys" open={active || undefined}>
         <summary
-          className={`flex min-h-12 cursor-pointer list-none items-center gap-3 border-l-4 px-5 py-3 text-sm font-bold uppercase tracking-wide transition-colors ${
-            active ? "border-brand bg-panel text-fg" : "border-transparent text-muted hover:bg-panel hover:text-fg"
+          className={`flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-md px-4 py-3 text-meta font-bold uppercase tracking-wide transition-colors ${
+            active ? "text-fg" : "text-muted hover:text-fg"
           }`}
         >
           <Library size={18} className={active ? "text-brand-soft" : "text-muted"} aria-hidden="true" />
           Sistemas
           <ChevronDown size={16} aria-hidden="true" className="ml-auto transition-transform group-open/sys:rotate-180" />
         </summary>
-        <ul className="pb-1">
+        <ul className="ml-6 my-2 border-l border-line pl-2">
           {ordered.map((s) => (
             <li key={s.id}>
               <Link
                 href={href(s.id)}
                 onClick={onNavigate}
                 aria-current={pathname.startsWith(href(s.id)) ? "page" : undefined}
-                className="flex items-center gap-3 py-2 pl-14 pr-5 hover:bg-panel"
+                className="flex min-h-11 items-center gap-3 rounded-md px-4 py-2 hover:bg-panel-raised"
               >
                 <SystemLabel s={s} />
               </Link>
@@ -102,21 +102,21 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); }
         }}
-        className={`group relative flex items-center whitespace-nowrap transition-colors ${active ? "bg-panel/60" : "hover:bg-panel/40"}`}
+        className="group relative flex items-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-soft"
       >
         {/* Mismos colores que los enlaces del menú: `muted` inactivo, `fg` activo o abierto (antes iba en gris claro y
             parecía activo en todas las páginas) */}
         <span
-          className={`flex items-center gap-1.5 px-3 py-4 text-meta font-bold uppercase tracking-wide transition-colors 2xl:px-4.5 ${
+          className={`flex items-center gap-2 px-3 py-4 text-meta font-bold uppercase tracking-wide transition-colors ${
             active || open ? "text-fg" : "text-muted group-hover:text-fg"
           }`}
         >
-          <Library size={16} className={`hidden transition-colors 2xl:block ${active ? "text-brand-soft" : "text-muted group-hover:text-fg"}`} aria-hidden="true" />
+          <Library size={16} className={`transition-colors ${active ? "text-brand-soft" : "text-muted group-hover:text-fg"}`} aria-hidden="true" />
           Sistemas
-          <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown size={14} aria-hidden="true" className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
         </span>
         <span
-          className={`absolute inset-x-0 bottom-0 h-[3px] origin-left bg-brand transition-transform duration-900 ${active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
+          className={`absolute inset-x-3 bottom-0 h-[3px] origin-center rounded-t-full bg-brand transition-transform duration-300 motion-reduce:transition-none ${active || open ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100"}`}
           aria-hidden="true"
         />
       </button>
@@ -127,7 +127,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
           role="menu"
           aria-label="Sistemas"
           onKeyDown={onKeyDown}
-          className="absolute left-0 top-full z-50 mt-px w-72 animate-pop rounded-b-lg border border-line bg-overlay py-1 shadow-overlay"
+          className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 origin-top-left animate-pop overflow-y-auto rounded-xl border border-line bg-overlay p-2 shadow-overlay motion-reduce:animate-none"
         >
           {ordered.map((s) => (
             <Link
@@ -135,7 +135,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
               href={href(s.id)}
               role="menuitem"
               onClick={() => close(false)}
-              className="flex items-center gap-3 px-4 py-2.5 outline-none hover:bg-surface focus-visible:bg-surface"
+              className="flex items-center gap-3 rounded-md px-3 py-3 outline-none transition-colors hover:bg-surface focus-visible:bg-surface"
             >
               <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${isSystemAvailable(s) ? "bg-success" : "bg-line-strong"}`} />
               <SystemLabel s={s} />
@@ -145,7 +145,7 @@ export default function SystemsMenu({ mobile = false, onNavigate }: { mobile?: b
             href="/systems"
             role="menuitem"
             onClick={() => close(false)}
-            className="mt-1 flex items-center gap-3 border-t border-line px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-brand-soft outline-none hover:bg-surface focus-visible:bg-surface"
+            className="mt-2 flex min-h-11 items-center gap-3 border-t border-line px-3 py-3 text-sm font-semibold text-fg outline-none hover:bg-surface focus-visible:bg-surface"
           >
             Todos los sistemas
           </Link>

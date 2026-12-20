@@ -18,6 +18,7 @@ import { passwordError } from "@/lib/shared/authRules";
 import { USERNAME_RULE, type DeletionImpact, type UsernameCheck } from "@/lib/shared/account";
 import { privacyOf, BANNER_CUSTOM, BANNER_NONE, BANNER_ROTATE, bannerFocusOf, bannerOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
+import { HAS_PORTRAIT, characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,15 +42,27 @@ export async function emailPrefsOf(userId: string) {
 export async function profileFields(userId: string) {
   await connectDB();
   const u = await User.findById(userId)
-    .select("displayName pronouns location bio lookingForGroup favoriteSystems playingSince privacy banner bannerImageId bannerFocus")
+    .select("displayName pronouns location bio lookingForGroup favoriteSystems playingSince privacy banner bannerImageId bannerFocus featuredCharacters")
     .lean();
-  // Personajes con retrato que puede elegir como portada (los más recientes)
-  const withPortrait = await Character.find({ owner: userId, portraitId: { $exists: true, $ne: null } })
-    .select("name portraitId")
+  // Personajes que puede destacar (no los PNJ), los más recientes primero
+  const ownCharacters = await Character.find({ owner: userId, status: { $ne: "npc" } })
+    .select("name portraitId presetPortrait")
+    .sort({ updatedAt: -1 })
+    .limit(48)
+    .lean();
+  const featuredOptions = ownCharacters.map((c) => ({
+    id: String(c._id), name: c.name as string, portraitUrl: characterPortraitUrl(c),
+  }));
+  // Personajes con retrato (subido o del catálogo) que puede elegir como portada (los más recientes)
+  const withPortrait = await Character.find({ owner: userId, ...HAS_PORTRAIT })
+    .select("name portraitId presetPortrait")
     .sort({ updatedAt: -1 })
     .limit(24)
     .lean();
-  const bannerOptions = withPortrait.map((c) => ({ id: String(c._id), name: c.name as string, portraitUrl: `/api/images/${c.portraitId}` }));
+  const bannerOptions = withPortrait.flatMap((c) => {
+    const portraitUrl = characterPortraitUrl(c);
+    return portraitUrl ? [{ id: String(c._id), name: c.name as string, portraitUrl }] : [];
+  });
   const banner = bannerOf(u?.banner);
   const bannerImageUrl = u?.bannerImageId ? `/api/images/${u.bannerImageId}` : null;
   return {
@@ -70,6 +83,9 @@ export async function profileFields(userId: string) {
     /** Imagen propia de portada ya subida (aunque ahora no esté elegida), o null. */
     bannerImageUrl,
     bannerFocus: bannerFocusOf(u?.bannerFocus),
+    // Los que ya no existen (o pasaron a PNJ) se caen solos
+    featured: ((u?.featuredCharacters ?? []) as unknown[]).map(String).filter((id) => featuredOptions.some((o) => o.id === id)),
+    featuredOptions,
   };
 }
 

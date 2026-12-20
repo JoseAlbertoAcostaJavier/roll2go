@@ -78,7 +78,8 @@ export default function FeatureCards({
                     alt=""
                     width={1136}
                     height={720}
-                    sizes="(min-width: 1024px) 34vw, 100vw"
+                    sizes="(min-width: 1024px) 40vw, 115vw"
+                    quality={90}
                     className={`feature-card__art ${f.art.position}`}
                   />
                 </span>

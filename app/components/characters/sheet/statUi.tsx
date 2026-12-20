@@ -15,20 +15,18 @@ export const sheetBox = "rounded-xl border border-line bg-panel";
 export const sheetSideBox = "rounded-xl border border-line bg-panel p-3";
 /** Título sin adorno: el peso lo da la tipografía (barras de sección de las pestañas, títulos plegables en móvil). */
 export const boxHeading = "font-heading text-base font-bold text-fg";
-/** Título de caja: el mismo, con un trazo rojo corto debajo, la firma de las tarjetas del catálogo (DESIGN.md). Es un
- *  acento de marca, no un estado: no compite con el rojo brasa de lo que se tira. */
-export const boxTitle = `${boxHeading} after:mt-1.5 after:block after:h-0.5 after:w-6 after:rounded-full after:bg-brand after:content-[''] print:after:hidden`;
+/** Título de caja, como en la hoja de Roll20: rótulo en mayúsculas espaciadas con el color de acento, sin trazo debajo
+ *  (SHEET-09). El acento es el rojo brasa de la marca, no el dorado de Roll20: la ficha sigue en la familia pizarra. */
+export const panelTitle = "font-heading text-[0.9375rem] font-semibold uppercase leading-snug tracking-wide text-brand-soft";
+export const boxTitle = `${panelTitle} mb-1`;
 export const subLabel = "mb-1 text-xs font-semibold text-muted";
 export const abbrChip = "shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-xs font-bold text-fg";
 export const tagChip = "rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-fg";
 export const fieldBox = "flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-line p-1";
-// Interruptor (casilla nativa con forma de palanca): para equipar objetos
-export const switchTrack = "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-line transition-colors has-checked:bg-fg/80 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";
-// Activado: pista clara y botón oscuro, sin rojo (preparar o equipar es un estado, no una tirada)
-/** Botón de icono que se enciende (equipar, sintonizar): apagado, borde neutro; encendido, rojo de marca. Va con `aria-pressed`. */
-export const toggleIcon =
-  "grid size-8 shrink-0 place-items-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white aria-[pressed=false]:border-line-strong aria-[pressed=false]:bg-surface aria-[pressed=false]:text-muted aria-[pressed=false]:enabled:hover:border-brand-soft aria-[pressed=false]:enabled:hover:text-fg";
-export const switchThumb = "pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-fg transition-[transform,background-color] peer-checked:translate-x-4 peer-checked:bg-surface";
+// Interruptor (casilla nativa con forma de píldora), como el de Roll20: apagado, pista gris y botón claro a la izquierda;
+// encendido, pista roja y botón blanco a la derecha. Para preparar conjuros, equipar objetos y los filtros de sí/no
+export const switchTrack = "group relative inline-flex h-[1.125rem] w-8 shrink-0 cursor-pointer items-center rounded-full bg-line-strong/70 transition-colors has-checked:bg-brand has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft";
+export const switchThumb = "pointer-events-none absolute left-0.5 grid size-3.5 place-items-center rounded-full bg-white/80 shadow-sm transition-transform peer-checked:translate-x-3.5 peer-checked:bg-white";
 
 /** Texto llano de una descripción (sin etiquetas BBCode), para el resumen de dos líneas de las filas. */
 export const plainText = (source: string) => source.replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
@@ -38,12 +36,24 @@ export function SectionBar({ title, lead, extra, children }: { title: string; le
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface px-3 py-1.5">
       {lead}
-      <h3 className={boxHeading}>{title}</h3>
+      {/* Rótulo de la sección (Ataques, Acciones…) con el color de acento, como los encabezados de sección de Roll20 */}
+      <h3 className="font-heading text-base font-semibold text-brand-soft">{title}</h3>
       {extra && <span className="text-xs text-muted">{extra}</span>}
       {children && <div className="ml-auto flex items-center gap-3 text-xs font-medium text-fg">{children}</div>}
     </div>
   );
 }
+
+/** Caja del valor de una habilidad, con la misma progresión que su marca de competencia (como en Roll20):
+ *  sin competencia, carbón sin borde; media, el mismo fondo con un borde fino rojo apagado; competencia, fondo carmesí
+ *  oscuro con borde rojo vivo; pericia, carmesí más intenso con doble marco (borde, canal oscuro y un segundo marco). */
+export const PROFICIENCY_BOX = {
+  none: "border-transparent bg-[#18181B] text-[#F4F4F5]",
+  half: "border-[#7A3434] bg-[#18181B] text-[#F4F4F5]",
+  proficient: "border-[#B93838] bg-[#5C1D1D] text-[#F4F4F5]",
+  expertise: "border-[#B93838] bg-[#732222] text-[#F4F4F5] shadow-[inset_0_0_0_2px_#2A0D0D,inset_0_0_0_3px_#B93838]",
+} as const;
+export type ProficiencyLevel = keyof typeof PROFICIENCY_BOX;
 
 export const chip = "flex h-14 flex-col items-center justify-center rounded-md border border-line bg-surface px-2 text-center";
 export const chipLabel = "flex items-center gap-1 text-xs font-semibold text-muted";

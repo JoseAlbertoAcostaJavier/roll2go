@@ -1,5 +1,5 @@
 // Libros de «Prepara tu personaje»: procedencia, edición y la lista agrupada con los marcados primero. Módulo puro.
-import { normalizeName } from "@/lib/rules/schemas";
+import { matchesTextSearch } from "./search";
 import { isBook2024 } from "@/lib/rules/dnd2024/optionFilters";
 import type { BookOption } from "./types";
 
@@ -34,8 +34,7 @@ const byName = (a: BookOption, b: BookOption) => a.name.localeCompare(b.name, "e
  * por nombre o sigla.
  */
 export function groupBooks(books: BookOption[], picked: string[], query = "") {
-  const q = normalizeName(query.trim());
-  const matches = (b: BookOption) => !q || normalizeName(b.name).includes(q) || normalizeName(b.key).includes(q);
+  const matches = (b: BookOption) => matchesTextSearch(query, b.name, b.key);
   const chosen = new Set(picked);
   const selected = books.filter((b) => chosen.has(b.id)).sort(byName);
   const shown = books.filter(matches);

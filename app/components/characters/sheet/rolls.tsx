@@ -161,8 +161,9 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
         <label
           key={m.id}
           title={overridden && attack.mode === m.id ? `Así saldrán los ataques: ${attack.reasons.join(", ")}` : undefined}
-          className={`flex cursor-pointer items-center rounded-md font-heading text-xs font-bold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
-            compact ? "h-10 px-1.5" : "px-2.5 py-1"
+          // En escritorio, pestañas inclinadas como los selectores de modo de Roll20; el texto se endereza dentro
+          className={`flex cursor-pointer items-center font-heading text-xs font-bold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-soft ${
+            compact ? "h-10 rounded-md px-1.5" : "-skew-x-12 rounded-sm px-3 py-1"
           } ${
             // «Normal» activo es neutro; ventaja o desventaja se marcan en rojo porque cambian todas las tiradas
             ctx.mode !== m.id
@@ -178,7 +179,7 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
             checked={ctx.mode === m.id}
             onChange={() => ctx.setMode(m.id)}
           />
-          {compact ? SHORT_LABELS[m.id] : m.label}
+          {compact ? SHORT_LABELS[m.id] : <span className="skew-x-12">{m.label}</span>}
         </label>
       ))}
     </div>
@@ -186,6 +187,12 @@ export function RollModeBar({ compact = false }: { compact?: boolean }) {
   );
 }
 
+// Subrayado de las tiradas en línea: una elipse de 3 px que se afila hacia los extremos (degradado radial del color del texto
+// a transparente) y su halo difuso, que aparecen bajo la expresión al pasar el ratón o con el foco del teclado
+const rollGlow =
+  "before:pointer-events-none before:absolute before:-bottom-1 before:left-0 before:right-0 before:h-[3px] before:rounded-[50%] before:bg-[radial-gradient(ellipse_at_center,currentColor_0%,currentColor_30%,transparent_72%)] before:opacity-0 before:shadow-[0_1px_10px_1px_color-mix(in_srgb,currentColor_55%,transparent)] before:transition-opacity before:content-[''] group-hover:before:opacity-100 group-focus-visible:before:opacity-100 print:before:hidden";
+
+// (el botón lleva `group`; el subrayado va en el envoltorio del texto)
 // Valor que se tira al pulsarlo (golpe, daño…). Al imprimir se ve como texto
 export function RollButton({ label, expr, d20 = false, kind, variant = "inline", className = "", children }: {
   label: string; expr: string; d20?: boolean;
@@ -210,13 +217,18 @@ export function RollButton({ label, expr, d20 = false, kind, variant = "inline",
       onClick={() => api.roll(label, expr, d20, kind)}
       // Con ratón, el número en línea con una zona pulsable algo mayor (pseudoelemento). En pantallas táctiles (en la mesa,
       // con el dedo), una ficha visible de al menos 44 × 44 px (WCAG 2.5.8 con margen) para no fallar el golpe y tirar el daño
-      className={`relative cursor-pointer rounded-md text-left underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${
+      //
+      // Al pasar el ratón, bajo toda la expresión, un subrayado elíptico afilado en los extremos con un halo difuso del color
+      // del propio texto (`currentColor`): coral en el daño, verde en la curación… (como en Roll20). Va en `::before`;
+      // `::after` es la zona pulsable
+      className={`relative cursor-pointer rounded-md text-left focus-visible:outline-2 focus-visible:outline-brand-soft print:after:hidden ${
         variant === "inline"
-          ? "after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:border pointer-coarse:border-line-strong pointer-coarse:bg-surface pointer-coarse:px-2.5 pointer-coarse:no-underline pointer-coarse:after:hidden print:inline print:min-h-0 print:min-w-0 print:border-0 print:bg-transparent print:px-0"
+          ? `group after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:border pointer-coarse:border-line-strong pointer-coarse:bg-surface pointer-coarse:px-2.5 pointer-coarse:no-underline pointer-coarse:after:hidden print:inline print:min-h-0 print:min-w-0 print:border-0 print:bg-transparent print:px-0`
           : ""
       } ${className}`}
     >
-      {children}
+      {/* El subrayado va en un envoltorio del ancho del texto: el botón puede ocupar toda su columna */}
+      {variant === "inline" ? <span className={`relative inline-block pointer-coarse:before:hidden ${rollGlow}`}>{children}</span> : children}
       {used !== "normal" && <span aria-hidden="true" className="ml-0.5 align-super text-xs print:hidden">{used === "advantage" ? "V" : "D"}</span>}
     </button>
   );

@@ -41,6 +41,8 @@ export default function CharacterCard({
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const level = totalLevel(c.classes);
+  // Sin retrato propio: el retrato por defecto de su clase cuando lo haya (CHAR-04, aún sin imágenes) o su emblema
+  const portrait = c.portraitUrl;
   return (
     /* El título lleva un enlace "estirado" (after:inset-0) que hace pulsable toda la tarjeta; el enlace a la campaña y
        el menú quedan por encima (la fila de etiquetas deja pasar los clics salvo en ese enlace). Con el menú abierto,
@@ -52,12 +54,12 @@ export default function CharacterCard({
       {/* Retrato (o, sin él, el icono de la clase sobre su tono) con el nivel total en la esquina para leerlo de un vistazo */}
       <div className="relative size-20 shrink-0">
         <div
-          style={c.portraitUrl ? undefined : { backgroundImage: classGradient(c.classes[0]?.icon) }}
+          style={portrait ? undefined : { backgroundImage: classGradient(c.classes[0]?.icon) }}
           className="flex size-full items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-surface text-xl font-bold text-muted"
         >
-          {c.portraitUrl ? (
+          {portrait ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.portraitUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <img src={portrait} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
           ) : (
             <span aria-hidden="true" className="flex h-full w-full items-center justify-center">
               {c.classes[0]?.icon ? <MaskIcon src={classGlyphSrc(c.classes[0].icon)} size={44} className="text-fg drop-shadow" /> : initialsOf(c.name)}
@@ -95,7 +97,8 @@ export default function CharacterCard({
         {c.species && <p title={c.species} className="mt-0.5 truncate text-sm text-muted">{c.species}</p>}
 
         <div className="pointer-events-none relative z-10 mt-auto flex flex-wrap items-center gap-x-2 gap-y-2 pt-3 text-sm">
-          {c.campaign ? (
+          {/* Solo se nombra la campaña cuando la hay: «Sin campaña» en cada tarjeta era ruido (auditoría UI/UX 30-11, CHAR-06) */}
+          {c.campaign && (
             <Link
               href={`/campaigns/${c.campaign.id}`}
               className={`${badge} pointer-events-auto min-w-0 border-line-strong bg-surface font-semibold text-fg transition-colors hover:border-fg`}
@@ -103,8 +106,6 @@ export default function CharacterCard({
               <MapIcon size={12} className="shrink-0 text-brand-soft" aria-hidden="true" />
               <span className="truncate">{c.campaign.name}</span>
             </Link>
-          ) : (
-            <span className="text-xs text-muted">Sin campaña</span>
           )}
           {c.campaign && c.pending && (
             <span title="Esperando a que el DM acepte la solicitud" className={`${badge} border-dashed border-line-strong text-fg`}>

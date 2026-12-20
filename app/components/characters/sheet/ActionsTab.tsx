@@ -2,6 +2,7 @@ import { Star } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogEntry, SpellOption } from "@/lib/rules/catalog/types";
 import type { ActionsSummary } from "@/lib/rules/dnd2024/derive/actions";
+import type { EffectRow } from "@/lib/rules/dnd2024/derive/effects";
 import { ACTION_FILTERS, actionSections, sectionVisibility, type ActionFilter, type ActionSection } from "@/lib/rules/dnd2024/sheet/actionFilters";
 import type { SheetCustom } from "@/lib/rules/dnd2024/sheet/custom";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -13,6 +14,8 @@ import MaskIcon from "@/app/components/ui/MaskIcon";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 import ActionsDialogs, { BasicActionButton, FeatureButton, ItemButton, SpellLink, type BasicActionInfo, type FeatureInfo } from "./ActionsDialogs";
 import BasicActionsManager, { type BasicActionOption } from "./BasicActionsManager";
+import EffectsSection from "./EffectsSection";
+import ItemCounterControl from "./ItemCounterControl";
 import FeatureUsesControl from "./FeatureUsesControl";
 import OrderedSection, { type OrderedRow } from "./OrderedSection";
 import PanelSearch from "./PanelSearch";
@@ -40,6 +43,7 @@ type Props = {
   custom: SheetCustom;
   /** Acciones que dan los objetos del inventario. */
   itemActions: ItemAction[];
+  effects: EffectRow[];
   /** Sección de maestrías, tras los ataques. */
   mastery?: ReactNode;
 };
@@ -53,6 +57,8 @@ const schoolIcon = (school: string) => iconSrc("darkSchool", school) ?? SPELL_IC
 // manos pasa a dos líneas dentro de su ficha en vez de aplastar el alcance)
 const ATTACK_GRID = "grid grid-cols-[minmax(4.5rem,1fr)_auto_minmax(0,11rem)] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_9rem]";
 const DETAIL_GRID = "grid gap-x-4 gap-y-1 px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]";
+// Dos líneas: el texto completo está en la ficha de la acción, del rasgo o del objeto
+const details = "line-clamp-2 min-w-0 self-start text-muted";
 // Golpe que se tira en rojo brasa, como el daño (el dado); una CD (no se tira) en el color del texto
 const hitClass = "font-heading font-bold";
 const damageClass = "flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-brand-soft";
@@ -78,7 +84,7 @@ function DamageCell({ name, damage, healing = false, children }: { name: string;
 
 // Pestaña Combate: los ataques y, por lo que cuesta usarlos, los conjuros, rasgos y acciones. Todo sale en el documento: el
 // filtro y el buscador solo deciden qué se ve en pantalla, la hoja impresa sale completa.
-export default function ActionsTab({ characterId, isOwner, summary, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, mastery }: Props) {
+export default function ActionsTab({ characterId, isOwner, summary, entries, spells, basics, basicOptions, itemCards, itemDescriptions, custom, itemActions, effects, mastery }: Props) {
   const sections = actionSections(summary, "todo");
   const features: FeatureInfo[] = sections.flatMap((s) => s.features).map((f) => {
     const e = entries.get(refKey(f.ref));
@@ -160,24 +166,19 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
     }])),
   ];
 
-  // La fila de las acciones básicas sigue ahí aunque se desactiven todas, para poder volver a activarlas
-  const basicsRow = (group: Group, s: ActionSection | undefined): OrderedRow[] => {
-    const shownBasics = s?.basics ?? [];
-    const options = basicOptions.filter((o) => o.group === group);
-    if (shownBasics.length === 0 && options.length === 0) return [];
-    const title = group === "reaction" ? "Reacciones en combate" : "Acciones en combate";
+  // Las acciones básicas (Atacar, Ayudar…) van juntas en la fila «Acciones en combate», como en Roll20: cada nombre abre su panel
+  const combatActionsRow = (s: ActionSection | undefined): OrderedRow[] => {
+    const list = s?.basics ?? [];
+    if (list.length === 0) return [];
     return [{
-      key: `basics:${group}`,
+      key: "basics:action",
       label: "Acciones en combate",
-      search: `Acciones en combate ${shownBasics.map((b) => b.name).join(" ")}`,
+      search: `Acciones en combate ${list.map((b) => b.name).join(" ")}`,
       node: (
         <div className={DETAIL_GRID}>
-          <span className="flex items-center gap-2 font-semibold text-fg">
-            {title}
-            {options.length > 0 && <BasicActionsManager characterId={characterId} title={title} options={options} />}
-          </span>
-          <p className="text-muted">
-            {shownBasics.length === 0 ? "Ninguna activada." : shownBasics.map((b, i) => (
+          <span className="py-0.5 font-semibold text-fg">Acciones en combate</span>
+          <p className="min-w-0 text-muted">
+            {list.map((b, i) => (
               <Fragment key={refKey(b.ref)}>
                 {i > 0 && ", "}
                 <BasicActionButton actionKey={refKey(b.ref)} name={b.name} />
@@ -188,6 +189,44 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
       ),
     }];
   };
+
+  // Las de los demás grupos (reacciones) y los objetos que se usan, cada una en su fila
+  const basicRows = (s: ActionSection | undefined): OrderedRow[] => (s?.basics ?? []).map((b) => {
+    const key = refKey(b.ref);
+    return {
+      key: `basic:${key}`,
+      label: b.name,
+      node: (
+        <div className={DETAIL_GRID}>
+          <span className="flex min-w-0 items-center gap-2">
+            <MaskIcon src={b.icon} size={16} className="shrink-0 text-muted" />
+            <BasicActionButton actionKey={key} name={b.name} />
+          </span>
+          <p className={details}><Dist>{plainText(basics.find((x) => x.key === key)?.description ?? "")}</Dist></p>
+        </div>
+      ),
+    };
+  });
+
+  const itemRows = (group: Group): OrderedRow[] => itemActions.filter((a) => a.group === group).map((a) => ({
+    key: a.key,
+    label: a.name,
+    search: `${a.name} ${a.details}`,
+    node: (
+      <div className={DETAIL_GRID}>
+        <div className="min-w-0">
+          <ItemButton lineId={a.lineId} name={a.name} />
+          {a.healing && (
+            <span className="ml-2 font-heading font-bold text-success">
+              <RollButton label={`${a.name}: curación`} expr={a.healing}>{a.healing}</RollButton>
+            </span>
+          )}
+          {a.counter && <ItemCounterControl characterId={characterId} lineId={a.lineId} name={a.name} counter={a.counter} isOwner={isOwner} />}
+        </div>
+        <p className={details}><Dist>{a.details}</Dist></p>
+      </div>
+    ),
+  }));
 
   const groupRows = (group: Group, s: ActionSection | undefined): OrderedRow[] => [
     ...(s?.spells ?? []).map((sp): OrderedRow => ({
@@ -217,29 +256,13 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
               <span className="block text-xs text-muted">{f.source}</span>
               {f.uses && <FeatureUsesControl characterId={characterId} use={f.uses} isOwner={isOwner} className="mt-1.5" />}
             </div>
-            <p className="line-clamp-2 min-w-0 text-muted print:hidden">{e ? plainText(e.descriptionEs || e.description) : ""}</p>
+            <p className={`${details} print:hidden`}>{e ? plainText(e.descriptionEs || e.description) : ""}</p>
           </div>
         ),
       };
     }),
-    ...basicsRow(group, s),
-    ...itemActions.filter((a) => a.group === group).map((a): OrderedRow => ({
-      key: a.key,
-      label: a.name,
-      node: (
-        <div className={DETAIL_GRID}>
-          <span className="min-w-0">
-            <ItemButton lineId={a.lineId} name={a.name} />
-            {a.healing && (
-              <span className="mt-0.5 block font-heading font-bold text-success">
-                <RollButton label={`${a.name}: curación`} expr={a.healing}>{a.healing}</RollButton>
-              </span>
-            )}
-          </span>
-          <p className="line-clamp-3 min-w-0 text-muted print:line-clamp-none">{a.details}</p>
-        </div>
-      ),
-    })),
+    ...itemRows(group),
+    ...(group === "action" ? combatActionsRow(s) : basicRows(s)),
     ...custom.items.flatMap((c): OrderedRow[] => (c.kind !== "action" || c.group !== group ? [] : [{
       key: `custom:${c.id}`,
       customId: c.id,
@@ -288,6 +311,7 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
           empty="Sin ataques."
         />
         {mastery}
+        <EffectsSection characterId={characterId} isOwner={isOwner} rows={effects} showFor={{ param: "filtro", values: ["todo", "efectos"], known: filterIds }} />
         {(Object.keys(GROUP_TITLES) as Group[]).map((g) => (
           <OrderedSection
             {...common}
@@ -296,7 +320,14 @@ export default function ActionsTab({ characterId, isOwner, summary, entries, spe
             title={GROUP_TITLES[g]}
             className="animate-rise"
             showFor={groupFor(g)}
-            columns={<span className="hidden sm:inline">Detalles</span>}
+            columns={(
+              <>
+                <span className="hidden sm:inline">Detalles</span>
+                {basicOptions.some((o) => o.group === g) && (
+                  <BasicActionsManager characterId={characterId} title={`${GROUP_TITLES[g]} en combate`} options={basicOptions.filter((o) => o.group === g)} />
+                )}
+              </>
+            )}
             rows={groupRows(g, sections.find((s) => s.group === g))}
             add={{ kind: "action", group: g }}
             empty={`Sin ${GROUP_TITLES[g].toLowerCase()}.`}

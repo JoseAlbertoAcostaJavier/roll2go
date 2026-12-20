@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AuthShell from "@/app/components/layout/AuthShell";
+import { AuthCentered } from "@/app/components/auth/AuthLayouts";
 import VerifyPending from "@/app/components/auth/VerifyPending";
 
 export const metadata: Metadata = { title: "Verifica tu correo" };
@@ -11,8 +11,8 @@ export default async function VerifyPage({
 }) {
   const { email } = await searchParams;
   return (
-    <AuthShell>
+    <AuthCentered>
       <VerifyPending initialEmail={typeof email === "string" ? email.slice(0, 254) : ""} />
-    </AuthShell>
+    </AuthCentered>
   );
 }

@@ -95,3 +95,14 @@ describe("experiencia, portada y vista previa", () => {
     expect(previewOf(["friend"])).toBeNull();
   });
 });
+
+describe("featuredOf", () => {
+  it("acepta ids válidos, sin repetir y como mucho tres", async () => {
+    const { featuredOf, MAX_FEATURED } = await import("@/lib/shared/profile");
+    const id = (n: number) => `c0000000000000000000000${n}`;
+    expect(featuredOf(`${id(1)},${id(1)}, ${id(2)},nope,${id(3)},${id(4)}`)).toEqual([id(1), id(2), id(3)]);
+    expect(featuredOf("").length).toBe(0);
+    expect(featuredOf(42)).toEqual([]);
+    expect(MAX_FEATURED).toBe(3);
+  });
+});

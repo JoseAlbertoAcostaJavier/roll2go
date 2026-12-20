@@ -55,6 +55,15 @@ export function classGlyphSrc(id: string | null | undefined): string | null {
   return encodeURI(`/assets/icons/classes/no-background/Class Icon - ${name}.svg`);
 }
 
+/**
+ * Emblema de la clase: el cuadrado de color con su símbolo (public/assets/icons/classes), entero, sin recortar en círculo; o
+ * null si la clase no tiene uno propio, y quien lo pinte usa entonces el retrato. Cuando los libros de los usuarios puedan
+ * subir emblema y retrato, el subido irá aquí.
+ */
+export function classEmblemSrc(id: string | null | undefined): string | null {
+  return id && CLASSES.includes(slug(id)) ? `/assets/icons/classes/${slug(id)}.svg` : null;
+}
+
 /** Retrato de la tarjeta de clase o especie; sin imagen propia, el genérico. */
 const AREA_ICONS: Partial<Record<SpellAreaShape, string>> = { sphere: "sphere", emanation: "sphere", radius: "sphere", cube: "cube", cone: "cone", cylinder: "cylinder" };
 
@@ -65,7 +74,7 @@ export function spellAreaSrc(shape: SpellAreaShape): string | null {
 }
 
 /** Iconos de los controles de la ficha (descansos, curar, inspiración…). */
-export function sheetUiSrc(name: "heart-minus" | "heart-plus" | "inspiration" | "level-up" | "long-rest" | "padlock" | "padlock-open" | "short-rest"): string {
+export function sheetUiSrc(name: "ac" | "dragon-head" | "heart-minus" | "heart-plus" | "inspiration" | "level-up" | "long-rest" | "mastery" | "padlock" | "padlock-open" | "short-rest" | "speed" | "spell-slot" | "four-pointed-star" | "tail"): string {
   return `/assets/icons/sheet/UI/${name}.svg`;
 }
 

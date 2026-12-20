@@ -1,5 +1,5 @@
 // Búsqueda, filtros, URL y agrupado de la tabla de conjuros (spec de la tabla de conjuros §2.2).
-import { normalizeName } from "@/lib/rules/schemas";
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
 import type { SpellRow } from "@/lib/rules/dnd2024/spells/spellTable";
 
 /** Tres estados de un filtro sí/no: cualquiera, sí o no. */
@@ -19,11 +19,10 @@ export const EMPTY_SPELL_TABLE_FILTER: SpellTableFilter = {
 const tri = (v: Tri, flag: boolean) => v === "any" || (v === "yes") === flag;
 
 /** Texto buscable: nombre en español e inglés, etiquetas (daño, estados, tirada) y tiempo de lanzamiento. */
-const haystack = (r: SpellRow) => normalizeName([r.name, r.nameEn, ...r.tags, r.time].join(" "));
+const haystack = (r: SpellRow) => [r.name, r.nameEn, ...r.tags, r.time].join(" ");
 
 export function matchesSpellTable(row: SpellRow, f: SpellTableFilter): boolean {
-  const q = normalizeName(f.q).trim();
-  if (q && !haystack(row).includes(q)) return false;
+  if (!matchesTextSearch(f.q, haystack(row))) return false;
   if (f.kind === "cantrips" && row.level !== 0) return false;
   if (f.kind === "spells" && row.level === 0) return false;
   if (f.levels.length && !f.levels.includes(row.level)) return false;

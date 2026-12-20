@@ -12,12 +12,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: systemById(system)?.name ?? "Sistemas" };
 }
 
-// Portada de un sistema disponible: presentación en el centro y accesos rápidos a la derecha (debajo en móvil)
+// Portada de un sistema disponible: presentación en el centro y, a la derecha (debajo en móvil), «Jugar» y «Compendio»
 export default async function SystemPage({ params }: Props) {
   const { system: id } = await params;
   const system = systemById(id)!;
   const links = SYSTEM_QUICK_LINKS(id);
-  const pending = links.filter((l) => !l.href).map((l) => l.label);
+  const pending = links.filter((l) => l.group === "compendium" && !l.href).map((l) => l.label);
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <h1 className={`mb-6 ${pageTitle}`}>{system.name}</h1>

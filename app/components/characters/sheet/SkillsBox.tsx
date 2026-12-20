@@ -8,7 +8,7 @@ import type { SkillLevel } from "@/lib/rules/dnd2024/sheet/sheet";
 import useDismiss from "@/app/components/ui/useDismiss";
 import MobileCollapse from "./MobileCollapse";
 import { customOp } from "./OrderedSection";
-import { abbrChip, sheetSideBox, statButton } from "./statUi";
+import { abbrChip, PROFICIENCY_BOX, sheetSideBox, statButton } from "./statUi";
 import type { SheetData, ShowStat } from "./types";
 
 type Skill = SheetData["skills"][number];
@@ -28,14 +28,26 @@ const OPTIONS: { id: Mark; label: string }[] = [
   { id: "expertise", label: LEVEL_LABEL.expertise },
 ];
 
-// Marca del nivel: anillo discontinuo sin competencia, medio círculo con media, punto rojo con competencia y punto con
-// halo con pericia. «Automático» (en el menú) es un anillo con una A.
+// Marca del nivel, como en Roll20, en rojo carmesí (`brand`):
+// · sin competencia: circunferencia discontinua (`stroke-dasharray`);
+// · media competencia: contorno continuo con solo la mitad izquierda rellena;
+// · competencia: contorno continuo y relleno completo algo transparente, para que el contorno siga destacando;
+// · pericia: diana, un anillo exterior, un anillo hueco y un núcleo sólido.
+// «Automático» (en el menú) es un anillo con una A.
 function LevelDot({ level }: { level: Mark }) {
   if (level === "auto") return <span aria-hidden="true" className="grid size-3.5 place-items-center rounded-full border border-muted/60 text-[8px] font-bold leading-none text-muted">A</span>;
-  if (level === "none") return <span aria-hidden="true" className="size-3.5 rounded-full border border-dashed border-muted/60" />;
-  if (level === "half") return <span aria-hidden="true" className="size-3.5 rounded-full border border-brand-soft bg-[linear-gradient(90deg,var(--color-brand)_50%,transparent_50%)]" />;
-  if (level === "proficient") return <span aria-hidden="true" className="size-3.5 rounded-full border border-brand-soft bg-brand" />;
-  return <span aria-hidden="true" className="grid size-3.5 place-items-center rounded-full border border-brand-soft bg-brand"><span className="size-1.5 rounded-full bg-white" /></span>;
+  const ring = level === "none" ? "stroke-muted/70" : "stroke-brand";
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 shrink-0 overflow-visible">
+      <circle
+        cx="8" cy="8" r="7" strokeWidth={1.5}
+        strokeDasharray={level === "none" ? "2.6 2.2" : undefined}
+        className={`${ring} ${level === "proficient" ? "fill-brand/70" : "fill-none"}`}
+      />
+      {level === "half" && <path d="M8 1 A7 7 0 0 0 8 15 Z" className="fill-brand" />}
+      {level === "expertise" && <circle cx="8" cy="8" r="3.6" className="fill-brand" />}
+    </svg>
+  );
 }
 
 // La marca de una habilidad: para el dueño, un botón que abre el menú para fijar su nivel a mano o volver al automático
@@ -112,7 +124,7 @@ export default function SkillsBox({ skills, show, characterId, isOwner, classNam
   const sorted = [...skills].sort((a, b) => skillName(a.id).localeCompare(skillName(b.id), "es"));
   return (
     <section className={`${sheetSideBox} ${className}`}>
-      <MobileCollapse title="Habilidades">
+      <MobileCollapse title="Habilidades" help="habilidades">
         <ul className="space-y-0.5">
           {sorted.map((s) => (
             <li key={s.id} className="flex items-center gap-1">
@@ -126,11 +138,7 @@ export default function SkillsBox({ skills, show, characterId, isOwner, classNam
                 <span className="min-w-0 flex-1 font-semibold leading-tight text-fg">{skillName(s.id)}</span>
                 <span className={abbrChip}>{ABILITY_ABBR[s.ability]}</span>
                 <span
-                  className={`flex h-7 w-9 shrink-0 items-center justify-center rounded-md border font-heading text-sm font-bold ${
-                    s.proficiency > 0
-                      ? "border-brand-soft/70 bg-brand/25 text-white"
-                      : s.half ? "border-brand/40 bg-brand/10 text-fg" : "border-transparent bg-surface text-fg"
-                  }`}
+                  className={`flex h-7 w-9 shrink-0 items-center justify-center rounded-md border font-heading text-sm font-bold ${PROFICIENCY_BOX[levelOf(s)]}`}
                 >
                   {fmtMod(s.total)}
                 </span>

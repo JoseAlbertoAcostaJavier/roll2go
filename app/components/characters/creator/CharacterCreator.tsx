@@ -38,6 +38,7 @@ import { PRONOUNS, type Pronoun } from "@/lib/rules/dnd2024/creation/names";
 import { pendingSpellLists } from "@/lib/rules/catalog/spellRows";
 import type { CreationDraft } from "@/lib/rules/dnd2024/creation/recreate";
 import { SKILLS_SOURCE } from "@/lib/rules/dnd2024/sheet/upgrade";
+import { startingInventory } from "@/lib/rules/dnd2024/sheet/inventory";
 import AbilityScores from "./AbilityScores";
 import CharacterSummary, { type MissingItem } from "./CharacterSummary";
 import CreatorStepper, { StepAnchor, StepBlock, StepSection, focusSection, type CreatorStep } from "./CreatorSteps";
@@ -63,6 +64,7 @@ import StatusField from "../fields/StatusField";
 import { LIMITS, STATUSES, type Status } from "../fields/constants";
 import TextSkeleton from "@/app/components/ui/TextSkeleton";
 import NativeSelect from "@/app/components/ui/NativeSelect";
+import { defaultPortraitSrc, type PortraitGroup } from "@/lib/shared/defaultPortraits";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
 
 type Size = "S" | "M" | "L";
@@ -143,6 +145,8 @@ type Props = {
   recreate?: { characterId: string; initial: CreationDraft };
   /** Borrador de la cuenta que se sigue (`?draft=`); sin él, el personaje empieza de cero. No al rehacer. */
   serverDraft?: { id: string; data: string; updatedAt: string } | null;
+  /** Retratos predefinidos por especie, para elegir uno en lugar de subirlo. No al rehacer (no hay imágenes). */
+  portraitCatalog?: PortraitGroup[];
 };
 
 const emptyForm = (): FormState => ({
@@ -503,6 +507,11 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
   useEffect(() => () => {
     if (portraitUrl) URL.revokeObjectURL(portraitUrl);
   }, [portraitUrl]);
+  // Retrato elegido del catálogo en lugar de subir uno (excluye a `portrait`)
+  const [presetPortrait, setPresetPortrait] = useState<string | null>(null);
+  // Ilustración del catálogo: al elegir un retrato de él se pone también como ilustración
+  const [presetImage, setPresetImage] = useState<string | null>(null);
+  const shownPortrait = portraitUrl ?? (presetPortrait ? defaultPortraitSrc(presetPortrait) : null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -742,6 +751,20 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     const def = defaultBase(form.method);
     return Object.fromEntries(ABILITIES.map((a) => [a, form.base[a] ?? def])) as Base;
   };
+
+  // Equipo elegido hasta ahora (clase y trasfondo), con los paquetes desplegados como en la ficha: lo enseña el resumen (CRE-07)
+  const equipmentNames = useMemo(
+    () =>
+      startingInventory(
+        [
+          { pack: classData?.equipment?.[form.classEquipment] ?? [], picks: form.classEquipmentPicks },
+          { pack: bgData?.equipment?.[form.bgEquipment] ?? [], picks: form.bgEquipmentPicks },
+        ],
+        entries,
+        () => "",
+      ).items.map((i) => (i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name)),
+    [classData, bgData, form.classEquipment, form.classEquipmentPicks, form.bgEquipment, form.bgEquipmentPicks, entries],
+  );
 
   const previewSheet = useMemo((): Dnd2024Sheet => {
     const none = { ref: { book: "", key: "" }, name: "" };
@@ -1049,7 +1072,9 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
     fd.set("backstory", form.backstory);
     fd.set("sheet", JSON.stringify(sheet));
     if (portrait) fd.set("portrait", portrait);
+    else if (presetPortrait) fd.set("presetPortrait", presetPortrait);
     if (image) fd.set("image", image);
+    else if (presetImage) fd.set("presetImage", presetImage);
     if (draftId) fd.set("draft", draftId);
 
     setLoading(true);
@@ -1227,7 +1252,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
               ...(draftId ? { draftId } : {}),
               step: current.id, stepLabel: current.label, title: form.name.trim() || "Nuevo personaje",
               summary: [summaryLine, classOpt ? "Nivel 1" : ""].filter(Boolean).join(" · "),
-              ...(portraitUrl ? { portraitUrl } : {}),
+              ...(shownPortrait ? { portraitUrl: shownPortrait } : {}),
               // Solo las elecciones que cambian las reglas; el servidor lo valida y lo trata como provisional
               draft: {
                 name: form.name.trim().slice(0, 80),
@@ -1308,7 +1333,17 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                   )}
                   <FieldError errors={shownErrors} keys={["campaign"]} />
 
-                  <ImageFields errors={shownErrors} onPortrait={setPortrait} onImage={setImage} />
+                  <ImageFields
+                    errors={shownErrors}
+                    onPortrait={setPortrait}
+                    onImage={setImage}
+                    preset={presetPortrait}
+                    onPreset={setPresetPortrait}
+                    presetImage={presetImage}
+                    onPresetImage={setPresetImage}
+                    catalog={props.portraitCatalog ?? []}
+                    species={speciesIdentifier}
+                  />
 
                   <div>
                     <h3 className={labelClass}>Estado</h3>
@@ -1703,13 +1738,14 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
           <CharacterSummary
             name={form.name}
             classIcon={classIdentifier}
-            portraitUrl={portraitUrl}
+            portraitUrl={shownPortrait}
             line={summaryLine}
             sheet={previewSheet}
             entries={entries}
             hasSpecies={!!form.species}
             hasClass={!!form.klass}
             equipmentLoading={equipmentLoading && !!(form.bgEquipment || form.classEquipment)}
+            equipment={equipmentLoading ? [] : equipmentNames}
             missing={orderedMissing}
             onMissing={goToMissing}
             progress={progress}

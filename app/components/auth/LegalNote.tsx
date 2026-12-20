@@ -8,12 +8,13 @@ const LEGAL_PAGES: { terms: string | null; privacy: string | null } = {
   privacy: null, // p. ej. "/legal/privacidad"
 };
 
-export default function LegalNote() {
+/** `action`: «Al iniciar sesión» o «Al crear una cuenta». */
+export default function LegalNote({ action = "Al crear una cuenta" }: { action?: string }) {
   const { terms, privacy } = LEGAL_PAGES;
   if (!terms || !privacy) return null;
   return (
-    <p className="mt-3 text-center text-xs text-muted">
-      Al crear una cuenta aceptas las{" "}
+    <p className="text-center text-xs leading-5 text-muted">
+      {action} aceptas las{" "}
       <Link href={terms} className="underline underline-offset-2 hover:text-fg">
         Condiciones de uso
       </Link>{" "}

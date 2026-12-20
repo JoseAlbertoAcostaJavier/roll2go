@@ -78,6 +78,6 @@ Cabecera compacta → barra de filtros única (búsqueda + segmentado de estado 
 - [x] P2 CHAR-05 Contraste de pestañas vacías y «Sin campaña» (Bajo) — hecho (Fase 0, 30-11-2026) · el filtro único queda para la Fase 1
 - [x] P2 CHAR-07 `/characters/new` sin sistema abre el diálogo (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 CHAR-02 Cabecera compacta (Bajo) — hecho (Fase 1, 30-11-2026) · 153 px; primer personaje en y=413
-- [ ] P2 CHAR-04 Retratos por defecto (Medio)
+- [x] P2 CHAR-04 Retratos por defecto (Medio) — hecho: ilustraciones del usuario en `public/assets/default-portraits/` y catálogo `lib/shared/defaultPortraits.ts`, elegibles en el creador y la edición; también como portada del perfil (06-12-2026)
 - [x] P3 CHAR-08 D&D 5.5 primero en el diálogo (Bajo) — hecho (Fase 0, 30-11-2026)
-- [ ] P3 CHAR-06 (Bajo)
+- [x] P3 CHAR-06 (Bajo) — hecho (06-12-2026)

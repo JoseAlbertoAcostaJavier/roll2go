@@ -14,18 +14,20 @@ import { Book } from "../lib/models/Book";
 import { BookEntry } from "../lib/models/BookEntry";
 import descriptions from "../lib/rules/i18n/es-descriptions.json";
 import names from "../lib/rules/i18n/es.json";
+import lore from "../lib/rules/i18n/es-lore.json";
 import { normalizeName } from "../lib/rules/schemas";
 import { ENTRY_KINDS } from "../lib/rules/types";
 
-type Row = { _id: mongoose.Types.ObjectId; key: string; descriptionEs?: string; nameEs?: string; nameLower?: string };
+type Row = { _id: mongoose.Types.ObjectId; key: string; descriptionEs?: string; loreEs?: string; nameEs?: string; nameLower?: string };
 
 async function main() {
   const apply = process.argv.includes("--apply");
   const texts = descriptions as Record<string, string>;
   const translatedNames = names as Record<string, string>;
+  const translatedLore = lore as Record<string, string>;
   // Algunas etiquetas de interfaz, como subclassTitle, también llevan fuente, pero no son BookEntry.
   const entryKinds = new Set<string>(ENTRY_KINDS);
-  const keys = [...new Set([...Object.keys(texts), ...Object.keys(translatedNames)])].filter(
+  const keys = [...new Set([...Object.keys(texts), ...Object.keys(translatedNames), ...Object.keys(translatedLore)])].filter(
     (key) => key.includes("|") && entryKinds.has(key.split(":")[0]),
   );
   await connectDB();
@@ -34,16 +36,18 @@ async function main() {
   if (!books.length) throw new Error("No hay libros oficiales importados.");
 
   const rows = await BookEntry.find({ book: { $in: books.map((b) => b._id) }, key: { $in: keys } })
-    .select("key descriptionEs nameEs nameLower")
+    .select("key descriptionEs loreEs nameEs nameLower")
     .lean<Row[]>();
   const found = new Map(rows.map((r) => [r.key, r]));
 
   const missing = keys.filter((k) => !found.has(k));
   const pending = rows.flatMap((row) => {
-    const fields: Partial<Pick<Row, "descriptionEs" | "nameEs" | "nameLower">> = {};
+    const fields: Partial<Pick<Row, "descriptionEs" | "loreEs" | "nameEs" | "nameLower">> = {};
     const text = texts[row.key];
     const name = translatedNames[row.key];
     if (text !== undefined && row.descriptionEs !== text) fields.descriptionEs = text;
+    const narrative = translatedLore[row.key];
+    if (narrative !== undefined && row.loreEs !== narrative) fields.loreEs = narrative;
     if (name !== undefined) {
       if (row.nameEs !== name) fields.nameEs = name;
       const lower = normalizeName(name);

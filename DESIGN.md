@@ -27,52 +27,52 @@ colors:
   warning-bg: "#e0a33a1a"
 typography:
   hero:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Rokkitt, Georgia, serif"
     fontSize: "clamp(2.5rem, 4vw, 3.5rem)"
     fontWeight: 800
     lineHeight: 1.1
   display:
-    fontFamily: "Lilita One, Plus Jakarta Sans, sans-serif"
+    fontFamily: "Rokkitt, Georgia, serif"
     fontSize: "1.875rem"
     fontWeight: 400
     lineHeight: 1.25
   headline:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Rokkitt, Georgia, serif"
     fontSize: "2rem"
     fontWeight: 800
     lineHeight: 1.2
   title:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Rokkitt, Georgia, serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.4
   body:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   body-compact:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   prose:
-    fontFamily: "Literata, Georgia, serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.7
   meta:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 700
     lineHeight: 1.4
   label:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 700
     lineHeight: 1.4
   micro:
-    fontFamily: "Plus Jakarta Sans, sans-serif"
+    fontFamily: "Source Sans 3, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 700
     lineHeight: 1.4
@@ -149,7 +149,7 @@ El jugador puede preparar en escritorio, jugar desde móvil o portátil y consul
 **Características invariantes:**
 - Tema oscuro para la interfaz (`color-scheme: dark`); impresión en claro.
 - Paleta de pizarra con un acento rojo reconocible y colores semánticos independientes.
-- Plus Jakarta Sans para interfaz y números; Lilita One para identidad; Literata para lectura extensa.
+- Source Sans 3 para interfaz y números; Rokkitt para identidad; Source Sans 3 para lectura extensa.
 - Profundidad por tono, borde y composición; sombras discretas reservadas a elementos flotantes.
 - Movimiento breve, informativo y compatible con `prefers-reduced-motion`.
 - Objetivo de accesibilidad: **WCAG 2.1 AA**, verificado por componente y flujo; los tokens por sí solos no garantizan conformidad.
@@ -240,11 +240,11 @@ Blanco sobre `brand`: 5,0:1; sobre `brand-hover`: 6,3:1. `surface-inset` y `surf
 
 ## 3. Typography
 
-- **Display / identidad:** Lilita One (respaldo Plus Jakarta Sans), solo para el logotipo y los nombres de sistema. No se usa en cifras de la ficha ni en titulares de página.
-- **Interfaz, encabezados y números:** Plus Jakarta Sans.
-- **Prosa prolongada:** Literata (`prose` / `font-prose` en `Bbcode` y otras vistas de lectura).
+- **Display / identidad:** Rokkitt (respaldo Source Sans 3), para encabezados semánticos y nombres de sistema; el logotipo conserva su imagen original. No se usa en cifras de la ficha.
+- **Interfaz y números:** Source Sans 3.
+- **Prosa prolongada:** Source Sans 3 (`prose` / `font-prose` en `Bbcode` y otras vistas de lectura).
 
-Plus Jakarta Sans es variable (200-800): títulos de página en 800, títulos de tarjeta en 700, botones y navegación en 600-700 y números en 700 con cifras tabulares (`tabular-nums`) para alinear PV, CA y bonificadores. Sus formas más suaves aligeran los títulos y las negritas frente a Atkinson Hyperlegible Next, la fuente anterior.
+Source Sans 3 es variable (200-900): títulos de página en 800, títulos de tarjeta en 700, botones y navegación en 600-700 y números en 700 con cifras tabulares (`tabular-nums`) para alinear PV, CA y bonificadores. Los encabezados h1–h6 usan Rokkitt; las cifras conservan la sans.
 
 ### 3.1 Escala tipográfica
 
@@ -256,7 +256,7 @@ Plus Jakarta Sans es variable (200-800): títulos de página en 800, títulos de
 | Title | `title` | 20px; hasta 24px en secciones protagonistas | Títulos de secciones y tarjetas. |
 | Body | `body` | **16px** | Texto estándar y formularios. |
 | Body compact | `body-compact` | 14px | Datos secundarios y áreas densas en Operate. |
-| Prose | `prose` | **16px+** | Lectura extensa de reglas, diarios y foro (Literata). |
+| Prose | `prose` | **16px+** | Lectura extensa de reglas, diarios y foro (Source Sans 3). |
 | Label | `label` | **14px** | Etiquetas y botones normales. |
 | Meta | `meta` | 13px | Metadatos y navegación compacta. |
 | Micro | `micro` | 12px | Contadores o anotaciones no esenciales; evitarlo para acciones y ayuda crítica. |
@@ -292,7 +292,7 @@ Evitar valores fuera de la escala (`p-[18px]`, `gap-7`) salvo para alinear con u
 
 - **Cuatro anchos de página** (tokens `--container-*` de `globals.css`, utilidades `max-w-*`), con 20px de margen lateral:
   - `max-w-read` (768px): lectura y formularios de una columna (notificaciones, crear o editar campaña o personaje).
-  - `max-w-form` (1024px): Ajustes y formularios con columna lateral.
+  - `max-w-form` (1024px): formularios con columna lateral. Ajustes usa el contenedor común (`max-w-app`) con el apartado en una columna de 720px (SET-03, 06-12-2026).
   - `max-w-app` (1280px): listas, rejillas, catálogos, campañas, creador, subida de nivel, perfil, mensajes y el pie.
   - `max-w-operate` (1440px): la ficha de personaje.
   No se crean anchos nuevos por página (`max-w-300`, `max-w-[1100px]`…). En `max-w-app` los catálogos siguen dando tres tarjetas por fila.
@@ -325,7 +325,29 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 **Regla del escalón:** nunca anidar dos paneles indistinguibles del mismo tono. Primero probar espaciado o un separador; cuando el submódulo deba destacarse, utilizar `panel-raised` o `surface-inset` según su función.
 
-**Regla del trazo de marca:** los títulos de caja de ficha pueden llevar un trazo rojo de 24 × 2px. Es una firma de identidad, no un estado. No se reproduce indiscriminadamente en barras, acordeones o todos los encabezados. El escudo de CA conserva el uso de rojo brasa con relleno sutil.
+**Regla del trazo de marca:** el trazo rojo de 24 × 2px es una firma de identidad, no un estado: va en las tarjetas del catálogo y en los títulos `[h]` de BBCode. Los títulos de caja de la ficha ya no lo llevan (SHEET-09, 06-12-2026): repetido en cada caja competía con los datos, y la jerarquía la dan el peso y el espacio. No se reproduce en barras, acordeones ni en todos los encabezados. El escudo de CA conserva el uso de rojo brasa con relleno sutil.
+
+**Ficha al estilo de la hoja de Roll20 (06-12-2026):** la ficha toma la composición de la hoja D&D 2024 de Roll20 sin salir de la familia pizarra (nada de su dorado ni de sus bordes marrones):
+- Títulos de caja (`panelTitle`/`boxTitle` en `statUi.tsx`): mayúsculas espaciadas en rojo brasa, sin trazo. Los rótulos de las secciones de las pestañas (Ataques, Acciones…) van en rojo brasa sin mayúsculas. Las pestañas y los botones siguen en minúscula normal.
+- Cabecera: clase, especie y trasfondo, una línea cada uno desde md. «Inspiración» es un botón contorneado que se enciende; «Iniciativa», el botón rojo relleno de la tirada.
+- Características: abreviatura y puntuación en su recuadro de 24 px arriba; debajo, modificador y salvación en cajas de 40 px con la silueta de Roll20 (`SheetShape.tsx`, trazadas aquí): el modificador con esquinas cóncavas («ticket», `panel-raised` con trazo `line-strong`) y la salvación achaflanada («notch», `surface-inset`; si es competente, tinte y trazo de marca) con su punto de competencia redondo en el borde inferior. Al pasar el ratón el trazo se aviva a `brand-soft`.
+- CA y velocidad (panel «CA / Velocidad»): cada fila lleva la etiqueta en mayúsculas, el valor dentro de su silueta en contorno gris (`ac.svg` el escudo, `speed.svg` el hexágono, 38 px, se avivan al pasar el ratón) y una flecha hacia abajo; abre su desglose.
+- Puntos de golpe: la caja «actuales / máximos» es oscura (`surface-inset`) y el color de la vida va solo en la barra de 6 px del pie (ya no se tinta la caja). Temporales en su propia caja; Daño y Curar son botones grises con el corazón a los lados de la cantidad. Dados de golpe: la etiqueta «D6 (Mago)» pegada a una caja «libres / total».
+- Pestañas: rasgos con el origen en rojo brasa y un resumen de tres líneas; en el inventario, equipar es un interruptor (como preparar conjuros) y las monedas van en una tira compacta.
+- Modo de tirada: pestañas inclinadas (`-skew-x-12`) con el texto enderezado.
+- Dragón, en rojo de marca y decorativo (nunca al imprimir): la cabeza (`dragon-head.svg`, 162 × 231) delante de la tarjeta de cabecera, asomando unos 20 px sobre su esquina superior izquierda y el resto en el margen, desde 1728 px; la cola (`tail.svg`, 76 × 168) detrás de la esquina superior derecha del panel CA / Velocidad, desde 1536 px. Por debajo de esos anchos no hay margen y no se muestran.
+- Espacios de conjuro: rombos (`spell-slot.svg`); disponible = relleno rojo, gastado = solo el contorno rojo (no gris). Se gastan de derecha a izquierda: pulsar el de la derecha gasta solo ese. Los usos de rasgos siguen la misma regla con cuadrados (disponible = rojo con ✓, gastado = contorno).
+- Interruptores (`switchTrack`/`switchThumb`): píldora de Roll20; apagado, pista gris y botón claro; encendido, pista roja y botón blanco. Preparar conjuro lleva además el rombo rojo dentro del botón; los siempre preparados muestran una píldora blanca fija con la estrella roja (`four-pointed-star.svg`).
+- Marca de competencia (habilidades), en rojo carmesí: sin competencia, circunferencia discontinua; media, contorno con la mitad izquierda rellena; competencia, contorno y relleno algo transparente; pericia, diana (anillo, hueco y núcleo sólido).
+- Caja del valor de cada habilidad y caja de salvación (`PROFICIENCY_BOX` en `statUi.tsx`), con la misma progresión que la marca de competencia: sin competencia, carbón `#18181B` sin borde; media, el mismo fondo con un borde fino rojo apagado; competencia, `#5C1D1D` con borde `#B93838`; pericia, `#732222` con doble marco (borde, canal oscuro y segundo marco interior). Texto `#F4F4F5`. La salvación solo tiene los dos primeros pasos (sin competencia o competente).
+- Nivel del retrato: rombo rojo de 40 px (32 en móvil) con la cifra en 20 px.
+- Ayuda de la ficha (`SheetHelp.tsx`, textos en `sheetHelp.ts`): el nombre del personaje y los títulos de caja (Características, Habilidades, CA / Velocidad, Puntos de golpe, Recursos, Defensas, Estados, Sentidos, Herramientas, Competencias e idiomas) abren un panel flotante como los de Roll20: título apagado, línea, texto con los términos clave en `brand-soft`, desplazable si es largo. Va en un portal con posición fija (las filas tienen su propio contexto de apilado) y se abre hacia el lado con sitio. Texto propio en español, no traducido de Roll20.
+- Inventario: tres secciones, Equipamiento (lo que se empuña o se lleva puesto: armas, armaduras, ropa, mochilas), Sintonización y Otras posesiones, con un desplegable «Mostrar». Repetir un objeto suma a su línea. «Añadir objetos» es una lista con casilla roja, logo de D&D (con el sello «2024» si toca), peso, coste, rareza, cantidad y etiquetas; filtra por tipo y subtipo, rareza, libro, tipo y dado de daño, edición, sintonización y cargas, y lo elegido queda en el pie. «Gestionar inventario» es una ventana centrada con Objetos, Carga y Monedas: nada se guarda hasta «Guardar»; su pestaña «Personalizado» añade uno propio.
+- Acciones: las básicas (Atacar, Ayudar…) van juntas en la fila «Acciones en combate», con los nombres seguidos; cada nombre abre su panel. Cada reacción y cada objeto que se usa tiene su fila, con dos líneas de detalle; los objetos llevan su contador «− 10/10 +» (usos, cargas o cantidad).
+- Efectos: sección con interruptor, modificador y a qué afecta. Los encendidos cuentan en los números de la ficha; los permanentes salen encendidos y fijos; «+» crea uno propio. Descansar apaga los del catálogo (Armadura de mago aguanta el descanso corto).
+- Maestría con armas: columnas Arma, Propiedad (pulsable: abre lo que hace) y Origen (la clase que la da). Cada maestría es la misma píldora que preparar conjuro, con `mastery.svg` dentro del botón al encenderla. Al gestionarlas solo se ofrecen las armas que el personaje lleva en el inventario (más las maestrías ya elegidas, para poder quitarlas).
+- Tiradas en línea (ataque, daño, curación): sin subrayado de texto; al pasar el ratón aparece bajo toda la expresión un subrayado elíptico afilado en los extremos con un halo difuso, en el color de la tirada (rojo coral el daño, verde la curación). No se muestra en pantallas táctiles ni al imprimir.
+- Las barras de sección conservan las flechas de ordenar (no los candados de Roll20).
 
 ## 6. Shapes & Imagery
 
@@ -350,19 +372,19 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.1 Buttons & actions
 
-- **Primary:** `brand`, texto blanco, Plus Jakarta Sans 700 de 14px (16px cuando el contexto lo necesite), esquinas de 6px y padding habitual de 10 × 20px. Una acción principal por unidad de decisión.
+- **Primary:** `brand`, texto blanco, Source Sans 3 700 de 14px (16px cuando el contexto lo necesite), esquinas de 6px y padding habitual de 10 × 20px. Una acción principal por unidad de decisión.
 - **Secondary:** `panel`, borde `line-strong`, texto `fg`, 14px, con versión compacta de 6 × 12px cuando proceda.
 - **Ghost / tertiary:** acción de bajo énfasis, sin caja permanente, pero con foco y área interactiva reconocibles.
 - **Destructive:** color y lenguaje explícitos de peligro; requerir confirmación solo cuando el daño no sea fácilmente reversible.
 - **Hover:** cambios de color o borde en ~150ms; sin escalado ornamental.
 - **Focus:** anillo global visible `:focus-visible` de 2px `brand-soft` (`focus.ring`), con separación de 2px (`focus.offset`), evitando recortes por `overflow-hidden`. No eliminarlo cuando un componente define su propio borde.
-- **Disabled:** reducir protagonismo, impedir activación y explicar la causa cuando no sea evidente; no usar solo opacidad si el contenido debe seguir leyéndose.
+- **Disabled:** reducir protagonismo, impedir activación y explicar la causa cuando no sea evidente; no usar solo opacidad si el contenido debe seguir leyéndose. El botón de `SaveBar` sin cambios pendientes no es un rojo apagado: pasa a neutro (`panel-raised`, borde `line`, texto `muted`) y dice «Sin cambios».
 - **Loading:** conservar anchura, desactivar dobles envíos y ofrecer un estado reconocible («Guardando…»).
 
 ### 7.2 Inputs & forms
 
 - **Campo:** fondo `surface-inset` (o `surface` en componentes existentes hasta su migración), borde de 1px `line-strong`, radio 6px, padding 10 × 12px, altura mínima de 44px.
-- **Etiqueta:** encima del campo, Plus Jakarta Sans 700 de 14px (`label`), vinculada con `htmlFor` / `id` o equivalente.
+- **Etiqueta:** encima del campo, Source Sans 3 700 de 14px (`label`), vinculada con `htmlFor` / `id` o equivalente.
 - **Ayuda contextual:** debajo y antes del error, en lenguaje claro; no depender de placeholder para explicar el campo.
 - **Focus:** conservar el anillo global de foco y usar también un cambio de borde a `brand` si mejora la localización.
 - **Error:** mensaje concreto debajo del campo, icono o texto de error y `aria-describedby`/`aria-invalid`; no expresar el fallo solo con rojo.
@@ -392,7 +414,7 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.5 Navigation
 
-- **Escritorio:** Plus Jakarta Sans 700 de 13px en mayúsculas con tracking. Activo en `fg` con subrayado `brand` de 3px; hover discreto.
+- **Escritorio:** Source Sans 3 700 de 13px en mayúsculas con tracking. Activo en `fg` con subrayado `brand` de 3px; hover discreto.
 - **Móvil:** menú accesible con filas cómodas de pulsar, icono opcional y activo mediante barra roja izquierda. Debe cerrarse al navegar, con Escape y al gestionar el foco cuando corresponda.
 - **Jerarquía:** navegación global separada de navegación de sistema, campaña o ficha; no presentar varias barras de navegación compitiendo por atención.
 - **Contexto:** breadcrumbs o enlace «Volver» cuando el recorrido tenga más de un nivel y la ubicación no sea evidente.
@@ -402,17 +424,16 @@ El borde de 1px `line` separa bloques; `line-strong` aporta énfasis a campos y 
 
 ### 7.6 PageHeader
 
-Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 único, descripción opcional, enlace «‹ Volver» o migas y una acción primaria si la pantalla la necesita. Sin etiquetas encima del título: la orientación la da el enlace de vuelta. Tres variantes:
+Patrón común de encabezado (`app/components/ui/PageHeader.tsx`): título H1 único, descripción opcional, enlace «‹ Volver» o migas y una acción primaria si la pantalla la necesita. Sin etiquetas encima del título: la orientación la da el enlace de vuelta. Dos variantes (la banda ilustrada de las secciones se retiró: todas las páginas abren con la cabecera estándar):
 
-- **`banner`** — secciones de primer nivel (Mis personajes, Mis campañas, Social, Sistemas). **Compacta**: banda a todo el ancho de unos 140px en escritorio (título de 32px, una línea de descripción y las acciones a la derecha, junto al retrato), para que el contenido empiece en el primer pliegue. Sin remate de piedra: es la firma de las portadas del Inicio. El resto como antes: con el color y la ilustración de la tarjeta de esa sección en el Inicio (`SECTION_ART` en `homeImages.ts`: violeta, rojo profundo, verde; pizarra para Sistemas), la ilustración en una caja de proporción 2,6:1 alineada con el borde derecho del contenido (1280px, no con el de la ventana) y encuadrada por arriba, para que se vea el personaje de la cabeza al pecho como en su tarjeta, fundida por los lados y por abajo, sombra del color `shade` bajo el texto. En móvil la ilustración queda detrás con un velo uniforme. Va fuera del contenedor de la página.
-- **`standard`** — subpáginas, formularios, catálogos y administración: título de 32px (`headline`), descripción en `muted` de 60ch como máximo y acciones a la derecha.
+- **`standard`** — secciones de primer nivel, subpáginas, formularios, catálogos y administración: título de 32px (`headline`), descripción en `muted` de 60ch como máximo y acciones a la derecha.
 - **`compact`** — Operate (mensajes, ficha): título de 24px en una línea, sin descripción.
 
-**Contenedor** (`PageShell` en el mismo archivo): `wide` (`max-w-app`, 1280px) para listas, rejillas y catálogos; `form` (`max-w-form`, 1024px) para formularios y Ajustes; `read` (`max-w-read`, 768px) para listas de lectura de una columna. Ver 4.2. Después de una banda la página empieza a 32px.
+**Contenedor** (`PageShell` en el mismo archivo): `wide` (`max-w-app`, 1280px) para listas, rejillas y catálogos; `form` (`max-w-form`, 1024px) para formularios con columna lateral (Ajustes usa `wide` con el apartado a 720px); `read` (`max-w-read`, 768px) para listas de lectura de una columna. Ver 4.2.
 
-**Autenticación** (`app/(auth)/layout.tsx`): desde 1024px, pantalla partida como Heart of Daggers: la ilustración «Todo tu universo rolero en un lugar» a la izquierda (≈40 %, altura completa, anclada abajo a la izquierda para que el lema se lea entero) con el logo en una píldora, y el formulario centrado a la derecha. En móvil, solo el formulario.
+**Autenticación** (`app/(auth)/layout.tsx`): desde 1024px, pantalla partida como Heart of Daggers: ilustración a la izquierda (≈42 %, altura completa), logo en una píldora arriba y lema «Todo tu universo rolero en un lugar» como texto abajo. A la derecha, formulario centrado en un panel de hasta 576px con radio de 24px. En móvil, cabecera ilustrada de 224px seguida del formulario. `AuthBackground` reutiliza las 13 imágenes y encuadres de `HOME_IMAGES.publicHero`: elige una por documento y guarda su ruta en `sessionStorage` para excluirla en la siguiente recarga; navegar entre formularios mantiene la imagen. Si el almacenamiento está bloqueado, sigue eligiendo al azar sin garantizar que no repita.
 
-**Compendio:** migas comunes «Sistemas › Sistema › Sección › Entrada» (`CompendiumCrumbs`) en listados y detalles; el buscador ocupa el ancho del contenedor en todos los listados. Los detalles de clase, subclase y especie abren con `DetailHero` (icono, nombre y, si procede, el sello de Reglas básicas), **sin banner**: la franja apaisada se veía borrosa. El retrato vertical completo va en la columna derecha, bajo los datos y las acciones (`DetailPortrait`, fijo al desplazar en escritorio; 5:7 en especies, 4:5 en clases y subclases, que tienen menos texto al lado), como en Nivel20.
+**Compendio:** migas comunes «Sistemas › Sistema › Sección › Entrada» (`CompendiumCrumbs`) en listados y detalles; el buscador ocupa el ancho del contenedor en todos los listados. Los detalles de clase, subclase y especie abren con `DetailHero` (miniatura cuadrada sin borde, `DetailThumb`, como en Nivel20: el emblema cuadrado de color en las clases que lo tienen, `classEmblemSrc`, y si no, el retrato; en especies, el retrato; nombre y, si procede, el sello de Reglas básicas), **sin banner**: la franja apaisada se veía borrosa. El retrato vertical completo va en la columna derecha, bajo los datos y las acciones (`DetailPortrait`, fijo al desplazar en escritorio; 5:7 en especies, 4:5 en clases y subclases, que tienen menos texto al lado), como en Nivel20.
 
 **Sello de Reglas básicas:** las entradas del SRD 5.2.1 (`srd52`) llevan `BasicRulesBadge`, el sello de `public/assets/icons/verified-symbol-icon.svg` en `brand-soft` con la marca en blanco: solo el icono (con nombre accesible y título) en tarjetas, filas de dotes y trasfondos y sus diálogos; con el texto «Reglas básicas» bajo el título de los detalles.
 
@@ -465,7 +486,7 @@ Para Create (creación de personaje, subida de nivel, configuración de campaña
 ### 7.12 Responsive tables
 
 - En pantallas amplias, columnas con encabezados y alineación consistente de números.
-- En móvil, transformar a filas apiladas/tarjetas si la relación campo-valor se conserva; si el scroll horizontal es imprescindible, hacerlo perceptible y mantener encabezados/contexto.
+- En móvil, transformar a filas apiladas/tarjetas si la relación campo-valor se conserva; si el scroll horizontal es imprescindible, hacerlo perceptible y mantener encabezados/contexto. Para eso está `ScrollFade` (`app/components/ui/ScrollFade.tsx`): el borde por el que sigue habiendo contenido se funde con un degradado (tablas de clase y subclase, pestañas de la campaña con `useScrollEdges` / `edgeMask`).
 - No truncar datos críticos (costes, modificadores, nombre de recurso) sin forma accesible de verlos completos.
 - Filtrar, ordenar y paginar con controles etiquetados y accesibles.
 
@@ -483,7 +504,7 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 - **Panorámica a todo el ancho**, 560–650px de alto en escritorio (`PublicHero`). La ilustración ocupa toda la portada (también en móvil), bajo un velo diagonal de `surface` (95 % arriba a la izquierda, 40 % en el centro, transparente abajo a la derecha); en móvil se añade un velo uniforme del 45 %. El texto lleva una sombra suave (`0 1px 12px` negro al 45 %) para leerse sobre cualquier imagen. En el borde inferior, el **remate de piedra** (`public/assets/home/stone.png`, franja de 36px a todo el ancho) separa la portada del resto; las tarjetas montan encima.
 - **Ilustraciones rotatorias** (`HeroSlideshow`, imágenes en `public/assets/home/hero/` y lista en `homeImages.ts`): cada imagen hace un zoom lento (Ken Burns, `animate-ken-burns`: de 1,09 a 1,18 con un 2 % de deriva) durante `HERO_INTERVAL` (7 s); al terminar, la siguiente aparece encima con un fundido de 1,2 s y la anterior conserva su zoom final hasta ser invisible, sin saltos. Solo se montan la visible, la que se va y la siguiente. Con la pestaña oculta no avanza. Con movimiento reducido no hay zoom, solo el fundido.
-- **Texto a la izquierda**, ancho máximo ~600px: etiqueta corta en mayúsculas (`text-meta`, tracking amplio, `brand-soft`), titular de 52–68px en Plus Jakarta Sans 800 (no Lilita One), subtítulo de 16–18px y dos acciones: la principal en rojo y la secundaria de cristal (`glassButton`: blanco al 10 %, anillo blanco al 20 % y desenfoque), que se lee sobre cualquier imagen.
+- **Texto a la izquierda**, ancho máximo ~600px: etiqueta corta en mayúsculas (`text-meta`, tracking amplio, `brand-soft`), titular de 52–68px en Rokkitt 800, subtítulo de 16–18px y dos acciones: la principal en rojo y la secundaria de cristal (`glassButton`: blanco al 10 %, anillo blanco al 20 % y desenfoque), que se lee sobre cualquier imagen.
 - La ilustración es decorativa (`alt=""`) y se precarga (`preload`); nada que importe vive dentro de la imagen.
 
 ### 7.15 Tarjetas de funcionalidad
@@ -491,13 +512,13 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 - Tres tarjetas apaisadas (`FeatureCards`, estilos en `globals.css` → `.feature-card`) justo debajo del remate de piedra de la portada (`mt-8`/`mt-10`), sin montar sobre él. Proporción 1,82:1 en escritorio (tres por fila), 2,6:1 entre 640 y 1023px y alto mínimo de 264px en móvil (una por fila). La rejilla usa `grid-cols-1` en móvil: con columna implícita, `aspect-ratio` + `min-height` ensancharían la tarjeta.
 - **Color propio por tarjeta** (`theme` en `homeImages.ts`): fondo `base` con un brillo `light` elíptico arriba a la derecha (violeta para personajes, rojo profundo para campañas, verde para comunidad). La ilustración es apaisada, con el personaje a la derecha y la izquierda lisa del mismo color que `base`.
 - **Ilustración** anclada a la derecha, algo mayor que la tarjeta, con una máscara que funde sus cuatro bordes; encima, una sombra del color `shade` desde la izquierda (94 % → transparente al 72 %) y desde abajo (96 % → transparente al 60 %) para el texto.
-- **Texto abajo a la izquierda:** el área como título (28–36px, Plus Jakarta Sans 800, mayúsculas, blanco), el dato propio si lo hay (`text-meta`, 700), una frase corta (14px, blanco al 85 %) y la llamada en mayúsculas de 12px con el color `accent` y una flecha en un círculo de 32px con borde.
+- **Texto abajo a la izquierda:** el área como título (28–36px, Rokkitt 800, mayúsculas, blanco), el dato propio si lo hay (`text-meta`, 700), una frase corta (14px, blanco al 85 %) y la llamada en mayúsculas de 12px con el color `accent` y una flecha en un círculo de 32px con borde.
 - **Movimiento:** la ilustración deriva muy despacio (1 % y 3,5 % de zoom en 18 s, ida y vuelta), desfasada 6 s entre tarjetas. Al pasar el ratón la ilustración crece un 2,5 %, la flecha se adelanta 2px y el borde interior se enciende en `accent`. Con movimiento reducido, sin deriva ni zoom.
 - Toda la tarjeta es un único enlace; el foco es un contorno de 2px en `accent` separado 4px.
 
 ### 7.16 Tarjetas de portada (CoverCard)
 
-- Tarjeta vertical 3:4 para carruseles de descubrimiento (`app/components/ui/CoverCard.tsx`): sistemas hoy, creaciones de la comunidad en el futuro. Ilustración a sangre, degradado inferior y, abajo, nombre (logotipo o Lilita One), línea secundaria (`text-meta`), descripción de 3 líneas como máximo y una etiqueta de estado arriba a la izquierda.
+- Tarjeta vertical 3:4 para carruseles de descubrimiento (`app/components/ui/CoverCard.tsx`): sistemas hoy, creaciones de la comunidad en el futuro. Ilustración a sangre, degradado inferior y, abajo, nombre (logotipo o Rokkitt), línea secundaria (`text-meta`), descripción de 3 líneas como máximo y una etiqueta de estado arriba a la izquierda.
 - **Disponible:** enlace, etiqueta roja «Disponible», borde `line-strong`. **Próximamente:** sin enlace, ilustración atenuada (opacidad ~55 %, saturación reducida), etiqueta neutra con borde. Lo que no se puede usar no debe parecer usable.
 
 ### 7.17 Noticias y publicaciones oficiales
@@ -505,9 +526,9 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 - **NewsCard:** portada 16:9 arriba con borde inferior `line`, fecha (`text-meta`), título (18px, 700, 2 líneas), resumen (3 líneas) y «Leer más» en `brand-soft`. Toda la tarjeta es un enlace.
 - **Sin portada:** presentación de marca fija (pizarra con trama de cuadrícula muy tenue, d20 en trazo `line-strong`, logotipo y trazo rojo de 64 × 4px). Nunca una imagen al azar ni de stock.
 - **Encuadre:** la portada admite arriba, centro o abajo (`object-position`) para no cortar lo importante.
-- **Página de la noticia (Read):** columna de ~68 caracteres, título de 30–44px, fecha y portada a todo el ancho del artículo; el cuerpo en Literata a 17px mediante `Bbcode`. Navegación de vuelta arriba y al final.
+- **Página de la noticia (Read):** columna de ~68 caracteres, título de 30–44px, fecha y portada a todo el ancho del artículo; el cuerpo en Source Sans 3 a 17px mediante `Bbcode`. Navegación de vuelta arriba y al final.
 - El bloque «Noticias y actualizaciones» del Inicio se oculta si no hay publicaciones reales; nunca tarjetas de relleno.
-- **Títulos de sección en BBCode** (`[h]…[/h]`, en todos los editores): Plus Jakarta Sans 800 en mayúsculas, 20px, con el trazo rojo de 24 × 2px debajo. Sirven para estructurar textos largos (noticias, diario, foro); no sustituyen a los títulos de la página.
+- **Títulos de sección en BBCode** (`[h]…[/h]`, en todos los editores): Rokkitt 800 en mayúsculas, 20px, con el trazo rojo de 24 × 2px debajo. Sirven para estructurar textos largos (noticias, diario, foro); no sustituyen a los títulos de la página.
 
 ### 7.18 Bandas editoriales
 
@@ -550,7 +571,7 @@ Para listas de acceso rápido que no deban empujar el contenido principal hacia 
 
 Explicar qué es Roll2Go, para quién es y qué puede hacer la persona. Priorizar propuesta de valor, CTA principal y muestra de capacidades, sin convertir el inicio en una cuadrícula uniforme de paneles. Permitir una ilustración protagonista, muestras visuales y accesos al catálogo. La densidad es menor que en la ficha.
 
-Orden actual (`app/(main)/page.tsx`): `PublicHero` → `FeatureCards` → `SystemsCarousel` → `EditorialSection` → `DiceDemo` («Prueba una tirada») → `PlatformUpdates` (solo con noticias publicadas) → `FAQSection` (acordeones `details` con ilustración lateral en escritorio) → `FinalCTA`. Las ilustraciones salen de `public/assets` (portadas rotatorias y tarjetas en `public/assets/home/`, fondos de sistemas y retratos de clase), configuradas en `app/components/home/homeImages.ts`; si falta una adecuada, se deja el hueco preparado en lugar de recurrir a arte ajeno nuevo. Quien tiene sesión no ve esta portada: ve su tablero.
+Orden actual (`app/(main)/page.tsx`): `PublicHero` → `FeatureCards` → `SystemsCarousel` → `EditorialSection` → `DiceDemo` («Prueba una tirada»: una sola tarjeta, con `DiceRoller bare` dentro; el resultado sale sobre la silueta del dado tirado, que gira y cae con `animate-dice-roll`, o solo aparece con movimiento reducido) → `PlatformUpdates` (solo con noticias publicadas) → `FAQSection` (acordeones `details` con ilustración lateral en escritorio) → `FinalCTA`. Las ilustraciones salen de `public/assets` (portadas rotatorias y tarjetas en `public/assets/home/`, fondos de sistemas y retratos de clase), configuradas en `app/components/home/homeImages.ts`; si falta una adecuada, se deja el hueco preparado en lugar de recurrir a arte ajeno nuevo. Quien tiene sesión no ve esta portada: ve su tablero.
 
 ### Inicio con sesión (Explore + Operate)
 
@@ -566,6 +587,8 @@ Tarjetas con retratos, filtros claros y resultados fáciles de escanear. En deta
 
 Pasos reconocibles, validación próxima al campo, explicaciones accesibles, borradores recuperables y resumen de decisiones. En acciones críticas, distinguir «Guardar», «Continuar» y «Confirmar» según el resultado real.
 
+**Subida de nivel:** el resumen lateral lleva siempre una tabla «Antes → Después» (nivel, PG máximos —con el dado y su media hasta que se eligen—, bonificador por competencia y, si lanza conjuros, los espacios por nivel y la Magia de pacto); lo que cambia se resalta en `success`.
+
 ### Ficha de personaje (Operate)
 
 Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros, estados y recursos. La densidad es deliberada, pero las áreas táctiles y etiquetas siguen siendo accesibles. El arte no compite con los números.
@@ -576,7 +599,7 @@ Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros
 
 **Distancias:** una sola unidad en pantalla, la que elija el usuario en Ajustes › Preferencias (**pies por defecto**, metros opcional), en la ficha, el creador, los conjuros y el compendio. Nunca «9 metros (30 pies)». Todo texto con distancias pasa por `localizeDistances` (`lib/utils/distance.ts`) o los componentes `Dist` / `FeetNumber` (`app/components/ui/DistanceUnit.tsx`). El texto largo de reglas (descripciones) aún no se convierte.
 
-**Letra de los textos largos:** `Bbcode` tiene dos variantes. `rules` (por defecto) para reglas y descripciones del compendio: Literata y distancias en la unidad elegida. `user` para lo que escriben las personas (foro, diario, descripción de campaña, noticias, historia del personaje, vista previa del editor): Plus Jakarta Sans y el texto tal cual.
+**Letra de los textos largos:** `Bbcode` tiene dos variantes. `rules` (por defecto) para reglas y descripciones del compendio: Source Sans 3 y distancias en la unidad elegida. `user` para lo que escriben las personas (foro, diario, descripción de campaña, noticias, historia del personaje, vista previa del editor): Source Sans 3 y el texto tal cual.
 
 **Elecciones cortas:** habilidades, pericias, maestrías con armas y otras listas de hasta 40 opciones se eligen con chips (casillas accesibles con contador «elige 2 (1/2)»), no con desplegables que esconden las opciones.
 
@@ -587,6 +610,9 @@ Legibilidad inmediata de PV, CA, iniciativa, características, tiradas, conjuros
 Las portadas e identidades de campaña pueden ser expresivas. Los formularios de creación e invitación siguen Create. El diario y el foro siguen Read. El contenido social debe distinguir estados de relación, mensajes, permisos y privacidad sin códigos visuales ambiguos.
 
 - **Social** se divide en tres apartados enlazados (`?tab=`): *Mi círculo* (amigos y disponibilidad propia), *Explorar jugadores* (buscador con resultados en la página) y *Solicitudes* (recibidas y enviadas). Un bloque que solo mostraría un vacío («ningún amigo busca grupo») no se pinta.
+- **Menciones:** en lo que escriben los usuarios (`Bbcode` variante `user`), «@usuario» es un enlace a su perfil con aspecto de chip (`bg-brand/10`, `brand-soft`); no dentro de otro enlace.
+- **Mensajes** ocupan la altura disponible bajo la barra y ocultan el pie (`[data-messages-shell]`). **Notificaciones** enlazan a «Configurar avisos». Ajustes › Privacidad enlaza a «Gestionar bloqueados», que abre la lista (siempre presente, aunque esté vacía) en Mi círculo.
+- **Perfil:** el resumen muestra hasta tres **personajes destacados** elegidos en Ajustes › Perfil de jugador, en tarjetas altas (3:4) con el retrato grande; sin destacados, los recientes y, para el dueño, el enlace para elegirlos. Siguen la privacidad de «Personajes» y nunca incluyen PNJ.
 - **Social es para personas; Explorar será para campañas y libros.** «Busco grupo» es del jugador; «Busco jugadores», de la campaña. Ver `docs/explorar-y-biblioteca.md`.
 
 ### Ajustes (Create)
@@ -657,3 +683,7 @@ Para evitar valores dispersos, mapear siempre los tokens del sistema a variables
 | `shadows.sm` / `shadows.overlay` | ver arriba | `--shadow-sm` / `--shadow-overlay` | `shadow-sm`, `shadow-overlay` |
 
 **Compatibilidad:** los valores originales de marca, `surface`, `panel`, `fg`, `muted`, `line` y radios se han conservado. Las nuevas capas y estilos son propuestas a implementar, no afirmaciones de que ya existan en el proyecto. Las notas de fechas, ramas y migraciones históricas pertenecen a un `CHANGELOG.md` o registro de decisiones, no a las reglas normativas de este archivo.
+
+### Paneles de detalle (diciembre de 2026)
+
+Hechizos y las fichas que reutilizan StatDialog comparten `detail-panel`: título en Rokkitt a 30px, cierre de 44px, relleno de 20px en móvil y 32px en escritorio. Los datos principales (`detail-facts`) se separan con líneas horizontales, sin tarjetas anidadas. Las reglas se leen en Source Sans 3 a 16px, peso normal e interlineado 1,75. Las etiquetas y las cifras conservan la sans. Los iconos de escuela mantienen su SVG de color completo, recortado únicamente por esquinas de 8px; las insignias de clase conservan su forma circular.

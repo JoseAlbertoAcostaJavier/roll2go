@@ -2,12 +2,13 @@
 import type { ActionGroup, ActionItem, ActionsSummary } from "@/lib/rules/dnd2024/derive/actions";
 import type { ActionData } from "@/lib/rules/types";
 
-export type ActionFilter = "todo" | "ataques" | ActionGroup;
+export type ActionFilter = "todo" | "ataques" | "efectos" | ActionGroup;
 
 /** Chips de filtro, en orden; el id va en `?filtro=`. */
 export const ACTION_FILTERS: { id: ActionFilter; label: string }[] = [
   { id: "todo", label: "Todo" },
   { id: "ataques", label: "Ataques" },
+  { id: "efectos", label: "Efectos" },
   { id: "action", label: "Acción" },
   { id: "bonus", label: "Acción adicional" },
   { id: "reaction", label: "Reacción" },

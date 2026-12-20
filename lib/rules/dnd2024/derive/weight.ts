@@ -15,7 +15,7 @@ export function carriedWeight(inventory: Inventory, entries: Map<string, Catalog
   const info: Record<string, WeightInfo> = {};
   for (const i of inventory.items) {
     const data = i.ref ? (entries.get(refKey(i.ref))?.data as ItemData | undefined) : undefined;
-    info[i.id] = { weight: data?.weight ?? 0, container: data?.container ? { weightless: data.container.weightless } : null };
+    info[i.id] = { weight: data?.weight ?? i.weight ?? 0, container: data?.container ? { weightless: data.container.weightless } : null };
   }
   const total = inventoryWeights(inventory.items, info).carried;
   const capacity = strScore * CAPACITY_PER_STR * (SIZE_MULTIPLIER[size ?? ""] ?? 1);

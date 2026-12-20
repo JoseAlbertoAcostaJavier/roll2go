@@ -8,6 +8,7 @@ import { OUTDATED_SHEET_ERROR, loadCharacterFor } from "@/lib/server/characters/
 import { MAX_IMAGE, readImage, storeImage } from "@/lib/server/campaigns/campaignInput";
 import { fail, invalid, type Result } from "@/lib/server/result";
 import { cleanText } from "@/lib/utils/utils";
+import { isCatalogPortrait } from "@/lib/server/characters/portraitCatalog";
 import { ALIGNMENTS } from "@/lib/rules/dnd2024/sheet/alignments";
 import { parsePronouns } from "@/lib/rules/dnd2024/creation/names";
 import { MAX_XP } from "@/lib/rules/dnd2024/creation/validateSheet";
@@ -21,7 +22,7 @@ const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
 const notFound = () => fail(404, "Personaje no encontrado.");
 
 /* Cambia lo que llega en el formulario: `name`, `pronouns`, `status`, `alignment`, `age`, `appearance`, `languages`,
-   `backstory`, `notes`, los campos de trasfondo y notas (`SHEET_TEXT_LIMITS`), `xp`, `portrait`, `image`, y las marcas `removePortrait` / `removeImage`. Mismos límites que
+   `backstory`, `notes`, los campos de trasfondo y notas (`SHEET_TEXT_LIMITS`), `xp`, `portrait`, `presetPortrait` (retrato del catálogo; vacío = ninguno), `image`, `presetImage` (ilustración del catálogo; ídem), y las marcas `removePortrait` / `removeImage`. Mismos límites que
    el alta. */
 export async function updateCharacter(userId: string, id: string, form: FormData): Promise<Result> {
   const found = await loadCharacterFor(userId, id, "write");
@@ -73,6 +74,16 @@ export async function updateCharacter(userId: string, id: string, form: FormData
   const image = await readImage(form.get("image"), MAX_IMAGE);
   if (portrait.error) errors.portrait = portrait.error;
   if (image.error) errors.image = image.error;
+  // Retrato del catálogo: si llega uno, sustituye al subido; uno subido nuevo o «Quitar» lo quitan
+  const presetRaw = form.has("presetPortrait") ? text(form.get("presetPortrait")) : null;
+  if (presetRaw && !(await isCatalogPortrait(presetRaw))) errors.portrait = "Ese retrato ya no está disponible. Elige otro.";
+  const removePortrait = text(form.get("removePortrait")) === "true";
+  const choosePreset = !!presetRaw && !portrait.image;
+  // Lo mismo con la ilustración: elegir un retrato del catálogo la rellena también con esa imagen
+  const presetImageRaw = form.has("presetImage") ? text(form.get("presetImage")) : null;
+  if (presetImageRaw && !(await isCatalogPortrait(presetImageRaw))) errors.image = "Esa imagen ya no está disponible. Elige otra.";
+  const removeImage = text(form.get("removeImage")) === "true";
+  const choosePresetImage = !!presetImageRaw && !image.image;
 
   if (Object.keys(errors).length > 0) return invalid(errors);
   const writesSheet = Object.keys(sheetSet).length > 0;
@@ -95,8 +106,12 @@ export async function updateCharacter(userId: string, id: string, form: FormData
         set[field] = newId;
       } else unset[field] = "";
     };
-    await swap("portraitId", portrait.image, text(form.get("removePortrait")) === "true");
-    await swap("imageId", image.image, text(form.get("removeImage")) === "true");
+    await swap("portraitId", portrait.image, removePortrait || choosePreset);
+    if (choosePreset) set.presetPortrait = presetRaw;
+    else if (portrait.image || removePortrait || presetRaw === "") unset.presetPortrait = "";
+    await swap("imageId", image.image, removeImage || choosePresetImage);
+    if (choosePresetImage) set.presetImage = presetImageRaw;
+    else if (image.image || removeImage || presetImageRaw === "") unset.presetImage = "";
 
     // Solo los campos que cambian (`sheet.notes`…), para no pisar otros cambios de la hoja hechos a la vez
     const toSet = { ...set, ...Object.fromEntries(Object.entries(sheetSet).map(([k, v]) => [`sheet.${k}`, v])) };

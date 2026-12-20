@@ -2,7 +2,9 @@
 
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { boxHeading, boxTitle } from "./statUi";
+import type { HelpTopicId } from "@/lib/rules/dnd2024/sheet/sheetHelp";
+import HelpTitle from "./SheetHelp";
+import { boxTitle, panelTitle } from "./statUi";
 
 // Plegado de cada caja, compartido por todas las fichas: se recuerda por título en este navegador
 const storageKey = (title: string) => `roll2go:ficha-plegado:${title}`;
@@ -23,8 +25,10 @@ const subscribe = (onChange: () => void) => {
 // botón con `aria-expanded` y el contenido va plegado; desde `md`, y al imprimir, el título es un encabezado y el
 // contenido se ve siempre. El servidor pinta la caja plegada; en el navegador se abre si el jugador la dejó abierta la
 // última vez o si `openWhen` lo pide (p. ej. Estados con algún estado activo).
-export default function MobileCollapse({ title, openWhen = false, children }: {
+export default function MobileCollapse({ title, help, openWhen = false, children }: {
   title: string;
+  /** Ayuda que abre el título (desde md): qué significa este apartado. */
+  help?: HelpTopicId;
   /** Abre la caja aunque el jugador la plegara (hay algo que conviene ver en la mesa). */
   openWhen?: boolean;
   children: ReactNode;
@@ -45,8 +49,12 @@ export default function MobileCollapse({ title, openWhen = false, children }: {
   };
   return (
     <>
-      <h3 className={`${boxTitle} mb-3 hidden md:block print:block`}>{title}</h3>
-      <h3 className={`${boxHeading} md:hidden print:hidden ${open ? "mb-3" : ""}`}>
+      {help ? (
+        <HelpTitle as="h3" topic={help} headingClass={panelTitle} className="mb-3 hidden md:block print:block">{title}</HelpTitle>
+      ) : (
+        <h3 className={`${boxTitle} mb-3 hidden md:block print:block`}>{title}</h3>
+      )}
+      <h3 className={`${panelTitle} md:hidden print:hidden ${open ? "mb-3" : ""}`}>
         <button
           type="button"
           aria-expanded={open}

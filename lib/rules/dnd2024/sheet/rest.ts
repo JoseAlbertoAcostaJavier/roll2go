@@ -5,6 +5,7 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { ClassData } from "@/lib/rules/types";
 import { PACT_SLOT, recoversOnShortRest } from "../spells/spellOps";
 import type { FeatureUse } from "../derive/featureUses";
+import { effectsAfterRest } from "../derive/effects";
 import { refKey } from "./equipmentRefs";
 import type { Dnd2024SheetV2 } from "./sheet";
 import { summarizeClasses } from "./upgrade";
@@ -60,6 +61,10 @@ export function healingRange(dice: number[], conMod: number): { min: number; max
   };
 }
 
+// Furia, Escudo y los demás efectos encendidos se acaban al descansar
+const endEffects = (sheet: Dnd2024SheetV2, long: boolean): Pick<Dnd2024SheetV2, "custom"> =>
+  (sheet.custom?.activeEffects?.length ? { custom: { ...sheet.custom, activeEffects: effectsAfterRest(sheet.custom.activeEffects, long) } } : {});
+
 /** Aplica un descanso largo o corto (spec §3) sobre la hoja guardada. */
 export function applyRest(sheet: Dnd2024SheetV2, op: unknown, ctx: RestCtx): RestResult {
   if (!isObj(op)) return fail("Petición no válida.");
@@ -68,7 +73,7 @@ export function applyRest(sheet: Dnd2024SheetV2, op: unknown, ctx: RestCtx): Res
   // baja 1 (la inspiración y los estados no cambian)
   if (op.op === "longRest") {
     const next: Dnd2024SheetV2 = {
-      ...sheet, slotsUsed: {}, limitedUsed: {}, hitDiceUsed: {}, hp: { ...sheet.hp, current: null, temp: op.keepTemp === true ? sheet.hp.temp : 0 },
+      ...sheet, ...endEffects(sheet, true), slotsUsed: {}, limitedUsed: {}, hitDiceUsed: {}, hp: { ...sheet.hp, current: null, temp: op.keepTemp === true ? sheet.hp.temp : 0 },
     };
     if (sheet.featureUses) next.featureUses = {};
     if (sheet.exhaustion !== undefined) next.exhaustion = Math.max(0, sheet.exhaustion - 1);
@@ -103,7 +108,7 @@ export function applyRest(sheet: Dnd2024SheetV2, op: unknown, ctx: RestCtx): Res
 
   // Recupera los espacios de Magia de pacto y los usos de los Conjuros distintivos
   const slotsUsed = Object.fromEntries(Object.entries(sheet.slotsUsed ?? {}).filter(([k]) => k !== PACT_SLOT));
-  const next: Dnd2024SheetV2 = { ...sheet, slotsUsed };
+  const next: Dnd2024SheetV2 = { ...sheet, ...endEffects(sheet, false), slotsUsed };
   if (sheet.limitedUsed)
     next.limitedUsed = Object.fromEntries(Object.entries(sheet.limitedUsed).filter(([k]) => !recoversOnShortRest(k)));
 

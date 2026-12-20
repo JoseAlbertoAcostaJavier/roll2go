@@ -91,6 +91,12 @@ export function attackRange(weapon: ItemData, ranged: boolean): string {
   return properties.includes(THROWN) && thrown ? `${reach} · ${thrown}` : reach;
 }
 
+/** Característica del ataque: FUE cuerpo a cuerpo, DES a distancia; la mejor de ambas si es sutil o va con Artes marciales. */
+export function attackAbility(weapon: ItemData, mods: Record<Ability, number>, martialArtsDie: string | null = null): Ability {
+  const best = weapon.weapon?.properties.includes(FINESSE) || (martialArtsDie && isMonkWeapon(weapon));
+  return best ? (mods.dex > mods.str ? "dex" : "str") : weapon.type === RANGED_TYPE ? "dex" : "str";
+}
+
 export function weaponAttack(
   weapon: ItemData & { name: string },
   mods: Record<Ability, number>,
@@ -104,11 +110,7 @@ export function weaponAttack(
   const properties = w?.properties ?? [];
   // Artes marciales del Monje con un arma de monje: la mejor de FUE y DES y el dado mayor
   const martialArts = martialArtsDie && isMonkWeapon(weapon) ? martialArtsDie : null;
-  // FUE cuerpo a cuerpo, DES a distancia; la mejor de ambas si es sutil
-  const ability: Ability = properties.includes(FINESSE) || martialArts
-    ? (mods.dex > mods.str ? "dex" : "str")
-    : weapon.type === RANGED_TYPE ? "dex" : "str";
-  const mod = mods[ability];
+  const mod = mods[attackAbility(weapon, mods, martialArtsDie)];
   const die = (dice: string) => (martialArts ? largerDie(dice, martialArts) : dice);
   const damageMod = mod + (magic.damage ?? 0);
   const damage = w?.damage ? withMod(die(w.damage), damageMod) : "";
@@ -167,12 +169,15 @@ export function attackVariants(base: Attack, weapon: ItemData, magicDamage = 0):
 }
 
 /** Sin armas: 1 + FUE contundente. Con `martialArtsDie` (Monje), ese dado y la mejor de FUE y DES. */
-export function unarmedAttack(mods: Record<Ability, number>, profBonus: number, martialArtsDie: string | null): Attack {
+export function unarmedAttack(
+  mods: Record<Ability, number>, profBonus: number, martialArtsDie: string | null, extra: { attack?: number; damage?: number } = {},
+): Attack {
+  const more = extra.damage ?? 0;
   const mod = martialArtsDie ? Math.max(mods.str, mods.dex) : mods.str;
   return {
     name: UNARMED_NAME,
-    bonus: mod + profBonus,
-    damage: martialArtsDie ? withMod(martialArtsDie, mod) : String(Math.max(0, 1 + mod)),
+    bonus: mod + profBonus + (extra.attack ?? 0),
+    damage: martialArtsDie ? withMod(martialArtsDie, mod + more) : String(Math.max(0, 1 + mod + more)),
     damageType: damageTypeName("B"),
     notes: "",
     mastery: null,

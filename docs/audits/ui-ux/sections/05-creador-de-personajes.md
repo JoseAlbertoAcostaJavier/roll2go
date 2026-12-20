@@ -83,4 +83,4 @@ Layout 3 zonas en escritorio: stepper vertical compacto (izquierda, 200 px) · p
 - [x] P1 CRE-08 Unidades (Bajo) — hecho (Fase 1, 30-11-2026) · pies por defecto, metros en Ajustes
 - [x] P2 CRE-04 Barra de acciones en una fila (Bajo) — hecho (Fase 2, 30-11-2026)
 - [x] P2 CRE-09 (Medio) — falso positivo: los pasos ocultos usan `hidden`
-- [ ] P2 CRE-07 (Bajo)
+- [x] P2 CRE-07 (Bajo) — hecho (06-12-2026): chip «PG · CA» en móvil, habilidades y equipo en el resumen

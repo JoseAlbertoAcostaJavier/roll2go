@@ -4,7 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { detectBannerType, detectImageType } from "@/lib/server/account/images";
 import { updateProfile } from "@/lib/server/account/profile";
 import { failureResponse } from "@/lib/server/result";
-import { playingSinceOf, privacyOf, bannerOf, bannerFocusOf } from "@/lib/shared/profile";
+import { playingSinceOf, privacyOf, bannerOf, bannerFocusOf, featuredOf } from "@/lib/shared/profile";
 import { system as rpgSystems } from "@/lib/utils/systems";
 
 const MAX_AVATAR = 512 * 1024; // el navegador ya la reduce a 256x256, así que pesa muy poco
@@ -89,12 +89,15 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
+  // Destacados: solo si el formulario los manda (sin el campo, se quedan como estaban)
+  const featuredCharacters = form.has("featured") ? featuredOf(text(form.get("featured"))) : undefined;
+
   if (Object.keys(errors).length > 0)
     return NextResponse.json({ errors }, { status: 400 });
 
   const result = await updateProfile(
     session.id,
-    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy, banner, bannerFocus },
+    { displayName, pronouns, location, bio, lookingForGroup, favoriteSystems, playingSince, privacy, banner, bannerFocus, featuredCharacters },
     newAvatar,
     text(form.get("removeAvatar")) === "true",
     { image: newBanner, remove: text(form.get("removeBannerImage")) === "true" },

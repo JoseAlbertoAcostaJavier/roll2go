@@ -6,6 +6,7 @@ import { CircleCheck, Pencil, Printer, User as UserIcon, X } from "lucide-react"
 import DeleteLevel from "../levelup/DeleteLevel";
 import StatusBadge, { type CharacterStatus } from "./StatusBadge";
 import InspirationBox from "./InspirationBox";
+import HelpTitle from "./SheetHelp";
 import { fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import { xpForNextLevel } from "@/lib/rules/dnd2024/sheet/xp";
 import { sheetBox } from "./statUi";
@@ -57,7 +58,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
 }) {
   const [notice, setNotice] = useState(p.notice);
   const next = xpForNextLevel(p.level);
-  const identity = [p.classes, p.species, p.background].filter(Boolean).join(" · ");
+  const identityParts = [p.classes, p.species, p.background].filter(Boolean);
 
   // Al imprimir (botón o Ctrl+P) se despliegan todos los rasgos plegados; al terminar se vuelven a plegar
   useEffect(() => {
@@ -101,7 +102,13 @@ export default function SheetHeader(p: SheetHeaderProps & {
   };
 
   return (
-    <header className={`${sheetBox} p-4`}>
+    <header className={`${sheetBox} relative p-4`}>
+      {/* Cabeza del dragón de la hoja de Roll20: delante de la tarjeta, asomando por su esquina superior izquierda (unos
+          20 px sobre el borde y el resto en el margen). Solo cuando ese margen existe (≥ 1728 px); decorativa y fuera de
+          la impresión */}
+      <span aria-hidden="true" className="pointer-events-none absolute -left-[141px] -top-[60px] z-10 hidden text-brand min-[108rem]:block print:hidden">
+        <MaskIcon src={sheetUiSrc("dragon-head")} size={162} className="block !h-[231px]" />
+      </span>
       <CharacterNotices>
         {/* Resultado de unir, cancelar o quitar de una campaña */}
         <div className="print:hidden">
@@ -130,14 +137,14 @@ export default function SheetHeader(p: SheetHeaderProps & {
                   <UserIcon size={28} aria-hidden="true" className="md:size-10" />
                 )}
               </div>
-              <span className="absolute -bottom-2.5 left-1/2 flex size-6 -translate-x-1/2 rotate-45 items-center justify-center rounded-sm bg-brand md:-bottom-3.5 md:size-8">
-                <span className="-rotate-45 font-heading text-xs font-extrabold text-fg md:text-sm">
+              <span className="absolute -bottom-3.5 left-1/2 flex size-8 -translate-x-1/2 rotate-45 items-center justify-center rounded-sm bg-brand md:-bottom-5 md:size-10">
+                <span className="-rotate-45 font-heading text-base font-extrabold text-white md:text-xl">
                   <span className="sr-only">Nivel </span>{p.level}
                 </span>
               </span>
               <StatusBadge status={p.status} isOwner={p.isOwner} />
             </div>
-            <span className="h-2 md:h-3.5" aria-hidden="true" />
+            <span className="h-3 md:h-5" aria-hidden="true" />
             {p.isOwner && p.level < MAX_LEVEL && (
               <Link
                 href={`/characters/${p.id}/level-up`}
@@ -153,9 +160,15 @@ export default function SheetHeader(p: SheetHeaderProps & {
               {/* El pronombre va junto al nombre pero fuera del <h1>: dentro, el lector anunciaba «Borin Prueba Ella» como
                   nombre del personaje (auditoría UI/UX 30-11, SHEET-04) */}
               <div className="min-w-0">
-                <h1 className="inline text-balance break-words font-heading text-2xl font-extrabold leading-tight text-fg md:text-3xl">
+                {/* Pulsar el nombre abre la ayuda de la ficha («Tu personaje»), como en Roll20 */}
+                <HelpTitle
+                  as="h1"
+                  topic="personaje"
+                  className="inline"
+                  headingClass="inline text-balance break-words font-heading text-2xl font-extrabold leading-tight text-fg md:text-3xl"
+                >
                   {p.name}
-                </h1>
+                </HelpTitle>
                 {p.pronouns && (
                   <span className="ml-2 align-middle font-body text-xs font-semibold text-muted">
                     <span className="sr-only">Pronombres: </span>{p.pronouns}
@@ -170,7 +183,7 @@ export default function SheetHeader(p: SheetHeaderProps & {
                   <Link href={`/characters/${p.id}/edit`} aria-label="Editar" title="Editar" className={iconButton}>
                     <Pencil size={16} aria-hidden="true" />
                   </Link>
-                  {/* Borrar el último nivel: arriba, junto a editar, y no bajo «Subir nivel», donde se confundía con la acción
+                  {/* Volver al nivel anterior: arriba, junto a editar, y no bajo «Subir nivel», donde se confundía con la acción
                       frecuente. Pide confirmación en un diálogo */}
                   {p.level >= 2 && (
                     <DeleteLevel
@@ -187,9 +200,19 @@ export default function SheetHeader(p: SheetHeaderProps & {
             {/* Datos a la izquierda; inspiración e iniciativa a su lado, abajo a la derecha */}
             <div className="mt-1 flex flex-1 flex-wrap gap-x-4 gap-y-3">
             <div className="min-w-44 flex-1">
-            {/* Identidad en una línea (clase · especie · trasfondo) y, debajo, los datos de progreso */}
+            {/* Identidad: clase, especie y trasfondo, una por línea desde md como en la hoja de Roll20 (en móvil, en una
+                línea separada por « · »); debajo, los datos de progreso */}
             <div className="space-y-1 text-sm">
-              {identity && <p className="font-semibold text-fg">{identity}</p>}
+              {identityParts.length > 0 && (
+                <p className="font-semibold leading-snug text-fg">
+                  {identityParts.map((t, i) => (
+                    <span key={i} className="md:block">
+                      {i > 0 && <span aria-hidden="true" className="md:hidden"> · </span>}
+                      {t}
+                    </span>
+                  ))}
+                </p>
+              )}
               <p className="text-muted">
                 Exp. {p.xp.toLocaleString("es-ES")}{next !== null && `/${next.toLocaleString("es-ES")}`}
                 {" "}<span aria-hidden="true" className="px-1">·</span>{" "}
@@ -245,10 +268,11 @@ export default function SheetHeader(p: SheetHeaderProps & {
                 aria-haspopup="dialog"
                 data-print="text"
                 onClick={p.show({ kind: "initiative" })}
-                // Mismo marco que Inspiración: solo el número (lo que se tira) va en rojo
-                className="h-10 w-full rounded-md border border-line-strong px-3 font-heading text-sm font-bold text-fg transition-colors hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
+                // Tirada: botón rojo relleno, como en Roll20. Inspiración, encima, es un botón contorneado que se enciende:
+                // se distinguen a simple vista (SHEET-07)
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-brand px-3 font-heading text-sm font-bold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
               >
-                Iniciativa <span className="text-brand-soft">{fmtMod(p.initiative)}</span>
+                Iniciativa <span className="font-extrabold">{fmtMod(p.initiative)}</span>
               </button>
             </div>
             </div>

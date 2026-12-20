@@ -35,6 +35,9 @@ export function formatFeetRange(range: string, unit: DistanceUnit): string {
 const N = String.raw`\d+(?:[.,]\d+)?`;
 const PAIR_M_FT = new RegExp(String.raw`(${N}) (metros?|kilómetros?) \((${N}) (pies?|millas?)\)`, "g");
 const PAIR_FT_M = new RegExp(String.raw`(${N}) pies? \((${N}) m\)`, "g");
+// «cada metro le cuesta 1 m adicional», «gastar 2 m por cada metro»: son proporciones, no distancias que convertir
+const PER_METER_FIRST = /\bcada metro\b([^.\d]*)\b1 (?:m|metro)\b/gi;
+const PER_METER_LAST = /\b(\d+) (?:m|metros?)\b([^.\d]*)\bcada metro\b/gi;
 const METERS_SHORT = new RegExp(String.raw`(${N}(?:\/${N})*) m\b`, "g");
 const METERS_LONG = new RegExp(String.raw`(${N}) metros?\b`, "g");
 const FEET = new RegExp(String.raw`(${N}(?:\/${N})*) pies?\b(?! cúbicos)`, "g");
@@ -53,6 +56,8 @@ export function localizeDistances(text: string, unit: DistanceUnit): string {
   out = out.replace(PAIR_FT_M, (_, feet: string, meters: string) => (unit === "m" ? `${meters} m` : `${feet} ${feetWord(feet)}`));
   if (unit === "ft") {
     out = out
+      .replace(PER_METER_FIRST, (_, middle: string) => `cada pie${middle}1 pie`)
+      .replace(PER_METER_LAST, (_, n: string, middle: string) => `${n} ${feetWord(n)}${middle}cada pie`)
       .replace(METERS_SHORT, (_, list: string) => {
         const feet = list.split("/").map((v) => toFeet(num(v)));
         return `${feet.join("/")} ${feet.length === 1 ? feetWord(feet[0]) : "pies"}`;

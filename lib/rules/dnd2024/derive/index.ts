@@ -14,18 +14,21 @@ import {
   abilityBreakdowns, saveBreakdowns, saveRows, scoresFromBreakdowns, skillBreakdowns, skillRows,
   type AbilityScores, type SaveRow, type SkillRow,
 } from "./abilities";
+import {
+  HASTE, MAGE_ARMOR, RAGE, activeEffects, effectRows, rageDamageFallback, withMageArmor, type EffectRow,
+} from "./effects";
 import { makeBreakdown, type Breakdown } from "./breakdown";
 import { armorClassBreakdown, UNARMORED_CLASSES, type ArmorData, type UnarmoredClass } from "./ac";
-import { unarmedAttack, weaponAttack, weaponAttacks, weaponProficient, type Attack } from "./attacks";
+import { attackAbility, unarmedAttack, weaponAttack, weaponAttacks, weaponProficient, type Attack } from "./attacks";
 import { defensesOf, type DefenseRow } from "./defenses";
 import { MANUAL_DEFENSE_SOURCE, customOf } from "../sheet/custom";
 import { characterFeats, featureGroups, type FeatureGroup } from "./features";
-import { featureUses, usesVars, type FeatureUse } from "./featureUses";
+import { featureUses, scaleValue, usesVars, type FeatureUse } from "./featureUses";
 import { normalizeName } from "@/lib/rules/schemas";
 import { FIXED_LANGUAGE_NAMES_ES, chosenLanguageRefs, fixedLanguages, languageName } from "../creation/languages";
 import { hitPoints } from "./hp";
 import { speedBreakdown } from "./speed";
-import { spellsSummary, type SpellsSummary } from "./spells";
+import { knownSpellRefs, spellsSummary, type SpellsSummary } from "./spells";
 import { carriedWeight } from "./weight";
 import { bonusParts, bonusTotal, itemIsActive, weaponMagic, withItemScores, withItemSpeed, type ActiveItem } from "./itemEffects";
 
@@ -70,6 +73,8 @@ export type Derived = {
   features: FeatureGroup[];
   /** Rasgos con contador de usos (máximo, gastados y recuperación), en el orden de `features`. */
   featureUses: FeatureUse[];
+  /** Sección «Efectos»: los que se encienden, los del jugador y los pasivos. */
+  effects: EffectRow[];
   /** Conjuros: un bloque por clase lanzadora, espacios, conjuros de especie, legado y dotes, y espacios gastados. */
   spells: SpellsSummary;
   /** Si tiene conjuros de alguna fuente (la ficha muestra la pestaña Conjuros). */
@@ -201,9 +206,14 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   const expertise = skillsOf("expertise");
   // Polivalente: Bardo 2
   const jackOfAllTrades = summary.some((c) => bareName(c.class.ref.key) === "bard" && c.level >= 2);
+  // Efectos encendidos (Furia, Escudo…) y los que ha creado el jugador
+  const custom = customOf(sheet);
+  const classLevels = summary.map((c) => ({ name: bareName(c.class.ref.key), level: c.level }));
+  const effects = activeEffects(custom, classLevels);
+  const checkExtras = effects.parts("checks");
   // Salvaciones: solo las de la primera clase
   const saveProfs = firstData?.saves ?? [];
-  const saveExtras = bonusParts(active, "saves");
+  const saveExtras = [...bonusParts(active, "saves"), ...effects.parts("saves")];
 
   // CA: la armadura de cuerpo equipada que más dé (solo debería haber una) y el escudo
   const unarmored = summary.map((c) => bareName(c.class.ref.key))
@@ -217,7 +227,11 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     .sort((a, b) => acOf(b).total - acOf(a).total)[0] ?? null;
   const armorWarning = (bodyArmor && !armor.includes(bodyArmor.category)) || (shield && !armor.includes(SHIELD))
     ? ARMOR_WARNING : null;
-  const acParts = [...acOf(bodyArmor).parts, ...bonusParts(active, "ac")];
+  const baseAc = acOf(bodyArmor).parts;
+  const acParts = [
+    ...(effects.has(MAGE_ARMOR) && !bodyArmor ? withMageArmor(baseAc, mods.dex) : baseAc),
+    ...bonusParts(active, "ac"), ...effects.parts("ac"),
+  ];
   const acBreakdown = makeBreakdown(acParts, armorWarning ? [armorWarning] : undefined);
 
   // Ataques: armas equipadas y sin armas. Las Artes marciales del Monje (su dado y la mejor de FUE y DES, sin armas y
@@ -228,16 +242,29 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
       || martialArtsFallback(summary[monk].level));
   // Maestrías actuales (se pueden cambiar en la ficha); en hojas anteriores, las elegidas al subir de nivel
   const masteries = new Set(currentMasteries(sheet).map((r) => r.key));
+  // La Furia suma su daño a los ataques con Fuerza (no con armadura pesada)
+  const rager = summary.findIndex((c) => bareName(c.class.ref.key) === "barbarian");
+  const rageDamage = rager < 0 ? 0 : scaleValue(classData[rager], "barbarian", "rage-damage", summary[rager].level)
+    ?? rageDamageFallback(summary[rager].level);
+  const raging = effects.has(RAGE) && bodyArmor?.category !== HEAVY ? rageDamage : 0;
+  // Bonificadores del arma y de los efectos encendidos
+  const magicOf = (e: EquippedLine) => {
+    const own = weaponMagic(e, e.data);
+    return {
+      attack: (own.attack ?? 0) + effects.total("attack"),
+      damage: (own.damage ?? 0) + effects.total("damage") + (attackAbility(e.data, mods, martialArts) === "str" ? raging : 0),
+    };
+  };
   const attackOf = (e: EquippedLine): Attack => ({
     ...weaponAttack(
       { ...e.data, name: e.name }, mods, proficiencyBonus,
-      weaponProficient(e.data, [e.name, bareName(e.key)], weapons), masteries.has(e.key), martialArts, weaponMagic(e, e.data),
+      weaponProficient(e.data, [e.name, bareName(e.key)], weapons), masteries.has(e.key), martialArts, magicOf(e),
     ),
     lineId: e.id,
   });
   const attacks: Attack[] = equipped.filter((e) => e.data.weapon).flatMap((e) => {
     const base = attackOf(e);
-    return weaponAttacks(base, e.data, weaponMagic(e, e.data).damage ?? 0);
+    return weaponAttacks(base, e.data, magicOf(e).damage);
   });
   // El mismo cálculo para las armas sin equipar, para la ficha del objeto (no salen en Acciones)
   const weaponCards: Record<string, Attack> = {};
@@ -245,17 +272,21 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     const data = i.ref ? (entries.get(refKey(i.ref))?.data as ItemData | undefined) : undefined;
     if (i.ref && data?.weapon) weaponCards[i.id] = attackOf({ id: i.id, name: i.name, key: i.ref.key, data, attuned: i.attuned });
   }
-  attacks.push(unarmedAttack(mods, proficiencyBonus, martialArts));
+  attacks.push(unarmedAttack(mods, proficiencyBonus, martialArts, {
+    attack: effects.total("attack"),
+    damage: effects.total("damage") + (martialArts && mods.dex > mods.str ? 0 : raging),
+  }));
 
   const initiativeBreakdown = makeBreakdown([
     { label: "Modificador de Destreza", value: mods.dex },
     ...(featKeys.includes(ALERT_FEAT) ? [{ label: "Dote: Alerta", value: proficiencyBonus }] : []),
+    ...checkExtras,
   ]);
 
   // Velocidad: la del legado si la cambia; si no, la de la especie; sin catálogo, 30
   const speedSource = lineageData?.speed !== undefined ? lineage : species;
   const barbarian = summary.find((c) => bareName(c.class.ref.key) === "barbarian");
-  const speedParts = withItemSpeed(speedBreakdown({
+  const ownSpeed = withItemSpeed(speedBreakdown({
     base: lineageData?.speed ?? speciesData?.speed ?? DEFAULT_SPEED,
     baseLabel: speedSource ? `Velocidad de ${speedSource.nameEs ?? speedSource.name}` : "Velocidad base",
     barbarianLevel: barbarian?.level ?? 0,
@@ -267,6 +298,11 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     shield,
     speedy: featKeys.includes(SPEEDY_FEAT),
   }), active);
+  const speedExtras = effects.parts("speed");
+  const moved = ownSpeed.total + effects.total("speed");
+  const speedParts = speedExtras.length || effects.has(HASTE)
+    ? makeBreakdown([...ownSpeed.parts, ...speedExtras, ...(effects.has(HASTE) ? [{ label: "Acelerar (×2)", value: moved }] : [])], ownSpeed.notes)
+    : ownSpeed;
 
   const ac = acBreakdown.total;
   const initiative = initiativeBreakdown.total;
@@ -282,11 +318,12 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
       chosen: f.resist,
     })),
     ...active.map((e) => ({ name: e.name, defenses: e.data.defenses })),
+    ...effects.defenses.filter((e) => e.name !== "Furia" || raging > 0),
     // Las añadidas a mano, una fuente más
     {
       name: MANUAL_DEFENSE_SOURCE,
       defenses: Object.fromEntries((["resist", "immune", "vulnerable", "conditionImmune"] as const).map((kind) => [
-        kind, customOf(sheet).defenses.filter((c) => c.kind === kind).map((c) => c.type),
+        kind, custom.defenses.filter((c) => c.kind === kind).map((c) => c.type),
       ])) as Defenses,
     },
   ]);
@@ -297,6 +334,11 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     { prof: proficiencyBonus, mods },
     summary.map((c, i) => ({ name: bareName(c.class.ref.key), level: c.level, data: classData[i] })),
   ));
+
+  const spellInfo = spellsSummary(sheet, {
+    abilities, proficiencyBonus, spellAttackBonus: bonusTotal(active, "spellAttack") + effects.total("spellAttack"),
+    spellDcBonus: bonusTotal(active, "spellDc") + effects.total("spellDc"),
+  }, entries);
 
   return {
     level,
@@ -310,7 +352,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     speed,
     darkvision: Math.max(speciesData?.darkvision ?? 0, lineageData?.darkvision ?? 0),
     saves: saveRows(abilities, saveProfs, proficiencyBonus, saveExtras),
-    skills: skillRows(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, customOf(sheet).skills),
+    skills: skillRows(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, custom.skills, checkExtras),
     armor,
     weapons,
     tools,
@@ -320,15 +362,17 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     weight: carriedWeight(sheet.inventory, entries, abilities.str.score, size),
     features,
     featureUses: uses,
-    ...spellsSummary(sheet, {
-      abilities, proficiencyBonus, spellAttackBonus: bonusTotal(active, "spellAttack"), spellDcBonus: bonusTotal(active, "spellDc"),
-    }, entries),
+    ...spellInfo,
+    effects: effectRows({
+      custom, classes: classLevels, spells: [...knownSpellRefs(spellInfo.spells), ...spellInfo.spells.blocks.flatMap((b) => b.prepared)],
+      rageDamage, acParts, speedParts: speedParts.parts, items: active,
+    }),
     defenses,
     missing: uniq(missing),
     breakdowns: {
       abilities: abilityParts,
       saves: saveBreakdowns(abilities, saveProfs, proficiencyBonus, saveExtras),
-      skills: skillBreakdowns(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, customOf(sheet).skills),
+      skills: skillBreakdowns(abilities, skillProfs, expertise, proficiencyBonus, jackOfAllTrades, custom.skills, checkExtras),
       ac: acBreakdown,
       initiative: initiativeBreakdown,
       speed: speedParts,

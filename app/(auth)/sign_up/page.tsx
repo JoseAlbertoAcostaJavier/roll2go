@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import AuthShell from "@/app/components/layout/AuthShell";
+import { AuthCentered } from "@/app/components/auth/AuthLayouts";
 import RegisterForm from "@/app/components/auth/RegisterForm";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 
@@ -11,8 +11,8 @@ export default async function RegisterPage() {
   if (await getCurrentUser()) redirect("/");
 
   return (
-    <AuthShell>
+    <AuthCentered>
       <RegisterForm />
-    </AuthShell>
+    </AuthCentered>
   );
 }

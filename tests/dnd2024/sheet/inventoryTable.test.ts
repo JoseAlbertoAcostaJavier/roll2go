@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import {
-  inventoryChips, inventoryGroups, matchesItem, searchText, type ItemInfo,
+  inventoryGroups, matchesItem, searchText, splitInventory, type ItemInfo,
 } from "@/lib/rules/dnd2024/sheet/inventoryTable";
-import { parseSection } from "@/lib/rules/dnd2024/sheet/sheetSections";
 
 const line = (id: string, name: string, extra: Partial<InventoryItem> = {}): InventoryItem => ({
   id, ref: null, name, quantity: 1, equipped: false, notes: "", ...extra,
@@ -34,6 +33,13 @@ describe("searchText", () => {
 });
 
 describe("matchesItem", () => {
+  it("busca varias palabras en distinto orden y acepta los mismos aliases que al añadir", () => {
+    expect(matchesItem(items[1], info.potion, "curacion pocion" )).toBe(true);
+    expect(matchesItem(items[4], info.sword, "larga espada")).toBe(true);
+    const kit = line("kit", "Útiles de sanador", { ref: { book: "phb", key: "item:healer's kit|xphb" } });
+    expect(matchesItem(kit, undefined, "sanador kit")).toBe(true);
+    expect(matchesItem(kit, undefined, "kit de ladron")).toBe(false);
+  });
   const dagger = items[0];
   it("q vacío casa con todo", () => {
     expect(matchesItem(dagger, undefined, "")).toBe(true);
@@ -53,60 +59,34 @@ describe("matchesItem", () => {
   });
 });
 
-describe("inventoryChips", () => {
-  it("Todo, Equipado, un chip por contenedor y Otras posesiones", () => {
-    expect(inventoryChips(items, info).map((c) => c.id)).toEqual(["todo", "equipado", "pack", "otras"]);
-    expect(inventoryChips(items, info)[2]).toEqual({ id: "pack", label: "Mochila" });
-  });
-  it("sin contenedores no hay chip intermedio", () => {
-    expect(inventoryChips([items[0]], info).map((c) => c.id)).toEqual(["todo", "equipado", "otras"]);
-  });
-  it("una sección de un contenedor que ya no está vuelve a Todo", () => {
-    const ids = inventoryChips([items[0]], info).map((c) => c.id);
-    expect(parseSection("pack", ids)).toBe("todo");
-    expect(parseSection("pack", inventoryChips(items, info).map((c) => c.id))).toBe("pack");
+describe("splitInventory", () => {
+  it("lo equipable va en Equipamiento y el resto en Otras posesiones", () => {
+    const { equipment, other } = splitInventory([...items, line("cape", "Capa rara", { equipment: true })], info);
+    expect(equipment.map((l) => l.id)).toEqual(["dagger", "sword", "cape"]);
+    expect(other.map((l) => l.id)).toEqual(["potion", "pack", "rations"]);
   });
 });
 
 describe("inventoryGroups", () => {
-  it("todo: Equipo con lo suelto (contenedor incluido) y un grupo por contenedor", () => {
-    const g = inventoryGroups(items, info, "todo", "");
+  it("Equipo con lo suelto (contenedor incluido) y un grupo por contenedor", () => {
+    const g = inventoryGroups(items, info);
     expect(g.map((x) => x.id)).toEqual(["equipo", "pack"]);
     expect(g[0]).toMatchObject({ title: "Equipo", container: null });
     expect(g[0].lines.map((l) => l.id)).toEqual(["dagger", "potion", "pack", "sword"]);
-    expect(g[1].title).toBe("Mochila");
     expect(g[1].lines.map((l) => l.id)).toEqual(["rations"]);
     expect(g[1].container).toMatchObject({ weight: 10, over: false, capacity: { weight: 30 } });
-    expect(g[1].container?.line.id).toBe("pack");
   });
-  it("equipado: un solo grupo Equipo con las equipadas", () => {
-    const g = inventoryGroups(items, info, "equipado", "");
-    expect(g).toHaveLength(1);
-    expect(g[0]).toMatchObject({ id: "equipo", title: "Equipo", container: null });
-    expect(g[0].lines.map((l) => l.id)).toEqual(["sword"]);
-  });
-  it("id de contenedor: solo ese grupo; otras: nada", () => {
-    expect(inventoryGroups(items, info, "pack", "").map((x) => x.id)).toEqual(["pack"]);
-    expect(inventoryGroups(items, info, "otras", "")).toEqual([]);
-  });
-  it("con búsqueda conserva solo las líneas que casan y omite grupos vacíos", () => {
-    const g = inventoryGroups(items, info, "todo", "raciones");
-    expect(g.map((x) => x.id)).toEqual(["pack"]);
-    expect(g[0].lines.map((l) => l.id)).toEqual(["rations"]);
-  });
-  it("un contenedor vacío sale en todo", () => {
-    const g = inventoryGroups([items[2]], info, "todo", "");
-    expect(g.map((x) => x.id)).toEqual(["equipo", "pack"]);
+  it("un contenedor vacío también sale", () => {
+    const g = inventoryGroups([items[2]], info);
     expect(g[1].lines).toEqual([]);
     expect(g[1].container?.weight).toBe(0);
   });
   it("over cuando el contenido pasa de la capacidad en peso", () => {
     const heavy = [...items.slice(0, 4), line("anvil", "Yunque", { container: "pack" })];
-    const g = inventoryGroups(heavy, { ...info, anvil: { ...base, weight: 25 } }, "pack", "");
-    expect(g[0].container).toMatchObject({ weight: 35, over: true });
+    expect(inventoryGroups(heavy, { ...info, anvil: { ...base, weight: 25 } })[1].container).toMatchObject({ weight: 35, over: true });
   });
   it("over es falso sin capacidad en peso", () => {
     const loose = { ...info, pack: { ...info.pack, container: { weight: null, text: "12 pies cúbicos", weightless: false } } };
-    expect(inventoryGroups(items, loose, "pack", "")[0].container?.over).toBe(false);
+    expect(inventoryGroups(items, loose)[1].container?.over).toBe(false);
   });
 });

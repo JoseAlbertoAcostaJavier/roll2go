@@ -4,9 +4,14 @@ import { Check, Minus, Plus } from "lucide-react";
 
 const MAX_BOXES = 10;
 
+// Rombo de espacio de conjuro (`spell-slot.svg`), dibujado en línea para pintar relleno y trazo con los tokens
+const SLOT_PATH = "M24.4,49.2c0.9,0.9,2.2,0.9,3.1,0l21.9-21.9c0.9-0.9,0.9-2.2,0-3.1L27.6,2.4c-0.9-0.9-2.2-0.9-3.1,0L2.6,24.3c-0.9,0.9-0.9,2.2,0,3.1L24.4,49.2z";
+
+// Cuadrados de uso (usos de rasgos) y rombos (espacios de conjuro), como en Roll20: disponible = relleno rojo (el cuadrado
+// con su ✓); gastado = solo el contorno rojo, vacío. Se gastan de derecha a izquierda: los gastados son siempre los
+// últimos. Pulsar uno disponible gasta desde él hasta el final (el de la derecha del todo gasta solo uno); pulsar uno
+// gastado lo recupera junto con los de su izquierda. Con más de 10, «n / máx» con − y +. Sin `onSet`, solo lectura.
 // En móvil, más separación y una zona pulsable invisible de 32 × 40 px: gastar un espacio sin querer cambia datos.
-// Cuadrados de uso (espacios de conjuro y usos de rasgos): rojo = disponible, negro = gastado (al imprimir, con ✓). Pulsar un hueco gasta hasta él; pulsar uno marcado lo recupera (y los siguientes). Con más
-// de 10, «n / máx» con − y +. Sin `onSet`, solo lectura.
 export default function UseBoxes({ count, used, onSet, busy, label, itemLabel, size = "sm", tag, className = "", diamond = false }: {
   count: number;
   used: number;
@@ -58,13 +63,16 @@ export default function UseBoxes({ count, used, onSet, busy, label, itemLabel, s
     <span role={onSet ? "group" : undefined} aria-label={onSet ? label : undefined} className={`inline-flex items-center gap-2 max-md:gap-3.5 ${className}`}>
       {tag && <span className="text-xs font-semibold text-muted">{tag}</span>}
       {Array.from({ length: count }, (_, i) => {
-        const isSpent = i < spent;
-        const box = `flex ${side} shrink-0 items-center justify-center rounded-sm border-2 text-white transition-colors ${diamond ? "rotate-45" : ""} ${
-          isSpent ? "border-line-strong bg-surface" : "border-brand bg-brand"
-        }`;
-        // Sin fondos en papel, la marca distingue los gastados
-        const mark = isSpent ? <Check size={iconSize} strokeWidth={3} aria-hidden="true" className={`hidden text-black print:block ${diamond ? "-rotate-45" : ""}`} /> : null;
-        if (!onSet) return <span key={i} className={box} aria-hidden="true">{mark}</span>;
+        const isSpent = i >= free;
+        const box = diamond
+          ? `relative flex ${side} shrink-0 items-center justify-center transition-transform`
+          : `relative flex ${side} shrink-0 items-center justify-center rounded-sm border-2 border-brand text-white transition-colors ${isSpent ? "bg-transparent" : "bg-brand"}`;
+        const face = diamond ? (
+          <svg aria-hidden="true" viewBox="0 0 52 52" className="absolute inset-[-2px] size-[calc(100%+4px)] overflow-visible">
+            <path d={SLOT_PATH} strokeWidth={4} className={`stroke-brand transition-colors ${isSpent ? "fill-transparent" : "fill-brand"}`} />
+          </svg>
+        ) : !isSpent ? <Check size={iconSize} strokeWidth={3} aria-hidden="true" className="print:text-black" /> : null;
+        if (!onSet) return <span key={i} className={box} aria-hidden="true">{face}</span>;
         return (
           <button
             key={i}
@@ -72,10 +80,10 @@ export default function UseBoxes({ count, used, onSet, busy, label, itemLabel, s
             disabled={busy}
             aria-label={`${each}, ${isSpent ? "gastado" : "libre"} (${i + 1} de ${count})`}
             title={isSpent ? "Recuperar" : "Gastar"}
-            onClick={() => onSet(isSpent ? i : i + 1)}
-            className={`${box} relative after:absolute after:left-1/2 after:top-1/2 after:h-8 after:w-6 after:-translate-x-1/2 after:-translate-y-1/2 max-md:after:h-10 max-md:after:w-8 enabled:hover:scale-110 disabled:opacity-60`}
+            onClick={() => onSet(isSpent ? count - i - 1 : count - i)}
+            className={`${box} after:absolute after:left-1/2 after:top-1/2 after:h-8 after:w-6 after:-translate-x-1/2 after:-translate-y-1/2 max-md:after:h-10 max-md:after:w-8 enabled:hover:scale-110 disabled:opacity-60`}
           >
-            {mark}
+            {face}
           </button>
         );
       })}

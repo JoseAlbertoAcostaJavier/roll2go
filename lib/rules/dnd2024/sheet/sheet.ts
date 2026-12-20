@@ -152,6 +152,11 @@ export type InventoryItem = {
   container?: string | null;
   /** Sintonizado (máximo 3 objetos; ver `MAX_ATTUNED`). */
   attuned?: boolean;
+  /** Usos o cargas gastados (ver `itemUses`); sin campo = ninguno. */
+  used?: number;
+  /** Solo en los personalizados: peso por unidad en libras y si va en «Equipamiento» (se puede equipar). */
+  weight?: number;
+  equipment?: boolean;
 };
 
 export type Inventory = { items: InventoryItem[]; coins: Coins; other: string };
@@ -167,6 +172,13 @@ export type NoteCategory = { id: string; title: string; text: string };
 
 /** Estado creado por el jugador. */
 export type CustomCondition = { id: string; name: string; description: string; active: boolean };
+
+/** A qué puede sumar un efecto. */
+export const EFFECT_TARGETS = ["ac", "attack", "damage", "saves", "checks", "spellAttack", "spellDc", "speed"] as const;
+export type EffectTarget = (typeof EFFECT_TARGETS)[number];
+
+/** Efecto creado por el jugador: suma `mod` a cada cosa de `affects` mientras está activo. */
+export type CustomEffect = { id: string; name: string; mod: number; affects: EffectTarget[]; active: boolean };
 
 /** Lo que el jugador añade o reordena a mano (ver `custom.ts`). */
 export type SheetCustom = {
@@ -184,6 +196,9 @@ export type SheetCustom = {
   basics: BasicActionChoices;
   /** Competencia en habilidades puesta a mano, por id de habilidad; sin entrada, la que sale de las reglas. */
   skills?: Record<string, SkillLevel>;
+  /** Efectos propios, y los del catálogo de efectos (`TOGGLE_EFFECTS`) que están activos. */
+  effects?: CustomEffect[];
+  activeEffects?: string[];
 };
 
 /** Competencia de una habilidad elegida a mano: ninguna, media (redondeando hacia abajo), competencia o pericia. */

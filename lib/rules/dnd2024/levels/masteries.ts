@@ -57,6 +57,20 @@ export function masteryMeleeOnly(sheet: Pick<Dnd2024SheetV2, "levels">, entries:
   return granting.length > 0 && granting.every((c) => MELEE_ONLY_MASTERY.has(bareKey(c.class.ref.key)));
 }
 
+/**
+ * De dónde viene la maestría de un arma: la única clase que da maestrías o, con varias, la que la eligió al subir de
+ * nivel; si se cambió después en la ficha, todas las que pueden darla («Bárbaro / Guerrero»).
+ */
+export function masterySource(weapon: Ref, sheet: Pick<Dnd2024SheetV2, "levels">, entries: Map<string, CatalogEntry>): string {
+  const granting = summarizeClasses(sheet.levels).filter((c) =>
+    countAt((entries.get(refKey(c.class.ref))?.data as ClassData | undefined)?.progressions?.weaponMastery, c.level) > 0);
+  const name = (c: (typeof granting)[number]) => entries.get(refKey(c.class.ref))?.nameEs || c.class.name;
+  const source = sheet.levels.flatMap((l) => l.choices).find((c) =>
+    c.type === "weaponMastery" && c.value.some((r) => refKey(r) === refKey(weapon)))?.source;
+  const chosen = granting.find((c) => source === `${MASTERY_SOURCE}${bareKey(c.class.ref.key)}`);
+  return chosen ? name(chosen) : granting.map(name).join(" / ");
+}
+
 /** Maestrías actuales; las hojas guardadas antes de `weaponMasteries` toman las elegidas al subir de nivel. */
 export function currentMasteries(sheet: Pick<Dnd2024SheetV2, "levels"> & { weaponMasteries?: Ref[] }): Ref[] {
   return sheet.weaponMasteries
@@ -91,4 +105,12 @@ export function validateMasteries(
     if (!ctx.proficientWith(item)) return { ok: false, error: `No tienes competencia con ${name}.` };
   }
   return { ok: true };
+}
+
+/** Si el arma está en el inventario (por su clave, sin el libro: la misma arma de otro libro también cuenta). Las
+ *  maestrías se gestionan solo con armas que se llevan encima. */
+export function inInventory(weapon: Ref, items: readonly { ref: Ref | null }[]): boolean {
+  const name = (key: string) => key.replace(/^[^:]*:/, "").split("|")[0].toLowerCase();
+  const target = name(weapon.key);
+  return items.some((i) => !!i.ref && name(i.ref.key) === target);
 }

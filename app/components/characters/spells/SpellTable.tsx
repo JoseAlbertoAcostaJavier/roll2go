@@ -6,7 +6,7 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { PACT_SLOT } from "@/lib/rules/dnd2024/spells/spellOps";
 import type { SpellRow } from "@/lib/rules/dnd2024/spells/spellTable";
 import { groupByLevel, matchesSpellTable, type SpellTableFilter } from "@/lib/rules/dnd2024/spells/spellTableFilter";
-import { iconSrc, spellAreaSrc } from "@/lib/utils/icons";
+import { iconSrc, sheetUiSrc, spellAreaSrc } from "@/lib/utils/icons";
 import MaskIcon from "@/app/components/ui/MaskIcon";
 import { useViewNav } from "@/app/components/ui/viewParams";
 import OrderedSection, { type OrderedRow } from "../sheet/OrderedSection";
@@ -76,8 +76,21 @@ function PrepareSwitch({ row, block, props }: { row: SpellRow; block: CasterBloc
         aria-label={`Preparar ${row.name}`}
         onChange={() => props.onPrepare(row, prepared)}
       />
-      <span aria-hidden="true" className={switchThumb} />
+      {/* Encendido, el botón lleva el rombo rojo del espacio de conjuro, como en Roll20 */}
+      <span aria-hidden="true" className={switchThumb}>
+        <MaskIcon src={sheetUiSrc("spell-slot")} size={8} className="text-brand opacity-0 transition-opacity group-has-checked:opacity-100" />
+      </span>
     </label>
+  );
+}
+
+// Siempre preparado (por un rasgo): píldora blanca fija con la estrella roja; no se puede desmarcar
+function AlwaysPreparedPill() {
+  return (
+    <span title="Siempre preparado" className="inline-flex h-[1.125rem] w-8 shrink-0 items-center rounded-full bg-white pl-1 print:hidden">
+      <MaskIcon src={sheetUiSrc("four-pointed-star")} size={11} className="text-brand" />
+      <span className="sr-only">Siempre preparado</span>
+    </span>
   );
 }
 
@@ -93,6 +106,7 @@ function RowView({ row, block, props }: { row: SpellRow; block: CasterBlock | nu
     <div className={ROW_GRID}>
       <div className="col-span-3 flex min-w-0 items-start gap-2 sm:col-span-1">
         {isOwner && row.prepare && block && <PrepareSwitch row={row} block={block} props={props} />}
+        {row.alwaysPrepared && <AlwaysPreparedPill />}
         {row.limited && isOwner && (
           <Uses
             item={{ key: row.limited.key, spell: { ref: row.ref, name: row.name }, origin: row.origin, max: row.limited.max, used: limitedUsed }}

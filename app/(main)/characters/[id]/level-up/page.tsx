@@ -15,6 +15,7 @@ import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { MAX_LEVEL } from "@/lib/rules/dnd2024/levels/validateLevel";
 import type { ClassData, FeatureData, Ref, SubclassData } from "@/lib/rules/types";
 import LevelUpWizard from "@/app/components/characters/levelup/LevelUpWizard";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 export const metadata: Metadata = { title: "Subir de nivel" };
 
@@ -107,7 +108,7 @@ export default async function LevelUpPage({ params }: { params: Promise<{ id: st
       <AssistantContextScope
         scope={{
           mode: "character", stage: "level-up", characterId: id, systemId: c.systemId, title: c.name,
-          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
+          summary: characterLine(c.sheet), ...(characterPortraitUrl(c) ? { portraitUrl: characterPortraitUrl(c)! } : {}),
           ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
         }}
       />

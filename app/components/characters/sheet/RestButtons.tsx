@@ -145,7 +145,7 @@ export default function RestButtons({ characterId, pools, conMod, recoversOther,
                   <p className="flex justify-around py-1.5 font-heading text-lg font-bold text-fg">
                     <span>{Math.min(current, max)}</span><span aria-hidden="true" className="text-muted">/</span><span>{max}</span>
                   </p>
-                  <HpBar current={Math.min(current, max)} max={max} temp={0} />
+                  <HpBar thin current={Math.min(current, max)} max={max} temp={0} />
                 </div>
                 <div aria-hidden="true" className="mt-1 flex justify-around text-xs font-semibold text-fg"><span>Actuales</span><span>Máximos</span></div>
               </div>

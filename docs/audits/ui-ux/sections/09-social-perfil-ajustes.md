@@ -43,8 +43,8 @@ Calidad visual 6,5 · Jerarquía 6 · Coherencia 6 · Usabilidad 6,5 · Accesibi
 
 ### 10. Checklist
 - [x] P2 SOC-02 Cabecera compacta (Bajo) — hecho (Fase 1, 30-11-2026)
-- [ ] P2 SOC-01 (fase 1 Bajo / fase 2 Alto), menú móvil con gestión de foco
-- [ ] P3 SOC-03, SOC-04, SOC-05
+- [ ] P2 SOC-01 (fase 1 Bajo / fase 2 Alto), menú móvil con gestión de foco — en espera (01-12-2026): se replantea como buscador de campañas y marketplace de libros
+- [x] P3 SOC-03, SOC-04, SOC-05 — hecho (Fase 3, 01-12-2026): «Configurar avisos», «Gestionar bloqueados» y mensajes sin pie a altura completa
 
 ---
 
@@ -82,8 +82,8 @@ Sin desbordes a 390/768 ([390](../screenshots/profile/r2-390x844-profile.png)).
 Calidad visual 7 · Jerarquía 7 · Coherencia 6,5 · Usabilidad 7,5 · Accesibilidad 8 · Responsive 7,5 · Identidad 7 · Acabado 6,5.
 
 ### 10. Checklist
-- [ ] P2 PROF-01, PROF-02 (Medio)
-- [ ] P3 PROF-03 (Bajo)
+- [x] P2 PROF-01, PROF-02 (Medio) — hecho (Fase 3, 01-12-2026): encuadre ya existente; hasta 3 personajes destacados con retrato grande
+- [x] P3 PROF-03 (Bajo) — hecho (06-12-2026)
 
 ---
 
@@ -121,5 +121,5 @@ Calidad visual 7,5 · Jerarquía 8 · Coherencia 7 · Usabilidad 8 · Accesibili
 
 ### 10. Checklist
 - [x] P2 SET-02 Sección «Preferencias» con la unidad de distancia (Medio) — hecho (Fase 1, 30-11-2026)
-- [ ] P2 SET-01 (Bajo)
-- [ ] P3 SET-03 (Bajo)
+- [x] P2 SET-01 (Bajo) — hecho (Fase 3, 01-12-2026): «Sin cambios» en neutro
+- [x] P3 SET-03 (Bajo) — hecho (06-12-2026): 1280 con columna de 720

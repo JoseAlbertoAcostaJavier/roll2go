@@ -45,6 +45,8 @@ export type ProfilePage = {
   friendCount: number | null;
   characterCount: number | null;
   characters: ProfileCharacter[] | null;
+  /** Personajes destacados por el dueño, en su orden (null si no puede ver sus personajes; [] si no eligió). */
+  featured: ProfileCharacter[] | null;
   friends: UserCard[] | null;
   /** Portada del perfil (ver `ProfileBanner`): un retrato de personaje o la imagen propia, o null sin portada. */
   bannerUrl: string | null;

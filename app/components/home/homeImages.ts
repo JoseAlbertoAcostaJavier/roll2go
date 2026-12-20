@@ -7,8 +7,10 @@
    - Portadas (hero): panorámicas, 1920 × 1080 o más anchas. Rotan solas: cada una hace un zoom lento de `HERO_INTERVAL`
      milisegundos y, al terminar, se funde con la siguiente. Para añadir o quitar una, edita la lista `heroSlides`.
      La izquierda queda bajo el texto y la máscara oscura: mejor con los personajes en el centro o a la derecha.
-   - Tarjetas: apaisadas (unas 1136 × 720), con el personaje a la DERECHA y la izquierda lisa del color de fondo (ahí va
-     el texto). El color de la tarjeta (`theme`) debería parecerse al fondo de la imagen para que el fundido no se note.
+   - Tarjetas: PNG (o WebP) RECORTADO, con fondo transparente, apaisado (unas 1136 × 720) y con el personaje a la
+     DERECHA; la izquierda vacía (ahí va el texto). El fondo no va en la imagen: lo pinta la tarjeta con su `theme`
+     (color base + brillo arriba a la derecha), así que se ve el mismo degradado en todas y basta cambiar `theme` para
+     recolorearlas. Next sirve el PNG convertido a WebP/AVIF, así que su peso en disco no llega al navegador.
 
    `position`: qué parte se ve cuando la imagen no cabe entera. Ejemplos: "object-center", "object-top", "object-right",
    o un punto exacto "object-[70%_30%]" (70 % desde la izquierda, 30 % desde arriba). Escríbelo siempre entero (Tailwind
@@ -49,21 +51,9 @@ const violet: CardTheme = { base: "#120f26", light: "#47368a", shade: "14 11 32"
 const red: CardTheme = { base: "#1c090c", light: "#8c2a22", shade: "26 7 10", accent: "#f5c3b8" };
 const green: CardTheme = { base: "#03241d", light: "#167a58", shade: "2 26 20", accent: "#bfead9" };
 
-const character: CardImage = { src: "/assets/home/create-character.webp", position: "object-[right_top]", theme: violet };
-const campaign: CardImage = { src: "/assets/home/create-campaign.webp", position: "object-[right_top]", theme: red };
-const community: CardImage = { src: "/assets/home/create-community.webp", position: "object-[right_top]", theme: green };
-
-/** Pizarra neutra para las secciones sin tarjeta propia en el Inicio (Sistemas). */
-const slate: CardTheme = { base: "#101416", light: "#34433f", shade: "16 20 22", accent: "#f2f4f3" };
-
-/** Bandas de cabecera de las secciones (PageHeader, variante «banner»): cada sección hereda el color y la ilustración de
-    su tarjeta del Inicio, para que al entrar se reconozca el mismo mundo. */
-export const SECTION_ART = {
-  characters: character,
-  campaigns: campaign,
-  social: community,
-  systems: { src: "/assets/home/hero/background-3.webp", position: "object-[60%_35%]", theme: slate } satisfies CardImage,
-};
+const character: CardImage = { src: "/assets/home/create-character.png", position: "object-[right_top]", theme: violet };
+const campaign: CardImage = { src: "/assets/home/create-campaign.png", position: "object-[right_top]", theme: red };
+const community: CardImage = { src: "/assets/home/create-community.png", position: "object-[right_top]", theme: green };
 
 export const HOME_IMAGES = {
   /** Portada del Inicio público (visitantes). */
@@ -87,6 +77,7 @@ export const HOME_IMAGES = {
 
   /** «Tu aventura, a tu manera» y el personaje de las preguntas frecuentes (Inicio público). El de las preguntas va
       recortado, con fondo transparente y de cuerpo entero (se coloca de pie a la derecha; `position` no se usa). */
-  editorial: { src: "/assets/systems/dnd2024.webp", position: "object-[40%_center]" },
+  // No la ilustración de D&D 5.5: esa ya va en su tarjeta destacada de «Explora los sistemas», justo encima (HOME-04)
+  editorial: { src: "/assets/class-banners/bard.png", position: "object-[60%_center]" },
   faq: { src: "/assets/home/faq.webp", position: "object-top" },
 };

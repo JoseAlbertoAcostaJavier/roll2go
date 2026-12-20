@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import spanishNames from "@/lib/rules/i18n/es.json";
+import { normalizeName } from "@/lib/rules/schemas";
 
 const A = "a00000000000000000000001";
 const B = "b00000000000000000000002";
@@ -32,6 +34,63 @@ beforeEach(() => {
 });
 
 describe("listEntries", () => {
+  it("busca también otros tipos por palabras desordenadas y nombres originales", async () => {
+    const doc = { ...entry(A, "language:deep speech|xphb", language, "habla de las profundidades"), name: "Deep Speech", nameEs: "Habla de las profundidades" };
+    const matches = (filter: Record<string, unknown>): boolean => Object.entries(filter).every(([field, value]) => {
+      if (field === "$and") return (value as Record<string, unknown>[]).every(matches);
+      if (field === "$or") return (value as Record<string, unknown>[]).some(matches);
+      const regex = value as { $regex?: string; $options?: string } | null;
+      return !regex?.$regex || new RegExp(regex.$regex, regex.$options).test(String(doc[field as keyof typeof doc] ?? ""));
+    });
+    db.results["BookEntry.find"] = (filter: Record<string, unknown>) => matches(filter) ? [doc] : [];
+    for (const q of ["profund habla", "SPEECH", "habla deep", "  habla   de profundidades "]) {
+      expect((await catalog.listEntries({ books: [A], kind: "language", q })).map((o) => o.ref.key)).toEqual([doc.key]);
+    }
+    expect(await catalog.listEntries({ books: [A], kind: "language", q: "habla elfico" })).toEqual([]);
+  });
+
+  it.each([
+    ["kit", "healer's kit"], ["kit de sanador", "healer's kit"],
+    ["suministro de curandero", "healer's kit"], ["sanador", "healer's kit"],
+    ["healer", "healer's kit"], ["kit de aventurero", "explorer's pack"],
+    ["explorador", "explorer's pack"], ["paquete de explorador", "explorer's pack"],
+    ["kit de", "healer's kit"], ["botiquín", "healer's kit"],
+    ["kit de escalada", "climber's kit"], ["kit de disfraces", "disguise kit"],
+    ["kit de falsificación", "forgery kit"], ["kit de herborista", "herbalism kit"],
+    ["kit de venenos", "poisoner's kit"], ["kit de ladrón", "burglar's pack"],
+    ["kit de diplomático", "diplomat's pack"], ["kit de artista", "entertainer's pack"],
+    ["kit de sacerdote", "priest's pack"], ["kit de erudito", "scholar's pack"],
+    ["kit de explorador de mazmorras", "dungeoneer's pack"],
+  ])("encuentra %s en el catálogo del inventario", async (q, itemName) => {
+    const key = `item:${itemName}|xphb`;
+    const nameEs = (spanishNames as Record<string, string>)[key];
+    const doc = { ...entry(A, key, { type: "G", weight: 3, value: 500 }), name: itemName, nameEs, nameLower: normalizeName(nameEs) };
+    // Ejecuta las condiciones de búsqueda que el servicio envía a MongoDB, con los nombres reales traducidos.
+    type Filter = { $or?: Filter[] } & Record<string, unknown>;
+    const matches = (filter: Filter): boolean => Object.entries(filter).every(([field, condition]) => {
+      if (field === "$or") return (condition as Filter[]).some(matches);
+      if (field === "$and") return (condition as Filter[]).every(matches);
+      const regex = condition as { $regex?: string; $options?: string } | null;
+      return !regex?.$regex || new RegExp(regex.$regex, regex.$options).test(String(doc[field as keyof typeof doc] ?? ""));
+    });
+    db.results["BookEntry.find"] = (filter: Filter) => matches(filter) ? [doc] : [];
+    expect((await catalog.listEntries({ books: [A], kind: "item", q })).map((o) => o.ref.key)).toContain(key);
+  });
+
+  it("escapa la búsqueda de objetos y conserva los filtros de acceso y versiones", async () => {
+    db.results["BookEntry.find"] = [];
+    await catalog.listEntries({ books: [A], kind: "item", q: ".*" });
+    const filter = db.callsOf("BookEntry", "find")[0][0];
+    expect(filter).toEqual({
+      book: { $in: [A] }, kind: "item", superseded: { $ne: true },
+      $and: [{ $or: [
+        { nameLower: { $regex: "\\.\\*" } },
+        { name: { $regex: "\\.\\*", $options: "i" } },
+        { nameEs: { $regex: "\\.\\*", $options: "i" } },
+      ] }],
+    });
+  });
+
   it("hace una sola consulta aunque haya varios libros", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [A, B], kind: "language" });
@@ -72,9 +131,9 @@ describe("listEntries", () => {
   it("la caché depende de los libros y de los filtros, y se invalida con cualquiera de sus libros", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [B, A, A], kind: "lineage", parent: "species:elf|a", q: "Dró" });
-    expect(cache.keys[0]).toEqual(["rules-entries-v13", `${A},${B}`, "lineage", "species:elf|a", "dro"]);
+    expect(cache.keys[0]).toEqual(["rules-entries-v15", `${A},${B}`, "lineage", "species:elf|a", "dro"]);
     expect(cache.options[0].tags).toEqual([`book:${A}`, `book:${B}`]);
-    expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ book: { $in: [A, B] }, "parent.key": "species:elf|a", nameLower: { $regex: "^dro" } });
+    expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ book: { $in: [A, B] }, "parent.key": "species:elf|a", $and: [{ $or: expect.arrayContaining([{ nameLower: { $regex: "dro" } }]) }] });
   });
 });
 

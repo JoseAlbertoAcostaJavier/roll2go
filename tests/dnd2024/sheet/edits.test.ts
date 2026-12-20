@@ -86,9 +86,39 @@ describe("applyInventoryOp", () => {
     const r = applyInventoryOp(s, { op: "update", id: "r", equipped: true }, (x) => withRing.get(`${x.book}:${x.key}`) ?? null, makeId);
     expect(r.ok && r.sheet.inventory.items.map((i) => i.equipped)).toEqual([true, true]);
   });
-  it("el mensaje de rechazo menciona los objetos con defensas", () => {
+  it("repetir un objeto suma a su línea en vez de crear otra", () => {
+    const s = sheetWith([line("a", "item:greataxe|xphb")]);
+    const r = op(s, { op: "add", ref: ref("item:greataxe|xphb"), quantity: 2 });
+    expect(r.ok && r.sheet.inventory.items.map((i) => [i.id, i.quantity])).toEqual([["a", 3]]);
+  });
+  it("una línea con notas propias no se mezcla", () => {
+    const s = sheetWith([{ ...line("a", "item:greataxe|xphb"), notes: "de mi abuelo" }]);
+    const r = op(s, { op: "add", ref: ref("item:greataxe|xphb"), quantity: 1 });
+    expect(r.ok && r.sheet.inventory.items).toHaveLength(2);
+  });
+  it("addMany añade todo o nada, y suma los repetidos", () => {
+    const axe = { ref: ref("item:greataxe|xphb"), quantity: 1 };
+    const r = op(sheetWith([]), { op: "addMany", items: [axe, axe, { ref: ref("item:explorer's pack|xphb"), quantity: 1 }] });
+    expect(r.ok && r.sheet.inventory.items.map((i) => i.quantity)).toEqual([2, 1]);
+    expect(op(sheetWith([]), { op: "addMany", items: [axe, { ref: { book: "otro", key: "item:x" }, quantity: 1 }] }).ok).toBe(false);
+    expect(op(sheetWith([]), { op: "addMany", items: [] }).ok).toBe(false);
+  });
+  it("gasta usos; al agotar una unidad, queda una menos", () => {
+    const key = "item:healer's kit|xphb";
+    const kit = { ...catalog.get(`${ref("item:explorer's pack|xphb").book}:item:explorer's pack|xphb`)!, ref: ref(key), description: "A Healer's Kit has ten uses.", descriptionEs: "", data: { type: "G", weight: 3 } };
+    const use = (quantity: number, used: number) => applyInventoryOp(
+      sheetWith([{ ...line("k", key), quantity }]), { op: "update", id: "k", used }, () => kit as never, makeId);
+    const one = use(1, 3);
+    expect(one.ok && one.sheet.inventory.items[0]).toMatchObject({ quantity: 1, used: 3 });
+    const two = use(2, 10);
+    expect(two.ok && two.sheet.inventory.items[0].quantity).toBe(1);
+    expect(two.ok && (two.sheet.inventory.items[0].used ?? 0)).toBe(0);
+    expect(use(1, 11).ok).toBe(false);
+    expect(use(1, -1).ok).toBe(false);
+  });
+  it("el mensaje de rechazo dice qué se puede equipar", () => {
     const r = op(sheetWith([line("p", "item:explorer's pack|xphb")]), { op: "update", id: "p", equipped: true });
-    expect(!r.ok && r.error).toContain("resistencias o inmunidades");
+    expect(!r.ok && r.error).toContain("Solo se pueden equipar");
   });
   it("valida cantidad, ids y monedas", () => {
     const s = sheetWith([line("a", "item:greataxe|xphb")]);

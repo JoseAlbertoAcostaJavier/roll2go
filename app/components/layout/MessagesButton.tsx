@@ -38,8 +38,8 @@ export default function MessagesButton({ initialUnread }: { initialUnread: numbe
       aria-current={active ? "page" : undefined}
       aria-label={unread > 0 ? `Mensajes, ${unread} sin leer` : "Mensajes"}
       title="Mensajes"
-      className={`relative flex size-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft ${
-        active ? "bg-panel text-fg" : "text-muted hover:bg-panel hover:text-fg"
+      className={`relative flex size-11 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft ${
+        active ? "bg-brand/10 text-brand-soft" : "text-muted hover:bg-panel-raised hover:text-fg"
       }`}
     >
       <MessageSquare size={20} aria-hidden="true" />
@@ -47,7 +47,7 @@ export default function MessagesButton({ initialUnread }: { initialUnread: numbe
         <span
           key={unread}
           aria-hidden="true"
-          className="absolute right-0.5 top-0.5 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full border-2 border-surface bg-brand px-1 text-xs font-bold leading-none text-white"
+          className="absolute right-0 top-0 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full border-2 border-panel bg-brand px-1 text-xs font-bold leading-none text-white tabular-nums motion-reduce:animate-none"
         >
           {unread > 99 ? "99+" : unread}
         </span>

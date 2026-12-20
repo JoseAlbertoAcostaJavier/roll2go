@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
+
 import { useState, type ReactNode } from "react";
 import { BookOpen, ChevronDown } from "lucide-react";
 import { matchesFilters, type Facets, type FilterGroup, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
@@ -9,7 +11,7 @@ import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar
 export type GroupItem = { key: string; search: string; node: ReactNode; facets?: Facets };
 export type CatalogGroup = { bookId: string; bookName: string; items: GroupItem[] };
 
-const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 
 // Grupos por libro, plegables (abierto el primero), con el buscador y los filtros del creador (`filterGroups` de
 // optionFilters); al buscar o filtrar se abren los grupos con resultados y se ocultan los vacíos. Si los resultados mezclan
@@ -25,12 +27,12 @@ export default function BookGroups({ groups, searchLabel, empty, noun, filterGro
 }) {
   const [q, setQ] = useState("");
   const [filters, setFilters] = useState<FilterState>({});
-  const needle = norm(q.trim());
+  const needle = q.trim();
   const filtering = needle !== "" || Object.keys(filters).length > 0;
   const shown = groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => (!needle || norm(`${i.search} ${g.bookName}`).includes(needle)) && matchesFilters(i.facets ?? {}, filters)),
+      items: g.items.filter((i) => matchesTextSearch(needle, i.search, g.bookName) && matchesFilters(i.facets ?? {}, filters)),
     }))
     .filter((g) => g.items.length > 0);
   const all = groups.reduce((n, g) => n + g.items.length, 0);

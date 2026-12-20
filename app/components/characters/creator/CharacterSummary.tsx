@@ -5,7 +5,7 @@ import { ChevronDown, CircleCheck, Footprints, Heart, LoaderCircle, Shield, Star
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import type { Dnd2024Sheet } from "@/lib/rules/dnd2024/sheet/sheet";
-import { fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
+import { SKILL_NAMES, fmtMod } from "@/lib/rules/dnd2024/sheet/labels";
 import { requirementsText } from "@/lib/rules/dnd2024/creation/progress";
 import RoundIcon from "../../ui/RoundIcon";
 import { StepAnchor } from "./CreatorSteps";
@@ -21,9 +21,10 @@ export type MissingItem = {
   message?: string;
 };
 
-/* Ficha viva del asistente: quién es, sus valores derivados de lo elegido hasta ahora, cuánto lleva y lo que falta.
-   En escritorio es una columna pegada al desplazarse; en móvil, un panel plegable encima de los pasos. `entries` son las
-   entradas del catálogo ya cargadas, por "libro:clave". */
+/* Ficha viva del asistente: quién es, sus valores derivados de lo elegido hasta ahora, sus habilidades y su equipo, cuánto
+   lleva y lo que falta. En escritorio es una columna pegada al desplazarse; en móvil, un chip plegable encima de los pasos
+   que ya enseña «PG · CA» cerrado (auditoría UI/UX 30-11, CRE-07). `entries` son las entradas del catálogo ya cargadas,
+   por "libro:clave". */
 export default function CharacterSummary(props: {
   name: string;
   /** Identificador de la clase elegida, para su icono. */
@@ -38,20 +39,26 @@ export default function CharacterSummary(props: {
   hasClass: boolean;
   /** Mientras se cargan los objetos del equipo, la CA se calcula sin armadura. */
   equipmentLoading: boolean;
+  /** Objetos del equipo inicial elegido, ya con su nombre y cantidad. */
+  equipment: string[];
   missing: MissingItem[];
   onMissing: (item: MissingItem) => void;
   /** Pasos con requisitos que ya están completos, de todos los que tienen requisitos (Información es opcional). */
   progress: { done: number; total: number };
 }) {
-  const { name, line, missing, progress } = props;
+  const { name, line, missing, progress, sheet, entries, hasClass } = props;
   const title = name.trim() || "Sin nombre";
+  const d = useMemo(() => derive(sheet, entries), [sheet, entries]);
+  const stats = `${hasClass ? `PG ${d.hp.max} · ` : ""}CA ${d.ac}`;
   return (
     <>
       <details className="group/sum rounded-xl border border-line bg-panel lg:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
           <Avatar url={props.portraitUrl} classIcon={props.classIcon} name={name} size={40} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-heading font-extrabold text-fg">{title}</span>
+            <span className="block truncate font-heading font-extrabold text-fg">
+              {title} <span className="font-body text-sm font-semibold text-muted">· {stats}</span>
+            </span>
             <span className="block truncate text-xs text-muted">
               {requirementsText(progress, missing.length)}
             </span>
@@ -59,7 +66,7 @@ export default function CharacterSummary(props: {
           <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-muted transition-transform group-open/sum:rotate-180" />
         </summary>
         <div className="border-t border-line p-4">
-          <SummaryBody {...props} />
+          <SummaryBody {...props} d={d} />
         </div>
       </details>
 
@@ -73,7 +80,7 @@ export default function CharacterSummary(props: {
           </div>
         </div>
         <div className="px-5 pb-5">
-          <SummaryBody {...props} />
+          <SummaryBody {...props} d={d} />
         </div>
       </aside>
     </>
@@ -89,8 +96,9 @@ function Avatar({ url, classIcon, name, size }: { url?: string | null; classIcon
   );
 }
 
-function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, missing, onMissing, progress }: Parameters<typeof CharacterSummary>[0]) {
-  const d = useMemo(() => derive(sheet, entries), [sheet, entries]);
+function SummaryBody({ equipment, d, hasSpecies, hasClass, equipmentLoading, missing, onMissing, progress }: Parameters<typeof CharacterSummary>[0] & { d: ReturnType<typeof derive> }) {
+  const skills = d.skills.filter((k) => k.proficiency > 0).map((k) => SKILL_NAMES[k.id] ?? k.id).sort((a, b) => a.localeCompare(b, "es"));
+  const items = equipment;
   const localize = useLocalizeDistances();
   const pct = missing.length === 0 ? 100 : progress.total ? (progress.done / progress.total) * 100 : 0;
 
@@ -136,6 +144,13 @@ function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, m
         )}
       </div>
 
+      {(skills.length > 0 || items.length > 0) && (
+        <div className="space-y-3 border-t border-line pt-4 text-sm">
+          {skills.length > 0 && <SummaryList title="Habilidades" values={skills} />}
+          {items.length > 0 && <SummaryList title="Equipo" values={items} />}
+        </div>
+      )}
+
       <div className="border-t border-line pt-4">
         <p className="mb-1.5 flex items-baseline justify-between text-sm">
           <span className="font-semibold text-fg">{requirementsText(progress, missing.length)}</span>
@@ -168,6 +183,18 @@ function SummaryBody({ sheet, entries, hasSpecies, hasClass, equipmentLoading, m
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+// Lo elegido en un paso, en una línea corrida: se ve de un vistazo sin alargar la columna
+function SummaryList({ title, values }: { title: string; values: string[] }) {
+  return (
+    <div>
+      <h3 className="text-xs font-bold text-muted">
+        {title} <span className="font-semibold">({values.length})</span>
+      </h3>
+      <p className="mt-0.5 leading-snug text-fg">{values.join(" · ")}</p>
     </div>
   );
 }

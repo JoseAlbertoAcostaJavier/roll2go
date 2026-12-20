@@ -8,6 +8,20 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { StepAnchor } from "../creator/CreatorSteps";
 import { nameFromKey } from "../creator/ClassFeaturesSection";
 import { ClassIcon } from "./steps/ClassStep";
+import type { Slots } from "@/lib/rules/dnd2024/derive/spells";
+
+/** Una fila de «Antes → después» del resumen. */
+export type CompareRow = { label: string; before: string; after: string };
+
+/** Espacios de conjuro en una línea: «1.º 4 · 2.º 3» (nivel y cuántos) y la Magia de pacto aparte; «—» sin ninguno. */
+export function slotsText(slots: Slots): string {
+  const levels = Object.entries(slots.levels).filter(([, n]) => n > 0).sort(([a], [b]) => Number(a) - Number(b)).map(([lvl, n]) => `${lvl}.º ${n}`);
+  const parts = [
+    ...(levels.length ? [levels.join(" · ")] : []),
+    ...(slots.pact ? [`pacto ${slots.pact.count} de ${slots.pact.level}.º`] : []),
+  ];
+  return parts.length ? parts.join(", ") : "—";
+}
 
 /** Estado de una elección en el resumen: hecha, por hacer, opcional o bloqueada hasta completar las anteriores. */
 export type ChoiceState = "done" | "pending" | "optional" | "locked";
@@ -33,7 +47,10 @@ export default function ClassCard(props: {
   classLevel: number;
   /** Nivel total que alcanza. */
   level: number;
-  hp: { before: number; after: number | null };
+  /** `die`: dado de golpe de la clase, para anticipar la media mientras no se eligen los PG. */
+  hp: { before: number; after: number | null; die?: number };
+  /** Otras filas de «Antes → después» (competencia, espacios de conjuro). */
+  comparison?: CompareRow[];
   features: Ref[];
   entry: (r: Ref) => CatalogEntry | null | undefined;
   choices: SummaryChoice[];
@@ -60,16 +77,47 @@ export default function ClassCard(props: {
 
   const body = (
     <div className="space-y-5">
-      <dl className="flex items-baseline justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2.5">
-        <dt className="text-sm text-muted">PG máximos</dt>
-        <dd className="font-heading text-lg font-extrabold text-fg">
-          {hp.after === null ? (
-            <>{hp.before} <span className="font-sans text-sm font-normal text-muted">· aumento por elegir</span></>
-          ) : (
-            <>{hp.before} → {hp.after} <span className="font-sans text-sm font-semibold text-muted">(+{hp.after - hp.before})</span></>
-          )}
-        </dd>
-      </dl>
+      {/* Antes → después, siempre a la vista (auditoría UI/UX 30-11, LVL-05): lo que cambia ya, no solo al final */}
+      <table className="w-full overflow-hidden rounded-lg border border-line bg-surface text-sm">
+        <caption className="sr-only">Antes y después de subir de nivel</caption>
+        <thead className="text-meta text-muted">
+          <tr className="border-b border-line">
+            <th scope="col" className="px-3 py-1.5 text-left font-semibold"><span className="sr-only">Dato</span></th>
+            <th scope="col" className="px-2 py-1.5 text-right font-semibold">Antes</th>
+            <th scope="col" className="px-3 py-1.5 text-right font-semibold">Después</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line tabular-nums">
+          <tr>
+            <th scope="row" className="px-3 py-2 text-left font-normal text-muted">Nivel</th>
+            <td className="px-2 py-2 text-right text-muted">{level - 1}</td>
+            <td className="px-3 py-2 text-right font-bold text-fg">{level}</td>
+          </tr>
+          <tr>
+            <th scope="row" className="px-3 py-2 text-left font-normal text-muted">PG máximos</th>
+            <td className="px-2 py-2 text-right text-muted">{hp.before}</td>
+            <td className="px-3 py-2 text-right font-bold text-fg">
+              {hp.after === null ? (
+                <span className="font-normal text-muted">
+                  {hp.die ? <>+d{hp.die} <span className="text-meta">(media {Math.floor(hp.die / 2) + 1})</span></> : "por elegir"}
+                </span>
+              ) : (
+                <>{hp.after} <span className="text-meta font-semibold text-success">+{hp.after - hp.before}</span></>
+              )}
+            </td>
+          </tr>
+          {(props.comparison ?? []).map((r) => {
+            const changed = r.before !== r.after;
+            return (
+              <tr key={r.label}>
+                <th scope="row" className="px-3 py-2 text-left font-normal text-muted">{r.label}</th>
+                <td className="px-2 py-2 text-right text-muted">{r.before}</td>
+                <td className={`px-3 py-2 text-right ${changed ? "font-bold text-success" : "text-fg"}`}>{r.after}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       <div>
         <h3 className="mb-1.5 text-sm font-semibold text-fg">Qué ganas en este nivel</h3>

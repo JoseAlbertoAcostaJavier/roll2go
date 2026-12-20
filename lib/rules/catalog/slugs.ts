@@ -73,6 +73,8 @@ const base = (system: string) => `/systems/${encodeURIComponent(system)}`;
 
 /** Dirección del detalle de una especie. */
 export const speciesHref = (system: string, e: Sluggable, keys: BookKeys) => `${base(system)}/species/${entrySlug(e, keys)}`;
+/** Dirección del detalle de una criatura. */
+export const monsterHref = (system: string, e: Sluggable, keys: BookKeys) => `${base(system)}/bestiary/${entrySlug(e, keys)}`;
 /** Dirección del detalle de una clase. */
 export const classHref = (system: string, e: Sluggable, keys: BookKeys) => `${base(system)}/classes/${entrySlug(e, keys)}`;
 /** Dirección del detalle de una subclase, dentro de la de su clase (`classSlug`, de `entrySlug`). */

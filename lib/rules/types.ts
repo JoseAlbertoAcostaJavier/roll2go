@@ -311,6 +311,10 @@ export type MonsterData = {
   languages: string[];
   /** Valor de desafío en texto: `1/4`, `5`; vacío si no tiene. */
   cr: string;
+  /** Bonificador de iniciativa; falta en las criaturas importadas antes de guardarlo. */
+  initiative?: number;
+  /** Equipo (nombres de objeto en inglés, en minúsculas); falta en las importadas antes de guardarlo. */
+  gear?: string[];
   resist: string[];
   immune: string[];
   vulnerable: string[];

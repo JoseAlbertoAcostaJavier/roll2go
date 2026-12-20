@@ -3,6 +3,10 @@
 import { Check, LoaderCircle } from "lucide-react";
 import { primaryButton } from "@/app/components/ui/formStyles";
 
+// Sin cambios, el botón no se pinta como un rojo apagado (parecía roto y su etiqueta apenas se leía): queda neutro y lo dice
+const idleButton =
+  "flex items-center gap-2 rounded-md border border-line bg-panel-raised px-5 py-2.5 font-heading font-bold text-muted";
+
 /* Barra de guardado de los formularios de ajustes. Va al final del formulario y, mientras hay cambios sin guardar, se
    queda pegada abajo (sticky): ocupa su propio sitio, así que nunca tapa el último campo. Al guardar, confirma. */
 export default function SaveBar({
@@ -22,9 +26,9 @@ export default function SaveBar({
         dirty ? "sticky bottom-3 border-line-strong bg-overlay shadow-overlay" : "border-transparent"
       }`}
     >
-      <button type="submit" disabled={loading || !dirty} className={primaryButton}>
+      <button type="submit" disabled={loading || !dirty} className={dirty || loading ? primaryButton : idleButton}>
         {loading && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
-        {label}
+        {dirty || loading ? label : "Sin cambios"}
       </button>
       {dirty && onDiscard && (
         <button type="button" onClick={onDiscard} disabled={loading} className="text-sm font-semibold text-muted transition-colors hover:text-fg">

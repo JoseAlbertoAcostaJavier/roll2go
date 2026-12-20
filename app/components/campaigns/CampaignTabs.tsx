@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { edgeMask, useScrollEdges } from "@/app/components/ui/ScrollFade";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, MessagesSquare, ScrollText, UserPlus, Users } from "lucide-react";
@@ -21,7 +22,6 @@ export default function CampaignTabs({ base, counts }: { base: string; counts: {
   const pathname = usePathname() ?? "";
   const nav = useRef<HTMLElement>(null);
   const [clicked, setClicked] = useState<string | null>(null);
-  const [edge, setEdge] = useState({ left: false, right: false });
 
   const activeOf = (suffix: string) => {
     const href = base + suffix;
@@ -36,28 +36,11 @@ export default function CampaignTabs({ base, counts }: { base: string; counts: {
   }
   const current = clicked ?? routeActive;
 
+  // La pestaña activa se lleva a la vista
   useEffect(() => {
-    const el = nav.current;
-    if (!el) return;
-    const update = () =>
-      setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-    el.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      el.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
+    nav.current?.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
-
-  const mask = edge.left && edge.right
-    ? "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]"
-    : edge.right
-      ? "[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]"
-      : edge.left
-        ? "[mask-image:linear-gradient(to_left,black_calc(100%-2.5rem),transparent)]"
-        : "";
+  const mask = edgeMask(useScrollEdges(nav, [pathname]));
 
   return (
     <nav

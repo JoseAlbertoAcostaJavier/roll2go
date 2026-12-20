@@ -129,12 +129,12 @@ export default function SpellDialog({ characterId, campaignId = null, spells, op
         aria-busy={!current}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-2xl animate-pop outline-none overflow-y-auto rounded-xl border border-line bg-overlay p-5 shadow-overlay sm:p-6"
+        className="max-h-full w-full max-w-2xl animate-pop outline-none overflow-y-auto detail-panel"
       >
-        <div className="mb-4 flex items-start gap-3">
+        <div className="detail-header">
           <RoundIcon kind="school" id={data?.school} label={name || "Conjuro"} size={48} />
           <div className="min-w-0 flex-1">
-            <h3 id={`${uid}-title`} className="font-heading text-2xl font-bold">{name || "Conjuro"}</h3>
+            <h3 id={`${uid}-title`} className="detail-title">{name || "Conjuro"}</h3>
             {data && (
               <p className="text-sm text-muted">
                 {spellLevelLabel(data.level)} · {spellSchoolName(data.school)}
@@ -148,14 +148,14 @@ export default function SpellDialog({ characterId, campaignId = null, spells, op
             type="button"
             onClick={closeSpell}
             aria-label="Cerrar"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface hover:text-fg"
+            className="detail-close"
           >
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         {data && (
-          <dl className="mb-4 grid grid-cols-1 gap-3 rounded-md border border-line bg-surface p-3 sm:grid-cols-2">
+          <dl className="detail-facts grid-cols-1 sm:grid-cols-2">
             <Field label="Tiempo de lanzamiento" value={data.time} />
             <Field label="Alcance" value={data.range} />
             <Field label="Componentes" value={data.components} />

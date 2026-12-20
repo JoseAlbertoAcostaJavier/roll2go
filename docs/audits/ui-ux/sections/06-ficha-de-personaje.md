@@ -85,5 +85,5 @@ Escritorio: mantener las 3 columnas, compactar la cabecera a una franja de 96 px
 - [x] P2 SHEET-04 Pronombre fuera del H1 (Bajo) — hecho (Fase 0, 30-11-2026)
 - [x] P2 SHEET-06 Uso del rojo (Bajo) — revisado en la Fase 1: se mantiene en ataque y daño porque son botones de tirada (DESIGN.md §2.4)
 - [x] P2 SHEET-05 Objetivos < 24 px (Bajo) — hecho (01-12-2026) · solo fallaba el enlace de la campaña; el resto eran falsos positivos
-- [ ] P2 SHEET-07 (Bajo), SHEET-08 (Medio)
-- [ ] P3 SHEET-09 (Bajo)
+- [x] P2 SHEET-07 (Bajo), SHEET-08 (Medio) — hecho (06-12-2026)
+- [x] P3 SHEET-09 (Bajo) — hecho (06-12-2026)

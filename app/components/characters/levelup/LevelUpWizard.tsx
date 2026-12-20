@@ -38,7 +38,7 @@ import {
 import { nameFromKey, refFromKey, type ChoiceCtx } from "../creator/ClassFeaturesSection";
 import CreatorStepper, { StepSection, type CreatorStep } from "../creator/CreatorSteps";
 import useCatalogEntries from "../hooks/useCatalogEntries";
-import ClassCard, { type SummaryChoice } from "./ClassCard";
+import ClassCard, { slotsText, type CompareRow, type SummaryChoice } from "./ClassCard";
 import type { FeatureRow } from "./FeatureRows";
 import DeleteLevel from "./DeleteLevel";
 import {
@@ -301,6 +301,24 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
     const after = derive({ ...sheet, levels: [...sheet.levels, level] }, withFeats);
     return { before: derived.hp.max, after: after.hp.max, conMod: after.abilities.con.mod };
   })();
+
+  // ---- Antes → después (LVL-05): competencia y espacios de conjuro con el nivel nuevo. Mientras no se eligen los PG se
+  // proyecta con la media del dado, solo para estas filas (los PG se muestran aparte como «por elegir»). ----
+  const projected = (() => {
+    if (!classEntry || !classData) return null;
+    const pick = hp ?? { method: "average" as const, value: Math.floor(classData.hitDie / 2) + 1 };
+    const level: LevelEntry = {
+      n, class: { ref: classEntry.ref, name: nameOf(classEntry) }, classLevel,
+      hp: { method: pick.method, value: pick.value }, choices: buildChoices(env),
+    };
+    const withSub = new Map(entries);
+    if (chosenSub) withSub.set(refKey(chosenSub.ref), chosenSub);
+    return derive({ ...sheet, levels: [...sheet.levels, level] }, withSub);
+  })();
+  const comparison: CompareRow[] = projected ? [
+    { label: "Bonificador por competencia", before: `+${derived.proficiencyBonus}`, after: `+${projected.proficiencyBonus}` },
+    { label: "Espacios de conjuro", before: slotsText(derived.spells.slots), after: slotsText(projected.spells.slots) },
+  ].filter((r) => r.label !== "Espacios de conjuro" || r.before !== "—" || r.after !== "—") : [];
 
   // ---- pasos ----
   const steps: Step[] = [
@@ -710,7 +728,8 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
       classEntry={classEntry}
       classLevel={classLevel}
       level={n}
-      hp={{ before: derived.hp.max, after: preview?.after ?? null }}
+      hp={{ before: derived.hp.max, after: preview?.after ?? null, die: classData?.hitDie }}
+      comparison={comparison}
       features={gainedFeatures.map((f) => f.ref)}
       entry={entry}
       choices={summaryChoices}
@@ -756,7 +775,9 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
             {content()}
           </StepSection>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4">
+          {/* Pegada abajo como en el creador: con la lista de multiclase, «Siguiente» quedaba a ~1.800 px (auditoría UI/UX
+              30-11, LVL-04). El margen derecho deja sitio al botón flotante del asistente en móvil */}
+          <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-panel p-3 pr-16 shadow-overlay sm:p-4 sm:pr-16 md:pr-4">
             {index > 0 ? (
               <button type="button" onClick={() => go(index - 1)} disabled={saving} className={secondaryButton}>
                 <ChevronLeft size={16} aria-hidden="true" /> Anterior

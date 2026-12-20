@@ -14,7 +14,6 @@ import SystemFilterNotice, { withoutSystem } from "@/app/components/ui/SystemFil
 import { systemParam } from "@/lib/utils/systems";
 import { primaryButton } from "@/app/components/ui/formStyles";
 import PageHeader, { PageShell } from "@/app/components/ui/PageHeader";
-import { SECTION_ART } from "@/app/components/home/homeImages";
 
 export const metadata: Metadata = { title: "Mis campañas" };
 
@@ -57,21 +56,19 @@ export default async function CampaignsPage({
 
   return (
     <>
-      <PageHeader
-        variant="banner"
-        art={SECTION_ART.campaigns}
-        title="Mis campañas"
-        description="Las mesas que diriges y en las que juegas: fija la próxima sesión, reúne a tu grupo y lleva el diario."
-        actions={
-          <>
-            <Link href="/campaigns/new" className={primaryButton}>
-              <Plus size={16} aria-hidden="true" /> Crear campaña
-            </Link>
-            {campaigns.length > 0 && <JoinByCode />}
-          </>
-        }
-      />
-      <PageShell afterBanner>
+      <PageShell>
+        <PageHeader
+          title="Mis campañas"
+          description="Las mesas que diriges y en las que juegas: fija la próxima sesión, reúne a tu grupo y lleva el diario."
+          actions={
+            <>
+              <Link href="/campaigns/new" className={primaryButton}>
+                <Plus size={16} aria-hidden="true" /> Crear campaña
+              </Link>
+              {campaigns.length > 0 && <JoinByCode />}
+            </>
+          }
+        />
 
       <CampaignInvites invites={inviteData} />
 

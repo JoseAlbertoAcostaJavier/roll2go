@@ -11,6 +11,8 @@ import CharacterEditForm from "@/app/components/characters/CharacterEditForm";
 import DeleteCharacter from "@/app/components/characters/DeleteCharacter";
 import { characterLine } from "@/lib/server/chat/panelData";
 import { AssistantContextScope } from "@/app/components/assistant/AssistantProvider";
+import { characterPortraitUrl, isPortraitPath } from "@/lib/shared/defaultPortraits";
+import { loadPortraitCatalog } from "@/lib/server/characters/portraitCatalog";
 
 export const metadata: Metadata = { title: "Editar personaje" };
 
@@ -32,7 +34,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
       <AssistantContextScope
         scope={{
           mode: "character", stage: "edition", characterId: id, systemId: c.systemId, title: c.name,
-          summary: characterLine(c.sheet), ...(c.portraitId ? { portraitUrl: `/api/images/${c.portraitId}` } : {}),
+          summary: characterLine(c.sheet), ...(characterPortraitUrl(c) ? { portraitUrl: characterPortraitUrl(c)! } : {}),
           ...(assistantCampaign ? { campaign: assistantCampaign } : {}),
         }}
       />
@@ -59,6 +61,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
       <CharacterEditForm
         characterId={id}
         speciesIdentifier={speciesIdentifier}
+        portraitCatalog={await loadPortraitCatalog()}
         initial={{
           name: c.name,
           pronouns: parsePronouns(((c.pronouns ?? []) as string[]).join(",")) ?? [],
@@ -70,8 +73,11 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
           backstory: c.backstory ?? "",
           languages: sheet.languages,
           notes: sheet.notes,
+          // El subido y el del catálogo van por separado: el formulario los cambia de forma distinta
           portraitUrl: c.portraitId ? `/api/images/${c.portraitId}` : null,
+          presetPortrait: !c.portraitId && isPortraitPath(c.presetPortrait) ? c.presetPortrait : null,
           imageUrl: c.imageId ? `/api/images/${c.imageId}` : null,
+          presetImage: !c.imageId && isPortraitPath(c.presetImage) ? c.presetImage : null,
         }}
       />
     </div>

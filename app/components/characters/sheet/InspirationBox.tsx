@@ -50,13 +50,15 @@ export default function InspirationBox({ characterId, initial, isOwner, classNam
     }
   };
 
-  const frame = `flex h-10 w-full items-center justify-center gap-2 rounded-md border px-3 font-heading text-sm font-bold transition-colors print:hidden ${
-    on ? "border-brand bg-brand/15 text-fg" : "border-line-strong text-fg"
+  /* Como en Roll20: botón contorneado con el icono, que se enciende (borde rojo, fondo tintado e icono rojo) y no se tira.
+     Iniciativa, debajo, es el botón rojo relleno de la tirada (auditoría UI/UX 30-11, SHEET-07) */
+  const frame = `flex h-10 w-full items-center justify-center gap-2 rounded-md border px-3 font-heading text-sm font-bold text-fg transition-colors print:hidden ${
+    on ? "border-brand bg-brand/20" : "border-line-strong"
   }`;
   const content = (
     <>
-      Inspiración
       <MaskIcon src={sheetUiSrc("inspiration")} size={18} className={on ? "text-brand-soft" : "text-muted"} />
+      Inspiración
     </>
   );
 
@@ -66,10 +68,11 @@ export default function InspirationBox({ characterId, initial, isOwner, classNam
       {isOwner ? (
         <button
           type="button"
-          aria-pressed={on}
+          role="switch"
+          aria-checked={on}
           onClick={toggle}
           aria-label="Inspiración heroica"
-          className={`${frame} cursor-pointer hover:border-fg focus-visible:outline-2 focus-visible:outline-brand-soft`}
+          className={`${frame} cursor-pointer hover:border-brand-soft focus-visible:outline-2 focus-visible:outline-brand-soft`}
         >
           {content}
         </button>

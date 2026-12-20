@@ -41,6 +41,8 @@ type Props = {
   onUnlink(): void;
   /** Plegado en una línea (con la conversación empezada). */
   compact: boolean;
+  /** El detalle está desplegado debajo de la línea. */
+  expanded?: boolean;
   onExpand(): void;
 };
 
@@ -53,7 +55,7 @@ export default function AssistantContextCard(props: Props) {
 }
 
 // Línea plegada: qué contexto es y un botón para desplegarlo
-function CompactLine({ scope, systemId, onExpand }: Props) {
+function CompactLine({ scope, systemId, expanded = false, onExpand }: Props) {
   const label = !scope ? (systemId ? systemName(systemId) : "Sin sistema elegido") : scope.title;
   // Segunda parte, más tenue: rol, o sistema · etapa / paso
   const detail = !scope
@@ -66,7 +68,7 @@ function CompactLine({ scope, systemId, onExpand }: Props) {
     <button
       type="button"
       onClick={onExpand}
-      aria-expanded="false"
+      aria-expanded={expanded}
       className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1 text-left text-sm transition-colors hover:bg-panel focus-visible:outline-2 focus-visible:outline-brand-soft"
     >
       {scope && scope.mode === "character" && scope.portraitUrl ? (
@@ -80,8 +82,8 @@ function CompactLine({ scope, systemId, onExpand }: Props) {
         {detail && <span className="text-muted"> · {detail}</span>}
       </span>
       {scope && <Lock size={14} className="shrink-0 text-muted" aria-label="Sistema bloqueado" />}
-      <ChevronDown size={16} className="shrink-0 text-muted" aria-hidden="true" />
-      <span className="sr-only">Mostrar el contexto</span>
+      <ChevronDown size={16} className={`shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+      <span className="sr-only">{expanded ? "Ocultar el contexto" : "Mostrar el contexto"}</span>
     </button>
   );
 }

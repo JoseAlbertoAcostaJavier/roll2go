@@ -3,6 +3,12 @@ import { distanceUnitOrDefault, formatFeet, formatFeetRange, localizeDistances }
 
 // Unidad de distancia única (auditoría UI/UX 30-11, G-07): pies por defecto, metros si el usuario lo elige; nunca ambas.
 describe("localizeDistances", () => {
+  it("las proporciones por metro no se convierten: solo cambia la unidad", () => {
+    expect(localizeDistances("cada metro de movimiento le cuesta 1 m adicional", "ft")).toBe("cada pie de movimiento le cuesta 1 pie adicional");
+    expect(localizeDistances("gastar 2 m de movimiento por cada metro que se mueva", "ft")).toBe("gastar 2 pies de movimiento por cada pie que se mueva");
+    expect(localizeDistances("cada metro de movimiento le cuesta 1 m adicional", "m")).toBe("cada metro de movimiento le cuesta 1 m adicional");
+  });
+
   it("parejas guardadas al importar: se queda solo la unidad elegida", () => {
     expect(localizeDistances("18 metros (60 pies)", "ft")).toBe("60 pies");
     expect(localizeDistances("18 metros (60 pies)", "m")).toBe("18 metros");

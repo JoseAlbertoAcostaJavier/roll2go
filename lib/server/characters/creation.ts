@@ -12,6 +12,7 @@ import { NotFoundError, listEntries, resolveRef, usableBooks } from "@/lib/serve
 import { languagePool } from "@/lib/rules/dnd2024/creation/languages";
 import { isValidId, newId } from "@/lib/server/ids";
 import { fail, invalid, type Result } from "@/lib/server/result";
+import { isCatalogPortrait } from "@/lib/server/characters/portraitCatalog";
 import { cleanText } from "@/lib/utils/utils";
 import { system as rpgSystems } from "@/lib/utils/systems";
 import { validateSheet } from "@/lib/rules/dnd2024/creation/validateSheet";
@@ -70,7 +71,7 @@ function checkNameAndPronouns(form: FormData, errors: Record<string, string>) {
 }
 
 /* Crea un personaje con el formulario del creador: `sheet` (JSON), `system`, `name`, `pronouns` («he,they»), `status`,
-   `campaign`, `books`, `backstory`, `portrait` e `image`. Devuelve su id, o los errores por campo. */
+   `campaign`, `books`, `backstory`, `portrait`, `presetPortrait` (retrato del catálogo), `image` y `presetImage` (ilustración del catálogo). Devuelve su id, o los errores por campo. */
 export async function createCharacter(userId: string, form: FormData): Promise<Result<{ id: string }>> {
   const systemId = text(form.get("system"));
   if (!rpgSystems.some((s) => s.id === systemId && s.creator))
@@ -117,6 +118,14 @@ export async function createCharacter(userId: string, form: FormData): Promise<R
   const image = await readImage(form.get("image"), MAX_IMAGE);
   if (portrait.error) errors.portrait = portrait.error;
   if (image.error) errors.image = image.error;
+  // Retrato del catálogo: solo si no se sube uno propio (el subido manda)
+  const presetRaw = text(form.get("presetPortrait"));
+  if (presetRaw && !(await isCatalogPortrait(presetRaw))) errors.portrait = "Ese retrato ya no está disponible. Elige otro.";
+  const presetPortrait = presetRaw && !portrait.image ? presetRaw : undefined;
+  // Ilustración del catálogo (la misma imagen del retrato elegido): solo si no se sube una propia
+  const presetImageRaw = text(form.get("presetImage"));
+  if (presetImageRaw && !(await isCatalogPortrait(presetImageRaw))) errors.image = "Esa imagen ya no está disponible. Elige otra.";
+  const presetImage = presetImageRaw && !image.image ? presetImageRaw : undefined;
 
   if (Object.keys(errors).length > 0 || !result.ok) return invalid(errors);
 
@@ -144,7 +153,9 @@ export async function createCharacter(userId: string, form: FormData): Promise<R
       ...(campaign ? { campaign: campaign._id, origin: "internal", campaignStatus: "approved" } : {}),
       status,
       portraitId,
+      presetPortrait,
       imageId,
+      presetImage,
       backstory,
       sheet: result.sheet,
     });

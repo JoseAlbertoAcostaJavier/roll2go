@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import AuthShell from "@/app/components/layout/AuthShell";
+import { AuthSplit } from "@/app/components/auth/AuthLayouts";
 import ForgotPasswordForm from "@/app/components/auth/ForgotPasswordForm";
 import { COOKIE_NAME, verifySession, safeRedirect } from "@/lib/server/auth/auth";
 
@@ -21,8 +21,8 @@ export default async function LoginPage({
   if (token && (await verifySession(token))) redirect(redirectTo);
 
   return (
-    <AuthShell>
+    <AuthSplit>
       <ForgotPasswordForm/>
-    </AuthShell>
+    </AuthSplit>
   );
 }

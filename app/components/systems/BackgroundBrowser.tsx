@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesTextSearch } from "@/lib/rules/catalog/search";
+
 import { useMemo, useState } from "react";
 import { ChevronRight, SearchX } from "lucide-react";
 import type { BackgroundRow } from "@/lib/rules/catalog/backgroundRows";
@@ -29,7 +31,7 @@ export default function BackgroundBrowser({ rows }: { rows: BackgroundRow[] }) {
   const untranslated = rows.filter((r) => !r.translated).length;
   const groups = useMemo(() => filterGroups("background", rows.map((r) => r.facets)), [rows]);
   const q = fold(query.trim());
-  const shown = rows.filter((r) => (!q || fold(r.name).includes(q) || fold(r.nameEn).includes(q)) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
+  const shown = rows.filter((r) => matchesTextSearch(q, r.name, r.nameEn) && matchesFilters(r.facets, filters) && (!onlyEs || r.translated));
 
   if (rows.length === 0) return <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted">No hay trasfondos en tus libros.</p>;
 
@@ -134,13 +136,13 @@ function BackgroundDialog({ row: r, opener, onClose }: { row: BackgroundRow; ope
 
       {r.lore && (
         <section aria-label="Descripción" className="mb-5">
-          <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-muted">Descripción <UntranslatedTag /></p>
+          <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-muted">Descripción {!r.loreTranslated && <UntranslatedTag />}</p>
           <div className="text-sm leading-relaxed text-fg"><Bbcode source={r.lore} /></div>
         </section>
       )}
 
       {data.length > 0 && (
-        <dl className="mb-4 space-y-1.5 border-t border-line pt-4 text-sm">
+        <dl className="detail-rows border-t border-line pt-5">
           {data.map((d) => (
             <div key={d.label} className="flex flex-wrap gap-x-2">
               <dt className="font-bold">{d.label}:</dt>

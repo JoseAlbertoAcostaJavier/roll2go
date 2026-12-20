@@ -110,7 +110,7 @@ Prototipo navegable: [`prototypes/asistente-acoplado.html`](../prototypes/asiste
 - [x] P2 ASIS-06 Negrita contenida en el prompt (Bajo) — hecho (Fase 2, 30-11-2026)
 - [x] P2 ASIS-08 Modal en móvil (Bajo) — hecho (Fase 2, 30-11-2026)
 - [x] P2 ASIS-09 Escape por capas (Bajo) — hecho (Fase 2, 30-11-2026)
-- [ ] P2 ASIS-07, 13 (Bajo)
+- [x] P2 ASIS-07 (Bajo) — hecho (06-12-2026); ASIS-13 sin tocar: el asistente sigue flotante por decisión del usuario
 - [x] P3 ASIS-12 Sin inglés entre paréntesis (prompt) (Bajo) — hecho (Fase 2, 30-11-2026)
-- [ ] P3 ASIS-10, 11 (Bajo)
+- [x] P3 ASIS-10, 11 (Bajo) — hecho (06-12-2026)
 - [ ] Pendiente: modo campaña como jugador, edición de personaje y ayuda de Roll2Go con preguntas reales

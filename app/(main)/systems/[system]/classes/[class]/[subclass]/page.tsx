@@ -10,12 +10,12 @@ import { classHref as classHrefOf, entrySlug, findBySlug, keptQuery, slugify, su
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { ClassData, Ref, SubclassData } from "@/lib/rules/types";
 import { first } from "@/lib/utils/utils";
-import { portraitSrc } from "@/lib/utils/icons";
+import { classEmblemSrc, portraitSrc } from "@/lib/utils/icons";
 import Image from "next/image";
 import { systemById } from "@/lib/utils/systems";
-import DetailHero, { DetailPortrait } from "@/app/components/systems/DetailHero";
+import ScrollFade from "@/app/components/ui/ScrollFade";
+import DetailHero, { DetailPortrait, DetailThumb } from "@/app/components/systems/DetailHero";
 import Bbcode from "@/app/components/ui/Bbcode";
-import RoundIcon from "@/app/components/ui/RoundIcon";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
 import ShareButton from "@/app/components/systems/ShareButton";
 import FeatureLink, { type FeatureInfo } from "@/app/components/systems/FeatureLink";
@@ -102,7 +102,7 @@ export default async function SubclassPage(props: Props) {
   return (
     <div className="mx-auto max-w-app px-5 py-10">
       <DetailHero
-        icon={<RoundIcon kind="class" id={classIcon} label="" size={52} />}
+        icon={<DetailThumb src={portraitSrc("class", classIcon)} emblem={classEmblemSrc(classIcon)} />}
         title={name}
         titleId="subclass-title"
         basic={entry.srd52}
@@ -154,7 +154,7 @@ export default async function SubclassPage(props: Props) {
           <div className="p-5 sm:p-6">
             <h2 className="mb-2 font-heading text-lg font-bold text-fg">Tabla de {name.toLowerCase()}</h2>
             <p className="mb-4 text-sm text-muted">Los rasgos que te da la subclase en cada nivel de {parentName.toLowerCase()}. Pasa el ratón por un rasgo para ver su resumen o púlsalo para leerlo entero.</p>
-            <div className="overflow-x-auto rounded-lg border border-line">
+            <ScrollFade className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface text-muted">
                   <tr>
@@ -181,7 +181,7 @@ export default async function SubclassPage(props: Props) {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
           </div>
         )}
 

@@ -9,6 +9,7 @@ import { getDraft } from "@/lib/server/characters/drafts";
 import { system as rpgSystems } from "@/lib/utils/systems";
 import { first } from "@/lib/utils/utils";
 import CharacterCreator from "@/app/components/characters/creator/CharacterCreator";
+import { loadPortraitCatalog } from "@/lib/server/characters/portraitCatalog";
 
 export const metadata: Metadata = { title: "Nuevo personaje" };
 
@@ -90,6 +91,7 @@ export default async function NewCharacterPage({ searchParams }: { searchParams:
         weapons={weapons}
         languages={languages}
         choiceItems={choiceItems}
+        portraitCatalog={await loadPortraitCatalog()}
       />
     </div>
   );

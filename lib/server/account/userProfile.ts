@@ -15,6 +15,7 @@ import {
 } from "@/lib/shared/profile";
 import type { ProfileCharacter, ProfilePage, Relation, UserCard } from "@/lib/shared/users";
 import { system as rpgSystems } from "@/lib/utils/systems";
+import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 export type { ProfilePage } from "@/lib/shared/users";
 
 /** Personajes y amigos que se listan como mucho en un perfil. */
@@ -23,7 +24,7 @@ export const PROFILE_LIST_LIMIT = 60;
 type UserDoc = {
   _id: unknown; username: string; displayName?: string; pronouns?: string; location?: string; bio?: string; avatarId?: unknown;
   lookingForGroup?: boolean; favoriteSystems?: string[]; playingSince?: number | null; privacy?: unknown; createdAt?: Date;
-  banner?: string; bannerImageId?: unknown; bannerAnimated?: boolean; bannerFocus?: unknown;
+  banner?: string; bannerImageId?: unknown; bannerAnimated?: boolean; bannerFocus?: unknown; featuredCharacters?: unknown[];
 };
 
 const avatarOf = (id: unknown) => (id ? `/api/images/${id}` : null);
@@ -42,7 +43,7 @@ export async function loadProfilePage(
 ): Promise<ProfilePage | null> {
   await connectDB();
   const u = await User.findOne({ usernameLower: username.toLowerCase(), verified: true })
-    .select("username displayName pronouns location bio avatarId lookingForGroup favoriteSystems playingSince privacy createdAt banner bannerImageId bannerAnimated bannerFocus")
+    .select("username displayName pronouns location bio avatarId lookingForGroup favoriteSystems playingSince privacy createdAt banner bannerImageId bannerAnimated bannerFocus featuredCharacters")
     .lean<UserDoc>();
   if (!u) return null;
   const ownerId = String(u._id);
@@ -67,11 +68,17 @@ export async function loadProfilePage(
   const hiddenFriends = seeFriends && !self ? new Set(await blockedIdsOf(viewerId)) : new Set<string>();
 
   // Los contadores salen de lo mismo que se lista: el visitante cuenta solo lo que puede ver
-  const [characterCount, characters, friendList] = await Promise.all([
+  // Destacados: con la misma privacidad que la galería, nunca PNJ y en el orden que eligió
+  const featuredIds = (u.featuredCharacters ?? []).map(String);
+  const [characterCount, characters, friendList, featuredRows] = await Promise.all([
     seeCharacters ? Character.countDocuments(characterFilter) : null,
     seeCharacters ? characterCards(characterFilter) : null,
     seeFriends ? friendCards(ownerId, hiddenFriends) : null,
+    seeCharacters && featuredIds.length ? characterCards({ owner: u._id, status: { $ne: "npc" }, _id: { $in: featuredIds } }) : [],
   ]);
+  const featured = seeCharacters
+    ? featuredIds.flatMap((id) => featuredRows.filter((c) => c.id === id))
+    : null;
 
   // Portada: el personaje que eligió (es una elección pública, así que se ve aunque sus personajes sean privados; el
   // formulario lo avisa al elegirlo) o, con «rotar», un retrato de los personajes que el visitante puede ver, el mismo
@@ -81,12 +88,13 @@ export async function loadProfilePage(
   // Imagen propia: como un personaje elegido, es una elección pública y la ve cualquiera que vea el perfil
   if (banner === BANNER_CUSTOM) bannerUrl = u.bannerImageId ? avatarOf(u.bannerImageId) : null;
   else if (banner !== BANNER_NONE && banner !== BANNER_ROTATE) {
-    const chosen = await Character.findOne({ _id: banner, owner: u._id }).select("portraitId").lean();
-    bannerUrl = chosen?.portraitId ? avatarOf(chosen.portraitId) : null;
+    const chosen = await Character.findOne({ _id: banner, owner: u._id }).select("portraitId presetPortrait").lean();
+    bannerUrl = chosen ? characterPortraitUrl(chosen) : null;
   }
   if (banner === BANNER_ROTATE || (banner !== BANNER_NONE && !bannerUrl)) {
     const pool = (characters ?? [])
-      .filter((c) => c.portraitUrl && c.status !== "npc")
+      // Solo retratos subidos: los del catálogo se repiten entre usuarios
+      .filter((c) => c.portraitUrl?.startsWith("/api/images/") && c.status !== "npc")
       .sort((a, b) => a.id.localeCompare(b.id));
     bannerUrl = stablePick(pool, bannerSeed(ownerId, preview ? `preview-${preview}` : viewerId, opts.now))?.portraitUrl ?? null;
   }
@@ -114,6 +122,7 @@ export async function loadProfilePage(
     friendCount: friendList ? friendList.length : null,
     characterCount,
     characters,
+    featured,
     friends: friendList ? friendList.slice(0, PROFILE_LIST_LIMIT) : null,
     bannerUrl,
     bannerFocus: bannerFocusOf(u.bannerFocus),
@@ -126,7 +135,7 @@ export async function loadProfilePage(
 // Tarjetas de la galería: los más recientes primero (los PNJ, que son del DM, solo los ve su dueño)
 async function characterCards(filter: Record<string, unknown>): Promise<ProfileCharacter[]> {
   const rows = await Character.find(filter)
-    .select("name systemId status portraitId sheet.species sheet.lineage sheet.classes sheet.classesSummary")
+    .select("name systemId status portraitId presetPortrait sheet.species sheet.lineage sheet.classes sheet.classesSummary")
     .sort({ updatedAt: -1 })
     .limit(PROFILE_LIST_LIMIT)
     .lean();
@@ -135,7 +144,7 @@ async function characterCards(filter: Record<string, unknown>): Promise<ProfileC
     return {
       id: String(c._id),
       name: c.name,
-      portraitUrl: avatarOf(c.portraitId),
+      portraitUrl: characterPortraitUrl(c),
       species: s.species?.name ? speciesLabel(s.species.name, s.lineage?.name) : "",
       classes: classesOf(s).flatMap((k) => (k.class?.name
         ? [{ name: k.class.name, level: k.level ?? 0, icon: k.class.ref?.key ? bareName(k.class.ref.key) : null }]

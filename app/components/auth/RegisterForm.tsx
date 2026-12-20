@@ -4,11 +4,10 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Lock, Mail, User } from "lucide-react";
-import { AuthHeading, Field, FormNotice, PasswordInput, fieldClass, type FieldMessage } from "@/app/components/auth/AuthField";
+import { Field, FormNotice, PasswordInput, fieldClass, submitClass, type FieldMessage } from "@/app/components/auth/AuthField";
 import LegalNote from "@/app/components/auth/LegalNote";
 import {
   PASSWORD_HINT,
-  confirmError,
   emailError,
   passwordError,
   usernameError,
@@ -18,7 +17,10 @@ import {
 } from "@/lib/shared/authRules";
 import type { UsernameCheck } from "@/lib/shared/account";
 
-const FIELDS: SignUpField[] = ["username", "email", "password", "confirm"];
+// Sin «Repite la contraseña»: el botón del ojo deja comprobar lo escrito y un campo menos en el paso de más abandono
+// (auditoría UI/UX 30-11, AUTH-04). El servidor sigue aceptando la confirmación si llega.
+type Field = Exclude<SignUpField, "confirm">;
+const FIELDS: Field[] = ["username", "email", "password"];
 const USERNAME_HINT = "3–20 caracteres: letras, números o guion bajo.";
 // Versión corta de la regla para que el error quepa en una línea también en móvil
 const USERNAME_ERROR = "Usa 3–20 letras, números o guion bajo.";
@@ -30,8 +32,8 @@ type Availability = { name: string; status: "checking" | UsernameCheck["status"]
    del campo con un valor que no vale o al enviar. El servidor repite todas las comprobaciones. */
 export default function RegisterForm() {
   const router = useRouter();
-  const [values, setValues] = useState<Record<SignUpField, string>>({ username: "", email: "", password: "", confirm: "" });
-  const [touched, setTouched] = useState<Partial<Record<SignUpField, boolean>>>({});
+  const [values, setValues] = useState<Record<Field, string>>({ username: "", email: "", password: "" });
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<SignUpErrors>({});
   const [availability, setAvailability] = useState<Availability | null>(null);
@@ -45,7 +47,6 @@ export default function RegisterForm() {
     username: useRef<HTMLInputElement>(null),
     email: useRef<HTMLInputElement>(null),
     password: useRef<HTMLInputElement>(null),
-    confirm: useRef<HTMLInputElement>(null),
   };
 
   // Disponibilidad del nombre: se pregunta 450 ms después de la última tecla y se cancela la consulta anterior
@@ -71,16 +72,16 @@ export default function RegisterForm() {
     }, 450);
   }
 
-  function update(field: SignUpField, value: string) {
+  function update(field: Field, value: string) {
     setValues((v) => ({ ...v, [field]: value }));
     if (serverErrors[field]) setServerErrors((e) => ({ ...e, [field]: undefined }));
     if (field === "username") scheduleUsernameCheck(value);
   }
 
-  const blur = (field: SignUpField) => () => setTouched((t) => ({ ...t, [field]: true }));
-  const showError = (field: SignUpField) => submitted || !!touched[field];
+  const blur = (field: Field) => () => setTouched((t) => ({ ...t, [field]: true }));
+  const showError = (field: Field) => submitted || !!touched[field];
 
-  const { username, email, password, confirm } = values;
+  const { username, email, password } = values;
   const currentAvailability = availability && availability.name === username.trim() ? availability.status : null;
 
   // Mensaje de cada campo
@@ -112,20 +113,10 @@ export default function RegisterForm() {
     return { tone: "hint", text: PASSWORD_HINT };
   }
 
-  // La coincidencia se comprueba en vivo; mientras se va escribiendo el principio de la contraseña, es neutra
-  function confirmMsg(): FieldMessage {
-    if (serverErrors.confirm) return { tone: "error", text: serverErrors.confirm };
-    if (!confirm) return submitted ? { tone: "error", text: "Repite la contraseña." } : null;
-    if (!confirmError(password, confirm)) return { tone: "ok", text: "Las contraseñas coinciden." };
-    if (password.startsWith(confirm) && !showError("confirm")) return null;
-    return { tone: "error", text: "Las contraseñas no coinciden." };
-  }
-
-  const messages: Record<SignUpField, FieldMessage> = {
+  const messages: Record<Field, FieldMessage> = {
     username: usernameMsg(),
     email: emailMsg(),
     password: passwordMsg(),
-    confirm: confirmMsg(),
   };
 
   async function handleSubmit(ev: React.FormEvent<HTMLFormElement>) {
@@ -134,7 +125,7 @@ export default function RegisterForm() {
     setFormError("");
     setSubmitted(true);
 
-    const found: SignUpErrors = validateSignUp({ username, email, password, confirm });
+    const found: SignUpErrors = validateSignUp({ username, email, password });
     if (currentAvailability === "taken") found.username = "Ese nombre de usuario ya está en uso.";
     const first = FIELDS.find((f) => found[f]);
     if (first) {
@@ -176,11 +167,13 @@ export default function RegisterForm() {
   const busy = phase !== "idle";
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-busy={busy} className="w-full">
-      <AuthHeading
-        title="Crear cuenta"
-        description="Únete a Roll2Go para crear tus personajes y campañas. Todos los campos son obligatorios."
-      />
+    <form onSubmit={handleSubmit} noValidate aria-busy={busy} className="mx-auto w-full max-w-md space-y-5">
+      <header className="space-y-2 text-center">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-fg sm:text-3xl">Crea una cuenta</h1>
+        <p className="text-sm text-muted">
+          Únete a Roll2Go para crear tus personajes y campañas. Todos los campos son obligatorios.
+        </p>
+      </header>
 
       {formError && <FormNotice tone="error">{formError}</FormNotice>}
       {phase === "done" && <FormNotice tone="ok">Listo. Te llevamos a la pantalla para verificar tu correo…</FormNotice>}
@@ -228,7 +221,7 @@ export default function RegisterForm() {
           )}
         </Field>
 
-        <Field id="password" label="Contraseña" icon={Lock} message={messages.password} lines={2}>
+        <Field id="password" label="Contraseña" icon={Lock} message={messages.password} lines={messages.password?.tone === "hint" ? 2 : 1}>
           {(aria) => (
             <PasswordInput
               ref={refs.password}
@@ -245,37 +238,19 @@ export default function RegisterForm() {
             />
           )}
         </Field>
-
-        <Field id="confirm" label="Repite la contraseña" icon={Lock} message={messages.confirm}>
-          {(aria) => (
-            <PasswordInput
-              ref={refs.confirm}
-              id="confirm"
-              name="confirm"
-              what="confirmación"
-              required
-              autoComplete="new-password"
-              invalid={aria["aria-invalid"]}
-              value={confirm}
-              onChange={(e) => update("confirm", e.target.value)}
-              onBlur={blur("confirm")}
-              {...aria}
-            />
-          )}
-        </Field>
       </div>
 
       <button
         type="submit"
         disabled={busy}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-heading font-bold text-white transition-colors enabled:hover:bg-brand-hover disabled:opacity-60"
+        className={submitClass}
       >
         {busy && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
         {phase === "sending" ? "Creando cuenta…" : phase === "done" ? "Redirigiendo…" : "Crear cuenta"}
       </button>
       <LegalNote />
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         ¿Ya tienes cuenta?{" "}
         <Link href="/sign_in" className="font-semibold text-fg hover:text-brand-soft">
           Iniciar sesión

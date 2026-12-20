@@ -39,6 +39,8 @@ const UserSchema = new mongoose.Schema(
     bannerImageId: { type: mongoose.Schema.Types.ObjectId, ref: "CampaignImage" },
     bannerAnimated: { type: Boolean, default: false },
     // Encuadre de la portada (`BannerFocus`): punto visible en % y zoom; se aplica con CSS, no recorta la imagen
+    // Personajes destacados del perfil (hasta MAX_FEATURED, en el orden elegido): se ven en grande en su resumen
+    featuredCharacters: { type: [mongoose.Schema.Types.ObjectId], ref: "Character", default: [] },
     bannerFocus: {
       type: new mongoose.Schema({ x: Number, y: Number, zoom: Number }, { _id: false }),
       default: undefined,

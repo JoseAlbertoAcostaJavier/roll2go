@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
-import { isMasteryWeapon, masteryCount, masteryLabel, validateMasteries } from "@/lib/rules/dnd2024/levels/masteries";
+import { inInventory, isMasteryWeapon, masteryCount, masteryLabel, validateMasteries } from "@/lib/rules/dnd2024/levels/masteries";
 import type { Dnd2024SheetV2, LevelEntry } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { ItemData } from "@/lib/rules/types";
 import { B, buildCatalog, ref } from "../fixtureCatalog";
@@ -88,5 +88,16 @@ describe("masteryCount y masteryLabel", () => {
   });
   it("«Espada corta (Vejar)»", () => {
     expect(masteryLabel("Espada corta", "vex")).toBe("Espada corta (Vejar)");
+  });
+});
+
+describe("inInventory", () => {
+  const items = [{ ref: { book: "xphb", key: "item:handaxe|xphb" } }, { ref: null }];
+  it("cuenta el arma del inventario, también de otro libro", () => {
+    expect(inInventory({ book: "xphb", key: "item:handaxe|xphb" }, items)).toBe(true);
+    expect(inInventory({ book: "phb", key: "item:Handaxe|phb" }, items)).toBe(true);
+  });
+  it("no cuenta las que no lleva", () => {
+    expect(inInventory({ book: "xphb", key: "item:greataxe|xphb" }, items)).toBe(false);
   });
 });
