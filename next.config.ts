@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "/characters/new": ["./public/assets/default-portraits/**/*"],
     "/characters/[id]/edit": ["./public/assets/default-portraits/**/*"],
     "/api/characters": ["./public/assets/default-portraits/**/*"],
+    "/api/v1/foundry/portrait": ["./public/assets/default-portraits/**/*"],
     "/api/characters/[id]": ["./public/assets/default-portraits/**/*"],
   },
 };

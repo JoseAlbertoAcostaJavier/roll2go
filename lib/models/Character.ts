@@ -31,6 +31,8 @@ const CharacterSchema = new Schema(
     // Ilustración tomada del catálogo (al elegir un retrato de él se usa también aquí). Excluye a imageId.
     presetImage: { type: String, maxlength: 120 },
     backstory: { type: String, default: "", maxlength: 100000 }, // BBCode
+    // Clave del enlace para importar en FoundryVTT: quien la tiene puede leer la ficha. Solo la ve el dueño
+    exportKey: { type: String, select: false },
     // La hoja del personaje: cada sistema tiene campos distintos, así que es flexible
     sheet: { type: Schema.Types.Mixed, default: {} },
   },
