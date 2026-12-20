@@ -15,3 +15,12 @@ describe("plantilla de la ventana", () => {
     expect([...declared].filter((a) => RESERVED.includes(a))).toEqual([]);
   });
 });
+
+describe("foco al repintar", () => {
+  // FoundryVTT devuelve el foco tras pintar de nuevo buscando «#id» o «[name]»; un id con puntos («dnd5e.classes24») no vale
+  it("cada botón y casilla tiene id o name, y los de los compendios no llevan su nombre", () => {
+    const controls = [...read("templates/importer.hbs").matchAll(/<(?:button|input)\b[^>]*>/g)].map((m) => m[0]);
+    expect(controls.filter((c) => !/\s(?:id|name)="/.test(c))).toEqual([]);
+    expect(controls.filter((c) => /id="[^"]*\{\{id\}\}/.test(c) && /data-source/.test(c))).toEqual([]);
+  });
+});

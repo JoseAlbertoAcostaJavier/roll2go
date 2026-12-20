@@ -5,14 +5,14 @@
       <label for="{{rootId}}-link">{{localize "ROLL2GO.link"}} {{#if linkOk}}<i class="fa-solid fa-circle-check r2g-ok" role="img" aria-label="{{localize "ROLL2GO.linkOk"}}"></i>{{/if}}</label>
       <div class="r2g-row">
         <input id="{{rootId}}-link" type="text" name="link" value="{{link}}" placeholder="{{localize "ROLL2GO.linkPlaceholder"}}" autocomplete="off" spellcheck="false" {{disabled busy}}>
-        <button type="button" data-action="read" {{disabled busy}}>{{localize "ROLL2GO.read"}}</button>
+        <button type="button" id="{{rootId}}-read" data-action="read" {{disabled busy}}>{{localize "ROLL2GO.read"}}</button>
       </div>
       {{#if character}}<p class="r2g-character"><strong>{{character.name}}</strong> · {{character.line}} <span class="r2g-id">{{character.id}}</span></p>{{/if}}
     </div>
   </header>
 
   <nav class="r2g-tabs" aria-label="{{localize "ROLL2GO.sectionsNav"}}">
-    {{#each tabs}}<button type="button" data-action="pickTab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+    {{#each tabs}}<button type="button" id="{{@root.rootId}}-tab-{{id}}" data-action="pickTab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
   </nav>
 
   <div role="status" aria-live="polite">
@@ -25,7 +25,7 @@
   <div class="r2g-scroll">
     {{#if isImport}}
       <nav class="r2g-subtabs" aria-label="{{localize "ROLL2GO.importNav"}}">
-        {{#each subtabs}}<button type="button" data-action="pickSubtab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+        {{#each subtabs}}<button type="button" id="{{@root.rootId}}-subtab-{{id}}" data-action="pickSubtab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
       </nav>
 
       {{#if isMain}}
@@ -56,20 +56,20 @@
           {{#if noSources}}<p class="r2g-message">{{localize "ROLL2GO.noSources"}}</p>{{/if}}
           <ul class="r2g-sources">
             {{#each sources}}
-              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-c-{{id}}" data-source="{{id}}" {{checked enabled}} {{disabled @root.busy}}> {{label}} <span class="r2g-id">{{id}}</span></label>
-                <button type="button" class="icon fa-solid fa-chevron-up" id="{{@root.rootId}}-u-{{id}}" data-action="move" data-source="{{id}}" data-by="-1" aria-label="{{localize "ROLL2GO.moveUp" name=label}}" {{disabled first}}></button>
-                <button type="button" class="icon fa-solid fa-chevron-down" id="{{@root.rootId}}-d-{{id}}" data-action="move" data-source="{{id}}" data-by="1" aria-label="{{localize "ROLL2GO.moveDown" name=label}}" {{disabled last}}></button></li>
+              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-c-{{@index}}" data-source="{{id}}" {{checked enabled}} {{disabled @root.busy}}> {{label}} <span class="r2g-id">{{id}}</span></label>
+                <button type="button" class="icon fa-solid fa-chevron-up" id="{{@root.rootId}}-u-{{@index}}" data-action="move" data-source="{{id}}" data-by="-1" aria-label="{{localize "ROLL2GO.moveUp" name=label}}" {{disabled first}}></button>
+                <button type="button" class="icon fa-solid fa-chevron-down" id="{{@root.rootId}}-d-{{@index}}" data-action="move" data-source="{{id}}" data-by="1" aria-label="{{localize "ROLL2GO.moveDown" name=label}}" {{disabled last}}></button></li>
             {{/each}}
           </ul>
         </fieldset>
       {{/if}}
 
-      {{#unless done}}<button type="button" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{localize "ROLL2GO.import"}}</button>{{/unless}}
+      {{#unless done}}<button type="button" id="{{rootId}}-import" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{localize "ROLL2GO.import"}}</button>{{/unless}}
 
       {{#if summary}}
         <fieldset>
           <legend>{{localize "ROLL2GO.details"}}</legend>
-          <div class="r2g-row"><span>{{summary}}</span><button type="button" data-action="toggleReport" aria-expanded="{{showReport}}">{{localize "ROLL2GO.showReport"}}</button></div>
+          <div class="r2g-row"><span>{{summary}}</span><button type="button" id="{{rootId}}-toggle-report" data-action="toggleReport" aria-expanded="{{showReport}}">{{localize "ROLL2GO.showReport"}}</button></div>
           {{#each warnings}}<p class="r2g-message">{{this}}</p>{{/each}}
           {{#if done}}
             {{#if differences}}
@@ -92,12 +92,12 @@
       <fieldset>
         <legend>{{localize "ROLL2GO.file"}}</legend>
         <p class="hint">{{localize "ROLL2GO.fileHint"}}</p>
-        <input type="file" name="file" accept=".json,application/json" aria-label="{{localize "ROLL2GO.file"}}" {{disabled busy}}>
+        <input type="file" id="{{rootId}}-file" name="file" accept=".json,application/json" aria-label="{{localize "ROLL2GO.file"}}" {{disabled busy}}>
       </fieldset>
       <fieldset>
         <legend>{{localize "ROLL2GO.linkAndReport"}}</legend>
         <p class="hint">{{localize "ROLL2GO.forgetHint"}}</p>
-        <div class="r2g-row"><button type="button" data-action="forget">{{localize "ROLL2GO.forget"}}</button><button type="button" data-action="report" {{disabled (not done)}}>{{localize "ROLL2GO.downloadReport"}}</button></div>
+        <div class="r2g-row"><button type="button" id="{{rootId}}-forget" data-action="forget">{{localize "ROLL2GO.forget"}}</button><button type="button" id="{{rootId}}-report" data-action="report" {{disabled (not done)}}>{{localize "ROLL2GO.downloadReport"}}</button></div>
       </fieldset>
     {{/if}}
 
