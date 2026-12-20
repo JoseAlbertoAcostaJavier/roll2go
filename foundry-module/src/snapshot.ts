@@ -13,7 +13,9 @@ export type ItemState = {
 export type ImportedItem = {
   id: string; type: string; name: string; instanceId: string; section: Section;
   /** Marcas de todos los módulos e icono, que se conservan al actualizar. */
-  flags: Rec; img: string | null; sent: string | null; hash: string | null; edited: boolean; state: ItemState;
+  flags: Rec; img: string | null;
+  /** Se creó en FoundryVTT y se envió a Roll2Go: lo de Foundry manda. */
+  pushed: boolean; sent: string | null; hash: string | null; edited: boolean; state: ItemState;
 };
 export type ActorSnapshot = {
   origin: Origin | null;
@@ -77,7 +79,7 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
     }
     const hash = typeof mark.hash === "string" ? mark.hash : null;
     items.set(mark.instanceId, {
-      id: i.id, type: i.type, name: i.name, flags: i.flags, img: i.img ?? null, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
+      id: i.id, type: i.type, name: i.name, flags: i.flags, img: i.img ?? null, pushed: mark.pushed === true, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
     });
   }
   const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};

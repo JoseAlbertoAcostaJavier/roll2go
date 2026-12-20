@@ -2,7 +2,8 @@
 // ajustes del mundo porque esos datos los reciben todos los jugadores.
 import { SECTIONS, type Section } from "./types";
 
-export type Memory = { link?: string; sections?: Section[] };
+/** `updateKey`: la clave de actualización de Roll2Go, aparte del enlace: solo se guarda aquí. */
+export type Memory = { link?: string; sections?: Section[]; updateKey?: string };
 
 const keyOf = (world: string, actorId: string) => `roll2go-importer.${world}.${actorId}`;
 

@@ -14,6 +14,8 @@ type FoundryItem = FoundryDocument & {
 type FoundryActor = FoundryDocument & {
   id: string; name: string; type: string; isOwner: boolean; img: string | null; system: Record<string, unknown>;
   flags: Record<string, unknown>;
+  /** Estados activos (ids de CONFIG.statusEffects). */
+  statuses: Set<string>;
   items: Iterable<FoundryItem> & { get(id: string): FoundryItem | undefined };
   update(data: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
   createEmbeddedDocuments(type: "Item", data: unknown[], options?: Record<string, unknown>): Promise<FoundryItem[]>;

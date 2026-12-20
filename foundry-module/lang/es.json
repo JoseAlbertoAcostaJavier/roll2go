@@ -12,7 +12,8 @@
     "tabs": {
       "import": "Importar",
       "advanced": "Avanzado",
-      "help": "Ayuda"
+      "help": "Ayuda",
+      "push": "Actualizar Roll2Go"
     },
     "subtabs": {
       "main": "Importar",
@@ -158,6 +159,78 @@
       "keepMissing": "Conservados: ya no están en Roll2Go",
       "skipDeleted": "No vuelven: se borraron aquí",
       "keepDamage": "Se conserva el daño recibido ({damage} PG)."
+    },
+    "push": {
+      "needLink": "Para actualizar Roll2Go hace falta el enlace del personaje: pégalo arriba.",
+      "needImport": "Esta ficha no es de este personaje de Roll2Go. Impórtalo primero.",
+      "noKey": "Falta la clave de actualización. En Roll2Go, en «Exportar a FoundryVTT», marca «Permitir actualizar esta ficha desde Foundry» y pega la clave en Avanzado.",
+      "whatToSend": "Qué enviar",
+      "noChanges": "La ficha coincide con Roll2Go: no hay nada que enviar.",
+      "send": "Actualizar Roll2Go",
+      "nothing": "No hay nada marcado para enviar.",
+      "changed": "La ficha de Roll2Go ha cambiado mientras tanto. No se ha enviado nada: revisa los cambios otra vez.",
+      "done": "Roll2Go está al día ({count} cambios).",
+      "key": "Clave de actualización",
+      "keyHint": "La clave que da Roll2Go al marcar «Permitir actualizar esta ficha desde Foundry». Se guarda solo en este navegador.",
+      "keyHas": "Hay una clave guardada en este navegador. Pega otra para cambiarla.",
+      "saveKey": "Guardar la clave",
+      "forgetKey": "Olvidar la clave",
+      "keySaved": "Clave guardada en este navegador.",
+      "keyForgotten": "La clave ya no está guardada en este navegador.",
+      "badKeyFormat": "Eso no parece una clave de actualización. Cópiala entera desde Roll2Go.",
+      "sections": {
+        "hp": "Puntos de golpe",
+        "hitDice": "Dados de golpe",
+        "slots": "Espacios de conjuro",
+        "uses": "Usos gastados",
+        "inspiration": "Inspiración",
+        "conditions": "Estados y agotamiento",
+        "coins": "Monedas",
+        "xp": "Experiencia",
+        "prepared": "Conjuros preparados",
+        "gear": "Equipo"
+      },
+      "what": {
+        "hp": "PG actuales + temporales",
+        "inspiration": "Inspiración",
+        "exhaustion": "Agotamiento",
+        "coins": "Monedas",
+        "xp": "PX",
+        "slot": "Espacios gastados de nivel {level}",
+        "slot.pact": "Espacios de pacto gastados",
+        "hitDice": "Dados de golpe gastados",
+        "use": "Usos gastados",
+        "prepared": "Preparado",
+        "item": "Objeto",
+        "removed": "Quitado en FoundryVTT",
+        "added": "Añadido en FoundryVTT",
+        "condition": "Estado"
+      },
+      "conditions": {
+        "blinded": "Cegado",
+        "charmed": "Hechizado",
+        "deafened": "Ensordecido",
+        "frightened": "Asustado",
+        "grappled": "Agarrado",
+        "incapacitated": "Incapacitado",
+        "invisible": "Invisible",
+        "paralyzed": "Paralizado",
+        "petrified": "Petrificado",
+        "poisoned": "Envenenado",
+        "prone": "Derribado",
+        "restrained": "Apresado",
+        "stunned": "Aturdido",
+        "unconscious": "Inconsciente"
+      },
+      "errors": {
+        "unreachable": "No se llega a Roll2Go en {origin}.",
+        "mixedContent": "El navegador no deja que FoundryVTT, con HTTPS, conecte con {origin}, que no lo usa.",
+        "badKey": "La clave de actualización no vale: se anuló o es de otro personaje. Pide una nueva en Roll2Go.",
+        "rejected": "Roll2Go no ha aceptado un cambio y no se ha guardado nada: {detail}",
+        "tooMany": "Demasiados intentos seguidos. Espera unos minutos.",
+        "server": "Roll2Go ha tenido un error. Inténtalo más tarde.",
+        "changed": "La ficha de Roll2Go ha cambiado."
+      }
     }
   }
 }

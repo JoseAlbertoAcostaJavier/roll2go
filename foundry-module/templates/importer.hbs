@@ -94,11 +94,46 @@
       {{/if}}
     {{/if}}
 
+    {{#if isPush}}
+      {{#if push.needLink}}<p class="r2g-message">{{localize "ROLL2GO.push.needLink"}}</p>
+      {{else if push.needImport}}<p class="r2g-message">{{localize "ROLL2GO.push.needImport"}}</p>
+      {{else}}
+        {{#unless push.hasKey}}<p class="r2g-message">{{localize "ROLL2GO.push.noKey"}}</p>{{/unless}}
+        <fieldset>
+          <legend>{{localize "ROLL2GO.push.whatToSend"}}</legend>
+          <div class="r2g-sections">
+            {{#each push.sections}}
+              <label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-p-{{id}}" data-push-section="{{id}}" {{checked checked}}> {{label}}</label>
+            {{/each}}
+          </div>
+        </fieldset>
+        {{#if push.empty}}<p>{{localize "ROLL2GO.push.noChanges"}}</p>{{/if}}
+        {{#each push.groups}}
+          <h4>{{label}}</h4>
+          <ul class="r2g-report">
+            {{#each lines}}
+              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-l-{{index}}" data-pick="{{pick}}" {{checked checked}}> {{label}}: {{from}} → {{to}}</label></li>
+            {{/each}}
+          </ul>
+        {{/each}}
+        <button type="button" id="{{rootId}}-push" class="r2g-import" data-action="push" {{disabled (not push.canPush)}}>{{localize "ROLL2GO.push.send"}}</button>
+      {{/if}}
+    {{/if}}
+
     {{#if isAdvanced}}
       <fieldset>
         <legend>{{localize "ROLL2GO.file"}}</legend>
         <p class="hint">{{localize "ROLL2GO.fileHint"}}</p>
         <input type="file" id="{{rootId}}-file" name="file" accept=".json,application/json" aria-label="{{localize "ROLL2GO.file"}}" {{disabled busy}}>
+      </fieldset>
+      <fieldset>
+        <legend>{{localize "ROLL2GO.push.key"}}</legend>
+        <p class="hint">{{#if hasUpdateKey}}{{localize "ROLL2GO.push.keyHas"}}{{else}}{{localize "ROLL2GO.push.keyHint"}}{{/if}}</p>
+        <div class="r2g-row">
+          <input type="password" id="{{rootId}}-update-key" name="updateKey" autocomplete="off" spellcheck="false" aria-label="{{localize "ROLL2GO.push.key"}}">
+          <button type="button" id="{{rootId}}-save-key" data-action="saveUpdateKey">{{localize "ROLL2GO.push.saveKey"}}</button>
+          <button type="button" id="{{rootId}}-forget-key" data-action="forgetUpdateKey" {{disabled (not hasUpdateKey)}}>{{localize "ROLL2GO.push.forgetKey"}}</button>
+        </div>
       </fieldset>
       <fieldset>
         <legend>{{localize "ROLL2GO.linkAndReport"}}</legend>

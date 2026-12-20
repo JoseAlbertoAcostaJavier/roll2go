@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SECTIONS } from "@/foundry-module/src/types";
 import { defaultSections, initialSections, recall, remember } from "@/foundry-module/src/memory";
 import { parseLink, type Link } from "@/foundry-module/src/read/link";
-import { fetchCharacter, fetchPortrait } from "@/foundry-module/src/read/client";
+import { fetchCharacter, fetchPortrait, pushChanges } from "@/foundry-module/src/read/client";
 import { parseFile, validateExport } from "@/foundry-module/src/read/validate";
 import { build, wizard } from "../dnd2024/export/sample";
 
@@ -69,6 +69,31 @@ describe("validateExport", () => {
 });
 
 
+describe("pushChanges", () => {
+  const answer = (status: number, body: unknown = {}) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  const UPDATE = "U".repeat(43);
+  const changes = [{ kind: "inspiration" as const, value: true }];
+
+  it("envía con la clave de actualización en el cuerpo, sin cookies, y devuelve la fecha nueva y las líneas", async () => {
+    const doFetch = answer(200, { updatedAt: "2026-12-21T11:00:00.000Z", added: { f1: "l1" } });
+    expect(await pushChanges(LINK, UPDATE, "2026-12-21T10:00:00.000Z", changes, doFetch)).toEqual({ ok: true, updatedAt: "2026-12-21T11:00:00.000Z", added: { f1: "l1" } });
+    const [url, init] = doFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://localhost:3000/api/v1/foundry/state");
+    expect(init).toMatchObject({ method: "POST", credentials: "omit" });
+    expect(JSON.parse(String(init.body))).toEqual({ characterId: ID, key: UPDATE, base: "2026-12-21T10:00:00.000Z", changes });
+  });
+  it.each([[404, "badKey"], [412, "changed"], [429, "tooMany"], [500, "server"]] as const)("%s → %s", async (status, error) => {
+    expect(await pushChanges(LINK, UPDATE, "b", changes, answer(status))).toMatchObject({ ok: false, error });
+  });
+  it("un cambio que no vale: el motivo de Roll2Go", async () => {
+    expect(await pushChanges(LINK, UPDATE, "b", changes, answer(400, { error: "Los PG actuales van de 0 a 7." }))).toEqual({ ok: false, error: "rejected", detail: "Los PG actuales van de 0 a 7." });
+  });
+  it("sin conexión, o una respuesta rara", async () => {
+    expect(await pushChanges(LINK, UPDATE, "b", changes, vi.fn(async () => { throw new Error("x"); }))).toEqual({ ok: false, error: "unreachable" });
+    expect(await pushChanges(LINK, UPDATE, "b", changes, answer(200, { updatedAt: 5 }))).toEqual({ ok: false, error: "server" });
+  });
+});
+
 describe("fetchCharacter", () => {
   const answer = (status: number, body: unknown = {}) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
 
@@ -116,6 +141,12 @@ describe("memoria del navegador", () => {
     expect(initialSections(["hp", "classes", "coins"], true)).toEqual(["classes"]);
     expect(initialSections(["hp", "classes"], false)).toEqual(["hp", "classes"]);
     expect(initialSections(undefined, true)).toEqual(defaultSections(true));
+  });
+  it("la clave de actualización se recuerda aparte del enlace", () => {
+    const data = new Map<string, string>();
+    const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    remember("mundo", "a", { link: "x", updateKey: "u" }, store);
+    expect(recall("mundo", "a", store)).toEqual({ link: "x", updateKey: "u" });
   });
   it("recuerda por mundo y personaje, y aguanta datos rotos o sin sitio", () => {
     const data = new Map<string, string>();

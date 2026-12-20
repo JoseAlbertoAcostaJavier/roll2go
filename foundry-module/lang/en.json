@@ -12,7 +12,8 @@
     "tabs": {
       "import": "Import",
       "advanced": "Advanced",
-      "help": "Help"
+      "help": "Help",
+      "push": "Update Roll2Go"
     },
     "subtabs": {
       "main": "Import",
@@ -158,6 +159,78 @@
       "keepMissing": "Kept: no longer in Roll2Go",
       "skipDeleted": "Not added back: deleted here",
       "keepDamage": "The damage taken is kept ({damage} HP)."
+    },
+    "push": {
+      "needLink": "To update Roll2Go you need the character link: paste it above.",
+      "needImport": "This sheet does not belong to this Roll2Go character. Import it first.",
+      "noKey": "The update key is missing. In Roll2Go, under “Exportar a FoundryVTT”, tick “Permitir actualizar esta ficha desde Foundry” and paste the key under Advanced.",
+      "whatToSend": "What to send",
+      "noChanges": "The sheet matches Roll2Go: there is nothing to send.",
+      "send": "Update Roll2Go",
+      "nothing": "Nothing is ticked to send.",
+      "changed": "The Roll2Go sheet changed in the meantime. Nothing was sent: review the changes again.",
+      "done": "Roll2Go is up to date ({count} changes).",
+      "key": "Update key",
+      "keyHint": "The key Roll2Go gives when you tick “Permitir actualizar esta ficha desde Foundry”. It is stored only in this browser.",
+      "keyHas": "A key is stored in this browser. Paste another to replace it.",
+      "saveKey": "Save the key",
+      "forgetKey": "Forget the key",
+      "keySaved": "Key stored in this browser.",
+      "keyForgotten": "The key is no longer stored in this browser.",
+      "badKeyFormat": "That does not look like an update key. Copy all of it from Roll2Go.",
+      "sections": {
+        "hp": "Hit points",
+        "hitDice": "Hit dice",
+        "slots": "Spell slots",
+        "uses": "Uses spent",
+        "inspiration": "Inspiration",
+        "conditions": "Conditions and exhaustion",
+        "coins": "Coins",
+        "xp": "Experience",
+        "prepared": "Prepared spells",
+        "gear": "Gear"
+      },
+      "what": {
+        "hp": "Current + temporary HP",
+        "inspiration": "Inspiration",
+        "exhaustion": "Exhaustion",
+        "coins": "Coins",
+        "xp": "XP",
+        "slot": "Spent level {level} slots",
+        "slot.pact": "Spent pact slots",
+        "hitDice": "Hit dice spent",
+        "use": "Uses spent",
+        "prepared": "Prepared",
+        "item": "Item",
+        "removed": "Removed in FoundryVTT",
+        "added": "Added in FoundryVTT",
+        "condition": "Condition"
+      },
+      "conditions": {
+        "blinded": "Blinded",
+        "charmed": "Charmed",
+        "deafened": "Deafened",
+        "frightened": "Frightened",
+        "grappled": "Grappled",
+        "incapacitated": "Incapacitated",
+        "invisible": "Invisible",
+        "paralyzed": "Paralyzed",
+        "petrified": "Petrified",
+        "poisoned": "Poisoned",
+        "prone": "Prone",
+        "restrained": "Restrained",
+        "stunned": "Stunned",
+        "unconscious": "Unconscious"
+      },
+      "errors": {
+        "unreachable": "Roll2Go cannot be reached at {origin}.",
+        "mixedContent": "The browser does not let FoundryVTT, on HTTPS, connect to {origin}, which is not.",
+        "badKey": "The update key does not work: it was revoked or belongs to another character. Get a new one in Roll2Go.",
+        "rejected": "Roll2Go did not accept a change and nothing was saved: {detail}",
+        "tooMany": "Too many attempts. Wait a few minutes.",
+        "server": "Roll2Go had an error. Try again later.",
+        "changed": "The Roll2Go sheet changed."
+      }
     }
   }
 }

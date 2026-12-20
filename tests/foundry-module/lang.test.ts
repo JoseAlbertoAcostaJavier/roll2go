@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PUSH_SECTIONS } from "@/foundry-module/src/push";
 import { SECTIONS } from "@/foundry-module/src/types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../foundry-module");
@@ -23,7 +24,12 @@ const dynamic = [
   ...["otherCharacter", "hasClass"].map((b) => `blocked.${b}`), ...["spellsWithoutClass", "activeState", "handMade", "interrupted"].map((w) => `warnings.${w}`),
   ...["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"].map((c) => `changes.${c}`),
   ...["scale", "formula", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
-  ...["import", "advanced", "help"].map((x) => `tabs.${x}`), ...["main", "options", "sources"].map((x) => `subtabs.${x}`),
+  ...["import", "push", "advanced", "help"].map((x) => `tabs.${x}`),
+  ...PUSH_SECTIONS.map((s) => `push.sections.${s}`),
+  ...union("src/read/client.ts", "PushError").map((e) => `push.errors.${e}`),
+  ...["hp", "inspiration", "exhaustion", "coins", "xp", "slot", "slot.pact", "hitDice", "use", "prepared", "item", "removed", "added", "condition"].map((w) => `push.what.${w}`),
+  ...["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone",
+    "restrained", "stunned", "unconscious"].map((c) => `push.conditions.${c}`), ...["main", "options", "sources"].map((x) => `subtabs.${x}`),
   ...["spanish", "compendiumIcons", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"].flatMap((x) => [`options.${x}`, `options.${x}Hint`]),
 ];
 const used = [...sources.matchAll(/ROLL2GO\.([\w.]+)/g), ...sources.matchAll(/\btf?\("([\w.]+)"/g)].map((m) => m[1]);

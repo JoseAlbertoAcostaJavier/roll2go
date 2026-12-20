@@ -128,6 +128,19 @@ describe("reimportar", () => {
     expect(byName((await planFor(x, snapshotOf(without.actor), AGAIN, { restoreDeleted: true })).create, "Cuerda")).toHaveLength(1);
   });
 
+  it("un objeto que se envió desde Foundry se queda como está en Foundry; solo se apunta su huella", async () => {
+    const x = data();
+    x.inventory.push({ instanceId: "linea1", entry: null, name: "Gema", quantity: 3, equipped: false, attuned: false, container: null, notes: "", weight: 0.5, equippable: false });
+    const sheet = applied(await planFor(data()));
+    const gem = { id: "gema000000000001", type: "loot", name: "Gema brillante", system: { quantity: 3 }, flags: { [MODULE_ID]: { instanceId: "linea1", section: "gear", pushed: true } } };
+    const withGem = [...sheet, gem] as typeof sheet;
+    withGem.actor = { ...sheet.actor, items: withGem };
+    const p = await planFor(x, snapshotOf(withGem.actor), AGAIN);
+    expect(p.create.map((i) => i.name)).not.toContain("Gema");
+    expect(p.update.map((i) => i._id)).not.toContain(gem.id);
+    expect(p.play).toContainEqual({ _id: gem.id, [`flags.${MODULE_ID}.sent`]: expect.stringMatching(/^[0-9a-f]{8}$/), [`flags.${MODULE_ID}.pushed`]: false });
+  });
+
   it("en el inventario mandan la cantidad, el equipo y el contenedor de Foundry", async () => {
     const x = data();
     x.inventory.push({ instanceId: "linea1", entry: null, name: "Cuerda", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 1, equippable: true });

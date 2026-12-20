@@ -10,7 +10,8 @@ import { initialSections, recall, remember } from "../memory";
 import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
 import { snapshotOf, type ActorSnapshot } from "../snapshot";
 import type { Rec } from "../types";
-import { fetchCharacter, fetchPortrait } from "../read/client";
+import { pushLines, PUSH_SECTIONS, type PushLine, type PushSection } from "../push";
+import { fetchCharacter, fetchPortrait, pushChanges } from "../read/client";
 import { linkText, parseLink, type Link } from "../read/link";
 import { parseFile } from "../read/validate";
 import { SECTIONS, type Section } from "../types";
@@ -21,7 +22,7 @@ const tf = (key: string, data: Record<string, string | number>) => game.i18n.for
 const setting = <T>(key: string) => game.settings.get(MODULE_ID, key) as T;
 const saveSetting = (key: string, value: unknown) => game.settings.set(MODULE_ID, key, value);
 
-type Tab = "import" | "advanced" | "help";
+type Tab = "import" | "push" | "advanced" | "help";
 type Subtab = "main" | "options" | "sources";
 type Source = { id: string; enabled: boolean };
 type Options = ImportOptions;
@@ -60,6 +61,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       // «tab» lo reserva FoundryVTT para sus propias pestañas
       pickTab: Importer.#onTab, pickSubtab: Importer.#onSubtab, read: Importer.#onRead, import: Importer.#onImport, move: Importer.#onMove,
       forget: Importer.#onForget, toggleReport: Importer.#onToggleReport, report: Importer.#onDownloadReport,
+      push: Importer.#onPush, saveUpdateKey: Importer.#onSaveUpdateKey, forgetUpdateKey: Importer.#onForgetUpdateKey,
     },
   };
   static override PARTS = { body: { template: `modules/${MODULE_ID}/templates/importer.hbs`, scrollable: [".r2g-scroll"] } };
@@ -82,6 +84,11 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Con un enlace recordado, se lee solo al abrir, una vez. */
   #autoRead: boolean;
   #done: { report: ReportLine[]; differences: Difference[]; changes: Change[]; keepDamage: number | null } | null = null;
+  /** Clave de actualización de Roll2Go: solo en este navegador. */
+  #updateKey: string;
+  #pushSections = new Set<PushSection>(PUSH_SECTIONS);
+  /** Casillas de cambios que el jugador ha cambiado respecto a lo propuesto. */
+  #pushPicks = new Map<string, boolean>();
 
   constructor(actor: FoundryActor) {
     super({ id: `${MODULE_ID}-${actor.id}` });
@@ -89,6 +96,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     const memory = recall(game.world.id, actor.id);
     this.#linkText = memory.link ?? "";
     this.#autoRead = !!memory.link;
+    this.#updateKey = memory.updateKey ?? "";
     const imported = isRec(actor.flags[MODULE_ID]) && typeof actor.flags[MODULE_ID].characterId === "string";
     this.#sections = new Set(initialSections(memory.sections, imported));
     if (!game.user.can("FILES_UPLOAD")) this.#sections.delete("image");
@@ -224,7 +232,59 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #remember(): void {
-    remember(game.world.id, this.#actor.id, { ...(this.#link ? { link: linkText(this.#link) } : {}), sections: [...this.#sections] });
+    remember(game.world.id, this.#actor.id, {
+      ...(this.#link ? { link: linkText(this.#link) } : {}), sections: [...this.#sections], ...(this.#updateKey ? { updateKey: this.#updateKey } : {}),
+    });
+  }
+
+  // ---------- actualizar Roll2Go ----------
+
+  /** Lo que ha cambiado en esta ficha respecto a lo que exportó Roll2Go. */
+  #pushLines(): PushLine[] {
+    if (!this.#data || !this.#isSameCharacter()) return [];
+    const source = this.#actor.toObject() as { flags?: Rec; items?: Rec[] };
+    const items = (source.items ?? []).map((i) => ({
+      id: String(i._id), type: String(i.type), name: String(i.name), flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
+    }));
+    return pushLines({ flags: source.flags ?? {}, system: this.#actor.system, statuses: [...this.#actor.statuses], items }, this.#data, this.#snapshot());
+  }
+
+  #pickId = (l: PushLine) => `${l.section}|${l.what}|${l.name ?? ""}`;
+  #picked = (l: PushLine) => this.#pushSections.has(l.section) && (this.#pushPicks.get(this.#pickId(l)) ?? l.checked);
+
+  async #push(): Promise<void> {
+    const data = this.#data;
+    if (!data || !this.#link) return this.#fail(t("push.needLink"));
+    if (!this.#updateKey) return this.#fail(t("push.noKey"));
+    const chosen = this.#pushLines().filter(this.#picked);
+    if (!chosen.length) {
+      this.#message = { kind: "info", text: t("push.nothing") };
+      return;
+    }
+    const result = await pushChanges(this.#link, this.#updateKey, data.character.updatedAt, chosen.map((l) => l.change));
+    if (!result.ok) {
+      if (result.error === "changed") {
+        // Roll2Go cambió entre medias: se vuelve a leer y se enseñan las diferencias otra vez, sin enviar nada
+        await this.#readLink();
+        this.#message = { kind: "info", text: t("push.changed") };
+        return;
+      }
+      return this.#fail(tf(`push.errors.${result.error}`, { origin: this.#link.origin, detail: result.detail ?? "" }));
+    }
+    // Los objetos nuevos llevan ya su línea de Roll2Go: la próxima importación los reconoce y no los duplica
+    const lines = Object.values(result.added);
+    for (const [temp, line] of Object.entries(result.added)) {
+      const item = this.#actor.items.get(temp);
+      if (item) await (item as unknown as { update(d: Rec): Promise<unknown> }).update({
+        [`flags.${MODULE_ID}`]: { instanceId: line, section: item.type === "weapon" ? "weapons" : "gear", pushed: true },
+      });
+    }
+    const mark = isRec(this.#actor.flags[MODULE_ID]) ? this.#actor.flags[MODULE_ID] : {};
+    const known = Array.isArray(mark.lines) ? (mark.lines as string[]) : [];
+    await this.#actor.update({ [`flags.${MODULE_ID}.updatedAt`]: result.updatedAt, [`flags.${MODULE_ID}.lines`]: [...new Set([...known, ...lines])] });
+    this.#pushPicks.clear();
+    await this.#readLink();
+    this.#message = { kind: "success", text: tf("push.done", { count: chosen.length }) };
   }
 
   // ---------- importar ----------
@@ -272,9 +332,9 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       return e ? (this.#options.spanish && e.nameEs) || e.name : (id ?? "");
     };
     return {
-      rootId: this.id, tabs: (["import", "advanced", "help"] as Tab[]).map((id) => ({ id, label: t(`tabs.${id}`), active: id === this.#tab })),
+      rootId: this.id, tabs: (["import", "push", "advanced", "help"] as Tab[]).map((id) => ({ id, label: t(`tabs.${id}`), active: id === this.#tab })),
       subtabs: (["main", "options", "sources"] as Subtab[]).map((id) => ({ id, label: t(`subtabs.${id}`), active: id === this.#subtab })),
-      isImport: this.#tab === "import", isAdvanced: this.#tab === "advanced", isHelp: this.#tab === "help",
+      isImport: this.#tab === "import", isPush: this.#tab === "push", ...(this.#tab === "push" ? this.#pushContext() : {}), isAdvanced: this.#tab === "advanced", isHelp: this.#tab === "help",
       isMain: this.#subtab === "main", isOptions: this.#subtab === "options", isSources: this.#subtab === "sources",
       link: this.#linkText, linkOk: !!this.#link, busy: this.#busy, message: this.#message, portrait: this.#portraitUrl,
       character: x && {
@@ -298,9 +358,32 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
         label: t(`sections.${s}`),
         lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
       })).filter((g) => g.lines.length),
-      done: !!this.#done, again: this.#isSameCharacter(),
+      done: !!this.#done, again: this.#isSameCharacter(), hasUpdateKey: !!this.#updateKey,
       ...this.#changesContext(plan && !("blocked" in plan) ? plan : this.#done),
       differences: this.#done?.differences.map((d) => ({ ...d, label: `${t(`values.${d.label}`)}${d.detail ? ` (${nameOf(d.detail)})` : ""}` })) ?? [],
+    };
+  }
+
+  #pushContext(): Record<string, unknown> {
+    const lines = this.#pushLines();
+    const label = (l: PushLine) => {
+      if (l.what === "slot") return tf("push.what.slot", { level: l.name ?? "" });
+      if (l.what.startsWith("condition.")) return `${t("push.what.condition")}: ${t(`push.conditions.${l.what.slice(10)}`)}`;
+      return l.name ? `${t(`push.what.${l.what}`)}: ${l.name}` : t(`push.what.${l.what}`);
+    };
+    return {
+      push: {
+        needLink: !this.#link, needImport: !!this.#link && !this.#isSameCharacter(), hasKey: !!this.#updateKey,
+        sections: PUSH_SECTIONS.map((id) => ({ id, label: t(`push.sections.${id}`), checked: this.#pushSections.has(id) })),
+        groups: PUSH_SECTIONS.filter((s) => this.#pushSections.has(s)).map((s) => ({
+          label: t(`push.sections.${s}`),
+          lines: lines.filter((l) => l.section === s).map((l, i) => ({
+            pick: this.#pickId(l), index: `${s}-${i}`, label: label(l), from: l.from, to: l.to, checked: this.#picked(l),
+          })),
+        })).filter((g) => g.lines.length),
+        empty: !lines.length,
+        canPush: !!this.#link && !!this.#updateKey && lines.some(this.#picked) && !this.#busy,
+      },
     };
   }
 
@@ -341,6 +424,14 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     on("input[data-source]", (input) => {
       this.#changeSources(this.#sources.map((s) => (s.id === input.dataset.source ? { ...s, enabled: input.checked } : s)));
+    });
+    on("input[data-push-section]", (input) => {
+      this.#pushSections[input.checked ? "add" : "delete"](input.dataset.pushSection as PushSection);
+      void this.render();
+    });
+    on("input[data-pick]", (input) => {
+      this.#pushPicks.set(String(input.dataset.pick), input.checked);
+      void this.render();
     });
     if (this.#autoRead) {
       this.#autoRead = false;
@@ -392,6 +483,27 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#linkText = "";
     this.#reset();
     this.#message = { kind: "info", text: t("forgotten") };
+    void this.render();
+  }
+  static #onPush(this: Importer): void {
+    void this.#run(() => this.#push());
+  }
+  static #onSaveUpdateKey(this: Importer): void {
+    const value = this.element.querySelector<HTMLInputElement>('input[name="updateKey"]')?.value.trim() ?? "";
+    if (!/^[A-Za-z0-9_-]{43}$/.test(value)) {
+      this.#fail(t("push.badKeyFormat"));
+      void this.render();
+      return;
+    }
+    this.#updateKey = value;
+    this.#remember();
+    this.#message = { kind: "success", text: t("push.keySaved") };
+    void this.render();
+  }
+  static #onForgetUpdateKey(this: Importer): void {
+    this.#updateKey = "";
+    remember(game.world.id, this.#actor.id, { ...recall(game.world.id, this.#actor.id), updateKey: undefined });
+    this.#message = { kind: "info", text: t("push.keyForgotten") };
     void this.render();
   }
   static #onToggleReport(this: Importer): void {

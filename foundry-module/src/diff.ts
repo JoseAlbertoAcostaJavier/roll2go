@@ -85,6 +85,11 @@ export function diffItems(
       change("create", section, item.name);
       continue;
     }
+    // Se creó en FoundryVTT y se envió a Roll2Go: se queda como está; solo se apunta la huella de Roll2Go para la próxima vez
+    if (had.pushed) {
+      out.play.push({ _id: had.id, [`flags.${MODULE_ID}.sent`]: mark.sent, [`flags.${MODULE_ID}.pushed`]: false });
+      continue;
+    }
     const play = playChanges(item, had, sections, options);
     const playOnly = () => Object.keys(play).length && out.play.push({ _id: had.id, ...play });
     keepPlay(item, had, sections, options);
