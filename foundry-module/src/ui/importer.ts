@@ -52,7 +52,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { icon: "fa-solid fa-dice-d20", resizable: true },
     position: { width: 720, height: "auto" },
     actions: {
-      tab: Importer.#onTab, subtab: Importer.#onSubtab, read: Importer.#onRead, import: Importer.#onImport, move: Importer.#onMove,
+      // «tab» lo reserva FoundryVTT para sus propias pestañas
+      pickTab: Importer.#onTab, pickSubtab: Importer.#onSubtab, read: Importer.#onRead, import: Importer.#onImport, move: Importer.#onMove,
       forget: Importer.#onForget, toggleReport: Importer.#onToggleReport, report: Importer.#onDownloadReport,
     },
   };

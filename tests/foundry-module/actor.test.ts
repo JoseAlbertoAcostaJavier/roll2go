@@ -44,10 +44,11 @@ describe("actorData", () => {
   });
   it("idiomas y herramientas que dnd5e no tiene no se pierden", () => {
     const x = build(wizard({ languages: "Élfico; Lengua de las sombras" }));
-    x.proficiencies.tools = ["calligrapher's supplies", "anyGamingSet"];
+    x.proficiencies.tools = ["calligrapher's supplies", "anyGamingSet", "anyArtisansTool"];
     const r = actorData(x, all);
     expect(r.value["system.traits.languages.custom"]).toBe("Élfico; Lengua de las sombras");
-    expect(r.missing).toEqual(["anyGamingSet"]);
+    // Las que quedan por elegir, con un nombre legible
+    expect(r.missing).toEqual(["Gaming Set", "Artisans Tool"]);
   });
   it("magia de pacto, dados de golpe no, PG y agotamiento", () => {
     const x = build();

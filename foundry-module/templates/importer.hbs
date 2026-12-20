@@ -12,7 +12,7 @@
   </header>
 
   <nav class="r2g-tabs" aria-label="{{localize "ROLL2GO.sectionsNav"}}">
-    {{#each tabs}}<button type="button" data-action="tab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+    {{#each tabs}}<button type="button" data-action="pickTab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
   </nav>
 
   <div role="status" aria-live="polite">
@@ -25,7 +25,7 @@
   <div class="r2g-scroll">
     {{#if isImport}}
       <nav class="r2g-subtabs" aria-label="{{localize "ROLL2GO.importNav"}}">
-        {{#each subtabs}}<button type="button" data-action="subtab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
+        {{#each subtabs}}<button type="button" data-action="pickSubtab" data-tab="{{id}}" aria-pressed="{{active}}" class="{{#if active}}active{{/if}}">{{label}}</button>{{/each}}
       </nav>
 
       {{#if isMain}}

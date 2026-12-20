@@ -18,7 +18,7 @@ function abilities(x: FoundryExport, out: Rec, missing: string[]): void {
   for (const name of p.tools) {
     const id = toolId(name);
     if (id) out[`system.tools.${id}.value`] = 1;
-    else missing.push(name);
+    else missing.push(name.replace(/^any(?=[A-Z])/, "").replace(/([a-z])([A-Z])/g, "$1 $2"));
   }
   const known = (list: string[], table: Record<string, string>) => unique(list.flatMap((k) => table[k] ?? []));
   const custom = (list: string[], table: Record<string, string>) => list.filter((k) => !table[k]).join("; ");

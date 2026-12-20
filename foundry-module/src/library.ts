@@ -3,7 +3,8 @@ import { normalize } from "./match/aliases";
 import { fits, type Indexed, type Library } from "./match/library";
 import type { CompendiumDoc, ItemSource } from "./types";
 
-const FIELDS = ["system.identifier", "system.classIdentifier", "system.source.rules", "system.type.value"];
+// «system.source» entero: algún compendio antiguo lo guarda como número, y FoundryVTT falla al pedir «system.source.rules»
+const FIELDS = ["system.identifier", "system.classIdentifier", "system.source", "system.type.value"];
 
 export function foundryLibrary(packIds: readonly string[]): Library {
   const docs = new Map<string, Promise<CompendiumDoc | null>>();
