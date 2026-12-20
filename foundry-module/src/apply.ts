@@ -46,7 +46,8 @@ async function restore(actor: FoundryActor, before: Saved, plan: ImportPlan): Pr
     if (created.length) await actor.deleteEmbeddedDocuments("Item", created);
     const removed = plan.remove.filter((id) => old.has(id) && !actor.items.get(id)).map((id) => old.get(id)!);
     if (removed.length) await actor.createEmbeddedDocuments("Item", removed, { keepId: true });
-    const updated = plan.update.map((i) => old.get(String(i._id))).filter((i): i is Rec => !!i);
+    const changed = [...plan.update.map((i) => String(i._id)), ...plan.play.map((p) => String(p._id))];
+    const updated = [...new Set(changed)].map((id) => old.get(id)).filter((i): i is Rec => !!i);
     if (updated.length) await actor.updateEmbeddedDocuments("Item", updated, { recursive: false, diff: false });
     await actor.update({ name: before.name, img: before.img, system: before.system, flags: before.flags ?? {} }, { recursive: false, diff: false });
     return true;
@@ -65,6 +66,7 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
     await actor.update({ [`${FLAG}.pending`]: true });
     // Lo que ya estaba se sustituye entero: sus actividades cambian de id en cada importación
     if (plan.update.length) await actor.updateEmbeddedDocuments("Item", plan.update.map(cleaned), { recursive: false, diff: false });
+    if (plan.play.length) await actor.updateEmbeddedDocuments("Item", plan.play);
     if (plan.create.length) {
       const created = await actor.createEmbeddedDocuments("Item", plan.create.map(cleaned), { keepId: true });
       // FoundryVTT descarta en silencio los que no valen
@@ -86,9 +88,10 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
       kept["system.attributes.hp.value"] = Math.max(0, Number(hp.max ?? 0) - plan.keepDamage);
     }
     const spells = isRec(actor.system.spells) ? actor.system.spells : {};
-    for (const [key, used] of Object.entries(plan.keepSlotsUsed ?? {})) {
-      const slot = spells[key];
-      if (isRec(slot)) kept[`system.spells.${key}.value`] = Math.max(0, Number(slot.max ?? 0) - used);
+    if (plan.keepSlotsUsed) {
+      for (const [key, slot] of Object.entries(spells)) {
+        if (isRec(slot) && Number(slot.max) > 0) kept[`system.spells.${key}.value`] = Math.max(0, Number(slot.max) - (plan.keepSlotsUsed[key] ?? 0));
+      }
     }
     if (Object.keys(kept).length) await actor.update(kept);
     // Huella de lo que guardó FoundryVTT, con sus valores por defecto: así se sabrá si alguien lo edita
@@ -100,8 +103,9 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
     await actor.update({ [`${FLAG}.pending`]: false });
   } catch (err) {
     console.error("Roll2Go Importer | Error al importar:", err);
+    const restored = await restore(actor, before, plan);
     running.delete(actor.id);
-    return { ok: false, restored: await restore(actor, before, plan), error: err instanceof Error ? err.message : String(err) };
+    return { ok: false, restored, error: err instanceof Error ? err.message : String(err) };
   }
   // El retrato, al final: si no se puede subir, el personaje ya está bien
   let image: string | null = null;

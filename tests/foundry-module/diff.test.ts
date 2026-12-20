@@ -167,7 +167,46 @@ describe("reimportar", () => {
     const spell = sheet.find((i) => i.type === "spell" && i.system.prepared === 0)!;
     spell.system.prepared = 1;
     expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN, { usePrepared: false })).items.find((i) => i._id === spell.id)!.system.prepared).toBe(1);
-    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN)).items.find((i) => i._id === spell.id)!.system.prepared).toBe(0);
+    const p = await planFor(data(), snapshotOf(sheet.actor), AGAIN);
+    // Solo cambia lo preparado: se escribe solo eso, aunque el conjuro esté editado
+    expect(p.update.map((i) => i._id)).not.toContain(spell.id);
+    expect(p.play).toContainEqual({ _id: spell.id, "system.prepared": 0 });
+    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN, { usePrepared: false })).play).toEqual([]);
+  });
+
+  it("con «Usos gastados» marcada, un cambio solo en lo gastado también se escribe", async () => {
+    const sheet = applied(await planFor(data()));
+    const withUses = sheet.find((i) => i.type !== "spell" && Number((i.system.uses as Rec | undefined)?.max) > 0)!;
+    (withUses.system.uses as Rec).spent = 1;
+    const p = await planFor(data(), snapshotOf(sheet.actor), new Set<Section>([...AGAIN, "uses"]));
+    expect(p.play).toContainEqual({ _id: withUses.id, "system.uses.spent": 0 });
+  });
+
+  it("al actualizar se conservan las marcas de otros módulos y el icono puesto en Foundry", async () => {
+    const sheet = applied(await planFor(data(1)));
+    const cls = sheet.find((i) => i.type === "class")!;
+    cls.flags = { ...cls.flags, "tidy5e-sheet": { section: "Mía" }, dnd5e: { ...(cls.flags.dnd5e as Rec), other: 1 } };
+    (cls as Item & { img?: string }).img = "mi/icono.webp";
+    const p = await planFor(data(2), snapshotOf(sheet.actor), AGAIN);
+    const updated = p.update.find((i) => i._id === cls.id)!;
+    expect(updated.flags).toMatchObject({ "tidy5e-sheet": { section: "Mía" }, dnd5e: { other: 1 } });
+    expect(updated.img).toBe("mi/icono.webp");
+  });
+
+  it("un objeto no puede quedar dentro de un contenedor que no va a existir", async () => {
+    const x = data();
+    x.inventory.push(
+      { instanceId: "bolsa", entry: null, name: "Bolsa", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 1, equippable: false },
+      { instanceId: "gema", entry: null, name: "Gema", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 0, equippable: false },
+    );
+    const sheet = applied(await planFor(x));
+    const bag = sheet.find((i) => i.name === "Bolsa")!;
+    const gem = sheet.find((i) => i.name === "Gema")!;
+    gem.system.container = bag.id;
+    const later = { ...x, inventory: x.inventory.filter((i) => i.instanceId !== "bolsa").map((i) => (i.instanceId === "gema" ? { ...i, weight: 1 } : i)) };
+    const p = await planFor(later, snapshotOf(sheet.actor), AGAIN, { removeMissing: true });
+    expect(p.remove).toContain(bag.id);
+    expect(p.update.find((i) => i._id === gem.id)?.system.container).toBeNull();
   });
 
   it("con una casilla sin marcar, nada de esa parte se crea, cambia ni quita", async () => {

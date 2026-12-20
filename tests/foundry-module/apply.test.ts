@@ -73,11 +73,13 @@ function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restor
     },
     updateEmbeddedDocuments: async (_: string, data: Rec[]) => {
       const hashes = data.every((d) => `flags.${MODULE_ID}.hash` in d);
-      step(restoring ? "revert" : hashes ? "hashes" : "updateItems");
+      const play = !hashes && data.every((d) => Object.keys(d).some((k) => k.startsWith("system.")));
+      step(restoring ? "revert" : hashes ? "hashes" : play ? "play" : "updateItems");
       for (const d of data) {
         const had = items.get(String(d._id));
         if (!had) continue;
-        if (hashes) items.set(String(d._id), { ...had, flags: { ...(had.flags as Rec), [MODULE_ID]: { ...((had.flags as Rec)[MODULE_ID] as Rec), hash: d[`flags.${MODULE_ID}.hash`] } } });
+        if (play) items.set(String(d._id), { ...had, system: { ...(had.system as Rec), prepared: d["system.prepared"] } });
+        else if (hashes) items.set(String(d._id), { ...had, flags: { ...(had.flags as Rec), [MODULE_ID]: { ...((had.flags as Rec)[MODULE_ID] as Rec), hash: d[`flags.${MODULE_ID}.hash`] } } });
         else items.set(String(d._id), structuredClone(d));
       }
       return data;
@@ -98,7 +100,7 @@ function plan(extra: Partial<ImportPlan> = {}): ImportPlan {
   const update = [feat("old", "Viejo", { system: { description: { value: "después" } } })];
   return {
     actorUpdate: { name: "Elara", "system.details.biography.value": "<p>hola</p><script>x</script>" },
-    items: [...create, ...update], create, update, remove: ["gone"], changes: [], keepDamage: null, keepSlotsUsed: null, lines: ["l1"], report: [], warnings: [],
+    items: [...create, ...update], create, update, remove: ["gone"], changes: [], keepDamage: null, keepSlotsUsed: null, play: [], lines: ["l1"], report: [], warnings: [],
     originalClass: "c", ...extra,
   };
 }
@@ -142,6 +144,22 @@ describe("applyPlan", () => {
     system.spells = { spell1: { value: 0, max: 3 }, spell2: { value: 0, max: 1 } };
     await applyPlan(actor, plan({ keepSlotsUsed: { spell1: 2, spell2: 0 } }), origin, null);
     expect(system.spells).toEqual({ spell1: { value: 1, max: 3 }, spell2: { value: 1, max: 1 } });
+  });
+
+  it("un nivel de espacios que aparece al subir de nivel empieza lleno", async () => {
+    const { actor, system } = fakeActor("2c");
+    system.spells = { spell1: { value: 0, max: 4 }, spell2: { value: 0, max: 2 }, spell3: { value: 0, max: 0 } };
+    await applyPlan(actor, plan({ keepSlotsUsed: { spell1: 1 } }), origin, null);
+    expect(system.spells).toEqual({ spell1: { value: 3, max: 4 }, spell2: { value: 2, max: 2 }, spell3: { value: 0, max: 0 } });
+  });
+
+  it("los cambios solo de partida se escriben sin sustituir el objeto, y se deshacen si falla", async () => {
+    const ok = fakeActor("2d");
+    await applyPlan(ok.actor, plan({ play: [{ _id: "old", "system.prepared": 1 }] }), origin, null);
+    expect(ok.steps).toContain("play");
+    const bad = fakeActor("2e", { at: "actor" });
+    expect(await applyPlan(bad.actor, plan({ play: [{ _id: "old", "system.prepared": 1 }] }), origin, null)).toMatchObject({ ok: false, restored: true });
+    expect(bad.items.get("old")).toEqual(bad.snapshot.items.find((i) => i._id === "old"));
   });
 
   it.each<Step>(["updateItems", "create", "remove", "actor", "hashes"])("si falla «%s», todo queda como estaba", async (at) => {

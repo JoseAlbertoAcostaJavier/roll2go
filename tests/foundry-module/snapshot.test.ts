@@ -16,6 +16,14 @@ describe("fingerprint", () => {
     const reordered = { name: "Second Wind", effects: [{ name: "x" }], system: { activities: { a: { type: "heal" } }, uses: { recovery: [], spent: 0, max: "2" }, description: { value: "<p>Cura</p>" } } };
     expect(fingerprint(reordered)).toBe(base);
   });
+  it("no cambia con los datos internos de FoundryVTT de los efectos, al encenderlos o al gastar usos de una actividad", () => {
+    const withEffect = (stats: object, disabled: boolean, spent: number) => ({
+      ...feat({ activities: { a: { type: "heal", uses: { max: "1", spent } } } }),
+      effects: [{ name: "x", disabled, _stats: stats, changes: [] }],
+    });
+    expect(fingerprint(withEffect({ modifiedTime: 1, systemVersion: "6.1.2" }, false, 0)))
+      .toBe(fingerprint(withEffect({ modifiedTime: 2, systemVersion: "6.2.0" }, true, 1)));
+  });
   it("cambia con el nombre, la descripción, los usos máximos o los efectos", () => {
     const base = fingerprint(feat());
     expect(fingerprint({ ...feat(), name: "Otro" })).not.toBe(base);
@@ -60,7 +68,7 @@ describe("snapshotOf", () => {
   });
   it("una ficha vacía", () => {
     expect(snapshotOf({ flags: {}, system: {}, items: [] })).toEqual({
-      origin: null, pending: false, items: new Map(), handMadeClass: [], handMade: false, importedLines: [], hp: { value: 0, max: 0, temp: 0 }, slots: {},
+      origin: null, pending: false, items: new Map(), handMadeClass: [], handMade: false, importedLines: [], allIds: [], hp: { value: 0, max: 0, temp: 0 }, slots: {},
     });
   });
 });

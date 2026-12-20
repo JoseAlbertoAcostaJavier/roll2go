@@ -8,7 +8,7 @@ import { inventoryItem } from "./convert/gear";
 import { spellItem } from "./convert/spells";
 import { normalize } from "./match/aliases";
 import { choiceId, type Granted, type Matches } from "./match/match";
-import { diffItems, keepPlay, type Change, type ImportOptions } from "./diff";
+import { diffItems, type Change, type ImportOptions } from "./diff";
 import { fingerprint } from "./fingerprint";
 import type { ActorSnapshot } from "./snapshot";
 import type { Converted, ItemSource, Rec, Section } from "./types";
@@ -22,7 +22,7 @@ export type ImportPlan = {
   actorUpdate: Rec;
   /** Todo lo que quiere Roll2Go, con los ids de lo que ya hay. Lo que se escribe va en `create`, `update` y `remove`. */
   items: ItemSource[];
-  create: ItemSource[]; update: ItemSource[]; remove: string[]; changes: Change[];
+  create: ItemSource[]; update: ItemSource[]; play: Rec[]; remove: string[]; changes: Change[];
   /** Daño que se conserva al no importar los PG: los actuales serán el nuevo máximo menos esto. */
   keepDamage: number | null;
   /** Espacios gastados que se conservan al no importarlos: lo que queda será el nuevo máximo menos esto. */
@@ -235,9 +235,6 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     if (sections.has(section)) push(section, converted, matches.has(i.instanceId));
   };
   data.inventory.forEach(gear);
-  // Un contenedor que no se importa no puede tener nada dentro
-  const created = new Set(items.map((i) => i._id));
-  for (const i of items) if (i.system.container && !created.has(String(i.system.container))) i.system.container = null;
   if (sections.has("spells")) for (const s of data.spells) push("spells", spellItem(s, matches.get(s.instanceId), ctx), matches.has(s.instanceId));
 
   for (const id of dropUnknownCosts(items)) {
@@ -252,17 +249,18 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
   // Huella de lo que manda Roll2Go, antes de mezclar lo que manda FoundryVTT
   for (const i of items) (i.flags![MODULE_ID] as Rec).sent = fingerprint(i);
   const diff = diffItems(items, actor, sections, input.options);
-  for (const i of items) {
-    const had = actor.items.get(String((i.flags![MODULE_ID] as Rec).instanceId));
-    if (had && !diff.update.includes(i)) keepPlay(i, had, sections, input.options);
-  }
+  // Nada puede quedar dentro de un contenedor que no va a estar en la ficha
+  const removed = new Set(diff.remove);
+  const final = new Set([...actor.allIds.filter((id) => !removed.has(id)), ...diff.create.map((i) => String(i._id))]);
+  for (const i of [...diff.create, ...diff.update]) if (i.system.container && !final.has(String(i.system.container))) i.system.container = null;
   const inventory = new Set(items.filter((i) => ["gear", "weapons"].includes(String((i.flags![MODULE_ID] as Rec).section)))
     .map((i) => String((i.flags![MODULE_ID] as Rec).instanceId)));
   const lines = [...new Set([...actor.importedLines, ...inventory])];
   const keepDamage = !sections.has("hp") && actor.hp.max > 0 ? Math.max(0, actor.hp.max - actor.hp.value) : null;
   // dnd5e guarda los que quedan; al subir de nivel hay que conservar los gastados
   const slotsUsed = Object.entries(actor.slots).filter(([, s]) => s.max > 0).map(([k, s]) => [k, Math.max(0, s.max - s.value)] as const);
-  const keepSlotsUsed = !sections.has("slots") && slotsUsed.length ? Object.fromEntries(slotsUsed) : null;
+  // Vacío también cuenta: los niveles que aparecen ahora empiezan llenos
+  const keepSlotsUsed = sections.has("slots") ? null : Object.fromEntries(slotsUsed);
 
   const actorFields = actorData(data, sections);
   for (const name of actorFields.missing) report.push({ section: "abilities", name, status: "manual", reasons: ["tool"], source: "roll2go" });

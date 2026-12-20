@@ -17,7 +17,8 @@ export type ImportOptions = {
 };
 export type ChangeKind = "create" | "update" | "remove" | "keepEdited" | "keepMissing" | "skipDeleted";
 export type Change = { kind: ChangeKind; section: Section; name: string };
-export type Diff = { create: ItemSource[]; update: ItemSource[]; remove: string[]; changes: Change[] };
+/** `play`: cambios solo de partida que manda Roll2Go (preparado, gastado): se escriben sin sustituir el objeto. */
+export type Diff = { create: ItemSource[]; update: ItemSource[]; play: Rec[]; remove: string[]; changes: Change[] };
 
 const STRUCTURE = new Set(["class", "subclass"]);
 const INVENTORY_SECTIONS = new Set<Section>(["gear", "weapons"]);
@@ -41,10 +42,30 @@ export function keepPlay(item: ItemSource, had: ImportedItem, sections: Readonly
   if (!sections.has("hitDice") && item.type === "class" && isRec(s.hd) && state.hdSpent !== null) s.hd = { ...s.hd, spent: state.hdSpent };
 }
 
+/** Lo de la partida que manda Roll2Go en esta importación y es distinto en FoundryVTT. */
+function playChanges(item: ItemSource, had: ImportedItem, sections: ReadonlySet<Section>, options: ImportOptions): Rec {
+  const s = item.system;
+  const { state } = had;
+  const out: Rec = {};
+  if (options.usePrepared && item.type === "spell" && state.prepared !== null && s.prepared !== state.prepared) out["system.prepared"] = s.prepared;
+  if (sections.has("uses") && isRec(s.uses) && state.spent !== null && s.uses.spent !== state.spent) out["system.uses.spent"] = s.uses.spent;
+  if (sections.has("hitDice") && item.type === "class" && isRec(s.hd) && state.hdSpent !== null && s.hd.spent !== state.hdSpent) {
+    out["system.hd.spent"] = s.hd.spent;
+  }
+  return out;
+}
+
+// Al sustituir un objeto se conservan las marcas de otros módulos y de dnd5e, y el icono: no son reglas
+function keepForeign(item: ItemSource, had: ImportedItem): void {
+  const own = item.flags ?? {};
+  item.flags = { ...had.flags, ...own, dnd5e: { ...(isRec(had.flags.dnd5e) ? had.flags.dnd5e : {}), ...(isRec(own.dnd5e) ? own.dnd5e : {}) } };
+  if (had.img) item.img = had.img;
+}
+
 export function diffItems(
   wanted: ItemSource[], snapshot: ActorSnapshot, sections: ReadonlySet<Section>, options: ImportOptions,
 ): Diff {
-  const out: Diff = { create: [], update: [], remove: [], changes: [] };
+  const out: Diff = { create: [], update: [], play: [], remove: [], changes: [] };
   const change = (kind: ChangeKind, section: Section, name: string) => out.changes.push({ kind, section, name });
   const seen = new Set<string>();
   const deleted = new Set(snapshot.importedLines);
@@ -64,13 +85,20 @@ export function diffItems(
       change("create", section, item.name);
       continue;
     }
+    const play = playChanges(item, had, sections, options);
+    const playOnly = () => Object.keys(play).length && out.play.push({ _id: had.id, ...play });
     keepPlay(item, had, sections, options);
-    // Sin cambios en Roll2Go no se toca, aunque se haya editado en FoundryVTT
-    if (had.sent === mark.sent) continue;
+    // Sin cambios en Roll2Go no se sustituye, aunque se haya editado en FoundryVTT; lo de la partida sí se escribe
+    if (had.sent === mark.sent) {
+      playOnly();
+      continue;
+    }
     if (had.edited && options.keepEdited && !STRUCTURE.has(item.type)) {
+      playOnly();
       change("keepEdited", section, item.name);
       continue;
     }
+    keepForeign(item, had);
     out.update.push(item);
     change("update", section, item.name);
   }

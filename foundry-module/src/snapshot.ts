@@ -11,7 +11,9 @@ export type ItemState = {
 };
 /** `sent`: huella de lo que envió el módulo, para saber si Roll2Go ha cambiado; `hash`: de lo que guardó FoundryVTT. */
 export type ImportedItem = {
-  id: string; type: string; name: string; instanceId: string; section: Section; sent: string | null; hash: string | null; edited: boolean; state: ItemState;
+  id: string; type: string; name: string; instanceId: string; section: Section;
+  /** Marcas de todos los módulos e icono, que se conservan al actualizar. */
+  flags: Rec; img: string | null; sent: string | null; hash: string | null; edited: boolean; state: ItemState;
 };
 export type ActorSnapshot = {
   origin: Origin | null;
@@ -25,11 +27,13 @@ export type ActorSnapshot = {
   handMade: boolean;
   /** Líneas de inventario importadas alguna vez: lo borrado en FoundryVTT no vuelve. */
   importedLines: string[];
+  /** Ids de todos los objetos de la ficha, también los puestos a mano. */
+  allIds: string[];
   hp: { value: number; max: number; temp: number };
   /** Espacios de conjuro de dnd5e: lo que queda y el máximo, por clave («spell1», «pact»). */
   slots: Record<string, { value: number; max: number }>;
 };
-type SnapshotItem = { id: string; type: string; name: string; flags: Rec; system: Rec; effects?: unknown[] };
+type SnapshotItem = { id: string; type: string; name: string; img?: string | null; flags: Rec; system: Rec; effects?: unknown[] };
 
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -61,8 +65,10 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
   const flags = isRec(actor.flags[MODULE_ID]) ? actor.flags[MODULE_ID] : {};
   const items = new Map<string, ImportedItem>();
   const handMadeClass: string[] = [];
+  const allIds: string[] = [];
   let handMade = false;
   for (const i of actor.items) {
+    allIds.push(i.id);
     const mark = isRec(i.flags[MODULE_ID]) ? i.flags[MODULE_ID] : null;
     if (!mark || typeof mark.instanceId !== "string") {
       handMade = true;
@@ -71,14 +77,14 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
     }
     const hash = typeof mark.hash === "string" ? mark.hash : null;
     items.set(mark.instanceId, {
-      id: i.id, type: i.type, name: i.name, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
+      id: i.id, type: i.type, name: i.name, flags: i.flags, img: i.img ?? null, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
     });
   }
   const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};
   return {
     origin: typeof flags.characterId === "string"
       ? { characterId: flags.characterId, url: String(flags.url ?? ""), updatedAt: String(flags.updatedAt ?? "") } : null,
-    pending: flags.pending === true, items, handMadeClass, handMade, importedLines: strings(flags.lines),
+    pending: flags.pending === true, items, handMadeClass, handMade, importedLines: strings(flags.lines), allIds,
     hp: { value: num(hp.value), max: num(hp.max), temp: num(hp.temp) },
     slots: Object.fromEntries(Object.entries(isRec(actor.system.spells) ? actor.system.spells : {}).flatMap(([k, v]) =>
       (isRec(v) && typeof v.max === "number" ? [[k, { value: num(v.value), max: v.max }]] : []))),

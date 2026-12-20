@@ -7,14 +7,17 @@ const PLAY = new Set(["quantity", "equipped", "attuned", "container", "prepared"
 
 const FOUNDRY_ID = /^[A-Za-z0-9]{16}$/;
 
+// Lo que FoundryVTT apunta por su cuenta (fechas, versiones) no es una edición
+const INTERNAL = new Set(["_id", "_stats"]);
+
 // Claves ordenadas y sin los ids que se inventan en cada importación: los de las actividades y efectos cambian aunque el
-// contenido sea el mismo
+// contenido sea el mismo. Los usos gastados, en cualquier sitio (también en las actividades), cuentan como 0
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);
   if (!isRec(value)) return value;
-  const keys = Object.keys(value).filter((k) => k !== "_id");
+  const keys = Object.keys(value).filter((k) => !INTERNAL.has(k));
   if (keys.length && keys.every((k) => FOUNDRY_ID.test(k))) return keys.map((k) => JSON.stringify(stable(value[k]))).sort();
-  return Object.fromEntries(keys.sort().map((k) => [k, stable(value[k])]));
+  return Object.fromEntries(keys.sort().map((k) => [k, stable(k === "uses" && isRec(value[k]) ? { ...value[k], spent: 0 } : value[k])]));
 }
 
 // FNV-1a de 32 bits
@@ -28,5 +31,7 @@ export function fingerprint(item: { name: string; system: Rec; effects?: unknown
   const system = Object.fromEntries(Object.entries(item.system).filter(([k]) => !PLAY.has(k)));
   if (isRec(system.uses)) system.uses = { ...system.uses, spent: 0 };
   if (isRec(system.hd)) system.hd = { ...system.hd, spent: 0 };
-  return hash(JSON.stringify(stable({ name: item.name, system, effects: item.effects ?? [] })));
+  // Encender o apagar un efecto es jugar, no editar
+  const effects = (item.effects ?? []).map((e) => (isRec(e) ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== "disabled")) : e));
+  return hash(JSON.stringify(stable({ name: item.name, system, effects })));
 }

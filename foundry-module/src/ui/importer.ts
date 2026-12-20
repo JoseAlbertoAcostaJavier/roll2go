@@ -122,7 +122,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     return snapshotOf({
       flags: source.flags ?? {}, system: this.#actor.system,
       items: (source.items ?? []).map((i) => ({
-        id: String(i._id), type: String(i.type), name: String(i.name), flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
+        id: String(i._id), type: String(i.type), name: String(i.name), img: typeof i.img === "string" ? i.img : null, flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
         effects: Array.isArray(i.effects) ? i.effects : [],
       })),
     });
