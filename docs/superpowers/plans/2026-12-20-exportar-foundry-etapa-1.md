@@ -63,7 +63,7 @@ sesión, claves del dueño y consulta pública con clave. Un diálogo en la cabe
 
 ---
 
-### Tarea 1: BBCode a HTML
+### Task 1: BBCode a HTML
 
 **Archivos:** crear `lib/utils/bbcodeHtml.ts`; prueba `tests/utils/bbcodeHtml.test.ts`.
 
@@ -110,7 +110,7 @@ describe("bbcodeToHtml", () => {
 
 ---
 
-### Tarea 2: Tipos, identidad, clases, rasgos y dotes
+### Task 2: Tipos, identidad, clases, rasgos y dotes
 
 **Archivos:** crear `lib/shared/foundryExport.ts`, `lib/rules/dnd2024/export/ids.ts`, `lib/rules/dnd2024/export/entries.ts`,
 `lib/rules/dnd2024/export/index.ts`; prueba `tests/dnd2024/export/export.test.ts` y datos en `tests/dnd2024/export/sample.ts`.
@@ -383,7 +383,7 @@ it("una entrada borrada del catálogo conserva su nombre", () => {
 
 ---
 
-### Tarea 3: Conjuros
+### Task 3: Conjuros
 
 **Archivos:** crear `lib/rules/dnd2024/export/spells.ts`; cambiar `export/index.ts`; prueba `tests/dnd2024/export/spells.test.ts`.
 
@@ -461,7 +461,7 @@ it("spellRefs: cada conjuro una vez", () => {
 
 ---
 
-### Tarea 4: Inventario, estado y valores esperados
+### Task 4: Inventario, estado y valores esperados
 
 **Archivos:** cambiar `lib/rules/dnd2024/export/index.ts`; prueba `tests/dnd2024/export/state.test.ts`.
 
@@ -520,7 +520,7 @@ it("solo salen los libros que se usan", () => {
 
 ---
 
-### Tarea 5: Servicio y descarga
+### Task 5: Servicio y descarga
 
 **Archivos:** crear `lib/server/characters/foundryExport.ts`, `app/api/characters/[id]/foundry/route.ts`; prueba
 `tests/server/foundryExport.test.ts`.
@@ -551,7 +551,7 @@ Su dueño tiene que abrir «Exportar a FoundryVTT» una vez para actualizarla.»
 
 ---
 
-### Tarea 6: Clave del enlace y consulta desde Foundry
+### Task 6: Clave del enlace y consulta desde Foundry
 
 **Archivos:** cambiar `lib/models/Character.ts`, `lib/server/characters/foundryExport.ts`, `next.config.ts`; crear
 `lib/server/foundryCors.ts`, `app/api/characters/[id]/foundry/keys/route.ts`, `app/api/v1/foundry/character/route.ts`,
@@ -609,7 +609,7 @@ identidad es el mismo `fail(404, "Enlace no válido o anulado.")`.
 
 ---
 
-### Tarea 7: Diálogo en la ficha
+### Task 7: Diálogo en la ficha
 
 **Archivos:** crear `app/components/characters/sheet/FoundryExportDialog.tsx`; cambiar
 `app/components/characters/sheet/SheetHeader.tsx`.
@@ -646,7 +646,7 @@ Comportamiento:
 
 ---
 
-### Tarea 8: Comprobación de la etapa
+### Task 8: Comprobación de la etapa
 
 - [ ] **Paso 1:** `npx vitest run` → solo puede fallar la prueba de `auth.test.ts` de las condiciones globales.
 - [ ] **Paso 2:** `npx tsc --noEmit && npm run lint && npm run build` → sin errores.
