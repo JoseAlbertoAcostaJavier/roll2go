@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# módulo de FoundryVTT, lo crea npm run build:foundry
+/foundry-module/dist/
+/public/foundry/

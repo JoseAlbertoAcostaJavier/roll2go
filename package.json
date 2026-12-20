@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run build:foundry",
     "build": "next build",
+    "build:foundry": "tsx scripts/build-foundry-module.ts",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -41,6 +43,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.6.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.7",
     "postcss": "^8.5.28",

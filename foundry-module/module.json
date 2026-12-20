@@ -1,0 +1,46 @@
+{
+  "id": "roll2go-importer",
+  "title": "Roll2Go Importer",
+  "description": "Importa tus personajes de Roll2Go a dnd5e. / Import your Roll2Go characters into dnd5e.",
+  "version": "0.0.0",
+  "authors": [
+    {
+      "name": "Roll2Go"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "esmodules": [
+    "main.js"
+  ],
+  "styles": [
+    "styles/importer.css"
+  ],
+  "languages": [
+    {
+      "lang": "es",
+      "name": "Español",
+      "path": "lang/es.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.1.0",
+          "verified": "6.1.2"
+        }
+      }
+    ]
+  }
+}

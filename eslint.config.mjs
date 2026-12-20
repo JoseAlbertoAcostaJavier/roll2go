@@ -74,6 +74,7 @@ const eslintConfig = defineConfig([
     "**/.next/**",
     "**/node_modules/**",
     "coverage/**",
+    "foundry-module/dist/**",
   ]),
 ]);
 
