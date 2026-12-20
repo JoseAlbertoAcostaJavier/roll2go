@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleCheck, Pencil, Printer, User as UserIcon, X } from "lucide-react";
+import { CircleCheck, Pencil, Printer, Upload, User as UserIcon, X } from "lucide-react";
 import DeleteLevel from "../levelup/DeleteLevel";
+import FoundryExportDialog from "./FoundryExportDialog";
 import StatusBadge, { type CharacterStatus } from "./StatusBadge";
 import InspirationBox from "./InspirationBox";
 import HelpTitle from "./SheetHelp";
@@ -57,6 +58,8 @@ export default function SheetHeader(p: SheetHeaderProps & {
   show: ShowStat;
 }) {
   const [notice, setNotice] = useState(p.notice);
+  // Botón que abrió «Exportar a FoundryVTT»; null con la ventana cerrada
+  const [exporting, setExporting] = useState<HTMLElement | null>(null);
   const next = xpForNextLevel(p.level);
   const identityParts = [p.classes, p.species, p.background].filter(Boolean);
 
@@ -100,6 +103,20 @@ export default function SheetHeader(p: SheetHeaderProps & {
     url.searchParams.delete("saved");
     window.history.replaceState(null, "", url);
   };
+
+  // Para el dueño y para el director de su campaña
+  const exportButton = (
+    <button
+      type="button"
+      onClick={(e) => setExporting(e.currentTarget)}
+      aria-haspopup="dialog"
+      aria-label="Exportar a FoundryVTT"
+      title="Exportar a FoundryVTT"
+      className={iconButton}
+    >
+      <Upload size={16} aria-hidden="true" />
+    </button>
+  );
 
   return (
     <header className={`${sheetBox} relative p-4`}>
@@ -175,8 +192,10 @@ export default function SheetHeader(p: SheetHeaderProps & {
                   </span>
                 )}
               </div>
+              {!p.isOwner && p.campaign?.isDm && <div className="flex shrink-0 items-center print:hidden">{exportButton}</div>}
               {p.isOwner && (
                 <div className="flex shrink-0 items-center print:hidden">
+                  {exportButton}
                   <Link href={`/characters/${p.id}/pdf`} aria-label="Ver e imprimir en PDF" title="Imprimir" className={iconButton}>
                     <Printer size={16} aria-hidden="true" />
                   </Link>
@@ -279,6 +298,9 @@ export default function SheetHeader(p: SheetHeaderProps & {
           </div>
         </div>
       </CharacterNotices>
+      {exporting && (
+        <FoundryExportDialog characterId={p.id} name={p.name} isOwner={p.isOwner} opener={exporting} onClose={() => setExporting(null)} />
+      )}
     </header>
   );
 }
