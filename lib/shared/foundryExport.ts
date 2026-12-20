@@ -151,3 +151,27 @@ export type FoundryExport = {
     slots: { levels: Record<string, number>; pact: { count: number; level: number } | null };
   };
 };
+
+/**
+ * Un cambio de «Actualizar Roll2Go», desde FoundryVTT. Las claves son las de lo exportado (`instanceId`, línea de
+ * inventario, clave del uso); el servidor las traduce a la ficha. `temp`: id del objeto en FoundryVTT, para devolver su línea.
+ */
+export type FoundryPushChange =
+  | { kind: "hp"; current: number; temp: number }
+  | { kind: "hitDice"; classId: string; used: number }
+  | { kind: "slot"; level: string; used: number }
+  | { kind: "featureUse"; key: string; used: number }
+  | { kind: "inspiration"; value: boolean }
+  | { kind: "condition"; key: string; active: boolean }
+  | { kind: "exhaustion"; level: number }
+  | { kind: "coins"; coins: { cp: number; sp: number; ep: number; gp: number; pp: number } }
+  | { kind: "xp"; value: number }
+  | { kind: "prepare"; caster: string; spell: { book: string; key: string }; prepared: boolean }
+  | { kind: "itemUpdate"; line: string; quantity?: number; equipped?: boolean; attuned?: boolean }
+  | { kind: "itemAdd"; temp: string; name: string; quantity: number; weight: number; ref: { book: string; key: string } | null }
+  | { kind: "itemRemove"; line: string };
+
+/** Lo que envía el módulo. `base`: `character.updatedAt` de la ficha que leyó; si ya no coincide, no se escribe nada. */
+export type FoundryPush = { characterId: string; key: string; base: string; changes: FoundryPushChange[] };
+/** Respuesta: la nueva fecha de la ficha y la línea de cada objeto añadido, por su `temp`. */
+export type FoundryPushResult = { updatedAt: string; added: Record<string, string> };
