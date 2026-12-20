@@ -21,6 +21,12 @@ quiere guardar como borrador o descartar.
 Desde la ficha del personaje se sube de nivel con un asistente que pide solo lo que cambia en ese nivel: puntos de golpe
 (tirada o media), rasgos nuevos, conjuros y mejoras. El último nivel obtenido se puede deshacer.
 
+## Exportar a FoundryVTT
+
+Un personaje de D&D 2024 se lleva a FoundryVTT con el módulo gratuito Roll2Go Importer. En la ficha, Exportar a FoundryVTT
+crea un enlace que se pega en el módulo, o descarga un archivo. La misma ventana explica cómo instalar el módulo. El
+dueño puede anular el enlace cuando quiera. Los cambios hechos en FoundryVTT no vuelven a Roll2Go.
+
 ## Campañas
 
 El director de juego crea la campaña, elige los libros de reglas que se permiten e invita a los jugadores. Un jugador se

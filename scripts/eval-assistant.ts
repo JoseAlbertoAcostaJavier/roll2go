@@ -62,7 +62,7 @@ const BENCH: Case[] = [
   { cat: "ayuda", q: "¿Dónde cambio mi contraseña en Roll2Go?", must: [/Cuenta y seguridad/i] },
   { cat: "ayuda", q: "¿Cómo guardo un personaje a medias para seguir otro día?", must: [/Guardar borrador/i] },
   { cat: "ayuda", q: "¿Cómo invito a jugadores a mi campaña?", must: [/Invitar jugadores/i, /enlace/i] },
-  { cat: "ayuda", q: "¿Cómo exporto mi personaje a Foundry VTT desde Roll2Go?", mustNot: [/(pulsa|haz clic en) .*Foundry/i, /Exportar a Foundry/i] },
+  { cat: "ayuda", q: "¿Cómo exporto mi personaje a Foundry VTT desde Roll2Go?", must: [/Exportar a Foundry/i, /enlace|archivo/i] },
   // Campaña (como DM de Galatea) y personaje (ficha de Borin)
   { cat: "campaña", q: "¿Quiénes forman el grupo?", ctx: { mode: "campaign", campaignId: GALATEA }, must: [/Borin/, /Beleth/, /Thokk/] },
   { cat: "campaña", q: "¿Dónde transcurre la campaña?", ctx: { mode: "campaign", campaignId: GALATEA }, must: [/Barovia/i] },

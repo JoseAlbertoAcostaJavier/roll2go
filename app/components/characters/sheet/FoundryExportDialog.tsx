@@ -22,7 +22,6 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
   const [key, setKey] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<LinkChange | null>(null);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const box = useRef<HTMLDivElement>(null);
   // Botón al que vuelve el foco al cancelar la pregunta
@@ -68,7 +67,6 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
       }
       asked.current = null;
       setKey(method === "POST" ? data.key : null);
-      setCopied(false);
       setAsking(null);
     } catch {
       setError(OFFLINE);
@@ -78,17 +76,6 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
   }
 
   const link = key ? `${window.location.origin}/characters/${characterId}#foundry=${key}` : "";
-
-  async function copy() {
-    setError("");
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("No se pudo copiar. Selecciona el enlace y cópialo a mano.");
-    }
-  }
 
   return (
     <div ref={box}>
@@ -104,21 +91,10 @@ function FoundryLink({ characterId, name }: { characterId: string; name: string 
       )}
       {key && (
         <>
-          <label htmlFor="foundry-link" className={labelClass}>Enlace de {name}</label>
-          <div className="flex gap-2">
-            <input
-              id="foundry-link"
-              readOnly
-              value={link}
-              onFocus={(e) => e.currentTarget.select()}
-              className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface-inset px-3 text-sm text-fg"
-            />
-            <button type="button" onClick={copy} data-autofocus className={`${primaryButton} shrink-0 text-sm`}>
-              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {copied ? "Copiado" : "Copiar"}
-            </button>
-          </div>
-          <span role="status" className="sr-only">{copied ? "Enlace copiado" : ""}</span>
+          <CopyField
+            key={key} id="foundry-link" label={`Enlace de ${name}`} value={link} done="Enlace copiado"
+            className={`${primaryButton} shrink-0 text-sm`} autoFocus onError={setError}
+          />
           <p className="mt-3 text-sm text-muted">
             Quien tenga este enlace puede leer esta ficha, con el texto de sus rasgos y conjuros. Úsalo en tu mesa y no lo publiques.
           </p>
@@ -187,6 +163,74 @@ function FoundryFile({ characterId, name }: { characterId: string; name: string 
 }
 
 /** «Exportar a FoundryVTT»: el enlace (solo el dueño) y el archivo (también el director de su campaña). */
+/** Copia un texto y lo dice durante dos segundos. Devuelve false si el navegador no deja. */
+function useCopy() {
+  const [copied, setCopied] = useState(false);
+  async function copy(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return false;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    return true;
+  }
+  return { copied, copy };
+}
+
+/** Dirección de solo lectura con su botón de copiar. */
+function CopyField({ id, label, value, done, className, autoFocus, onError }: {
+  id: string; label: string; value: string; done: string; className: string; autoFocus?: boolean; onError: (message: string) => void;
+}) {
+  const { copied, copy } = useCopy();
+  return (
+    <>
+      <label htmlFor={id} className={labelClass}>{label}</label>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          readOnly
+          value={value}
+          onFocus={(e) => e.currentTarget.select()}
+          className="h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-surface-inset px-3 text-sm text-fg"
+        />
+        <button
+          type="button"
+          onClick={async () => onError((await copy(value)) ? "" : "No se pudo copiar. Selecciona el texto y cópialo a mano.")}
+          data-autofocus={autoFocus || undefined}
+          className={className}
+        >
+          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copied ? "Copiado" : "Copiar"}
+        </button>
+      </div>
+      <span role="status" className="sr-only">{copied ? done : ""}</span>
+    </>
+  );
+}
+
+/** Pasos para poner el módulo en FoundryVTT, la primera vez. */
+function FoundryInstall() {
+  const [error, setError] = useState("");
+  return (
+    <details className="mt-5 border-t border-line pt-3">
+      <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Cómo instalar el módulo</summary>
+      <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm text-muted">
+        <li>En la pantalla de inicio de FoundryVTT, abre los módulos y pulsa «Install Module».</li>
+        <li>Pega esta dirección en «Manifest URL» e instálalo.</li>
+        <li>Entra en tu mundo de D&D 5e y activa Roll2Go Importer en la gestión de módulos.</li>
+        <li>Abre una ficha de personaje vacía, pulsa el icono de Roll2Go y pega el enlace.</li>
+      </ol>
+      <CopyField
+        id="foundry-manifest" label="Dirección del módulo" value={`${window.location.origin}/foundry/module.json`} done="Dirección copiada"
+        className={`${secondaryButtonSm} h-11 shrink-0`} onError={setError}
+      />
+      {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
+    </details>
+  );
+}
+
 export default function FoundryExportDialog({ characterId, name, isOwner, opener, onClose }: {
   characterId: string;
   name: string;
@@ -205,6 +249,7 @@ export default function FoundryExportDialog({ characterId, name, isOwner, opener
         </p>
         <FoundryFile characterId={characterId} name={name} />
       </div>
+      <FoundryInstall />
       <div className="mt-5 flex justify-end">
         <button type="button" onClick={onClose} className={ghostButton}>Cerrar</button>
       </div>

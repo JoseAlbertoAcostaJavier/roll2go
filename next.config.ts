@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     "/characters/[id]/edit": ["./public/assets/default-portraits/**/*"],
     "/api/characters": ["./public/assets/default-portraits/**/*"],
     "/api/v1/foundry/portrait": ["./public/assets/default-portraits/**/*"],
+    // El manifiesto comprueba que el zip del módulo está construido
+    "/foundry/module.json": ["./public/foundry/*"],
     "/api/characters/[id]": ["./public/assets/default-portraits/**/*"],
   },
 };
