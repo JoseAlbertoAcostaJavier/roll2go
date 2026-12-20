@@ -6,15 +6,18 @@ import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageNa
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
+import type { CustomItem, Dnd2024SheetV2, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
+import { statusOf } from "@/lib/rules/dnd2024/sheet/status";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { normalizeName } from "@/lib/rules/schemas";
 import { ABILITIES, type Ability, type SpeciesData } from "@/lib/rules/types";
-import { FOUNDRY_FORMAT, FOUNDRY_FORMAT_VERSION, type ExportBook, type ExportClass, type FoundryExport } from "@/lib/shared/foundryExport";
+import {
+  FOUNDRY_FORMAT, FOUNDRY_FORMAT_VERSION, type ExportBook, type ExportClass, type ExportCustom, type ExportItem, type FoundryExport,
+} from "@/lib/shared/foundryExport";
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
-import { exportEntries } from "./entries";
+import { exportCatalog, exportEntries } from "./entries";
 import { instanceId } from "./ids";
-import { exportSpells } from "./spells";
+import { casterId, exportSpells } from "./spells";
 
 export type ExportInput = {
   character: { id: string; name: string; pronouns: string[]; backstory: string; updatedAt: Date; hasPortrait: boolean; url: string };
@@ -64,10 +67,34 @@ const exportClasses = (sheet: Dnd2024SheetV2): ExportClass[] => summarizeClasses
   hp: sheet.levels.filter((l) => refKey(l.class.ref) === refKey(c.class.ref)).map((l) => (l.hp.method === "max" ? "max" : l.hp.value)),
 }));
 
+const exportItem = (i: InventoryItem, entries: Map<string, CatalogEntry>): ExportItem => ({
+  instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entries.get(refKey(i.ref)), i.name) : null, name: i.name,
+  quantity: i.quantity, equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, used: i.used ?? 0, notes: i.notes,
+  ...(i.weight === undefined ? {} : { weight: i.weight }),
+});
+
+function exportCustom(item: CustomItem): ExportCustom {
+  if (item.kind !== "feature") {
+    const { id, ...rest } = item;
+    return { instanceId: id, ...rest };
+  }
+  const { id, description, ...rest } = item;
+  return { instanceId: id, ...rest, text: bbcodeToHtml(description) };
+}
+
 export function buildFoundryExport({ character, sheet, entries, books, now }: ExportInput): FoundryExport {
   const own = derive(neutralSheet(sheet, { items: false }), entries);
   const d = derive(neutralSheet(sheet, { items: true }), entries);
   const custom = customOf(sheet);
+  const status = statusOf(sheet);
+  const exported = {
+    entries: exportEntries(sheet, d, entries),
+    spells: exportSpells(d, entries),
+    inventory: sheet.inventory.items.map((i) => exportItem(i, entries)),
+  };
+  const usedBooks = new Set([
+    ...exported.entries.map((e) => e.bookId), ...exported.spells.map((e) => e.bookId), ...exported.inventory.flatMap((i) => i.entry?.bookId ?? []),
+  ]);
   const speciesSizes = (entries.get(refKey(sheet.species.ref))?.data as SpeciesData | undefined)?.size ?? [];
 
   return {
@@ -89,7 +116,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
         extraNotes: custom.notes.map(({ title, text }) => ({ title, text })),
       },
     },
-    books,
+    books: books.filter((b) => usedBooks.has(b.id)),
     abilities: scores(own),
     proficiencies: {
       saves: own.saves.filter((s) => s.proficient).map((s) => s.ability),
@@ -105,16 +132,26 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
     darkvision: own.darkvision,
     speed: own.speed,
     classes: exportClasses(sheet),
-    entries: exportEntries(sheet, d, entries),
-    spells: exportSpells(d, entries),
-    inventory: [],
-    coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
-    otherPossessions: "",
-    custom: [],
-    state: { xp: 0, hp: { current: 0, temp: 0 }, slotsUsed: {}, hitDiceUsed: {}, exhaustion: 0, inspiration: false, conditions: [] },
+    ...exported,
+    coins: sheet.inventory.coins,
+    otherPossessions: sheet.inventory.other,
+    custom: custom.items.map(exportCustom),
+    state: {
+      xp: sheet.xp,
+      hp: { current: d.hp.current, temp: d.hp.temp },
+      slotsUsed: sheet.slotsUsed ?? {},
+      hitDiceUsed: Object.fromEntries(summarizeClasses(sheet.levels).flatMap((c) => {
+        const used = sheet.hitDiceUsed?.[refKey(c.class.ref)];
+        return used ? [[instanceId(c.class.ref, "class"), used]] : [];
+      })),
+      exhaustion: status.exhaustion, inspiration: status.heroicInspiration, conditions: status.conditions,
+    },
     expected: {
-      level: d.level, hpMax: 0, ac: d.ac, initiative: 0, speed: 0, abilities: scores(d),
-      saves: {} as Record<Ability, number>, skills: {}, spellDc: {}, slots: { levels: {}, pact: null },
+      level: d.level, hpMax: d.hp.max, ac: d.ac, initiative: d.initiative, speed: d.speed, abilities: scores(d),
+      saves: Object.fromEntries(d.saves.map((s) => [s.ability, s.total])) as Record<Ability, number>,
+      skills: Object.fromEntries(d.skills.map((s) => [s.id, s.total])),
+      spellDc: Object.fromEntries(d.spells.blocks.map((b) => [casterId(b), b.dc])),
+      slots: d.spells.slots,
     },
   };
 }
