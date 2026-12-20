@@ -27,11 +27,13 @@ function fakeActor(id: string, fail: { create?: number; update?: boolean } = {})
   };
   return { actor: actor as unknown as FoundryActor, items, updates, steps };
 }
-const plan = (): ImportPlan => ({
-  actorUpdate: { name: "Elara", "system.details.biography.value": "<p>hola</p><script>x</script>" },
-  items: ["a", "b"].map((_id) => ({ _id, name: _id, type: "feat", system: { description: { value: "<script>x</script>ok" } } })) as unknown as ImportPlan["items"],
-  report: [], warnings: [], originalClass: "a",
-});
+const plan = (): ImportPlan => {
+  const items = ["a", "b"].map((_id) => ({ _id, name: _id, type: "feat", system: { description: { value: "<script>x</script>ok" } } })) as unknown as ImportPlan["items"];
+  return {
+    actorUpdate: { name: "Elara", "system.details.biography.value": "<p>hola</p><script>x</script>" },
+    items, create: items, update: [], remove: [], changes: [], keepDamage: null, lines: [], report: [], warnings: [], originalClass: "a",
+  };
+};
 const origin = { characterId: "c", url: "http://r/c", updatedAt: "hoy" };
 
 beforeEach(() => {

@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+import { MODULE_ID } from "@/foundry-module/src/convert/context";
+import { fingerprint } from "@/foundry-module/src/fingerprint";
+import { matchAll } from "@/foundry-module/src/match/match";
+import { buildPlan, DEFAULT_OPTIONS, type ImportOptions, type ImportPlan } from "@/foundry-module/src/plan";
+import { snapshotOf, type ActorSnapshot } from "@/foundry-module/src/snapshot";
+import { SECTIONS, type ItemSource, type Rec, type Section } from "@/foundry-module/src/types";
+import type { FoundryExport } from "@/lib/shared/foundryExport";
+import { build, wizard } from "../dnd2024/export/sample";
+import { library } from "./library";
+
+const ids = () => {
+  let n = 0;
+  return () => `n${String(++n).padStart(15, "0")}`;
+};
+const EMPTY = snapshotOf({ flags: {}, system: {}, items: [] });
+const ALL = new Set<Section>(SECTIONS);
+const AGAIN = new Set<Section>(SECTIONS.filter((s) => !["hp", "hitDice", "slots", "uses", "coins"].includes(s)));
+
+async function planFor(data: FoundryExport, actor: ActorSnapshot = EMPTY, sections: ReadonlySet<Section> = ALL, options: Partial<ImportOptions> = {}) {
+  const p = buildPlan({ data, matched: await matchAll(data, library), sections, options: { ...DEFAULT_OPTIONS, ...options }, actor, makeId: ids() });
+  if ("blocked" in p) throw new Error(p.blocked);
+  return p;
+}
+
+type Item = { id: string; type: string; name: string; flags: Rec; system: Rec; effects?: unknown[] };
+/** La ficha como queda tras aplicar el plan: Foundry guarda lo enviado y el módulo apunta su huella. */
+function applied(p: ImportPlan, before: Item[] = [], hp = { value: 0, max: 0, temp: 0 }, flags: Rec = {}): Item[] & { actor: Parameters<typeof snapshotOf>[0] } {
+  const removed = new Set(p.remove);
+  const byId = new Map(before.filter((i) => !removed.has(i.id)).map((i) => [i.id, i]));
+  for (const s of [...p.create, ...p.update]) {
+    const item = { id: String(s._id), type: s.type, name: s.name, system: structuredClone(s.system), effects: s.effects ?? [], flags: structuredClone(s.flags ?? {}) };
+    (item.flags[MODULE_ID] as Rec).hash = fingerprint(item);
+    byId.set(item.id, item);
+  }
+  const items = [...byId.values()] as Item[] & { actor: Parameters<typeof snapshotOf>[0] };
+  items.actor = {
+    flags: { [MODULE_ID]: { characterId: "c1", url: "http://r/c", updatedAt: "x", lines: p.lines, ...flags } },
+    system: { attributes: { hp } }, items,
+  };
+  return items;
+}
+
+const data = (levels = 2) => {
+  const x = build(wizard({ levels: wizard().levels.slice(0, levels) }));
+  return { ...x, character: { ...x.character, id: "c1" } };
+};
+const byName = (items: { name: string }[], name: string) => items.filter((i) => i.name === name);
+const instanceOf = (i: ItemSource | Item) => (i.flags?.[MODULE_ID] as Rec).instanceId as string;
+
+describe("reimportar", () => {
+  it("la primera vez todo se crea, con su sección y su huella de lo enviado", async () => {
+    const p = await planFor(data());
+    expect(p.update).toEqual([]);
+    expect(p.remove).toEqual([]);
+    expect(p.create.length).toBe(p.items.length);
+    for (const i of p.create) expect(i.flags?.[MODULE_ID]).toMatchObject({ section: expect.any(String), sent: expect.stringMatching(/^[0-9a-f]{8}$/) });
+  });
+
+  it("el mismo archivo dos veces no cambia nada", async () => {
+    const first = applied(await planFor(data()));
+    const again = await planFor(data(), snapshotOf(first.actor), ALL);
+    expect({ create: again.create, update: again.update, remove: again.remove }).toEqual({ create: [], update: [], remove: [] });
+  });
+
+  it("al subir de nivel: la clase se actualiza con su id, lo nuevo se crea y lo demás no se toca", async () => {
+    const first = await planFor(data(1));
+    const sheet = applied(first);
+    const p = await planFor(data(2), snapshotOf(sheet.actor), AGAIN);
+    const cls = sheet.find((i) => i.type === "class")!;
+    expect(p.update.map((i) => i._id)).toContain(cls.id);
+    expect(p.create.every((i) => !sheet.some((s) => s.id === i._id))).toBe(true);
+    const kept = sheet.filter((i) => i.type === "spell");
+    for (const s of kept) expect(p.update.map((i) => i._id)).not.toContain(s.id);
+  });
+
+  it("lo que ya existe conserva su id aunque cambie", async () => {
+    const sheet = applied(await planFor(data(1)));
+    const p = await planFor(data(2), snapshotOf(sheet.actor), AGAIN);
+    for (const i of p.items) {
+      const before = sheet.find((s) => instanceOf(s) === instanceOf(i));
+      if (before) expect(i._id).toBe(before.id);
+    }
+  });
+
+  it("un rasgo editado a mano se conserva y se dice; la clase se actualiza aunque esté editada", async () => {
+    const sheet = applied(await planFor(data(1)));
+    const feature = sheet.find((i) => i.type === "feat" && byName(sheet, i.name).length === 1)!;
+    const cls = sheet.find((i) => i.type === "class")!;
+    for (const i of [feature, cls]) {
+      (i.system.description as Rec).value = "<p>Mío</p>";
+      // Como si Roll2Go los hubiera cambiado desde la última vez
+      (i.flags[MODULE_ID] as Rec).sent = "00000000";
+    }
+    const changed = data(1);
+    const p = await planFor(changed, snapshotOf(sheet.actor), AGAIN);
+    expect(p.update.map((i) => i._id)).toContain(cls.id);
+    expect(p.update.map((i) => i._id)).not.toContain(feature.id);
+    expect(p.changes).toContainEqual(expect.objectContaining({ kind: "keepEdited", name: feature.name }));
+    const overwrite = await planFor(changed, snapshotOf(sheet.actor), AGAIN, { keepEdited: false });
+    expect(overwrite.update.map((i) => i._id)).toContain(feature.id);
+  });
+
+  it("un conjuro que ya no está se quita; un objeto que ya no está se conserva, salvo con su opción", async () => {
+    const x = data();
+    x.inventory.push({ instanceId: "linea1", entry: null, name: "Cuerda", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 1, equippable: false });
+    const sheet = applied(await planFor(x));
+    const later = data();
+    later.spells = later.spells.filter((s) => s.name !== later.spells[0].name);
+    const p = await planFor(later, snapshotOf(sheet.actor), AGAIN);
+    const gone = sheet.find((i) => i.type === "spell" && i.name === byName(sheet, i.name)[0].name && !later.spells.some((s) => instanceOf(i) === s.instanceId))!;
+    expect(p.remove).toContain(gone.id);
+    const rope = sheet.find((i) => i.name === "Cuerda")!;
+    expect(p.remove).not.toContain(rope.id);
+    expect(p.changes).toContainEqual(expect.objectContaining({ kind: "keepMissing", name: "Cuerda" }));
+    expect((await planFor(later, snapshotOf(sheet.actor), AGAIN, { removeMissing: true })).remove).toContain(rope.id);
+  });
+
+  it("un objeto borrado en Foundry no vuelve, salvo con su opción", async () => {
+    const x = data();
+    x.inventory.push({ instanceId: "linea1", entry: null, name: "Cuerda", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 1, equippable: false });
+    const sheet = applied(await planFor(x));
+    const without = sheet.filter((i) => i.name !== "Cuerda") as typeof sheet;
+    without.actor = { ...sheet.actor, items: without };
+    const p = await planFor(x, snapshotOf(without.actor), AGAIN);
+    expect(byName(p.create, "Cuerda")).toEqual([]);
+    expect(p.changes).toContainEqual(expect.objectContaining({ kind: "skipDeleted", name: "Cuerda" }));
+    expect(byName((await planFor(x, snapshotOf(without.actor), AGAIN, { restoreDeleted: true })).create, "Cuerda")).toHaveLength(1);
+  });
+
+  it("en el inventario mandan la cantidad, el equipo y el contenedor de Foundry", async () => {
+    const x = data();
+    x.inventory.push({ instanceId: "linea1", entry: null, name: "Cuerda", quantity: 1, equipped: false, attuned: false, container: null, notes: "", weight: 1, equippable: true });
+    const sheet = applied(await planFor(x));
+    const rope = sheet.find((i) => i.name === "Cuerda")!;
+    Object.assign(rope.system, { quantity: 5, equipped: true });
+    x.inventory[x.inventory.length - 1] = { ...x.inventory[x.inventory.length - 1], weight: 2 };
+    const p = await planFor(x, snapshotOf(sheet.actor), AGAIN);
+    expect(p.update.find((i) => i._id === rope.id)?.system).toMatchObject({ quantity: 5, equipped: true });
+  });
+
+  it("sin «Usos gastados», lo gastado en Foundry se queda, sin pasar del nuevo máximo", async () => {
+    const x = data();
+    const sheet = applied(await planFor(x));
+    const withUses = sheet.find((i) => i.type !== "spell" && Number((i.system.uses as Rec | undefined)?.max) > 0)!;
+    (withUses.system.uses as Rec).spent = 99;
+    const p = await planFor(x, snapshotOf(sheet.actor), AGAIN);
+    const later = p.items.find((i) => i._id === withUses.id)!;
+    expect((later.system.uses as Rec).spent).toBe(Number((later.system.uses as Rec).max));
+  });
+
+  it("sin «PG» se conserva el daño; con «PG», manda Roll2Go", async () => {
+    const sheet = applied(await planFor(data()), [], { value: 30, max: 42, temp: 5 });
+    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN)).keepDamage).toBe(12);
+    expect((await planFor(data(), snapshotOf(sheet.actor), ALL)).keepDamage).toBeNull();
+  });
+
+  it("conjuros preparados: de Roll2Go por defecto, o los de Foundry con la opción", async () => {
+    const sheet = applied(await planFor(data()));
+    const spell = sheet.find((i) => i.type === "spell" && i.system.prepared === 0)!;
+    spell.system.prepared = 1;
+    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN, { usePrepared: false })).items.find((i) => i._id === spell.id)!.system.prepared).toBe(1);
+    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN)).items.find((i) => i._id === spell.id)!.system.prepared).toBe(0);
+  });
+
+  it("con una casilla sin marcar, nada de esa parte se crea, cambia ni quita", async () => {
+    const sheet = applied(await planFor(data()));
+    const p = await planFor(data(1), snapshotOf(sheet.actor), new Set<Section>(["spells"]));
+    const touched = [...p.create, ...p.update].map((i) => i.type);
+    expect(touched.every((t) => t === "spell")).toBe(true);
+    const removed = sheet.filter((i) => p.remove.includes(i.id));
+    expect(removed.every((i) => i.type === "spell")).toBe(true);
+  });
+
+  it("lo que no puso el módulo no se toca nunca y se avisa", async () => {
+    const sheet = applied(await planFor(data()));
+    const loot = { id: "loot00000000000a", type: "loot", name: "Botín", system: {}, flags: {} };
+    const withLoot = [...sheet, loot] as typeof sheet;
+    withLoot.actor = { ...sheet.actor, items: withLoot };
+    const p = await planFor(data(), snapshotOf(withLoot.actor), AGAIN, { removeMissing: true });
+    expect(p.remove).not.toContain(loot.id);
+    expect(p.warnings).toContain("handMade");
+  });
+
+  it("ficha de otro personaje: bloqueada; clase puesta a mano y «Clases» marcada: bloqueada; importación cortada: aviso", async () => {
+    const sheet = applied(await planFor(data()));
+    const other = { ...data(), character: { ...data().character, id: "otro" } };
+    const blocked = (d: FoundryExport, s: ActorSnapshot, sections = AGAIN) =>
+      matchAll(d, library).then((matched) => buildPlan({ data: d, matched, sections, options: DEFAULT_OPTIONS, actor: s, makeId: ids() }));
+    expect(await blocked(other, snapshotOf(sheet.actor))).toEqual({ blocked: "otherCharacter" });
+    const handClass = { flags: {}, system: {}, items: [{ id: "c", type: "class", name: "Wizard", system: { identifier: "wizard" }, flags: {} }] };
+    expect(await blocked(data(), snapshotOf(handClass))).toEqual({ blocked: "hasClass" });
+    expect(await blocked(data(), snapshotOf(handClass), new Set<Section>(["spells"]))).not.toHaveProperty("blocked");
+    const cut = applied(await planFor(data()), [], undefined, { pending: true });
+    expect((await planFor(data(), snapshotOf(cut.actor), AGAIN)).warnings).toContain("interrupted");
+  });
+});

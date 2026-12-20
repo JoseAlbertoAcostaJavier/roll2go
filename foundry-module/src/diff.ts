@@ -1,0 +1,88 @@
+// Lo que quiere Roll2Go frente a lo que hay en la ficha: qué se crea, se actualiza, se quita o se conserva. Pura.
+// Las reglas son las del §7.1 del diseño; solo tocan las secciones marcadas y nunca lo que no puso el módulo.
+import { isRec, MODULE_ID } from "./convert/context";
+import type { ActorSnapshot, ImportedItem } from "./snapshot";
+import type { ItemSource, Rec, Section } from "./types";
+
+export type ImportOptions = {
+  spanish: boolean; compendiumIcons: boolean;
+  /** Lo editado a mano en FoundryVTT no se pisa. */
+  keepEdited: boolean;
+  /** Los conjuros preparados son los de Roll2Go. */
+  usePrepared: boolean;
+  /** Lo del inventario que ya no está en Roll2Go se quita. */
+  removeMissing: boolean;
+  /** Lo del inventario borrado en FoundryVTT vuelve. */
+  restoreDeleted: boolean;
+};
+export type ChangeKind = "create" | "update" | "remove" | "keepEdited" | "keepMissing" | "skipDeleted";
+export type Change = { kind: ChangeKind; section: Section; name: string };
+export type Diff = { create: ItemSource[]; update: ItemSource[]; remove: string[]; changes: Change[] };
+
+const STRUCTURE = new Set(["class", "subclass"]);
+const INVENTORY_SECTIONS = new Set<Section>(["gear", "weapons"]);
+const markOf = (i: ItemSource): Rec => (i.flags?.[MODULE_ID] ?? {}) as Rec;
+
+/**
+ * Pone en lo que se va a enviar lo que manda FoundryVTT: cantidad, equipo y contenedor del inventario, lo gastado si no se
+ * importan los usos, el preparado si así se elige y los dados de golpe gastados si no se importan. Cambia `item`.
+ */
+export function keepPlay(item: ItemSource, had: ImportedItem, sections: ReadonlySet<Section>, options: ImportOptions): void {
+  const s = item.system;
+  const { state } = had;
+  if (INVENTORY_SECTIONS.has(had.section)) {
+    Object.assign(s, { quantity: state.quantity, equipped: state.equipped, attuned: state.attuned, container: state.container });
+  }
+  if (!sections.has("uses") && isRec(s.uses) && state.spent !== null) {
+    const max = Number(s.uses.max);
+    s.uses = { ...s.uses, spent: Number.isFinite(max) && s.uses.max !== "" ? Math.min(state.spent, max) : state.spent };
+  }
+  if (!options.usePrepared && item.type === "spell" && state.prepared !== null) s.prepared = state.prepared;
+  if (!sections.has("hitDice") && item.type === "class" && isRec(s.hd) && state.hdSpent !== null) s.hd = { ...s.hd, spent: state.hdSpent };
+}
+
+export function diffItems(
+  wanted: ItemSource[], snapshot: ActorSnapshot, sections: ReadonlySet<Section>, options: ImportOptions,
+): Diff {
+  const out: Diff = { create: [], update: [], remove: [], changes: [] };
+  const change = (kind: ChangeKind, section: Section, name: string) => out.changes.push({ kind, section, name });
+  const seen = new Set<string>();
+  const deleted = new Set(snapshot.importedLines);
+
+  for (const item of wanted) {
+    const mark = markOf(item);
+    const instanceId = String(mark.instanceId);
+    const section = mark.section as Section;
+    seen.add(instanceId);
+    const had = snapshot.items.get(instanceId);
+    if (!had) {
+      if (INVENTORY_SECTIONS.has(section) && deleted.has(instanceId) && !options.restoreDeleted) {
+        change("skipDeleted", section, item.name);
+        continue;
+      }
+      out.create.push(item);
+      change("create", section, item.name);
+      continue;
+    }
+    keepPlay(item, had, sections, options);
+    // Sin cambios en Roll2Go no se toca, aunque se haya editado en FoundryVTT
+    if (had.sent === mark.sent) continue;
+    if (had.edited && options.keepEdited && !STRUCTURE.has(item.type)) {
+      change("keepEdited", section, item.name);
+      continue;
+    }
+    out.update.push(item);
+    change("update", section, item.name);
+  }
+
+  for (const had of snapshot.items.values()) {
+    if (seen.has(had.instanceId) || !sections.has(had.section)) continue;
+    if (INVENTORY_SECTIONS.has(had.section) && !options.removeMissing) {
+      change("keepMissing", had.section, had.name);
+      continue;
+    }
+    out.remove.push(had.id);
+    change("remove", had.section, had.name);
+  }
+  return out;
+}

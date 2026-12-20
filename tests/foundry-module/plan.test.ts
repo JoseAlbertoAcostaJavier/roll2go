@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_ID } from "@/foundry-module/src/convert/context";
 import { matchAll } from "@/foundry-module/src/match/match";
-import { buildPlan, type ActorState, type ImportPlan } from "@/foundry-module/src/plan";
+import { buildPlan, DEFAULT_OPTIONS, type ImportPlan } from "@/foundry-module/src/plan";
+import { snapshotOf } from "@/foundry-module/src/snapshot";
 import { SECTIONS, type ItemSource, type Rec, type Section } from "@/foundry-module/src/types";
 import type { ExportEntry, FoundryExport } from "@/lib/shared/foundryExport";
 import { B, build, wizard } from "../dnd2024/export/sample";
 import { library } from "./library";
 
-const EMPTY: ActorState = { hasRoll2GoItems: false, hasClass: false };
+const EMPTY = snapshotOf({ flags: {}, system: {}, items: [] });
 const ids = () => {
   let n = 0;
   return () => `n${String(++n).padStart(15, "0")}`;
 };
 const planOf = async (data: FoundryExport, sections: readonly Section[] = SECTIONS, actor = EMPTY) =>
-  buildPlan({ data, matched: await matchAll(data, library), sections: new Set(sections), options: { spanish: true, compendiumIcons: true }, actor, makeId: ids() });
+  buildPlan({ data, matched: await matchAll(data, library), sections: new Set(sections), options: DEFAULT_OPTIONS, actor, makeId: ids() });
 const plan = async (data: FoundryExport, sections?: readonly Section[]): Promise<ImportPlan> => {
   const p = await planOf(data, sections);
   if ("blocked" in p) throw new Error("bloqueado");
@@ -192,8 +193,7 @@ describe("buildPlan", () => {
     expect(line("Fey-Touched")).toMatchObject({ status: "complete" });
   });
   it("no se importa encima de otro personaje", async () => {
-    expect(await planOf(build(), SECTIONS, { ...EMPTY, hasClass: true })).toEqual({ blocked: "hasClass" });
-    expect(await planOf(build(), SECTIONS, { hasClass: true, hasRoll2GoItems: true })).toEqual({ blocked: "alreadyImported" });
+    expect(await planOf(build(), SECTIONS, { ...EMPTY, handMadeClass: ["wizard"] })).toEqual({ blocked: "hasClass" });
   });
   it("efecto del jugador: un rasgo con su efecto, encendido o no", async () => {
     const data = { ...build(), customEffects: [{ instanceId: "e", name: "Bendición", mod: 2, affects: ["ac" as const, "saves" as const], active: false }] };

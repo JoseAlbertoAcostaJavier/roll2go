@@ -2,30 +2,45 @@
 import type { ExportEntry, ExportItem, FoundryExport } from "@/lib/shared/foundryExport";
 import { actorData } from "./convert/actor";
 import { classItem, classScales, identifierOf, linkSubclass, subclassItem, type ClassResult, type GrantedChild } from "./convert/classes";
-import { isRec, slug, type Ctx } from "./convert/context";
+import { isRec, MODULE_ID, slug, type Ctx } from "./convert/context";
 import { choiceItem, customEffectItem, customItem, entryItem, grantedItem, speciesSystem, counterItem } from "./convert/entries";
 import { inventoryItem } from "./convert/gear";
 import { spellItem } from "./convert/spells";
 import { normalize } from "./match/aliases";
 import { choiceId, type Granted, type Matches } from "./match/match";
+import { diffItems, keepPlay, type Change, type ImportOptions } from "./diff";
+import { fingerprint } from "./fingerprint";
+import type { ActorSnapshot } from "./snapshot";
 import type { Converted, ItemSource, Rec, Section } from "./types";
+
+export type { ImportOptions } from "./diff";
 
 export type Status = "complete" | "manual";
 /** `reasons`: claves de `lang`. En un rasgo completo, «included»: dnd5e ya lo trae dentro de otro. */
 export type ReportLine = { section: Section; name: string; status: Status; reasons: string[]; source: "compendium" | "roll2go" };
 export type ImportPlan = {
-  actorUpdate: Rec; items: ItemSource[]; report: ReportLine[]; warnings: string[];
+  actorUpdate: Rec;
+  /** Todo lo que quiere Roll2Go, con los ids de lo que ya hay. Lo que se escribe va en `create`, `update` y `remove`. */
+  items: ItemSource[];
+  create: ItemSource[]; update: ItemSource[]; remove: string[]; changes: Change[];
+  /** Daño que se conserva al no importar los PG: los actuales serán el nuevo máximo menos esto. */
+  keepDamage: number | null;
+  /** Líneas de inventario importadas alguna vez, para el actor. */
+  lines: string[];
+  report: ReportLine[]; warnings: string[];
   /** Id de la clase del nivel 1, que hay que apuntar en el actor después de crearla. */
   originalClass: string | null;
 };
-export type Blocked = { blocked: "alreadyImported" | "hasClass" };
-export type ActorState = { hasRoll2GoItems: boolean; hasClass: boolean };
+export type Blocked = { blocked: "otherCharacter" | "hasClass" };
+export const DEFAULT_OPTIONS: ImportOptions = {
+  spanish: true, compendiumIcons: true, keepEdited: true, usePrepared: true, removeMissing: false, restoreDeleted: false,
+};
 export type PlanInput = {
   data: FoundryExport;
   matched: { matches: Matches; granted: Granted[] };
   sections: ReadonlySet<Section>;
-  options: { spanish: boolean; compendiumIcons: boolean };
-  actor: ActorState;
+  options: ImportOptions;
+  actor: ActorSnapshot;
   makeId: () => string;
 };
 
@@ -82,8 +97,9 @@ function unspent(x: FoundryExport): FoundryExport {
 
 export function buildPlan(input: PlanInput): ImportPlan | Blocked {
   const { matched: { matches, granted }, sections, actor, makeId } = input;
-  if (actor.hasRoll2GoItems) return { blocked: "alreadyImported" };
-  if (actor.hasClass && ["classes", "features", "origin"].some((s) => sections.has(s as Section))) return { blocked: "hasClass" };
+  if (actor.origin && actor.origin.characterId !== input.data.character.id) return { blocked: "otherCharacter" };
+  // Dos clases iguales romperían el nivel; lo demás puesto a mano convive con lo importado
+  if (actor.handMadeClass.length && sections.has("classes")) return { blocked: "hasClass" };
   const data = sections.has("uses") ? input.data : unspent(input.data);
   const byId = new Map(data.entries.map((e) => [e.instanceId, e]));
   const giverOf = (e: ExportEntry) => (e.from?.instanceId ? byId.get(e.from.instanceId) : undefined);
@@ -115,7 +131,8 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
 
   // Los ids, antes de convertir: los costes, los contenedores y los avances citan a otros objetos
   const itemIds = new Map<string, string>();
-  const reserve = (instanceId: string) => void itemIds.set(instanceId, makeId());
+  // Lo que ya está en la ficha conserva su id: los accesos directos y las macros siguen funcionando
+  const reserve = (instanceId: string) => void itemIds.set(instanceId, actor.items.get(instanceId)?.id ?? makeId());
   for (const e of visible) {
     reserve(e.instanceId);
     for (const c of e.chosen ?? []) reserve(choiceId(e, c.key));
@@ -140,6 +157,8 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
   const lineOf = new Map<string, ReportLine>();
   const origins = new Map<string, string>();
   const push = (section: Section, { value, missing }: Converted<ItemSource>, fromCompendium: boolean) => {
+    const mark = isRec(value.flags?.[MODULE_ID]) ? value.flags[MODULE_ID] : {};
+    value.flags = { ...value.flags, [MODULE_ID]: { ...mark, section } };
     items.push(value);
     const line: ReportLine = {
       section, name: value.name, status: missing.length ? "manual" : "complete", reasons: missing, source: fromCompendium ? "compendium" : "roll2go",
@@ -228,11 +247,24 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     if (origin) i.flags = { ...i.flags, dnd5e: { ...(isRec(i.flags?.dnd5e) ? i.flags.dnd5e : {}), advancementOrigin: origin, advancementRoot: origin } };
   }
 
+  // Huella de lo que manda Roll2Go, antes de mezclar lo que manda FoundryVTT
+  for (const i of items) (i.flags![MODULE_ID] as Rec).sent = fingerprint(i);
+  const diff = diffItems(items, actor, sections, input.options);
+  for (const i of items) {
+    const had = actor.items.get(String((i.flags![MODULE_ID] as Rec).instanceId));
+    if (had && !diff.update.includes(i)) keepPlay(i, had, sections, input.options);
+  }
+  const inventory = new Set(items.filter((i) => ["gear", "weapons"].includes(String((i.flags![MODULE_ID] as Rec).section)))
+    .map((i) => String((i.flags![MODULE_ID] as Rec).instanceId)));
+  const lines = [...new Set([...actor.importedLines, ...inventory])];
+  const keepDamage = !sections.has("hp") && actor.hp.max > 0 ? Math.max(0, actor.hp.max - actor.hp.value) : null;
+
   const actorFields = actorData(data, sections);
   for (const name of actorFields.missing) report.push({ section: "abilities", name, status: "manual", reasons: ["tool"], source: "roll2go" });
   const warnings = [
     ...(sections.has("spells") && !sections.has("classes") && data.spells.some((s) => s.caster) ? ["spellsWithoutClass"] : []),
     ...(data.state.conditions.length || data.state.activeEffects.length ? ["activeState"] : []),
+    ...(actor.handMade ? ["handMade"] : []), ...(actor.pending ? ["interrupted"] : []),
   ];
-  return { actorUpdate: actorFields.value, items, report, warnings, originalClass };
+  return { actorUpdate: actorFields.value, items, ...diff, keepDamage, lines, report, warnings, originalClass };
 }

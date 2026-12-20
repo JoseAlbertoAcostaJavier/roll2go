@@ -6,7 +6,9 @@ import { MODULE_ID } from "../convert/context";
 import { foundryLibrary } from "../library";
 import { matchAll } from "../match/match";
 import { recall, remember } from "../memory";
-import { buildPlan, type Blocked, type ImportPlan, type ReportLine } from "../plan";
+import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
+import { snapshotOf, type ActorSnapshot } from "../snapshot";
+import type { Rec } from "../types";
 import { fetchCharacter, fetchPortrait } from "../read/client";
 import { linkText, parseLink, type Link } from "../read/link";
 import { parseFile } from "../read/validate";
@@ -21,7 +23,7 @@ const saveSetting = (key: string, value: unknown) => game.settings.set(MODULE_ID
 type Tab = "import" | "advanced" | "help";
 type Subtab = "main" | "options" | "sources";
 type Source = { id: string; enabled: boolean };
-type Options = { spanish: boolean; compendiumIcons: boolean };
+type Options = ImportOptions;
 type Message = { kind: "error" | "info" | "success"; text: string };
 
 const DEFAULT_PACKS = [/^dnd-players-handbook\./, /^dnd5e\.(?:classes|origins|feats|spells|equipment)24$/];
@@ -86,7 +88,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#autoRead = !!memory.link;
     this.#sections = new Set(memory.sections?.filter((s) => SECTIONS.includes(s)) ?? SECTIONS.filter((s) => s !== "image"));
     if (!game.user.can("FILES_UPLOAD")) this.#sections.delete("image");
-    this.#options = { spanish: true, compendiumIcons: true, ...setting<Partial<Options>>("options") };
+    this.#options = { ...DEFAULT_OPTIONS, ...setting<Partial<Options>>("options") };
     this.#sources = loadSources();
   }
 
@@ -98,10 +100,9 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #plan(): ImportPlan | Blocked | null {
     if (!this.#data || !this.#matched) return null;
-    const items = [...this.#actor.items];
     // Los datos del libro vienen de fuera: si algo no se puede convertir, se dice, en lugar de dejar la ventana sin pintar
     try {
-      return this.#buildPlan(this.#data, this.#matched, items);
+      return this.#buildPlan(this.#data, this.#matched);
     } catch (err) {
       console.error("Roll2Go Importer |", err);
       this.#data = null;
@@ -111,13 +112,22 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  #buildPlan(data: FoundryExport, matched: Awaited<ReturnType<typeof matchAll>>, items: FoundryItem[]): ImportPlan | Blocked {
+  /** La ficha guardada (la huella se calcula sobre lo guardado) con los PG que calcula dnd5e. */
+  #snapshot(): ActorSnapshot {
+    const source = this.#actor.toObject() as { flags?: Rec; items?: Rec[] };
+    return snapshotOf({
+      flags: source.flags ?? {}, system: this.#actor.system,
+      items: (source.items ?? []).map((i) => ({
+        id: String(i._id), type: String(i.type), name: String(i.name), flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
+        effects: Array.isArray(i.effects) ? i.effects : [],
+      })),
+    });
+  }
+
+  #buildPlan(data: FoundryExport, matched: Awaited<ReturnType<typeof matchAll>>): ImportPlan | Blocked {
     return buildPlan({
       data, matched, sections: this.#sections, options: this.#options, makeId: () => foundry.utils.randomID(),
-      actor: {
-        hasRoll2GoItems: items.some((i) => !!i.flags[MODULE_ID]),
-        hasClass: items.some((i) => ["class", "subclass", "race", "background"].includes(i.type)),
-      },
+      actor: this.#snapshot(),
     });
   }
 

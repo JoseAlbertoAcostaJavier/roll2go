@@ -2,10 +2,17 @@
 import type { Origin } from "./apply";
 import { isRec, MODULE_ID } from "./convert/context";
 import { fingerprint } from "./fingerprint";
-import type { Rec } from "./types";
+import { SECTIONS, type Rec, type Section } from "./types";
 
-export type ItemState = { spent: number | null; quantity: number; equipped: boolean; attuned: boolean; container: string | null; prepared: number | null };
-export type ImportedItem = { id: string; type: string; instanceId: string; hash: string | null; edited: boolean; state: ItemState };
+export type ItemState = {
+  spent: number | null; quantity: number; equipped: boolean; attuned: boolean; container: string | null; prepared: number | null;
+  /** Dados de golpe gastados, en las clases. */
+  hdSpent: number | null;
+};
+/** `sent`: huella de lo que envió el módulo, para saber si Roll2Go ha cambiado; `hash`: de lo que guardó FoundryVTT. */
+export type ImportedItem = {
+  id: string; type: string; name: string; instanceId: string; section: Section; sent: string | null; hash: string | null; edited: boolean; state: ItemState;
+};
 export type ActorSnapshot = {
   origin: Origin | null;
   /** Una importación anterior se cortó a medias. */
@@ -31,7 +38,21 @@ function stateOf(system: Rec): ItemState {
     spent: typeof uses.spent === "number" ? uses.spent : null, quantity: num(system.quantity) || 1, equipped: system.equipped === true,
     attuned: system.attuned === true, container: typeof system.container === "string" ? system.container : null,
     prepared: typeof system.prepared === "number" ? system.prepared : null,
+    hdSpent: isRec(system.hd) && typeof system.hd.spent === "number" ? system.hd.spent : null,
   };
+}
+
+const INVENTORY = new Set(["weapon", "equipment", "consumable", "tool", "container", "loot"]);
+
+/** La sección de un objeto: la apuntada al importarlo o, en los de la etapa 2, la que se deduce de su `instanceId`. */
+export function sectionOf(mark: Rec, type: string): Section {
+  if (SECTIONS.includes(mark.section as Section)) return mark.section as Section;
+  const id = String(mark.instanceId);
+  if (type === "class" || type === "subclass") return "classes";
+  if (type === "spell") return "spells";
+  if (/^(?:species|lineage|background):/.test(id)) return "origin";
+  if (INVENTORY.has(type)) return type === "weapon" ? "weapons" : "gear";
+  return "features";
 }
 
 export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<SnapshotItem> }): ActorSnapshot {
@@ -48,7 +69,7 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
     }
     const hash = typeof mark.hash === "string" ? mark.hash : null;
     items.set(mark.instanceId, {
-      id: i.id, type: i.type, instanceId: mark.instanceId, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
+      id: i.id, type: i.type, name: i.name, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
     });
   }
   const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};
