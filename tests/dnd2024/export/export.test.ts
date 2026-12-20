@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
+import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
+import { B, build, CLASS, ref, wizard, wizardEntries as entries } from "./sample";
+
+describe("buildFoundryExport: identidad, competencias y rasgos", () => {
+  it("identidad y versión del formato", () => {
+    const x = build();
+    expect(x).toMatchObject({ format: "roll2go-character", formatVersion: 1, system: { id: "dnd-2024" }, exportedAt: "2026-12-20T11:00:00.000Z" });
+    expect(x.character.details.backstory).toBe("<p><strong>Hola</strong></p>");
+  });
+  it("características con trasfondo y competencias", () => {
+    const x = build();
+    expect(x.abilities).toEqual({ str: 8, dex: 14, con: 13, int: 17, wis: 13, cha: 10 });
+    expect(x.proficiencies.saves).toEqual(["int", "wis"]);
+    expect(x.proficiencies.skills).toEqual({ insight: 1, perception: 1, religion: 1 });
+    expect(x.proficiencies.languages).toEqual([{ key: "language:common|xphb", name: "Común" }]);
+    expect(x.darkvision).toBe(120);
+  });
+  it("idiomas escritos a mano, sin repetir los que ya conoce", () => {
+    expect(build(wizard({ languages: "Común, Élfico; Orco" })).proficiencies.languages).toEqual([
+      { key: "language:common|xphb", name: "Común" }, { key: null, name: "Élfico" }, { key: null, name: "Orco" },
+    ]);
+  });
+  it("clase con los PG de cada nivel", () => {
+    expect(build().classes).toEqual([{ instanceId: CLASS, subclass: null, level: 2, hp: ["max", 4] }]);
+  });
+  it("rasgos con quien los da, y usos", () => {
+    const f = build().entries.find((e) => e.key === "classFeature:arcane recovery|wizard|xphb|1")!;
+    expect(f.from).toEqual({ instanceId: CLASS, level: 1 });
+    expect(f.uses).toEqual([{ key: `${B}:classFeature:arcane recovery|wizard|xphb|1`, name: "Arcane recovery", max: 1, used: 0, short: "none" }]);
+  });
+  it("el texto va en español si existe y, si no, en inglés", () => {
+    const k = refKey(ref("background:acolyte|xphb"));
+    const text = (extra: object) =>
+      build(wizard(), new Map(entries).set(k, { ...entries.get(k)!, ...extra })).entries.find((e) => e.kind === "background")!.text;
+    expect(text({ description: "English", descriptionEs: "Español" })).toBe("<p>Español</p>");
+    expect(text({ description: "English", descriptionEs: "" })).toBe("<p>English</p>");
+  });
+  it("los identificadores no cambian entre exportaciones y no se repiten", () => {
+    const ids = build().entries.map((e) => e.instanceId);
+    expect(build().entries.map((e) => e.instanceId)).toEqual(ids);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  it("la misma dote dos veces en el nivel 1 lleva dos identificadores", () => {
+    const feat = { ref: ref("feat:magic initiate; cleric|xphb"), name: "Iniciado" };
+    const s = wizard();
+    s.levels[0].choices.push({ type: "feat", source: "species", value: [feat] });
+    const feats = build(s).entries.filter((e) => e.key === feat.ref.key).map((e) => e.instanceId);
+    expect(feats).toEqual([`${refKey(feat.ref)}@feat:1`, `${refKey(feat.ref)}@feat:1#2`]);
+  });
+  it("un objeto que fija la Fuerza no cambia la característica, pero sí lo esperado", () => {
+    const key = "item:gauntlets of ogre power|xdmg";
+    const cat = new Map(entries).set(refKey(ref(key)), {
+      ...entries.get(refKey(ref("item:greataxe|xphb")))!, ref: ref(key), name: "Gauntlets",
+      data: { type: "", weight: 0, value: 0, attunement: true, bonuses: { setScores: { str: 19 } } },
+    });
+    const s = wizard();
+    s.inventory.items.push({ id: "g", ref: ref(key), name: "Guanteletes", quantity: 1, equipped: true, attuned: true, notes: "" });
+    const x = build(s, cat);
+    expect(x.abilities.str).toBe(8);
+    expect(x.expected.abilities.str).toBe(19);
+  });
+  it("un efecto encendido no se exporta", () => {
+    const custom = { ...customOf(wizard()), effects: [{ id: "e", name: "Bendición", mod: 5, affects: ["ac" as const], active: true }] };
+    expect(build(wizard({ custom })).expected.ac).toBe(12);
+  });
+  it("una entrada borrada del catálogo conserva su nombre", () => {
+    const cat = new Map(entries);
+    cat.delete(refKey(ref("species:elf|xphb")));
+    const e = build(wizard(), cat).entries.find((x) => x.kind === "species")!;
+    expect(e).toMatchObject({ name: "Elfo", data: null });
+    expect(e.text).toBeUndefined();
+  });
+});

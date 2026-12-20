@@ -1,0 +1,126 @@
+// Contenido exportado a FoundryVTT. Sin dependencias en ejecución: lo comparten la web y el módulo de Foundry.
+import type { Ability, EntryKind } from "@/lib/rules/types";
+
+export const FOUNDRY_FORMAT = "roll2go-character";
+export const FOUNDRY_FORMAT_VERSION = 1;
+
+export type ExportBook = { id: string; key: string; name: string; license: "own" | "srd" | "official"; attribution: string };
+
+/** Contador de usos. Una especie puede tener varios. `short`: lo que vuelve con un descanso corto. */
+export type ExportUse = { key: string; name: string; max: number; used: number; short: "all" | "none" | number };
+
+/** Datos de una entrada del catálogo. Si ya no existe, `data` es null y no hay texto. */
+export type ExportCatalog = {
+  kind: EntryKind; key: string; bookId: string; identifier: string;
+  name: string; nameEs: string | null; srd: boolean;
+  /** HTML seguro, en español si existe. */
+  text?: string;
+  data: unknown;
+  /** Datos de Foundry en la forma abreviada de 5etools. */
+  foundry?: unknown;
+};
+
+export type ExportEntry = ExportCatalog & {
+  /** Estable entre exportaciones del mismo personaje. */
+  instanceId: string;
+  /** Quién lo concede y a qué nivel (de clase en los rasgos; de personaje en dotes y opciones). */
+  from?: { instanceId: string | null; level: number };
+  uses?: ExportUse[];
+  /** Opciones elegidas del rasgo («Taumaturgo»…). */
+  chosen?: string[];
+};
+
+export type ExportClass = {
+  instanceId: string; subclass: string | null; level: number;
+  /** PG de cada nivel de esta clase, sin Constitución. */
+  hp: ("max" | number)[];
+};
+
+export type ExportSpell = ExportCatalog & {
+  instanceId: string;
+  /** `instanceId` de la clase o subclase lanzadora; null si viene de especie, dote o rasgo. */
+  caster: string | null;
+  origin: string;
+  ability: Ability | null;
+  /** `spell` y `pact` gastan espacios; `atwill`, nada; `innate`, solo sus usos. */
+  method: "spell" | "pact" | "innate" | "atwill";
+  prepared: "always" | "prepared" | "unprepared";
+  /** Lanzamientos sin espacio por descanso largo. */
+  uses?: { max: number; used: number };
+};
+
+export type ExportItem = {
+  /** Id de la línea del inventario. */
+  instanceId: string;
+  /** null en los objetos personalizados. */
+  entry: ExportCatalog | null;
+  name: string; quantity: number; equipped: boolean; attuned: boolean;
+  container: string | null; used: number; notes: string;
+  /** Solo en los personalizados. */
+  weight?: number;
+};
+
+export type ExportCustom =
+  | { instanceId: string; kind: "attack"; name: string; range: string; hit: string; damage: string; notes: string }
+  | { instanceId: string; kind: "action"; group: "action" | "bonus" | "reaction" | "other"; name: string; details: string }
+  | { instanceId: string; kind: "feature"; section: "clase" | "especie" | "dotes" | "otros"; name: string; source: string; text: string };
+
+export type FoundryExport = {
+  format: typeof FOUNDRY_FORMAT;
+  formatVersion: typeof FOUNDRY_FORMAT_VERSION;
+  exportedAt: string;
+  system: { id: "dnd-2024" };
+  character: {
+    id: string; name: string; updatedAt: string; url: string; hasPortrait: boolean;
+    details: {
+      pronouns: string[]; alignment: string; size: "S" | "M" | "L" | null;
+      age: string; gender: string; eyes: string; hair: string; skin: string; height: string; weight: string; faith: string;
+      appearance: string; personality: string; ideals: string; bonds: string; flaws: string;
+      organizations: string; allies: string; enemies: string; notes: string;
+      /** HTML seguro. */
+      backstory: string;
+      extraNotes: { title: string; text: string }[];
+    };
+  };
+  books: ExportBook[];
+  /** Sin objetos mágicos ni efectos encendidos: los aplica Foundry. */
+  abilities: Record<Ability, number>;
+  proficiencies: {
+    saves: Ability[];
+    /** 0,5 = media competencia; 2 = pericia. Solo las que no son 0. */
+    skills: Record<string, 0.5 | 1 | 2>;
+    armor: string[]; weapons: string[]; tools: string[];
+    /** `key` es null en los escritos a mano. */
+    languages: { key: string | null; name: string }[];
+    /** Claves de las armas con maestría. */
+    masteries: string[];
+  };
+  /** Sin las de objetos y efectos. `type` null: elección sin hacer. */
+  defenses: { kind: "resist" | "immune" | "vulnerable" | "conditionImmune"; type: string | null }[];
+  darkvision: number;
+  speed: number;
+  classes: ExportClass[];
+  entries: ExportEntry[];
+  spells: ExportSpell[];
+  inventory: ExportItem[];
+  coins: { cp: number; sp: number; ep: number; gp: number; pp: number };
+  otherPossessions: string;
+  custom: ExportCustom[];
+  state: {
+    xp: number;
+    hp: { current: number; temp: number };
+    /** Como `sheet.slotsUsed`: nivel del espacio o `pact`. */
+    slotsUsed: Record<string, number>;
+    /** Por `instanceId` de la clase. */
+    hitDiceUsed: Record<string, number>;
+    exhaustion: number; inspiration: boolean; conditions: string[];
+  };
+  /** Con los objetos equipados y sin efectos encendidos. */
+  expected: {
+    level: number; hpMax: number; ac: number; initiative: number; speed: number;
+    abilities: Record<Ability, number>; saves: Record<Ability, number>; skills: Record<string, number>;
+    /** Por `instanceId` de la clase o subclase lanzadora. */
+    spellDc: Record<string, number>;
+    slots: { levels: Record<string, number>; pact: { count: number; level: number } | null };
+  };
+};

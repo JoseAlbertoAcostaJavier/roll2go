@@ -1,0 +1,119 @@
+// Contenido de un personaje de D&D 2024 para importarlo en FoundryVTT. No recalcula reglas: todo sale de `derive`, sin
+// los efectos que dependen del momento. Función pura, sin acceso a datos ni a Next.
+import type { CatalogEntry } from "@/lib/rules/catalog/types";
+import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
+import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
+import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
+import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
+import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
+import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
+import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
+import { normalizeName } from "@/lib/rules/schemas";
+import { ABILITIES, type Ability, type SpeciesData } from "@/lib/rules/types";
+import { FOUNDRY_FORMAT, FOUNDRY_FORMAT_VERSION, type ExportBook, type ExportClass, type FoundryExport } from "@/lib/shared/foundryExport";
+import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
+import { exportEntries } from "./entries";
+import { instanceId } from "./ids";
+
+export type ExportInput = {
+  character: { id: string; name: string; pronouns: string[]; backstory: string; updatedAt: Date; hasPortrait: boolean; url: string };
+  sheet: Dnd2024SheetV2;
+  /** Las entradas de la hoja y las de sus conjuros. */
+  entries: Map<string, CatalogEntry>;
+  books: ExportBook[];
+  now: Date;
+};
+
+/**
+ * La hoja sin efectos encendidos (Furia, Escudo, los del jugador). Con `items: false`, además sin nada equipado ni
+ * sintonizado: en FoundryVTT los objetos aplican sus propios efectos y, si fueran sumados, contarían dos veces.
+ */
+export function neutralSheet(sheet: Dnd2024SheetV2, opts: { items: boolean }): Dnd2024SheetV2 {
+  const custom = customOf(sheet);
+  return {
+    ...sheet,
+    custom: { ...custom, activeEffects: [], effects: (custom.effects ?? []).map((e) => ({ ...e, active: false })) },
+    inventory: opts.items ? sheet.inventory : {
+      ...sheet.inventory, items: sheet.inventory.items.map((i) => ({ ...i, equipped: false, attuned: false })),
+    },
+  };
+}
+
+const scores = (d: Derived) => Object.fromEntries(ABILITIES.map((a) => [a, d.abilities[a].score])) as Record<Ability, number>;
+
+// Los fijos de las clases, los elegidos y, al final, los del texto antiguo
+function exportLanguages(sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>): FoundryExport["proficiencies"]["languages"] {
+  const levels = Object.fromEntries(summarizeClasses(sheet.levels).map((c) => [bareName(c.class.ref.key), c.level]));
+  const all = [
+    ...fixedLanguages(levels).map((key) => ({ key, name: FIXED_LANGUAGE_NAMES_ES[languageName(key)] ?? bareName(key) })),
+    ...chosenLanguageRefs(sheet).map((r) => {
+      const e = entries.get(refKey(r));
+      return { key: r.key, name: e ? (e.nameEs ?? e.name) : bareName(r.key) };
+    }),
+    ...sheet.languages.split(/[,;\n]/).map((l) => l.trim()).filter(Boolean).map((name) => ({ key: null, name })),
+  ];
+  const seen = new Set<string>();
+  return all.filter(({ name }) => !seen.has(normalizeName(name)) && seen.add(normalizeName(name)));
+}
+
+const exportClasses = (sheet: Dnd2024SheetV2): ExportClass[] => summarizeClasses(sheet.levels).map((c) => ({
+  instanceId: instanceId(c.class.ref, "class"),
+  subclass: c.subclass ? instanceId(c.subclass.ref, "subclass") : null,
+  level: c.level,
+  hp: sheet.levels.filter((l) => refKey(l.class.ref) === refKey(c.class.ref)).map((l) => (l.hp.method === "max" ? "max" : l.hp.value)),
+}));
+
+export function buildFoundryExport({ character, sheet, entries, books, now }: ExportInput): FoundryExport {
+  const own = derive(neutralSheet(sheet, { items: false }), entries);
+  const d = derive(neutralSheet(sheet, { items: true }), entries);
+  const custom = customOf(sheet);
+  const speciesSizes = (entries.get(refKey(sheet.species.ref))?.data as SpeciesData | undefined)?.size ?? [];
+
+  return {
+    format: FOUNDRY_FORMAT,
+    formatVersion: FOUNDRY_FORMAT_VERSION,
+    exportedAt: now.toISOString(),
+    system: { id: "dnd-2024" },
+    character: {
+      id: character.id, name: character.name, updatedAt: character.updatedAt.toISOString(), url: character.url,
+      hasPortrait: character.hasPortrait,
+      details: {
+        pronouns: character.pronouns, alignment: sheet.alignment,
+        size: sheet.speciesChoices.size ?? (speciesSizes.length === 1 ? speciesSizes[0] : null),
+        age: sheet.age, gender: sheet.gender ?? "", eyes: sheet.eyes ?? "", hair: sheet.hair ?? "", skin: sheet.skin ?? "",
+        height: sheet.height ?? "", weight: sheet.weight ?? "", faith: sheet.faith ?? "", appearance: sheet.appearance,
+        personality: sheet.personality ?? "", ideals: sheet.ideals ?? "", bonds: sheet.bonds ?? "", flaws: sheet.flaws ?? "",
+        organizations: sheet.organizations ?? "", allies: sheet.allies ?? "", enemies: sheet.enemies ?? "", notes: sheet.notes,
+        backstory: bbcodeToHtml(character.backstory),
+        extraNotes: custom.notes.map(({ title, text }) => ({ title, text })),
+      },
+    },
+    books,
+    abilities: scores(own),
+    proficiencies: {
+      saves: own.saves.filter((s) => s.proficient).map((s) => s.ability),
+      skills: Object.fromEntries(own.skills.flatMap((s) => {
+        const level = s.proficiency || (s.half ? 0.5 : 0);
+        return level ? [[s.id, level]] : [];
+      })) as FoundryExport["proficiencies"]["skills"],
+      armor: own.armor, weapons: own.weapons, tools: own.tools,
+      languages: exportLanguages(sheet, entries),
+      masteries: currentMasteries(sheet).map((r) => r.key),
+    },
+    defenses: own.defenses.map(({ kind, type }) => ({ kind, type })),
+    darkvision: own.darkvision,
+    speed: own.speed,
+    classes: exportClasses(sheet),
+    entries: exportEntries(sheet, d, entries),
+    spells: [],
+    inventory: [],
+    coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    otherPossessions: "",
+    custom: [],
+    state: { xp: 0, hp: { current: 0, temp: 0 }, slotsUsed: {}, hitDiceUsed: {}, exhaustion: 0, inspiration: false, conditions: [] },
+    expected: {
+      level: d.level, hpMax: 0, ac: d.ac, initiative: 0, speed: 0, abilities: scores(d),
+      saves: {} as Record<Ability, number>, skills: {}, spellDc: {}, slots: { levels: {}, pact: null },
+    },
+  };
+}
