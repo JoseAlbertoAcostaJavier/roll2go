@@ -33,6 +33,8 @@ const CharacterSchema = new Schema(
     backstory: { type: String, default: "", maxlength: 100000 }, // BBCode
     // Clave del enlace para importar en FoundryVTT: quien la tiene puede leer la ficha. Solo la ve el dueño
     exportKey: { type: String, select: false },
+    // Huella (SHA-256) de la clave para actualizar la ficha desde FoundryVTT. La clave solo la ve el dueño al crearla
+    updateKeyHash: { type: String, select: false },
     // La hoja del personaje: cada sistema tiene campos distintos, así que es flexible
     sheet: { type: Schema.Types.Mixed, default: {} },
   },
