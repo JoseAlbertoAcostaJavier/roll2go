@@ -25,12 +25,12 @@ const MAX_REQUESTS = 120;
 const WINDOW_SECONDS = 60 * 60;
 
 /**
- * Atiende `{ characterId, key }`. El límite por personaje se cuenta después de aceptar la clave: si contara los intentos
+ * Atiende `{ characterId, key, … }`: `load` recibe también el cuerpo entero. El límite por personaje se cuenta después de aceptar la clave: si contara los intentos
  * fallidos, cualquiera podría bloquear la importación de otro.
  */
 export async function answerWithKey<T extends object>(
   req: NextRequest,
-  load: (characterId: unknown, key: unknown) => Promise<Result<T>>,
+  load: (characterId: unknown, key: unknown, body: Record<string, unknown>) => Promise<Result<T>>,
   respond: (result: T) => Response,
 ): Promise<Response> {
   try {
@@ -40,7 +40,7 @@ export async function answerWithKey<T extends object>(
     const body = await readJsonObject(req).catch(() => null);
     if (!body) return withCors(NextResponse.json({ error: "Petición no válida." }, { status: 400 }));
 
-    const result = await load(body.characterId, body.key);
+    const result = await load(body.characterId, body.key, body);
     if (!result.ok) return withCors(failureResponse(result));
 
     const byCharacter = await rateLimit("foundry_character", String(body.characterId), MAX_REQUESTS, WINDOW_SECONDS);
