@@ -1,0 +1,61 @@
+// Foto de la ficha de FoundryVTT antes de reimportar: qué puso el módulo, si se ha tocado y cómo va la partida. Pura.
+import type { Origin } from "./apply";
+import { isRec, MODULE_ID } from "./convert/context";
+import { fingerprint } from "./fingerprint";
+import type { Rec } from "./types";
+
+export type ItemState = { spent: number | null; quantity: number; equipped: boolean; attuned: boolean; container: string | null; prepared: number | null };
+export type ImportedItem = { id: string; type: string; instanceId: string; hash: string | null; edited: boolean; state: ItemState };
+export type ActorSnapshot = {
+  origin: Origin | null;
+  /** Una importación anterior se cortó a medias. */
+  pending: boolean;
+  /** Lo que puso el módulo, por `instanceId`. */
+  items: Map<string, ImportedItem>;
+  /** Identificadores de las clases que no puso el módulo. */
+  handMadeClass: string[];
+  /** Hay objetos que no puso el módulo. */
+  handMade: boolean;
+  /** Líneas de inventario importadas alguna vez: lo borrado en FoundryVTT no vuelve. */
+  importedLines: string[];
+  hp: { value: number; max: number; temp: number };
+};
+type SnapshotItem = { id: string; type: string; name: string; flags: Rec; system: Rec; effects?: unknown[] };
+
+const num = (v: unknown) => (typeof v === "number" ? v : 0);
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+function stateOf(system: Rec): ItemState {
+  const uses = isRec(system.uses) ? system.uses : {};
+  return {
+    spent: typeof uses.spent === "number" ? uses.spent : null, quantity: num(system.quantity) || 1, equipped: system.equipped === true,
+    attuned: system.attuned === true, container: typeof system.container === "string" ? system.container : null,
+    prepared: typeof system.prepared === "number" ? system.prepared : null,
+  };
+}
+
+export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<SnapshotItem> }): ActorSnapshot {
+  const flags = isRec(actor.flags[MODULE_ID]) ? actor.flags[MODULE_ID] : {};
+  const items = new Map<string, ImportedItem>();
+  const handMadeClass: string[] = [];
+  let handMade = false;
+  for (const i of actor.items) {
+    const mark = isRec(i.flags[MODULE_ID]) ? i.flags[MODULE_ID] : null;
+    if (!mark || typeof mark.instanceId !== "string") {
+      handMade = true;
+      if (i.type === "class") handMadeClass.push(String(i.system.identifier ?? ""));
+      continue;
+    }
+    const hash = typeof mark.hash === "string" ? mark.hash : null;
+    items.set(mark.instanceId, {
+      id: i.id, type: i.type, instanceId: mark.instanceId, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
+    });
+  }
+  const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};
+  return {
+    origin: typeof flags.characterId === "string"
+      ? { characterId: flags.characterId, url: String(flags.url ?? ""), updatedAt: String(flags.updatedAt ?? "") } : null,
+    pending: flags.pending === true, items, handMadeClass, handMade, importedLines: strings(flags.lines),
+    hp: { value: num(hp.value), max: num(hp.max), temp: num(hp.temp) },
+  };
+}
