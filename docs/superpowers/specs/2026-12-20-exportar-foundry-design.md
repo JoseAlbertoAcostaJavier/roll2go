@@ -400,12 +400,28 @@ foundry-module/                          el módulo, con su package.json
 ## 9. Etapas
 
 1. **Exportar desde Roll2Go.** Contenido exportado, enlace, archivo, diálogo y pruebas. Se puede comprobar sin Foundry.
+   **Hecha el 2026-12-20.** El contrato vigente es `lib/shared/foundryExport.ts`.
 2. **Primera importación.** Módulo, icono, ventana, casillas, fuentes, emparejado, creación, informe y comprobación.
 3. **Reimportar.** Enlace, casillas y opciones recordados, plan con cambios, conservación de la mesa y restauración.
 4. **Actualizar Roll2Go.** Clave de actualización, comparación, ruta de escritura y pestaña. Va la última porque necesita las
    marcas de la etapa 3 para saber qué objeto es cada uno.
 
 Cada etapa se entrega funcionando.
+
+### Pendiente del contenido exportado, para el plan de la etapa 2
+
+Salió en la revisión de la etapa 1. Conviene decidirlo antes de que el módulo fije el formato:
+
+- Máximo y tipo de las cargas de los objetos: hoy solo viaja lo gastado.
+- La velocidad incluye los rasgos de clase (Bárbaro, Monje): comprobar que dnd5e no los suma otra vez.
+- Enlazar invocaciones, maniobras, metamagia y dotes con la clase o el trasfondo que las da.
+- Las maestrías y los idiomas van sin el libro: dos libros pueden compartir clave.
+- Documentar qué campos son texto plano y cuáles HTML; el módulo debe escapar los primeros.
+- El legado sustituye la velocidad y las defensas de la especie, y dnd5e solo admite una especie.
+- `method: "special"`: el módulo no debe ofrecer esos conjuros como gratuitos.
+
+Límites del motor de la ficha, que la exportación hereda: las competencias del Protector (Orden divina) y la salvación de
+Resiliente no se calculan, y una dote repetida usa en todos sus conjuros la última característica elegida.
 
 ## 10. Pruebas
 
