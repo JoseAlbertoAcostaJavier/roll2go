@@ -402,6 +402,8 @@ foundry-module/                          el módulo, con su package.json
 1. **Exportar desde Roll2Go.** Contenido exportado, enlace, archivo, diálogo y pruebas. Se puede comprobar sin Foundry.
    **Hecha el 2026-12-20.** El contrato vigente es `lib/shared/foundryExport.ts`.
 2. **Primera importación.** Módulo, icono, ventana, casillas, fuentes, emparejado, creación, informe y comprobación.
+   **Hecha el 2026-12-20.** Probada en FoundryVTT 14.371 con dnd5e 6.1.2: instalación desde `/foundry/module.json`, 2054
+   objetos de 48 subclases válidos en modo estricto e importación de un personaje real sin diferencias.
 3. **Reimportar.** Enlace, casillas y opciones recordados, plan con cambios, conservación de la mesa y restauración.
 4. **Actualizar Roll2Go.** Clave de actualización, comparación, ruta de escritura y pestaña. Va la última porque necesita las
    marcas de la etapa 3 para saber qué objeto es cada uno.
@@ -463,6 +465,10 @@ validación rechaza archivos corruptos, enormes o de otra versión.
 
 - **La conversión de los datos abreviados de 5etools** es la parte más incierta: puede dejar más rasgos «a mano»
   de los previstos. Se mide al empezar la etapa 2 con todo el catálogo `XPHB`, antes de pulir la interfaz.
+  **Medido el 2026-12-20** con 48 subclases a nivel 20: de unos 1000 rasgos con mecánica, unos 45 quedan a mano (4 %, lejos
+  del 25 % que obligaba a parar). Los demás «a mano» son rasgos que en Roll2Go solo tienen texto. La comparación con dnd5e
+  mostró que la ficha de Roll2Go no aplica algunos rasgos de clase (Roving, Disciplined Survivor, Aura of Protection,
+  Draconic Resilience); en esos casos FoundryVTT da el valor correcto.
 - **Texto protegido:** lo exportado incluye descripciones oficiales que no son SRD. El usuario lo ha decidido conociendo el
   riesgo; conviene consultarlo con el tutor antes de abrir la web al público.
 - **Enlace compartido sin querer:** da la ficha actual a quien lo tenga hasta que se anule. El diálogo lo avisa.
