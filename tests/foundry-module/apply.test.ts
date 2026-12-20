@@ -52,7 +52,7 @@ function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restor
         return;
       }
       const mark = data[`flags.${MODULE_ID}.pending`];
-      step(mark === true ? "pending" : mark === false ? "done" : "system.attributes.hp.value" in data ? "hp" : "img" in data && Object.keys(data).length === 1 ? "portrait" : "actor");
+      step(mark === true ? "pending" : mark === false ? "done" : "system.attributes.hp.value" in data || Object.keys(data).some((k) => k.startsWith("system.spells.")) ? "hp" : "img" in data && Object.keys(data).length === 1 ? "portrait" : "actor");
       for (const [k, v] of Object.entries(data)) {
         if (k === "name") actor.name = v as string;
         else if (k === "img") actor.img = v as string;
@@ -61,6 +61,7 @@ function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restor
           if (key) flags[MODULE_ID] = { ...(flags[MODULE_ID] as Rec), [key]: v };
           else flags[MODULE_ID] = { ...(flags[MODULE_ID] as Rec), ...(v as Rec) };
         } else if (k === "system.attributes.hp.value") ((system.attributes as Rec).hp as Rec).value = v;
+        else if (/^system\.spells\.\w+\.value$/.test(k)) ((system.spells as Rec)[k.split(".")[2]] as Rec).value = v;
       }
     },
     createEmbeddedDocuments: async (_: string, data: Rec[]) => {
@@ -97,7 +98,7 @@ function plan(extra: Partial<ImportPlan> = {}): ImportPlan {
   const update = [feat("old", "Viejo", { system: { description: { value: "después" } } })];
   return {
     actorUpdate: { name: "Elara", "system.details.biography.value": "<p>hola</p><script>x</script>" },
-    items: [...create, ...update], create, update, remove: ["gone"], changes: [], keepDamage: null, lines: ["l1"], report: [], warnings: [],
+    items: [...create, ...update], create, update, remove: ["gone"], changes: [], keepDamage: null, keepSlotsUsed: null, lines: ["l1"], report: [], warnings: [],
     originalClass: "c", ...extra,
   };
 }
@@ -134,6 +135,13 @@ describe("applyPlan", () => {
     await applyPlan(actor, plan({ keepDamage: 3 }), origin, null);
     expect(steps).toContain("hp");
     expect(((system.attributes as Rec).hp as Rec).value).toBe(7);
+  });
+
+  it("los espacios gastados se conservan sobre los nuevos máximos", async () => {
+    const { actor, system } = fakeActor("2b");
+    system.spells = { spell1: { value: 0, max: 3 }, spell2: { value: 0, max: 1 } };
+    await applyPlan(actor, plan({ keepSlotsUsed: { spell1: 2, spell2: 0 } }), origin, null);
+    expect(system.spells).toEqual({ spell1: { value: 1, max: 3 }, spell2: { value: 1, max: 1 } });
   });
 
   it.each<Step>(["updateItems", "create", "remove", "actor", "hashes"])("si falla «%s», todo queda como estaba", async (at) => {

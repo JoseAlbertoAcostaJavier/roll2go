@@ -25,6 +25,8 @@ export type ImportPlan = {
   create: ItemSource[]; update: ItemSource[]; remove: string[]; changes: Change[];
   /** Daño que se conserva al no importar los PG: los actuales serán el nuevo máximo menos esto. */
   keepDamage: number | null;
+  /** Espacios gastados que se conservan al no importarlos: lo que queda será el nuevo máximo menos esto. */
+  keepSlotsUsed: Record<string, number> | null;
   /** Líneas de inventario importadas alguna vez, para el actor. */
   lines: string[];
   report: ReportLine[]; warnings: string[];
@@ -258,6 +260,9 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     .map((i) => String((i.flags![MODULE_ID] as Rec).instanceId)));
   const lines = [...new Set([...actor.importedLines, ...inventory])];
   const keepDamage = !sections.has("hp") && actor.hp.max > 0 ? Math.max(0, actor.hp.max - actor.hp.value) : null;
+  // dnd5e guarda los que quedan; al subir de nivel hay que conservar los gastados
+  const slotsUsed = Object.entries(actor.slots).filter(([, s]) => s.max > 0).map(([k, s]) => [k, Math.max(0, s.max - s.value)] as const);
+  const keepSlotsUsed = !sections.has("slots") && slotsUsed.length ? Object.fromEntries(slotsUsed) : null;
 
   const actorFields = actorData(data, sections);
   for (const name of actorFields.missing) report.push({ section: "abilities", name, status: "manual", reasons: ["tool"], source: "roll2go" });
@@ -266,5 +271,5 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     ...(data.state.conditions.length || data.state.activeEffects.length ? ["activeState"] : []),
     ...(actor.handMade ? ["handMade"] : []), ...(actor.pending ? ["interrupted"] : []),
   ];
-  return { actorUpdate: actorFields.value, items, ...diff, keepDamage, lines, report, warnings, originalClass };
+  return { actorUpdate: actorFields.value, items, ...diff, keepDamage, keepSlotsUsed, lines, report, warnings, originalClass };
 }

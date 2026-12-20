@@ -25,7 +25,7 @@ async function planFor(data: FoundryExport, actor: ActorSnapshot = EMPTY, sectio
 
 type Item = { id: string; type: string; name: string; flags: Rec; system: Rec; effects?: unknown[] };
 /** La ficha como queda tras aplicar el plan: Foundry guarda lo enviado y el módulo apunta su huella. */
-function applied(p: ImportPlan, before: Item[] = [], hp = { value: 0, max: 0, temp: 0 }, flags: Rec = {}): Item[] & { actor: Parameters<typeof snapshotOf>[0] } {
+function applied(p: ImportPlan, before: Item[] = [], hp = { value: 0, max: 0, temp: 0 }, flags: Rec = {}, spells: Rec = {}): Item[] & { actor: Parameters<typeof snapshotOf>[0] } {
   const removed = new Set(p.remove);
   const byId = new Map(before.filter((i) => !removed.has(i.id)).map((i) => [i.id, i]));
   for (const s of [...p.create, ...p.update]) {
@@ -36,7 +36,7 @@ function applied(p: ImportPlan, before: Item[] = [], hp = { value: 0, max: 0, te
   const items = [...byId.values()] as Item[] & { actor: Parameters<typeof snapshotOf>[0] };
   items.actor = {
     flags: { [MODULE_ID]: { characterId: "c1", url: "http://r/c", updatedAt: "x", lines: p.lines, ...flags } },
-    system: { attributes: { hp } }, items,
+    system: { attributes: { hp }, spells }, items,
   };
   return items;
 }
@@ -153,6 +153,13 @@ describe("reimportar", () => {
     const sheet = applied(await planFor(data()), [], { value: 30, max: 42, temp: 5 });
     expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN)).keepDamage).toBe(12);
     expect((await planFor(data(), snapshotOf(sheet.actor), ALL)).keepDamage).toBeNull();
+  });
+
+  it("sin «Espacios gastados» se conservan los gastados, no los que quedan", async () => {
+    const spells = { spell1: { value: 0, max: 2 }, spell2: { value: 1, max: 1 }, pact: { value: 0, max: 0 } };
+    const sheet = applied(await planFor(data()), [], undefined, {}, spells);
+    expect((await planFor(data(), snapshotOf(sheet.actor), AGAIN)).keepSlotsUsed).toEqual({ spell1: 2, spell2: 0 });
+    expect((await planFor(data(), snapshotOf(sheet.actor), ALL)).keepSlotsUsed).toBeNull();
   });
 
   it("conjuros preparados: de Roll2Go por defecto, o los de Foundry con la opción", async () => {

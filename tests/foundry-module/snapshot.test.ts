@@ -60,7 +60,7 @@ describe("snapshotOf", () => {
   });
   it("una ficha vacía", () => {
     expect(snapshotOf({ flags: {}, system: {}, items: [] })).toEqual({
-      origin: null, pending: false, items: new Map(), handMadeClass: [], handMade: false, importedLines: [], hp: { value: 0, max: 0, temp: 0 },
+      origin: null, pending: false, items: new Map(), handMadeClass: [], handMade: false, importedLines: [], hp: { value: 0, max: 0, temp: 0 }, slots: {},
     });
   });
 });

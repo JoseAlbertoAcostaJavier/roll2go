@@ -79,10 +79,18 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
       ...(plan.originalClass ? { "system.details.originalClass": plan.originalClass } : {}),
       [FLAG]: { ...origin, lines: plan.lines },
     });
+    // Lo gastado en la mesa, sobre los máximos que ya ha calculado dnd5e con las clases nuevas
+    const kept: Rec = {};
     if (plan.keepDamage !== null) {
       const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};
-      await actor.update({ "system.attributes.hp.value": Math.max(0, Number(hp.max ?? 0) - plan.keepDamage) });
+      kept["system.attributes.hp.value"] = Math.max(0, Number(hp.max ?? 0) - plan.keepDamage);
     }
+    const spells = isRec(actor.system.spells) ? actor.system.spells : {};
+    for (const [key, used] of Object.entries(plan.keepSlotsUsed ?? {})) {
+      const slot = spells[key];
+      if (isRec(slot)) kept[`system.spells.${key}.value`] = Math.max(0, Number(slot.max ?? 0) - used);
+    }
+    if (Object.keys(kept).length) await actor.update(kept);
     // Huella de lo que guardó FoundryVTT, con sus valores por defecto: así se sabrá si alguien lo edita
     const written = [...plan.update, ...plan.create].map((i) => String(i._id)).flatMap((id) => {
       const saved = actor.items.get(id)?.toObject() as { name: string; system: Rec; effects?: unknown[] } | undefined;

@@ -26,6 +26,8 @@ export type ActorSnapshot = {
   /** Líneas de inventario importadas alguna vez: lo borrado en FoundryVTT no vuelve. */
   importedLines: string[];
   hp: { value: number; max: number; temp: number };
+  /** Espacios de conjuro de dnd5e: lo que queda y el máximo, por clave («spell1», «pact»). */
+  slots: Record<string, { value: number; max: number }>;
 };
 type SnapshotItem = { id: string; type: string; name: string; flags: Rec; system: Rec; effects?: unknown[] };
 
@@ -78,5 +80,7 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
       ? { characterId: flags.characterId, url: String(flags.url ?? ""), updatedAt: String(flags.updatedAt ?? "") } : null,
     pending: flags.pending === true, items, handMadeClass, handMade, importedLines: strings(flags.lines),
     hp: { value: num(hp.value), max: num(hp.max), temp: num(hp.temp) },
+    slots: Object.fromEntries(Object.entries(isRec(actor.system.spells) ? actor.system.spells : {}).flatMap(([k, v]) =>
+      (isRec(v) && typeof v.max === "number" ? [[k, { value: num(v.value), max: v.max }]] : []))),
   };
 }
