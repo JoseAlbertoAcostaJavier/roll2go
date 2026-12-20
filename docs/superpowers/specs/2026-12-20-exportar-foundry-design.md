@@ -405,6 +405,8 @@ foundry-module/                          el módulo, con su package.json
    **Hecha el 2026-12-20.** Probada en FoundryVTT 14.371 con dnd5e 6.1.2: instalación desde `/foundry/module.json`, 2054
    objetos de 48 subclases válidos en modo estricto e importación de un personaje real sin diferencias.
 3. **Reimportar.** Enlace, casillas y opciones recordados, plan con cambios, conservación de la mesa y restauración.
+   **Hecha el 2026-12-21.** Probada en FoundryVTT 14.371: reimportar lo mismo no escribe nada; al subir de nivel se conservan
+   ids, daño, usos y espacios gastados, lo puesto o editado a mano y lo borrado; un fallo a mitad deja la ficha como estaba.
 4. **Actualizar Roll2Go.** Clave de actualización, comparación, ruta de escritura y pestaña. Va la última porque necesita las
    marcas de la etapa 3 para saber qué objeto es cada uno.
 
