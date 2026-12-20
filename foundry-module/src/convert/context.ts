@@ -12,7 +12,7 @@ export type Ctx = {
   scales: ReadonlySet<string>;
   /** Id del objeto de cada `instanceId`. */
   itemIds: ReadonlyMap<string, string>;
-  /** Id del objeto de cada clave del catálogo, para los costes que citan otro rasgo. */
+  /** Id del objeto de cada clave del catálogo, en minúsculas, para los costes que citan otro rasgo. */
   keyIds: ReadonlyMap<string, string>;
   /** Id del rasgo que guarda cada recurso («focus point»…). */
   resources: ReadonlyMap<string, string>;

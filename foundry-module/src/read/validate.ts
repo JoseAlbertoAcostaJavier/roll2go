@@ -51,7 +51,7 @@ const catalog = { kind: str, key: str, bookId: str, identifier: str, name: str, 
 const entry = shape({
   ...catalog, instanceId: str,
   "from?": shape({ instanceId: or(null, str), level: count }),
-  "uses?": list(shape({ key: str, name: str, max: count, used: count, short: (v, p, e) => (typeof v === "number" ? count : oneOf("all", "none"))(v, p, e) })),
+  "uses?": list(shape({ key: str, name: str, max: count, used: count, short: (v, p, e) => (typeof v === "number" ? count : oneOf("all", "none"))(v, p, e), "formula?": str })),
   "chosen?": list(shape({ key: str, name: str, entry: or(null, shape(catalog)) })),
 });
 const spell = shape({

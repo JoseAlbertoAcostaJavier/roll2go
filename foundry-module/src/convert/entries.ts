@@ -1,11 +1,21 @@
 // Especie, trasfondo, rasgos, dotes y lo añadido a mano → objetos de dnd5e.
 import type { EntryKind, LineageData, SpeciesData } from "@/lib/rules/types";
-import type { ExportChoice, ExportCustom, ExportEntry } from "@/lib/shared/foundryExport";
+import type { ExportChoice, ExportCustom, ExportEntry, FoundryExport } from "@/lib/shared/foundryExport";
 import { normalize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
-import { applyUses, baseItem, damagePart, usesData } from "./base";
+import { applyUses, baseItem, damagePart, LONG, usesData } from "./base";
 import { asList, importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
-import { convertMechanics } from "./mechanics";
+import { convertMechanics, makeEffect } from "./mechanics";
+
+// Reservas de dados de subclase: el libro las da en una tabla, que aquí llega como escala
+const ONE_BACK = { period: "sr", type: "formula", formula: "1" };
+const POOLS = [
+  { feature: "psionic power", scale: "psi-warrior.die", short: ONE_BACK }, { feature: "psionic power", scale: "soulknife.die", short: ONE_BACK },
+  { feature: "combat superiority", scale: "battle-master.superiority", short: { period: "sr", type: "recoverAll" } },
+];
+
+// Rasgos que solo presentan los conjuros de la clase o la subclase, que se exportan aparte
+const SPELL_LIST = /(?:^spellcasting|^pact magic| spells)$/;
 
 const TYPES: Partial<Record<EntryKind, string>> = { species: "race", background: "background", class: "class", subclass: "subclass" };
 const SUBTYPES: Partial<Record<EntryKind, string>> = { feat: "feat", lineage: "race" };
@@ -24,7 +34,8 @@ export function speciesSystem(species: unknown, lineage: unknown): Rec {
 export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, ctx: Ctx): Converted<ItemSource> {
   const type = TYPES[entry.kind] ?? "feat";
   const item = baseItem(entry.instanceId, entry, match, type, ctx);
-  const maxFormula = isRec(entry.foundry) && isRec(entry.foundry.system) ? entry.foundry.system["uses.max"] : undefined;
+  const bookMax = isRec(entry.foundry) && isRec(entry.foundry.system) ? entry.foundry.system["uses.max"] : undefined;
+  const maxFormula = bookMax ?? entry.uses?.[0]?.formula;
   // Con varios contadores (una especie), cada uno va a su propio rasgo
   if (entry.uses?.length === 1 && type === "feat") applyUses(item.system, entry.uses[0], maxFormula, ctx);
   if (match) return { value: item, missing: [] };
@@ -32,13 +43,16 @@ export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, 
   if (type === "race") Object.assign(item.system, speciesSystem(entry.data, null));
   if (type !== "feat") return { value: item, missing: [] };
   item.system.type = { value: SUBTYPES[entry.kind] ?? "class" };
+  const pool = POOLS.find((p) => p.feature === normalize(entry.name) && ctx.scales.has(p.scale));
+  if (pool) item.system.uses = { max: `@scale.${pool.scale}.number`, spent: entry.uses?.[0]?.used ?? 0, recovery: [LONG, pool.short] };
   const { value, missing } = convertMechanics(entry.foundry, ctx);
   item.system.activities = value.activities;
   item.effects = value.effects;
   // Sin datos en el libro no se sabe si al rasgo le falta algo: se dice, salvo que solo conceda conjuros o describa el legado
   const spells = isRec(entry.data) && asList(entry.data.spells).length > 0;
-  const hasMechanics = Object.keys(value.activities).length > 0 || value.effects.length > 0 || !!entry.uses?.length;
-  const onlyText = !hasMechanics && !missing.length && !spells && entry.kind !== "lineage";
+  const hasMechanics = Object.keys(value.activities).length > 0 || value.effects.length > 0;
+  const onlyText = !hasMechanics && !missing.length && !spells && entry.kind !== "lineage"
+    && !SPELL_LIST.test(normalize(entry.name));
   return { value: item, missing: onlyText ? ["textOnly"] : missing };
 }
 
@@ -55,7 +69,7 @@ export function grantedItem(
 }
 
 /** Contador de la especie sin rasgo propio en los compendios: uno con su nombre, para no perder los usos. */
-export function useItem(instanceId: string, species: ExportEntry, use: NonNullable<ExportEntry["uses"]>[number], ctx: Ctx): Converted<ItemSource> {
+export function counterItem(instanceId: string, species: ExportEntry, use: NonNullable<ExportEntry["uses"]>[number], ctx: Ctx): Converted<ItemSource> {
   return {
     value: {
       _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: "icons/svg/item-bag.svg", effects: [],
@@ -106,5 +120,25 @@ export function customItem(custom: ExportCustom, ctx: Ctx): Converted<ItemSource
   return {
     value: item("weapon", text, { type: { value: "natural" }, equipped: true, quantity: 1, activities }),
     missing: Object.keys(activities).length ? [] : ["textOnly"],
+  };
+}
+
+type CustomEffect = FoundryExport["customEffects"][number];
+const EFFECT_KEYS: Record<CustomEffect["affects"][number], string[]> = {
+  ac: ["system.attributes.ac.bonus"], attack: ["system.bonuses.mwak.attack", "system.bonuses.rwak.attack"],
+  damage: ["system.bonuses.mwak.damage", "system.bonuses.rwak.damage"], saves: ["system.bonuses.abilities.save"],
+  checks: ["system.bonuses.abilities.check"], spellAttack: ["system.bonuses.msak.attack", "system.bonuses.rsak.attack"],
+  spellDc: ["system.bonuses.spell.dc"], speed: ["system.attributes.movement.bonus"],
+};
+
+/** Efecto creado por el jugador: un rasgo con su efecto, encendido solo si lo estaba en Roll2Go. */
+export function customEffectItem(e: CustomEffect, ctx: Ctx): Converted<ItemSource> {
+  const changes = e.affects.flatMap((a) => (EFFECT_KEYS[a] ?? []).map((key) => ({ key, type: "add", phase: "initial", value: e.mod })));
+  return {
+    value: {
+      _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: "icons/svg/aura.svg", system: { identifier: slug(e.name) },
+      effects: [makeEffect(ctx, e.name, changes, { disabled: !e.active })], flags: importFlags(e.instanceId, null),
+    },
+    missing: [],
   };
 }

@@ -11,8 +11,11 @@ export const FOUNDRY_FORMAT_VERSION = 1;
 
 export type ExportBook = { id: string; key: string; name: string; license: "own" | "srd" | "official"; attribution: string };
 
-/** Contador de usos. Una especie puede tener varios. `short`: lo que vuelve con un descanso corto. */
-export type ExportUse = { key: string; name: string; max: number; used: number; short: "all" | "none" | number };
+/**
+ * Contador de usos. Una especie puede tener varios. `short`: lo que vuelve con un descanso corto. `formula`: en los que solo
+ * dice el texto del rasgo, el máximo como fórmula de dnd5e; la ficha de Roll2Go no los cuenta.
+ */
+export type ExportUse = { key: string; name: string; max: number; used: number; short: "all" | "none" | number; formula?: string };
 
 /** Datos de una entrada del catálogo. Si ya no existe, `data` es null y no hay texto. */
 export type ExportCatalog = {

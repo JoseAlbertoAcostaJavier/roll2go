@@ -30,6 +30,14 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(f.from).toEqual({ instanceId: CLASS, level: 1 });
     expect(f.uses).toEqual([{ key: `${B}:classFeature:arcane recovery|wizard|xphb|1`, name: "Arcane recovery", max: 1, used: 0, short: "none" }]);
   });
+  it("usos que solo dice el texto del rasgo", () => {
+    const k = refKey(ref("classFeature:scholar|wizard|xphb|2"));
+    const cat = new Map(entries).set(k, {
+      ...entries.get(refKey(ref("background:acolyte|xphb")))!, ref: ref("classFeature:scholar|wizard|xphb|2"), name: "Scholar",
+      description: "Once you use this feature, you can't use it again until you finish a Long Rest.", descriptionEs: "Una vez.",
+    });
+    expect(build(wizard(), cat).entries.find((e) => e.name === "Scholar")!.uses).toEqual([{ key: k, name: "Scholar", max: 1, used: 0, short: "none", formula: "1" }]);
+  });
   it("el texto va en español si existe y, si no, en inglés", () => {
     const k = refKey(ref("background:acolyte|xphb"));
     const text = (extra: object) =>

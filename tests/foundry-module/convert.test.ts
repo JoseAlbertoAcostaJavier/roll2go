@@ -64,7 +64,7 @@ const HAND_OF_HEALING = {
 
 describe("convertMechanics", () => {
   it("acción con su escala y su coste en otro rasgo", () => {
-    const keyIds = new Map([["subclassFeature:psionic power|fighter|xphb|psi warrior|xphb|3", "POWER"]]);
+    const keyIds = new Map([["subclassfeature:psionic power|fighter|xphb|psi warrior|xphb|3", "POWER"]]);
     const r = convertMechanics(PSIONIC, ctx({ scales: new Set(["psi-warrior.die"]), keyIds }));
     expect(r.missing).toEqual([]);
     expect(values(r.value.activities)).toMatchObject([{
@@ -115,6 +115,7 @@ describe("convertMechanics", () => {
     const roll = (formula: string) => convertMechanics({ activities: [{ type: "utility", roll: { formula } }] }, ctx());
     expect(roll("1d6; alert(1)")).toEqual({ value: { activities: {}, effects: [] }, missing: ["formula"] });
     expect(roll("max(1, @abilities.cha.mod)d8 + 2").missing).toEqual([]);
+    expect(roll("1d6r1 + 2d20kh").missing).toEqual([]);
   });
   it("campos que no se conocen se descartan", () => {
     const r = convertMechanics({ activities: [{ type: "utility", macro: "x", roll: { formula: "1d6", evil: 1 } }] }, ctx());
@@ -156,7 +157,10 @@ describe("entryItem", () => {
   });
   it("solo texto: se dice; si solo da conjuros, está completo", () => {
     expect(entryItem(entry(), undefined, ctx()).missing).toEqual(["textOnly"]);
+    // Un contador no aplica la regla: también es a mano
+    expect(entryItem(entry({ uses: [{ key: "k", name: "x", max: 1, used: 0, short: "none" }] }), undefined, ctx()).missing).toEqual(["textOnly"]);
     expect(entryItem(entry({ kind: "feat", data: { spells: [{}] } }), undefined, ctx()).missing).toEqual([]);
+    expect(entryItem(entry({ name: "Light Domain Spells" }), undefined, ctx()).missing).toEqual([]);
     expect(entryItem(entry({ kind: "background", data: {} }), undefined, ctx()).missing).toEqual([]);
   });
   it("nombres en inglés si se pide; el identificador, siempre en inglés", () => {

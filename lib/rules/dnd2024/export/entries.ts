@@ -6,11 +6,12 @@ import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { heldOptionalFeatures } from "@/lib/rules/dnd2024/levels/held";
-import type { BackgroundData, EntryKind, Ref } from "@/lib/rules/types";
+import { ABILITIES, type Ability, type BackgroundData, type EntryKind, type Ref } from "@/lib/rules/types";
 import { FEATURE_OPTION_LABELS } from "@/lib/rules/dnd2024/levels/featureChoices";
 import type { ExportCatalog, ExportChoice, ExportEntry, ExportUse } from "@/lib/shared/foundryExport";
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
 import { instanceId, uniqueIds } from "./ids";
+import { impliedUses } from "./impliedUses";
 
 /** Datos del catálogo de una referencia; si la entrada ya no existe, su nombre guardado y nada más. */
 export function exportCatalog(ref: Ref, entry: CatalogEntry | undefined, fallbackName: string): ExportCatalog {
@@ -56,12 +57,18 @@ function optionGiver(sheet: Dnd2024SheetV2, option: { ref: Ref; level: number })
 export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<string, CatalogEntry>): ExportEntry[] {
   const unique = uniqueIds();
   const choices = exportChoices(sheet, entries);
+  const stats = {
+    prof: d.proficiencyBonus, mods: Object.fromEntries(ABILITIES.map((a) => [a, d.abilities[a].mod])) as Record<Ability, number>,
+  };
   const out: ExportEntry[] = [];
   const add = (ref: Ref, name: string, origin: string, extra: Pick<ExportEntry, "from" | "chosen"> = {}) => {
     const key = refKey(ref);
+    const entry = entries.get(key);
     const uses = d.featureUses.filter((u) => u.key === key || u.owner === key).map(exportUse);
+    const implied = !uses.length && /^(?:class|subclass)?feat/i.test(ref.key) && entry ? impliedUses(entry.description, stats) : null;
+    if (implied) uses.push({ key, name: entry!.name, max: implied.max, used: 0, short: implied.short, formula: implied.formula });
     out.push({
-      ...exportCatalog(ref, entries.get(key), name), instanceId: unique(instanceId(ref, origin)), ...extra,
+      ...exportCatalog(ref, entry, name), instanceId: unique(instanceId(ref, origin)), ...extra,
       ...(uses.length ? { uses } : {}),
     });
   };

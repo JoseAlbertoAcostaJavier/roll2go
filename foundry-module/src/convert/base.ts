@@ -31,7 +31,7 @@ export function baseItem(
   };
 }
 
-const LONG = { period: "lr", type: "recoverAll" };
+export const LONG = { period: "lr", type: "recoverAll" };
 const shortRecovery = (short: ExportUse["short"]): Rec[] =>
   (short === "all" ? [{ period: "sr", type: "recoverAll" }] : typeof short === "number" ? [{ period: "sr", type: "formula", formula: String(short) }] : []);
 

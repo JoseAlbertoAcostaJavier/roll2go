@@ -75,7 +75,7 @@ function consumption(v: unknown, ctx: Ctx, problems: string[], missing: Set<stri
     if (isRec(t.target)) {
       const found = isRec(t.target.consumes)
         ? ctx.resources.get(String(t.target.consumes.name).toLowerCase())
-        : ctx.keyIds.get(`${String(t.target.prop)}:${String(t.target.uid).toLowerCase()}`);
+        : ctx.keyIds.get(`${String(t.target.prop)}:${String(t.target.uid)}`.toLowerCase());
       if (!found) {
         missing.add("cost");
         return [];
