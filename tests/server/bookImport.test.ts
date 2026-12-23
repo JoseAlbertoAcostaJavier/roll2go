@@ -11,7 +11,7 @@ vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
 for (const name of ["Book", "BookEntry"]) vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 vi.doMock("@/lib/models/ImportBase", () => ({ ImportBase: db.model("ImportBase"), ImportSource: db.model("ImportSource") }));
 
-const { analyzeImport } = await import("@/lib/server/books/bookImport");
+const { analyzeImport, saveImport } = await import("@/lib/server/books/bookImport");
 
 const spell = (name: string, over: object = {}) => ({
   name, source: "CASA", page: 1, level: 1, school: "V", time: [{ number: 1, unit: "action" }], range: { type: "point", distance: { type: "self" } },
@@ -101,5 +101,118 @@ describe("analyzeImport", () => {
   it("una subclase sin su clase sale bloqueada, con el motivo", async () => {
     const p = await analyze({ subclass: [{ name: "Escudo", shortName: "Escudo", source: "CASA", className: "Vigía", classSource: "CASA", subclassFeatures: [] }] });
     expect(p.units[0]).toMatchObject({ state: "blocked", checked: false, reason: expect.stringContaining("clase") });
+  });
+});
+
+describe("saveImport", () => {
+  const ALL = JSON.stringify(["spell:uno|casa", "spell:dos|casa"]);
+  const save = (brew: unknown, fields: Record<string, string> = {}) => saveImport(USER, form(brew, { edition: "2024", selected: ALL, ...fields }));
+  const intoMine = (brew: unknown, fields: Record<string, string> = {}) => save(brew, { bookId: DEST, ...fields });
+  type Op = { updateOne: { filter: { book: string; key: string }; update: { $set: Record<string, unknown>; $unset: object }; upsert: boolean } };
+  const ops = () => db.callsOf("BookEntry", "bulkWrite").flatMap(([o]) => o as Op[]);
+  const bookUpdates = () => db.callsOf("Book", "updateOne") as [Record<string, unknown>, { $set: Record<string, unknown>; $unset?: object }][];
+
+  beforeEach(() => {
+    db.results["Book.countDocuments"] = 0;
+    db.results["Book.create"] = { _id: DEST };
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    db.results["Book.findOne"] = (f: { _id?: string }) => (f._id ? dest() : null);
+  });
+
+  it("un libro nuevo es privado, con sus autores y su enlace", async () => {
+    expect(await save(file())).toEqual({ ok: true, id: DEST, written: 2, replaced: 0 });
+    expect(db.callsOf("Book", "create")[0][0]).toMatchObject({
+      owner: USER, systemId: "dnd-2024", name: "Libro de la Casa", edition: "2024", visibility: "private",
+      license: { type: "own", attribution: "Ana", sourceUrl: "https://ejemplo.org/casa" },
+      imports: [{ source: "CASA", name: "Libro de la Casa", authors: ["Ana"], fileName: "Ana; Casa.json", complete: false }],
+    });
+    expect(ops().map((o) => o.updateOne.filter)).toEqual([{ book: DEST, key: "spell:uno|casa" }, { book: DEST, key: "spell:dos|casa" }]);
+    expect(ops()[0].updateOne).toMatchObject({ upsert: true, update: { $set: { name: "Uno", nameEs: "", nameLower: "uno", origin: { source: "CASA", hash: expect.any(String) } } } });
+    expect(bookUpdates().at(-1)).toMatchObject([{ _id: DEST, owner: USER }, { $set: { imports: [{ source: "CASA", complete: true, skipped: [] }] }, $unset: { importing: "" } }]);
+    expect(revalidated).toEqual([`book:${DEST}`]);
+  });
+
+  it("un enlace que no es de una web no se guarda", async () => {
+    await save(file({ _meta: { sources: [{ json: "CASA", full: "Casa", url: "javascript:alert(1)" }] } }), { name: "Otro nombre" });
+    expect(db.callsOf("Book", "create")[0][0]).toMatchObject({ name: "Otro nombre", license: { sourceUrl: "", attribution: "" }, imports: [{ url: "" }] });
+  });
+
+  it("pide un nombre y una edición válidos, y respeta el máximo de libros", async () => {
+    expect(await save(file(), { name: "x".repeat(121) })).toMatchObject({ ok: false, errors: { name: expect.any(String) } });
+    expect(await save(file(), { edition: "1999" })).toMatchObject({ ok: false, errors: { edition: expect.any(String) } });
+    db.results["Book.countDocuments"] = 50;
+    expect(await save(file())).toMatchObject({ ok: false, error: expect.stringContaining("50 libros") });
+    expect(writes()).toEqual([]);
+  });
+
+  it("nada se escribe fuera del libro de destino", async () => {
+    mine = [{ key: "spell:viejo|casa", origin: { source: "CASA", hash: "x" } }];
+    official = ["class:wizard|xphb"];
+    expect(await intoMine(file())).toMatchObject({ ok: true, written: 2, replaced: 1 });
+    for (const [f] of bookUpdates()) expect(f).toMatchObject({ _id: DEST, owner: USER });
+    for (const o of ops()) expect(o.updateOne.filter.book).toBe(DEST);
+    for (const [f] of db.callsOf("BookEntry", "updateMany")) expect(f).toMatchObject({ book: DEST });
+    for (const op of ["create", "deleteOne", "deleteMany", "insertMany", "updateOne"]) expect(db.callsOf("BookEntry", op)).toEqual([]);
+  });
+
+  it("primero se hace privado y se marca como incompleto, y al final se completa", async () => {
+    const order: string[] = [];
+    db.results["Book.updateOne"] = (_f: unknown, u: { $set: { visibility?: string; imports: { complete: boolean }[] } }) => {
+      order.push(`libro ${u.$set.visibility ?? ""} ${u.$set.imports[0].complete}`);
+      return { matchedCount: 1 };
+    };
+    db.results["BookEntry.bulkWrite"] = () => { order.push("entradas"); };
+    await intoMine(file());
+    expect(order).toEqual(["libro private false", "entradas", "libro  true"]);
+  });
+
+  it("si se corta, el libro queda privado e incompleto y se quita el aviso de que está en marcha", async () => {
+    db.results["BookEntry.bulkWrite"] = () => { throw new Error("caída"); };
+    expect(await intoMine(file())).toMatchObject({ ok: false, status: 500, error: expect.stringContaining("a medias") });
+    expect(bookUpdates()).toHaveLength(2);
+    expect(bookUpdates()[0][1].$set).toMatchObject({ visibility: "private", imports: [{ complete: false }] });
+    expect(bookUpdates()[1][1]).toEqual({ $unset: { importing: "" } });
+    expect(revalidated).toEqual([`book:${DEST}`]);
+  });
+
+  it("repetir una importación nueva que se cortó sigue en el mismo libro", async () => {
+    db.results["Book.findOne"] = dest({ imports: [{ source: "CASA", complete: false, skipped: [] }] });
+    expect(await save(file())).toMatchObject({ ok: true, id: DEST });
+    expect(db.callsOf("Book", "create")).toEqual([]);
+    expect(db.callsOf("Book", "findOne")[0][0]).toMatchObject({ owner: USER, name: "Libro de la Casa", imports: { $elemMatch: { source: "CASA", complete: false } } });
+  });
+
+  it("con otra importación en marcha en el libro, no empieza", async () => {
+    db.results["Book.updateOne"] = { matchedCount: 0 };
+    expect(await intoMine(file())).toEqual({ ok: false, status: 409, error: "Ya hay una importación en marcha en este libro." });
+    expect(ops()).toEqual([]);
+    const [filter] = bookUpdates()[0] as unknown as [{ $or: [object, { importing: { $lt: Date } }] }];
+    expect(Date.now() - filter.$or[1].importing.$lt.getTime()).toBeGreaterThanOrEqual(120_000);
+  });
+
+  it("no pasa del máximo de entradas, y lo dice antes de escribir", async () => {
+    mine = Array.from({ length: 2999 }, (_, i) => ({ key: `feat:${i}|1` }));
+    expect(await intoMine(file())).toMatchObject({ ok: false, status: 400, error: expect.stringContaining("3000") });
+    expect(writes()).toEqual([]);
+  });
+
+  it("lo que se pide sin estar en el archivo se ignora; si no queda nada, lo dice", async () => {
+    expect(await save(file(), { selected: JSON.stringify(["spell:uno|casa", "spell:otro|casa", 3]) })).toMatchObject({ ok: true, written: 1 });
+    expect(bookUpdates().at(-1)![1].$set).toMatchObject({ imports: [{ skipped: ["spell:dos|casa"] }] });
+    db.results["Book.create"] = () => { throw new Error("no debería"); };
+    for (const selected of ["[]", "roto", JSON.stringify(["spell:otro|casa"])])
+      expect(await save(file(), { selected })).toMatchObject({ ok: false, status: 400, error: "Marca al menos una cosa para importar." });
+  });
+
+  it("lo que ya no viene se conserva, sustituido y con sus datos", async () => {
+    mine = [{ key: "spell:viejo|casa", origin: { source: "CASA", hash: "x" } }];
+    await intoMine(file());
+    expect(db.callsOf("BookEntry", "updateMany")).toEqual([[{ book: DEST, key: { $in: ["spell:viejo|casa"] } }, { $set: { superseded: true, "origin.replaced": true } }]]);
+  });
+
+  it("conserva el origen de lo importado antes de otras fuentes y cambia el de esta", async () => {
+    db.results["Book.findOne"] = dest({ imports: [{ source: "OTRA", complete: true }, { source: "casa", complete: true }] });
+    await intoMine(file());
+    expect((bookUpdates().at(-1)![1].$set.imports as { source: string }[]).map((i) => i.source)).toEqual(["OTRA", "CASA"]);
   });
 });

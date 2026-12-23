@@ -108,6 +108,15 @@ describe("libros propios", () => {
     expect(await books.updateBookEntry(BOOK, ENTRY, { name: "Otro" })).toBe(false);
     expect(await books.getBookEntry(BOOK, "x")).toBeNull();
   });
+
+  it("cambiar una entrada importada la marca como editada; una hecha a mano no gana origen", async () => {
+    db.results["BookEntry.updateOne"] = (f: { origin?: unknown }) => ({ matchedCount: f.origin ? 1 : 0 });
+    expect(await books.updateBookEntry(BOOK, ENTRY, { description: "mía" })).toBe(true);
+    expect(db.callsOf("BookEntry", "updateOne")).toEqual([[{ _id: ENTRY, book: BOOK, origin: { $exists: true } }, { $set: { description: "mía", "origin.edited": true } }]]);
+    db.results["BookEntry.updateOne"] = (f: { origin?: unknown }) => ({ matchedCount: f.origin ? 0 : 1 });
+    expect(await books.updateBookEntry(BOOK, ENTRY, { description: "mía" })).toBe(true);
+    expect(db.callsOf("BookEntry", "updateOne").at(-1)).toEqual([{ _id: ENTRY, book: BOOK }, { $set: { description: "mía" } }]);
+  });
 });
 
 describe("notificaciones", () => {
