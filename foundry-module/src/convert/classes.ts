@@ -3,15 +3,14 @@ import type { ClassData, ClassTable } from "@/lib/rules/types";
 import type { ExportClass, ExportEntry } from "@/lib/shared/foundryExport";
 import { advancements } from "../match/match";
 import type { CompendiumDoc, ItemSource, Rec } from "../types";
-import { baseItem } from "./base";
+import { baseItem, ownIdentifier } from "./base";
 import { asList, isRec, slug, type Ctx } from "./context";
 
 /** Rasgo que se va a crear y que concede la clase. `uuid`: su documento en el compendio. */
 export type GrantedChild = { id: string; uuid: string | null; level: number };
 export type ClassResult = { value: ItemSource; origins: Map<string, string> };
 
-const identifierOf = (entry: ExportEntry, match: CompendiumDoc | undefined) =>
-  String(match?.source.system.identifier ?? (entry.identifier || slug(entry.name)));
+const identifierOf = (entry: ExportEntry, match: CompendiumDoc | undefined) => String(match?.source.system.identifier ?? ownIdentifier(entry));
 
 type Column = NonNullable<ClassTable["columns"]>[number];
 // Una columna de números o de dados sirve como escala de dnd5e: solo los niveles en que cambia

@@ -258,6 +258,19 @@ describe("reimportar", () => {
     expect(p.play).toContainEqual({ _id: withUses.id, "system.uses.spent": 0 });
   });
 
+  it("un icono genérico de antes se cambia por el de su tipo", async () => {
+    const sheet = applied(await planFor(data(1)));
+    const cls = sheet.find((i) => i.type === "class")! as Item & { img?: string };
+    cls.img = "icons/svg/item-bag.svg";
+    const p = await planFor(data(2), snapshotOf(sheet.actor), AGAIN);
+    expect(p.update.find((i) => i.type === "class")!.img).toMatch(/^icons\/wizard\.webp$/);
+  });
+  it("lo que no está en el compendio lleva el icono de su tipo", async () => {
+    const x = data(1);
+    x.entries.push({ ...x.entries.find((e) => e.kind === "feat")!, instanceId: "raro", name: "Nada", nameEs: null });
+    const [raro] = (await planFor(x)).items.filter((i) => instanceOf(i) === "raro");
+    expect(raro.img).toBe("systems/dnd5e/icons/svg/items/feature.svg");
+  });
   it("al actualizar se conservan las marcas de otros módulos y el icono puesto en Foundry", async () => {
     const sheet = applied(await planFor(data(1)));
     const cls = sheet.find((i) => i.type === "class")!;

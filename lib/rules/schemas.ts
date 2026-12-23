@@ -127,6 +127,7 @@ const checks: { [K in EntryKind]: Check } = {
     spells: arrayOf(spellGrant),
     hasLineages: bool,
     "naturalArmor?": bool,
+    "traits?": strings,
   }),
   lineage: shape({ "darkvision?": num, "speed?": num, spells: arrayOf(spellGrant), traitName: str }),
   class: shape({

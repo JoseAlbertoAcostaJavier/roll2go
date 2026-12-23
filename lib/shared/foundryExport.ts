@@ -9,7 +9,7 @@ import type { Ability, EntryKind } from "@/lib/rules/types";
 export const FOUNDRY_FORMAT = "roll2go-character";
 export const FOUNDRY_FORMAT_VERSION = 1;
 
-export type ExportBook = { id: string; key: string; name: string; license: "own" | "srd" | "official"; attribution: string };
+export type ExportBook = { id: string; key: string; name: string; license: "own" | "srd" | "official"; attribution: string; /** Edición de sus reglas; sin ella, 2024. */ rules?: "2014" | "2024" };
 
 /**
  * Contador de usos. Una especie puede tener varios. `short`: lo que vuelve con un descanso corto. `formula`: en los que solo
@@ -31,6 +31,9 @@ export type ExportCatalog = {
 /** Opción elegida de un rasgo (Protector, Presa del cazador…). `entry` es null si no está en el catálogo. */
 export type ExportChoice = { key: string; name: string; entry: ExportCatalog | null };
 
+/** Rasgo de una especie. `text` es HTML seguro; `nameEs` es null si va en inglés. En un legado, `text` va vacío. */
+export type ExportTrait = { name: string; nameEs: string | null; text: string; foundry?: unknown };
+
 export type ExportEntry = ExportCatalog & {
   /** Estable entre exportaciones del mismo personaje. */
   instanceId: string;
@@ -38,6 +41,8 @@ export type ExportEntry = ExportCatalog & {
   from?: { instanceId: string | null; level: number };
   uses?: ExportUse[];
   chosen?: ExportChoice[];
+  /** Solo en especies y legados: los que tiene a su nivel. */
+  traits?: ExportTrait[];
 };
 
 export type ExportClass = {

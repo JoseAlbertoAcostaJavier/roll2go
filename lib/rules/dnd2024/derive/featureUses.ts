@@ -109,8 +109,10 @@ type FoundryUses = { max: string | null; recovery: { period?: string; type?: str
 function foundryUses(entry: CatalogEntry | undefined): FoundryUses {
   const system = (entry?.foundry as { system?: Record<string, unknown> } | null | undefined)?.system;
   const recovery = system?.["uses.recovery"];
+  // Los que empiezan gastados y se pierden al descansar cuentan cuántas veces se ha hecho (Overchannel), no usos que queden
+  const counts = Number(system?.["uses.spent"]) > 0 && Array.isArray(recovery) && recovery.some((r) => (r as { type?: string } | null)?.type === "loseAll");
   return {
-    max: asString(system?.["uses.max"]),
+    max: counts ? null : asString(system?.["uses.max"]),
     recovery: Array.isArray(recovery) ? recovery.filter((r) => typeof r === "object" && r !== null) : null,
   };
 }

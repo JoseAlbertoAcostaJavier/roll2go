@@ -3,13 +3,15 @@ import type { ExportEntry, ExportItem, FoundryExport } from "@/lib/shared/foundr
 import { actorData } from "./convert/actor";
 import { classItem, classScales, identifierOf, linkSubclass, subclassItem, type ClassResult, type GrantedChild } from "./convert/classes";
 import { isRec, MODULE_ID, slug, type Ctx } from "./convert/context";
-import { choiceItem, customEffectItem, customItem, entryItem, grantedItem, speciesSystem, counterItem } from "./convert/entries";
+import { choiceItem, customEffectItem, customItem, entryItem, grantedItem, speciesSystem, counterItem, traitId, traitItem } from "./convert/entries";
 import { inventoryItem } from "./convert/gear";
+import { iconFor, isGenericIcon } from "./convert/icons";
 import { spellItem } from "./convert/spells";
 import { normalize } from "./match/aliases";
 import { choiceId, type Granted, type Matches } from "./match/match";
 import { diffItems, type Change, type ImportOptions } from "./diff";
 import { fingerprint } from "./fingerprint";
+import { adoptCounters, speciesParts } from "./species";
 import type { ActorSnapshot } from "./snapshot";
 import type { Converted, ItemSource, Rec, Section } from "./types";
 
@@ -82,9 +84,9 @@ export function hiddenEntry(e: ExportEntry, giverName: string | undefined): bool
 }
 
 // Rasgos que guardan los recursos que citan los costes de 5etools
-const RESOURCES: Record<string, string> = { "monk's focus": "focus point", "channel divinity": "channel divinity", "font of magic": "sorcery point" };
-// Contador de la especie que Roll2Go guarda sin nombre de rasgo
-const MAIN_TRAIT: Record<string, string> = { "species:orc|xphb": "relentless-endurance" };
+const RESOURCES: Record<string, string> = { "monk's focus": "focus point", "channel divinity": "channel divinity", "font of magic": "sorcery point",
+  "combat superiority": "superiority die", "psionic power": "psionic energy die", "innate sorcery": "innate sorcery", "bardic inspiration": "bardic inspiration",
+};
 
 /** Como si no se hubiera gastado nada, si no se importan los usos. */
 function unspent(x: FoundryExport): FoundryExport {
@@ -98,10 +100,10 @@ function unspent(x: FoundryExport): FoundryExport {
 }
 
 export function buildPlan(input: PlanInput): ImportPlan | Blocked {
-  const { matched: { matches, granted }, sections, actor, makeId } = input;
-  if (actor.origin && actor.origin.characterId !== input.data.character.id) return { blocked: "otherCharacter" };
+  const { matched: { matches, granted }, sections, makeId } = input;
+  if (input.actor.origin && input.actor.origin.characterId !== input.data.character.id) return { blocked: "otherCharacter" };
   // Dos clases iguales romperían el nivel; lo demás puesto a mano convive con lo importado
-  if (actor.handMadeClass.length && sections.has("classes")) return { blocked: "hasClass" };
+  if (input.actor.handMadeClass.length && sections.has("classes")) return { blocked: "hasClass" };
   const data = sections.has("uses") ? input.data : unspent(input.data);
   const byId = new Map(data.entries.map((e) => [e.instanceId, e]));
   const giverOf = (e: ExportEntry) => (e.from?.instanceId ? byId.get(e.from.instanceId) : undefined);
@@ -131,6 +133,10 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     visible.push(e);
   }
 
+  const parts = speciesParts(visible, matches, granted);
+  const { species, lineage } = parts;
+  const actor = adoptCounters(input.actor, parts);
+
   // Los ids, antes de convertir: los costes, los contenedores y los avances citan a otros objetos
   const itemIds = new Map<string, string>();
   // Lo que ya está en la ficha conserva su id: los accesos directos y las macros siguen funcionando
@@ -139,6 +145,7 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     reserve(e.instanceId);
     for (const c of e.chosen ?? []) reserve(choiceId(e, c.key));
   }
+  for (const t of parts.own) reserve(traitId(species!, t));
   for (const x of [...granted, ...data.spells, ...data.inventory, ...data.custom, ...data.customEffects]) reserve(x.instanceId);
   const keyIds = new Map(visible.map((e) => [e.key.toLowerCase(), itemIds.get(e.instanceId)!]));
   for (const [key, first] of sameAs) keyIds.set(key.toLowerCase(), itemIds.get(first.instanceId)!);
@@ -152,6 +159,7 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     makeId, useSpanish: input.options.spanish, compendiumIcons: input.options.compendiumIcons, itemIds, keyIds, resources,
     scales: new Set(sections.has("classes") ? casters.flatMap((e) => [...classScales(e, matches.get(e.instanceId))]) : []),
     sources: new Map(casters.map((e) => [e.instanceId, `${e.kind}:${identifierOf(e, matches.get(e.instanceId))}`])),
+    books: new Map(data.books.map((b) => [b.id, { key: b.key, name: b.name, rules: b.rules ?? "2024", own: b.license === "own" }])),
   };
 
   const items: ItemSource[] = [];
@@ -161,6 +169,7 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
   const push = (section: Section, { value, missing }: Converted<ItemSource>, fromCompendium: boolean) => {
     const mark = isRec(value.flags?.[MODULE_ID]) ? value.flags[MODULE_ID] : {};
     value.flags = { ...value.flags, [MODULE_ID]: { ...mark, section } };
+    if (isGenericIcon(value.img)) value.img = iconFor(value);
     items.push(value);
     const line: ReportLine = {
       section, name: value.name, status: missing.length ? "manual" : "complete", reasons: missing, source: fromCompendium ? "compendium" : "roll2go",
@@ -200,24 +209,25 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     const section: Section = ["species", "lineage", "background"].includes(e.kind) ? "origin" : "features";
     if (!sections.has(section)) continue;
     const match = matches.get(e.instanceId);
-    const converted = entryItem(e, match, ctx);
-    if (e.kind === "species" && !match) {
-      Object.assign(converted.value.system, speciesSystem(e.data, visible.find((x) => x.kind === "lineage")?.data));
-    }
+    const source = e === lineage && isRec(parts.lineageData) ? { ...e, foundry: { ...(isRec(e.foundry) ? e.foundry : {}), ...parts.lineageData } } : e;
+    const converted = entryItem(source, match, ctx);
+    if (e.kind === "species" && !match) Object.assign(converted.value.system, speciesSystem(e.data, lineage?.data));
     push(section, converted, !!match);
     for (const c of e.chosen ?? []) {
       const id = choiceId(e, c.key);
       push(section, choiceItem(id, e, c, matches.get(id), ctx), matches.has(id));
     }
-    if (e.kind === "species") {
-      const traits = granted.filter((g) => g.from === e.instanceId);
-      const traitName = (key: string) => key.split("#")[1] ?? MAIN_TRAIT[e.key] ?? "";
-      const left = new Map((e.uses ?? []).map((u) => [traitName(u.key) || u.key, u]));
-      for (const g of traits) {
+    if (e === species) {
+      const left = new Map(parts.uses);
+      for (const g of parts.granted) {
         const id = slug(g.doc.source.name);
-        const item = grantedItem(g.instanceId, e, g.doc, ctx, left.get(id));
+        const item = grantedItem(g.instanceId, e, g.doc, ctx, left.get(id), parts.traitOf(g.doc.source.name));
         left.delete(id);
         push(section, { value: item, missing: [] }, true);
+      }
+      for (const t of parts.own) {
+        push(section, traitItem(e, t, left.get(slug(t.name)), ctx), false);
+        left.delete(slug(t.name));
       }
       for (const u of left.values()) push(section, counterItem(`${e.instanceId}/${u.key}`, e, u, ctx), false);
     }
@@ -264,7 +274,9 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
 
   const actorFields = actorData(data, sections);
   for (const name of actorFields.missing) report.push({ section: "abilities", name, status: "manual", reasons: ["tool"], source: "roll2go" });
+  const translated = parts.traits.filter((t) => t.nameEs).length;
   const warnings = [
+    ...(sections.has("origin") && ctx.useSpanish && translated && translated < parts.traits.length ? ["traitsNotTranslated"] : []),
     ...(sections.has("spells") && !sections.has("classes") && data.spells.some((s) => s.caster) ? ["spellsWithoutClass"] : []),
     ...(data.state.conditions.length || data.state.activeEffects.length ? ["activeState"] : []),
     ...(actor.handMade ? ["handMade"] : []), ...(actor.pending ? ["interrupted"] : []),

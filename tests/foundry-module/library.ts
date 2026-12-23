@@ -41,6 +41,8 @@ export const DOCS: CompendiumDoc[] = [
   doc(O, "elf", "race", "Elf", {}, { 0: ["elfTrance"] }),
   doc(O, "goliath", "race", "Goliath", {}, { 0: ["golBuild"], 5: ["golLarge"] }),
   trait("dwfTough", "Dwarven Toughness"), trait("dwfResilience", "Dwarven Resilience"), trait("elfTrance", "Trance"), trait("elfDrow", "Drow"),
+  doc(O, "dragonborn", "race", "Dragonborn", {}, { 0: ["drgBreath"] }),
+  trait("drgBreath", "Breath Weapon", { uses: { max: "@prof", spent: 0 }, activities: { a: { type: "utility" } } }),
   trait("golBuild", "Powerful Build"), trait("golLarge", "Large Form"), trait("drgBlack", "Black Dragon Ancestor"),
   doc(O, "acolyte", "background", "Acolyte"),
   doc("dnd5e.feats24", "initiate", "feat", "Magic Initiate", { type: { value: "feat", subtype: "origin" } }),

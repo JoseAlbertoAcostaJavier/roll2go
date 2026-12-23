@@ -106,6 +106,12 @@ describe("featureUses", () => {
       expect(withFoundry({ system: { "uses.max": "3", "uses.recovery": recovery } }))
         .toMatchObject({ max: 3, recovery: { long: "all", short: 1 } });
     });
+    it("los usos que se pierden al descansar cuentan lo ya hecho, no lo que queda: sin contador (Overchannel)", () => {
+      expect(withFoundry({ system: { "uses.max": "20", "uses.spent": 20, "uses.recovery": [{ period: "lr", type: "loseAll" }] } })).toBeUndefined();
+    });
+    it("los que se pierden al descansar pero empiezan llenos siguen siendo un contador (Arcane Ward)", () => {
+      expect(withFoundry({ system: { "uses.max": "5", "uses.recovery": [{ period: "lr", type: "loseAll" }] } })).toMatchObject({ max: 5 });
+    });
     it("sin recuperación solo el largo; máximo numérico; fórmula desconocida o menor que 1: sin contador", () => {
       expect(withFoundry({ system: { "uses.max": 2 } })).toMatchObject({ max: 2, recovery: { long: "all", short: "none" } });
       expect(withFoundry({ system: { "uses.max": "@scale.psi-warrior.die.number" } })).toBeUndefined();

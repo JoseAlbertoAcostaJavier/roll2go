@@ -4,6 +4,7 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
 import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
+import { isBook2024 } from "@/lib/rules/dnd2024/optionFilters";
 import { canEquip, itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -124,7 +125,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
         extraNotes: custom.notes.map(({ title, text }) => ({ title, text })),
       },
     },
-    books: books.filter((b) => usedBooks.has(b.id)),
+    books: books.filter((b) => usedBooks.has(b.id)).map((b) => ({ ...b, rules: b.license === "own" || isBook2024(b.key) ? "2024" : "2014" })),
     abilities: scores(own),
     proficiencies: {
       saves: own.saves.filter((s) => s.proficient).map((s) => s.ability),

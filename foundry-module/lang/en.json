@@ -109,6 +109,7 @@
       "spellsWithoutClass": "You are importing spells without their class: FoundryVTT will not know which ability casts them.",
       "activeState": "Conditions and effects active in Roll2Go are not imported.",
       "handMade": "The sheet has things added by hand: they stay as they are.",
+      "traitsNotTranslated": "Some species traits are in English: their translation was not found.",
       "interrupted": "The last import was interrupted. This one completes it."
     },
     "reasons": {
@@ -117,6 +118,7 @@
       "formula": "It has a formula that cannot be carried over.",
       "cost": "The resource it spends is not deducted automatically.",
       "effect": "One of its effects is not applied automatically.",
+      "activity": "One of its actions cannot be converted.",
       "summon": "The creature it summons is not created.",
       "enchant": "Its item enhancement is not applied automatically.",
       "cast": "The spell it casts is not linked.",

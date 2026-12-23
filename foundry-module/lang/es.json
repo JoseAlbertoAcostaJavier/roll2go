@@ -109,6 +109,7 @@
       "spellsWithoutClass": "Vas a importar conjuros sin su clase: FoundryVTT no sabrá con qué característica se lanzan.",
       "activeState": "Las condiciones y los efectos activos en Roll2Go no se importan.",
       "handMade": "La ficha tiene cosas puestas a mano: se quedan como están.",
+      "traitsNotTranslated": "Algún rasgo de la especie va en inglés: no se ha encontrado su traducción.",
       "interrupted": "La última importación se cortó a medias. Esta la completa."
     },
     "reasons": {
@@ -117,6 +118,7 @@
       "formula": "Tiene una fórmula que no se puede pasar.",
       "cost": "El recurso que gasta no se descuenta solo.",
       "effect": "Un efecto suyo no se aplica solo.",
+      "activity": "Una de sus acciones no se puede pasar.",
       "summon": "La criatura que invoca no se crea.",
       "enchant": "La mejora que da a un objeto no se aplica sola.",
       "cast": "El conjuro que lanza no está enlazado.",

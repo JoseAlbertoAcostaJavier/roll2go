@@ -50,6 +50,12 @@ describe("especie con legados (Elfo)", () => {
     expect(elf!.srd52).toBe(true);
     expect(elf!.description).toContain("Trance");
   });
+  test("guarda los nombres de sus rasgos, sin los párrafos sueltos", () => {
+    expect((find("species", "species:elf|xphb")!.data as SpeciesData).traits).toEqual(["Darkvision", "Elven Lineage", "Fey Ancestry", "Keen Senses", "Trance"]);
+    const only = (raw: unknown[]) => normalizeAll({ races: { race: [{ name: "Raro", source: "XPHB", size: ["M"], entries: raw }] } } as unknown as RawFiles, "XPHB").entries[0].data;
+    expect(only(["Texto", { type: "entries", name: "Vuelo", entries: ["x"] }])).toMatchObject({ traits: ["Vuelo"] });
+    expect(only([])).not.toHaveProperty("traits");
+  });
   test("tres legados con su especie como padre", () => {
     const lineages = entries.filter((e) => e.kind === "lineage");
     expect(lineages.map((l) => l.key).sort()).toEqual(["lineage:drow|xphb", "lineage:high elf|xphb", "lineage:wood elf|xphb"]);

@@ -1,6 +1,7 @@
 // Lo que quiere Roll2Go frente a lo que hay en la ficha: qué se crea, se actualiza, se quita o se conserva. Pura.
 // Las reglas son las del §7.1 del diseño; solo tocan las secciones marcadas y nunca lo que no puso el módulo.
 import { isRec, MODULE_ID } from "./convert/context";
+import { isGenericIcon } from "./convert/icons";
 import type { ActorSnapshot, ImportedItem } from "./snapshot";
 import type { ItemSource, Rec, Section } from "./types";
 
@@ -23,6 +24,8 @@ export type Diff = { create: ItemSource[]; update: ItemSource[]; play: Rec[]; re
 const STRUCTURE = new Set(["class", "subclass"]);
 const INVENTORY_SECTIONS = new Set<Section>(["gear", "weapons"]);
 const markOf = (i: ItemSource): Rec => (i.flags?.[MODULE_ID] ?? {}) as Rec;
+/** Lo gastado lo dice Roll2Go: se importan los usos y es un contador que lleva él. */
+const usesFromSheet = (i: ItemSource, sections: ReadonlySet<Section>) => sections.has("uses") && markOf(i).foundryUses !== true;
 
 /**
  * Pone en lo que se va a enviar lo que manda FoundryVTT: cantidad, equipo y contenedor del inventario, lo gastado si no se
@@ -34,7 +37,7 @@ export function keepPlay(item: ItemSource, had: ImportedItem, sections: Readonly
   if (INVENTORY_SECTIONS.has(had.section)) {
     Object.assign(s, { quantity: state.quantity, equipped: state.equipped, attuned: state.attuned, container: state.container });
   }
-  if (!sections.has("uses") && isRec(s.uses) && state.spent !== null) {
+  if (!usesFromSheet(item, sections) && isRec(s.uses) && state.spent !== null) {
     const max = Number(s.uses.max);
     s.uses = { ...s.uses, spent: Number.isFinite(max) && s.uses.max !== "" ? Math.min(state.spent, max) : state.spent };
   }
@@ -48,18 +51,18 @@ function playChanges(item: ItemSource, had: ImportedItem, sections: ReadonlySet<
   const { state } = had;
   const out: Rec = {};
   if (options.usePrepared && item.type === "spell" && state.prepared !== null && s.prepared !== state.prepared) out["system.prepared"] = s.prepared;
-  if (sections.has("uses") && isRec(s.uses) && state.spent !== null && s.uses.spent !== state.spent) out["system.uses.spent"] = s.uses.spent;
+  if (usesFromSheet(item, sections) && isRec(s.uses) && state.spent !== null && s.uses.spent !== state.spent) out["system.uses.spent"] = s.uses.spent;
   if (sections.has("hitDice") && item.type === "class" && isRec(s.hd) && state.hdSpent !== null && s.hd.spent !== state.hdSpent) {
     out["system.hd.spent"] = s.hd.spent;
   }
   return out;
 }
 
-// Al sustituir un objeto se conservan las marcas de otros módulos y de dnd5e, y el icono: no son reglas
+// Al sustituir un objeto se conservan las marcas de otros módulos y de dnd5e, y el icono, si no es uno genérico: no son reglas
 function keepForeign(item: ItemSource, had: ImportedItem): void {
   const own = item.flags ?? {};
   item.flags = { ...had.flags, ...own, dnd5e: { ...(isRec(had.flags.dnd5e) ? had.flags.dnd5e : {}), ...(isRec(own.dnd5e) ? own.dnd5e : {}) } };
-  if (had.img) item.img = had.img;
+  if (!isGenericIcon(had.img)) item.img = had.img!;
 }
 
 export function diffItems(

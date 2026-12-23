@@ -469,6 +469,7 @@ export function normalizeSpecies(raw: Rec, ctx: NormalizeContext): NormalizedEnt
   const speed = walkSpeed(raw.speed);
   // Los conjuros con nombre pertenecen a un legado; las especies 2024 no tienen aumentos de característica
   const ownSpells = asArr(raw.additionalSpells).filter((b) => isObj(b) && b.name === undefined);
+  const traits = asArr(raw.entries).flatMap((e) => (isObj(e) && str(e.name) ? [str(e.name)] : []));
   return entry<"species">(header("species", raw, keyOf("species", str(raw.name), str(raw.source))), {
     size: asArr(raw.size).map(str) as ("S" | "M" | "L")[],
     speed: speed ?? 30,
@@ -479,6 +480,7 @@ export function normalizeSpecies(raw: Rec, ctx: NormalizeContext): NormalizedEnt
     hasLineages: asArr(raw._versions).length > 0 || raw._hasSubraces === true,
     ...(asArr(raw.traitTags).includes("Natural Armor") ? { naturalArmor: true } : {}),
     ...withDefenses(raw),
+    ...(traits.length ? { traits } : {}),
   });
 }
 
@@ -488,7 +490,7 @@ const walkSpeed = (v: unknown): number | undefined => {
 };
 
 /** Nombre del legado: `"Elf; Drow Lineage"` → `Drow`. */
-const lineageName = (versionName: string) =>
+export const lineageName = (versionName: string) =>
   (versionName.includes(";") ? versionName.split(";").slice(1).join(";") : versionName).replace(/\s+Lineage$/i, "").trim();
 
 /** `version` es una de las devueltas por `expandVersions(especie)`. */

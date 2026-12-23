@@ -3,13 +3,23 @@ import type { ExportCatalog, ExportUse } from "@/lib/shared/foundryExport";
 import type { CompendiumDoc, ItemSource, Rec } from "../types";
 import { importFlags, isRec, slug, type Ctx } from "./context";
 import { formulaProblem } from "./formula";
+import { PLACEHOLDER } from "./icons";
+import { bookMechanics } from "./mechanics";
 
 export const displayName = (e: { name: string; nameEs: string | null }, ctx: Ctx): string => (ctx.useSpanish && e.nameEs) || e.name;
 
-const DEFAULT_ICONS: Record<string, string> = {
-  race: "icons/svg/mystery-man.svg", background: "icons/svg/book.svg", class: "icons/svg/item-bag.svg", spell: "icons/svg/daze.svg",
-  weapon: "icons/svg/sword.svg", equipment: "icons/svg/shield.svg", container: "icons/svg/chest.svg",
-};
+/** El identificador que le da 5etools, del que dependen sus fórmulas, o el de Roll2Go. */
+export function ownIdentifier(source: Pick<ExportCatalog, "name" | "identifier" | "foundry">): string {
+  const book = isRec(source.foundry) && typeof source.foundry.identifier === "string" ? slug(source.foundry.identifier) : "";
+  return book || source.identifier || slug(source.name);
+}
+
+/** Libro y edición de sus reglas, como los guarda dnd5e. Los libros propios no tienen sigla: va su nombre. */
+export function sourceOf(source: { bookId: string }, ctx: Ctx): Rec {
+  const book = ctx.books.get(source.bookId);
+  if (!book) return { rules: "2024" };
+  return { ...(book.own ? { custom: book.name } : { book: book.key }), rules: book.rules };
+}
 
 /**
  * Objeto de partida. Con `match`, una copia del documento del compendio, con sus mecánicas; si no, uno nuevo de tipo `type`. El
@@ -19,16 +29,17 @@ export function baseItem(
   instanceId: string, source: ExportCatalog, match: CompendiumDoc | undefined, type: string, ctx: Ctx,
 ): ItemSource {
   const copy = match ? structuredClone(match.source) : null;
-  const system: Rec = copy?.system ?? { source: { rules: "2024" } };
+  const system: Rec = copy?.system ?? { source: sourceOf(source, ctx) };
   if (source.text) system.description = { ...(isRec(system.description) ? system.description : {}), value: source.text };
-  if (!system.identifier) system.identifier = source.identifier || slug(source.name);
-  const icon = DEFAULT_ICONS[copy?.type ?? type] ?? "icons/svg/item-bag.svg";
-  return {
+  if (!system.identifier) system.identifier = ownIdentifier(source);
+  const item: ItemSource = {
     _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: displayName(source, ctx), type: copy?.type ?? type,
-    img: (ctx.compendiumIcons && copy?.img) || icon, system, effects: copy?.effects ?? [],
-    flags: { ...(copy?.flags ?? {}), ...importFlags(instanceId, source) },
+    img: (ctx.compendiumIcons && copy?.img) || PLACEHOLDER, system, effects: copy?.effects ?? [],
+    flags: { ...(copy?.flags ?? {}), ...importFlags(instanceId, source, ctx) },
     ...(match ? { _stats: { compendiumSource: match.uuid } } : {}),
   };
+  if (match) bookMechanics(item, source.foundry, ctx);
+  return item;
 }
 
 export const LONG = { period: "lr", type: "recoverAll" };

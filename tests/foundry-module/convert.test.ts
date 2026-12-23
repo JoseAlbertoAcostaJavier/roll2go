@@ -12,7 +12,11 @@ const ctx = (extra: Partial<Ctx> = {}): Ctx => {
   let n = 0;
   return {
     makeId: () => `id${String(++n).padStart(14, "0")}`, useSpanish: true, compendiumIcons: true, scales: new Set(["monk.die"]),
-    itemIds: new Map(), keyIds: new Map(), resources: new Map(), sources: new Map(), ...extra,
+    itemIds: new Map(), keyIds: new Map(), resources: new Map(), sources: new Map(),
+    books: new Map([
+      ["b", { key: "XPHB", name: "Manual", rules: "2024", own: false }], ["xge", { key: "XGE", name: "Xanathar", rules: "2014", own: false }],
+      ["mio", { key: "MIO", name: "Mi libro", rules: "2024", own: true }],
+    ]), ...extra,
   };
 };
 const doc = (id: string): CompendiumDoc => DOCS.find((d) => d.source._id === id)!;
@@ -89,6 +93,18 @@ describe("convertMechanics", () => {
   it.each(["summon", "enchant", "cast", "transform"])("%s queda a mano", (type) => {
     expect(convertMechanics({ activities: [{ type, profiles: [] }] }, ctx())).toEqual({ value: { activities: {}, effects: [] }, missing: [type] });
   });
+  it("teletransporte, y desde qué nivel se ve cada acción", () => {
+    const r = convertMechanics({ activities: [{
+      type: "teleport", range: { value: "60", units: "ft" }, teleport: { units: "ft", evil: 1 }, visibility: { level: { min: 11 }, identifier: "monk" },
+    }] }, ctx());
+    expect(r.missing).toEqual([]);
+    expect(values(r.value.activities)).toEqual([expect.objectContaining({
+      type: "teleport", teleport: { units: "ft" }, visibility: { level: { min: 11 }, identifier: "monk" },
+    })]);
+  });
+  it("una acción de un tipo que no se conoce se avisa, no desaparece", () => {
+    expect(convertMechanics({ activities: [{ type: "forward" }] }, ctx()).missing).toEqual(["activity"]);
+  });
   it("CA por otra característica: de la clave antigua a la de dnd5e 6", () => {
     const changes = [{ key: "system.attributes.ac.calc", mode: "OVERRIDE", value: "unarmoredBard" }];
     const r = convertMechanics({ effects: [{ name: "Armor", transfer: true, changes }] }, ctx());
@@ -116,6 +132,22 @@ describe("convertMechanics", () => {
     expect(roll("1d6; alert(1)")).toEqual({ value: { activities: {}, effects: [] }, missing: ["formula"] });
     expect(roll("max(1, @abilities.cha.mod)d8 + 2").missing).toEqual([]);
     expect(roll("1d6r1 + 2d20kh").missing).toEqual([]);
+    expect(roll("(floor((@details.level + 1) / 6))d8[on hit]").missing).toEqual([]);
+    expect(roll("1d8[<b>x</b>]").missing).toEqual(["formula"]);
+    expect(roll("1d8[on hit").missing).toEqual(["formula"]);
+  });
+  it("ventajas y mínimos de dnd5e 6, con sus condiciones, y la luz de la ficha en la mesa", () => {
+    const one = (change: Rec) => convertMechanics({ effects: [{ name: "x", changes: [change] }] }, ctx());
+    const changes = (change: Rec) => (one(change).value.effects[0]?.system as Rec | undefined)?.changes;
+    expect(changes({ key: "save", mode: "dnd5e.advantage", value: 1 })).toEqual([{ key: "save", type: "dnd5e.advantage", phase: "initial", value: 1 }]);
+    expect(changes({ key: "attack", mode: "dnd5e.advantage", value: 1, conditions: { k: "item.classIdentifier", v: "sorcerer" } })).toEqual([
+      { key: "attack", type: "dnd5e.advantage", phase: "initial", value: 1, conditions: '{"k":"item.classIdentifier","v":"sorcerer"}' },
+    ]);
+    expect(changes({ key: "token.light.dim", mode: "OVERRIDE", value: 90 })).toEqual([{ key: "token.light.dim", type: "override", phase: "initial", value: 90 }]);
+    for (const bad of [
+      { key: "hp", mode: "dnd5e.advantage", value: 1 }, { key: "save", mode: "dnd5e.otro", value: 1 }, { key: "token.actorId", mode: "OVERRIDE", value: "x" },
+      { key: "save", mode: "dnd5e.advantage", value: 1, conditions: { k: "a", v: { constructor: 1 } } },
+    ]) expect(one(bad).missing).toEqual(["effect"]);
   });
   it("campos que no se conocen se descartan", () => {
     const r = convertMechanics({ activities: [{ type: "utility", macro: "x", roll: { formula: "1d6", evil: 1 } }] }, ctx());
@@ -172,6 +204,92 @@ describe("entryItem", () => {
     expect(r.value).toMatchObject({
       type: "race", system: { movement: { speeds: { walk: 35 } }, senses: { ranges: { darkvision: 60 } }, type: { value: "humanoid" } },
     });
+  });
+});
+
+describe("origen y prioridad de los datos de 5etools", () => {
+  const HEAL = { type: "heal", healing: { types: ["healing"], custom: { enabled: true, formula: "1d10" } } };
+  const system = (r: { value: { system: Rec } }) => r.value.system;
+  const mark = (r: { value: { flags?: Rec } }) => r.value.flags?.["roll2go-importer"] as Rec;
+  const shieldDoc = doc("shield");
+
+  it("cada objeto lleva su libro y sus reglas", () => {
+    expect(system(entryItem(entry({ bookId: "xge" }), undefined, ctx())).source).toEqual({ book: "XGE", rules: "2014" });
+    expect(system(entryItem(entry({ bookId: "mio" }), undefined, ctx())).source).toEqual({ custom: "Mi libro", rules: "2024" });
+    expect(system(entryItem(entry({ bookId: "nadie" }), undefined, ctx())).source).toEqual({ rules: "2024" });
+    expect(system(entryItem(entry({ bookId: "xge" }), doc("wizArcane"), ctx())).source).toEqual({ rules: "2024" });
+  });
+  it("apunta qué es en 5etools, salvo lo de libros propios", () => {
+    expect(mark(entryItem(entry({ bookId: "xge" }), undefined, ctx())).source5e).toEqual({ name: "Feature", source: "XGE", kind: "subclassFeature" });
+    expect(mark(entryItem(entry({ bookId: "mio" }), undefined, ctx()))).not.toHaveProperty("source5e");
+  });
+  it("si 5etools lo pide, sus acciones y usos sustituyen a los del compendio", () => {
+    const foundry = { ignoreSrdActivities: true, activities: [HEAL], system: { "uses.max": "@prof", "uses.recovery": [{ period: "sr", type: "recoverAll" }] } };
+    const r = entryItem(entry({ foundry, uses: [{ key: "k", name: "x", max: 2, used: 1, short: "all" }] }), doc("wizArcane"), ctx());
+    expect(system(r).uses).toEqual({ max: "@prof", spent: 1, recovery: [{ period: "sr", type: "recoverAll" }] });
+    expect(values(system(r).activities)).toMatchObject([{ type: "heal" }]);
+    expect(values(system(spellItem(spell({ foundry }), shieldDoc, ctx())).activities)).toMatchObject([{ type: "heal" }]);
+  });
+  it("sin la marca, o si no se convierte entero, se queda lo del compendio", () => {
+    const activities = (foundry: Rec) => system(spellItem(spell({ foundry }), shieldDoc, ctx())).activities;
+    expect(activities({ activities: [HEAL] })).toEqual({ a: { type: "utility" } });
+    expect(activities({ ignoreSrdActivities: true, activities: [HEAL, { type: "summon" }] })).toEqual({ a: { type: "utility" } });
+    expect(activities({ ignoreSrdActivities: true })).toEqual({ a: { type: "utility" } });
+  });
+  it("un efecto sin nombre toma el del rasgo, y el icono del que sustituye", () => {
+    const rage = doc("wizArcane");
+    rage.source.img = "icons/rage.webp";
+    rage.source.effects = [{ _id: "old", name: "Rage", img: "icons/fire.webp", system: { changes: [] } }];
+    const effect = { changes: [{ key: "system.traits.dr.value", mode: "ADD", value: "fire" }] };
+    const foundry = { ignoreSrdActivities: true, effects: [effect] };
+    const of = (match: typeof rage | undefined, more: Rec = {}) => entryItem(entry({ name: "Rage", nameEs: "Furia", foundry: { ...foundry, ...more } }), match, ctx()).value.effects;
+    expect(of(rage)).toMatchObject([{ _id: "old", name: "Furia", img: "icons/fire.webp" }]);
+    expect(of(rage, { effects: [{ ...effect, name: "Propio", img: "icons/otro.webp" }] })).toMatchObject([{ name: "Propio", img: "icons/otro.webp" }]);
+    // Con acciones nuevas, los efectos también son nuevos
+    expect((of(rage, { activities: [HEAL] })![0] as Rec)._id).not.toBe("old");
+    expect(of(undefined)).toMatchObject([{ name: "Furia", img: "icons/svg/aura.svg" }]);
+  });
+  it("si asaltos y segundos no cuadran, valen los segundos (Rage: 10 minutos)", () => {
+    const duration = (d: Rec) => convertMechanics({ effects: [{ name: "x", duration: d, statuses: ["prone"] }] }, ctx()).value.effects[0].duration;
+    expect(duration({ rounds: 10, seconds: 600 })).toEqual({ value: 600, units: "seconds" });
+    expect(duration({ rounds: 10, seconds: 60 })).toEqual({ value: 10, units: "rounds" });
+    expect(duration({ rounds: 1 })).toEqual({ value: 1, units: "rounds" });
+  });
+  it("los usos que solo trae 5etools se ponen, sin apuntarlos como contador de Roll2Go", () => {
+    const own = (sys: Rec) => entryItem(entry({ kind: "lineage", foundry: { activities: [HEAL], system: sys } }), undefined, ctx()).value;
+    const lr = [{ period: "lr", type: "recoverAll" }];
+    const item = own({ "uses.max": "@prof", "uses.recovery": lr });
+    expect(item.system.uses).toEqual({ max: "@prof", spent: 0, recovery: lr });
+    expect(item.flags?.["roll2go-importer"]).toMatchObject({ foundryUses: true });
+    expect(item.flags?.["roll2go-importer"]).not.toHaveProperty("useKey");
+    expect(own({ "uses.max": "20", "uses.spent": 20, "uses.recovery": [{ period: "lr", type: "loseAll" }] }).system.uses).toMatchObject({ max: "20", spent: 20 });
+    // La reserva de dados de la subclase es una sola: sus rasgos gastan de ella, no llevan la suya
+    const psi = { ...ctx(), scales: new Set(["psi-warrior.die"]) };
+    const field = entry({ name: "Protective Field", foundry: { activities: [HEAL], system: { "uses.max": "@scale.psi-warrior.die.number", "uses.recovery": lr } } });
+    expect(entryItem(field, undefined, psi).value.system.uses).toBeUndefined();
+    expect(own({ "uses.max": "@scale.nadie.nada" }).system.uses).toBeUndefined();
+  });
+  it("un arma conserva su ataque si 5etools solo añade otra acción", () => {
+    const line: ExportItem = {
+      instanceId: "i", name: "x", quantity: 1, equipped: false, attuned: false, container: null, notes: "",
+      entry: { kind: "item", key: "item:greataxe|xphb", bookId: "b", identifier: "greataxe", name: "Greataxe", nameEs: null, srd: true, data: {}, foundry: { ignoreSrdActivities: true, activities: [HEAL] } },
+    };
+    expect(values(system(inventoryItem(line, doc("greataxe"), ctx())).activities).map((a) => a.type).sort()).toEqual(["attack", "heal"]);
+  });
+  it("Booming Blade: el daño que dice 5etools, no un ataque inventado", () => {
+    const foundry = { activities: [{
+      type: "damage", target: { affects: { count: "1", type: "creature" }, template: { units: "" } },
+      damage: { parts: [{ custom: { enabled: true, formula: "(floor(((@details.level + @attributes.spell.level) + 1) / 6))d8[on hit]" }, types: ["thunder"] }] },
+    }] };
+    const r = spellItem(spell({ bookId: "xge", foundry, data: { ...SHIELD, tags: ["Ataque de conjuro", "Daño de trueno"] } }), undefined, ctx());
+    expect(r.missing).toEqual([]);
+    expect(values(system(r).activities)).toMatchObject([{ type: "damage", damage: { parts: [{ types: ["thunder"] }] } }]);
+    expect(system(r).source).toMatchObject({ rules: "2014" });
+  });
+  it("una acción que no se puede convertir no se sustituye por otra inventada", () => {
+    const data = { ...SHIELD, damage: { dice: "1d4" }, tags: ["Daño de fuego"] };
+    const r = spellItem(spell({ foundry: { activities: [{ type: "enchant" }] }, data }), undefined, ctx());
+    expect([r.missing, system(r).activities]).toEqual([["enchant"], {}]);
   });
 });
 

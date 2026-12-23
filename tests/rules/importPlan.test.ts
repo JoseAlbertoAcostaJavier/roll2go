@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { planImport } from "@/lib/rules/import/plan";
+import { planFoundry, planImport } from "@/lib/rules/import/plan";
 import { matchFoundry } from "@/lib/rules/import/foundry";
 import type { NormalizedEntry } from "@/lib/rules/import/normalize";
 
@@ -32,6 +32,28 @@ describe("planImport", () => {
   });
 });
 
+describe("planFoundry", () => {
+  const species = { ...mk("species:elf|xphb", true, "species"), data: { traits: ["Trance"] } } as unknown as NormalizedEntry;
+  const incoming = [mk("feat:a|xphb", true), mk("feat:b|xphb", true), species];
+  const foundry = new Map([["feat:a|xphb", { effects: [1] }], ["feat:b|xphb", { effects: [2] }]]);
+
+  test("solo entradas que ya existen, y de ellas solo lo que cambia", () => {
+    const existing = [
+      { key: "feat:a|xphb", foundry: { effects: [0] } }, { key: "species:elf|xphb", foundry: { system: {} } }, { key: "feat:c|xphb", foundry: { effects: [3] } },
+    ];
+    expect(planFoundry(existing, incoming, foundry)).toEqual([
+      { key: "feat:a|xphb", foundry: { effects: [1] } }, { key: "species:elf|xphb", traits: ["Trance"] },
+    ]);
+  });
+  test("los rasgos de un monstruo no son los de una especie", () => {
+    const monster = { ...mk("monster:orc|xmm", true, "monster"), data: { traits: [{ name: "X" }] } } as unknown as NormalizedEntry;
+    expect(planFoundry([{ key: "monster:orc|xmm" }], [monster], new Map())).toEqual([]);
+  });
+  test("lo que ya está al día no sale", () => {
+    expect(planFoundry([{ key: "feat:a|xphb", foundry: { effects: [1] } }, { key: "species:elf|xphb", traits: ["Trance"] }], incoming, foundry)).toEqual([]);
+  });
+});
+
 describe("matchFoundry", () => {
   test("empareja por nombre|fuente sin distinguir mayúsculas y quita name/source", () => {
     const entries = [mk("feat:alert|xphb", true), mk("spell:alert|xphb", true, "spell")];
@@ -51,5 +73,29 @@ describe("matchFoundry", () => {
       ] },
     });
     expect(m.get("classFeature:rage|barbarian|phb|1")).toMatchObject({ a: 1 });
+  });
+
+  test("las opciones se emparejan por nombre y libro", () => {
+    const m = matchFoundry([mk("optionalFeature:trip attack|xphb", false, "optionalFeature")], {
+      optionalFeatures: { optionalfeature: [{ name: "Trip Attack", source: "XPHB", activities: [{ type: "save" }] }] },
+    });
+    expect(m.get("optionalFeature:trip attack|xphb")).toEqual({ activities: [{ type: "save" }] });
+  });
+
+  test("los rasgos de especie van a su especie o a su legado, sin perder los datos que ya tuviera", () => {
+    const f = (name: string, raceName: string) => ({ name, source: "XPHB", raceName, raceSource: "XPHB", effects: [] });
+    const m = matchFoundry([
+      mk("species:aasimar|xphb", false, "species"), mk("species:human|xphb", true, "species"),
+      mk("lineage:dragonborn (black)|xphb", true, "lineage"), mk("lineage:drow|xphb", true, "lineage"),
+    ], {
+      races: {
+        race: [{ name: "Aasimar", source: "XPHB", system: { a: 1 } }],
+        raceFeature: [f("Healing Hands", "Aasimar"), f("Breath Weapon", "Dragonborn (Black)"), f("Drow Magic", "Elf; Drow Lineage"), f("Nadie", "Nada")],
+      },
+    });
+    expect(m.get("species:aasimar|xphb")).toEqual({ system: { a: 1 }, traits: [{ name: "Healing Hands", effects: [] }] });
+    expect(m.get("lineage:dragonborn (black)|xphb")).toEqual({ traits: [{ name: "Breath Weapon", effects: [] }] });
+    expect(m.get("lineage:drow|xphb")).toEqual({ traits: [{ name: "Drow Magic", effects: [] }] });
+    expect(m.size).toBe(3);
   });
 });

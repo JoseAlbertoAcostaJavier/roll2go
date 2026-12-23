@@ -12,6 +12,7 @@ import type { ExportCatalog, ExportChoice, ExportEntry, ExportUse } from "@/lib/
 import { bbcodeToHtml } from "@/lib/utils/bbcodeHtml";
 import { instanceId, uniqueIds } from "./ids";
 import { impliedUses } from "./impliedUses";
+import { exportTraits } from "./traits";
 
 /** Datos del catálogo de una referencia; si la entrada ya no existe, su nombre guardado y nada más. */
 export function exportCatalog(ref: Ref, entry: CatalogEntry | undefined, fallbackName: string): ExportCatalog {
@@ -67,9 +68,10 @@ export function exportEntries(sheet: Dnd2024SheetV2, d: Derived, entries: Map<st
     const uses = d.featureUses.filter((u) => u.key === key || u.owner === key).map(exportUse);
     const implied = !uses.length && /^(?:class|subclass)?feat/i.test(ref.key) && entry ? impliedUses(entry.description, stats) : null;
     if (implied) uses.push({ key, name: entry!.name, max: implied.max, used: 0, short: implied.short, formula: implied.formula });
+    const traits = entry && /^(?:species|lineage):/.test(ref.key) ? exportTraits(entry, sheet.levels.length) : [];
     out.push({
       ...exportCatalog(ref, entry, name), instanceId: unique(instanceId(ref, origin)), ...extra,
-      ...(uses.length ? { uses } : {}),
+      ...(uses.length ? { uses } : {}), ...(traits.length ? { traits } : {}),
     });
   };
   const addNamed = (n: Named, origin: string, extra?: Pick<ExportEntry, "from">) => add(n.ref, n.name, origin, extra);

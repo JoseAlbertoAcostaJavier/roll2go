@@ -1,11 +1,12 @@
 // Especie, trasfondo, rasgos, dotes y lo añadido a mano → objetos de dnd5e.
 import type { EntryKind, LineageData, SpeciesData } from "@/lib/rules/types";
-import type { ExportChoice, ExportCustom, ExportEntry, FoundryExport } from "@/lib/shared/foundryExport";
+import type { ExportChoice, ExportCustom, ExportEntry, ExportTrait, FoundryExport } from "@/lib/shared/foundryExport";
 import { normalize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
-import { applyUses, baseItem, damagePart, LONG, usesData } from "./base";
+import { applyUses, baseItem, damagePart, LONG, sourceOf, usesData } from "./base";
 import { asList, importFlags, isRec, MODULE_ID, plainToHtml, slug, type Ctx } from "./context";
-import { convertMechanics, makeEffect } from "./mechanics";
+import { PLACEHOLDER } from "./icons";
+import { bookMechanics, bookUses, convertMechanics, makeEffect } from "./mechanics";
 
 // Reservas de dados de subclase: el libro las da en una tabla, que aquí llega como escala
 const ONE_BACK = { period: "sr", type: "formula", formula: "1" };
@@ -58,7 +59,17 @@ export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, 
   item.system.type = { value: SUBTYPES[entry.kind] ?? "class" };
   const pool = POOLS.find((p) => p.feature === normalize(entry.name) && ctx.scales.has(p.scale));
   if (pool) item.system.uses = { max: `@scale.${pool.scale}.number`, spent: entry.uses?.[0]?.used ?? 0, recovery: [LONG, pool.short] };
-  const { value, missing } = convertMechanics(entry.foundry, ctx);
+  else if (!entry.uses?.length) {
+    // Roll2Go no los cuenta: lo gastado solo se sabe en FoundryVTT
+    const uses = bookUses(entry.foundry, ctx);
+    // Los que copian la reserva de la subclase gastan de ella
+    if (uses && !POOLS.some((p) => String(uses.max).includes(`@scale.${p.scale}.`))) {
+      const { "uses.spent": spent } = (entry.foundry as { system: Rec }).system;
+      item.system.uses = { ...uses, spent: typeof spent === "number" ? spent : 0 };
+      item.flags = { ...item.flags, [MODULE_ID]: { ...(item.flags?.[MODULE_ID] as Rec), foundryUses: true } };
+    }
+  }
+  const { value, missing } = convertMechanics(entry.foundry, ctx, item);
   item.system.activities = value.activities;
   item.effects = value.effects;
   // Sin datos en el libro no se sabe si al rasgo le falta algo: se dice, salvo que solo conceda conjuros o describa el legado
@@ -69,14 +80,37 @@ export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, 
   return { value: item, missing: onlyText ? ["textOnly"] : missing };
 }
 
-/** Rasgo que concede la especie del compendio, con el contador de Roll2Go que le corresponda. */
+/** Lo que la propia especie ya aplica en la ficha: no hay nada que hacer a mano. */
+const APPLIED = /^(?:superior )?darkvision$/;
+
+export const traitId = (species: ExportEntry, trait: ExportTrait): string => `${species.instanceId}/${slug(trait.name)}`;
+
+/** Rasgo de una especie que no está en los compendios. */
+export function traitItem(
+  species: ExportEntry, trait: ExportTrait, use: NonNullable<ExportEntry["uses"]>[number] | undefined, ctx: Ctx,
+): Converted<ItemSource> {
+  const { key, bookId, srd } = species;
+  const { value, missing } = entryItem({
+    kind: "lineage", key, bookId, srd, identifier: slug(trait.name), data: null, instanceId: traitId(species, trait), ...trait, ...(use ? { uses: [use] } : {}),
+  }, undefined, ctx);
+  const onlyText = !missing.length && !Object.keys(value.system.activities as Rec).length && !value.effects?.length && !APPLIED.test(normalize(trait.name));
+  return { value, missing: onlyText ? ["textOnly"] : missing };
+}
+
+/** Rasgo que concede la especie del compendio, con el texto y el contador de Roll2Go que le correspondan. */
 export function grantedItem(
   instanceId: string, species: ExportEntry, doc: CompendiumDoc, ctx: Ctx, use: NonNullable<ExportEntry["uses"]>[number] | undefined,
+  trait?: ExportTrait,
 ): ItemSource {
   const item: ItemSource = {
     ...structuredClone(doc.source), _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), _stats: { compendiumSource: doc.uuid },
-    flags: { ...(doc.source.flags ?? {}), ...importFlags(instanceId, species) },
+    flags: { ...(doc.source.flags ?? {}), ...importFlags(instanceId, { ...species, name: doc.source.name }, ctx) },
   };
+  if (trait?.nameEs) {
+    if (ctx.useSpanish) item.name = trait.nameEs;
+    item.system.description = { ...(isRec(item.system.description) ? item.system.description : {}), value: trait.text };
+  }
+  bookMechanics(item, trait?.foundry, ctx);
   if (use) applyUses(item.system, use, undefined, ctx);
   markUse(item, use);
   return item;
@@ -85,9 +119,9 @@ export function grantedItem(
 /** Contador de la especie sin rasgo propio en los compendios: uno con su nombre, para no perder los usos. */
 export function counterItem(instanceId: string, species: ExportEntry, use: NonNullable<ExportEntry["uses"]>[number], ctx: Ctx): Converted<ItemSource> {
   const value: ItemSource = {
-    _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: "icons/svg/item-bag.svg", effects: [],
-    system: { type: { value: "race" }, identifier: slug(use.name), source: { rules: "2024" }, uses: usesData(use, undefined, ctx) },
-    flags: importFlags(instanceId, species),
+    _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: PLACEHOLDER, effects: [],
+    system: { type: { value: "race" }, identifier: slug(use.name), source: sourceOf(species, ctx), uses: usesData(use, undefined, ctx) },
+    flags: importFlags(instanceId, species, ctx),
   };
   markUse(value, use);
   return { value, missing: ["textOnly"] };
@@ -123,8 +157,8 @@ function handAttack(a: Extract<ExportCustom, { kind: "attack" }>, ctx: Ctx): Rec
 
 export function customItem(custom: ExportCustom, ctx: Ctx): Converted<ItemSource> {
   const item = (type: string, html: string, system: Rec = {}): ItemSource => ({
-    _id: ctx.itemIds.get(custom.instanceId) ?? ctx.makeId(), name: custom.name, type, img: type === "weapon" ? "icons/svg/sword.svg" : "icons/svg/item-bag.svg",
-    effects: [], system: { description: { value: html }, identifier: slug(custom.name), ...system }, flags: importFlags(custom.instanceId, null),
+    _id: ctx.itemIds.get(custom.instanceId) ?? ctx.makeId(), name: custom.name, type, img: PLACEHOLDER,
+    effects: [], system: { description: { value: html }, identifier: slug(custom.name), ...system }, flags: importFlags(custom.instanceId, null, ctx),
   });
   if (custom.kind === "feature") return { value: item("feat", custom.text), missing: [] };
   if (custom.kind === "action") return { value: item("feat", plainToHtml(custom.details)), missing: [] };
@@ -149,8 +183,8 @@ export function customEffectItem(e: CustomEffect, ctx: Ctx): Converted<ItemSourc
   const changes = e.affects.flatMap((a) => (EFFECT_KEYS[a] ?? []).map((key) => ({ key, type: "add", phase: "initial", value: e.mod })));
   return {
     value: {
-    _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: "icons/svg/aura.svg", system: { identifier: slug(e.name) },
-      effects: [makeEffect(ctx, e.name, changes, { disabled: !e.active })], flags: importFlags(e.instanceId, null),
+    _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: PLACEHOLDER, system: { identifier: slug(e.name) },
+      effects: [makeEffect(ctx, e.name, changes, { disabled: !e.active })], flags: importFlags(e.instanceId, null, ctx),
     },
     missing: [],
   };

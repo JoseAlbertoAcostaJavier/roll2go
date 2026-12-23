@@ -18,6 +18,8 @@ export type Ctx = {
   resources: ReadonlyMap<string, string>;
   /** «class:wizard» de cada clase o subclase lanzadora, por su `instanceId`. */
   sources: ReadonlyMap<string, string>;
+  /** Libros de los que sale el personaje, por su id. */
+  books: ReadonlyMap<string, { key: string; name: string; rules: "2014" | "2024"; own: boolean }>;
 };
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -31,6 +33,14 @@ export const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 export const slug = (name: string): string => name.toLowerCase().replace(/[’']/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Marca de lo importado, para reconocerlo al actualizar. */
-export const importFlags = (instanceId: string, source: { key: string; bookId: string } | null): Rec =>
-  ({ [MODULE_ID]: { instanceId, ...(source ? { key: source.key, bookId: source.bookId } : {}) } });
+/**
+ * Marca de lo importado, para reconocerlo al actualizar. `source5e`: qué es en 5etools, para automatizarlo y animarlo; lo de
+ * libros propios no la lleva, aunque se llame igual que algo oficial.
+ */
+export function importFlags(instanceId: string, source: { key: string; bookId: string; name: string; kind: string } | null, ctx: Ctx): Rec {
+  const book = source && ctx.books.get(source.bookId);
+  return { [MODULE_ID]: {
+    instanceId, ...(source ? { key: source.key, bookId: source.bookId } : {}),
+    ...(book && !book.own ? { source5e: { name: source.name, source: book.key, kind: source.kind } } : {}),
+  } };
+}
