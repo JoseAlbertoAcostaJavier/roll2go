@@ -137,6 +137,9 @@ export type LevelEntry = {
 
 export type Coins = { cp: number; sp: number; ep: number; gp: number; pp: number };
 
+/** Mejora mágica de un arma, armadura, escudo o munición. */
+export type ItemBonus = 1 | 2 | 3;
+
 export type InventoryItem = {
   /** Id propio de la línea (ObjectId en texto). */
   id: string;
@@ -157,6 +160,8 @@ export type InventoryItem = {
   /** Solo en los personalizados: peso por unidad en libras y si va en «Equipamiento» (se puede equipar). */
   weight?: number;
   equipment?: boolean;
+  /** Mejora «+1» a «+3» (ver `itemBonus`); `name` ya la lleva al final. */
+  bonus?: ItemBonus;
 };
 
 export type Inventory = { items: InventoryItem[]; coins: Coins; other: string };

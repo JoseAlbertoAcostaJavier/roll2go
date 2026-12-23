@@ -116,6 +116,19 @@ describe("itemDetails", () => {
     expect(d.subtitle).toBe("Poción, raro");
   });
 
+  it("mejorado: qué suma y su rareza", () => {
+    const of = (data: Parameters<typeof entry>[0]) => {
+      const d = itemDetails(line("x", { bonus: 1 }), entry(data), ctx());
+      return [d.subtitle, row(d, "Mejora")];
+    };
+    const armor = { ac: 16, dexCap: 0, stealthDisadvantage: false, category: "heavy" };
+    expect(of(greataxe.data as ItemData)).toEqual(["Arma, poco común", "+1 al ataque y al daño"]);
+    expect(of({ type: "HA", armor })[1]).toBe("+1 a la CA");
+    expect(of({ type: "A" })[1]).toBe("+1 al ataque y al daño con ella");
+    expect(of({ type: "P", rarity: "rare" })).toEqual(["Poción, raro", undefined]);
+    expect(labels(itemDetails(line("x"), greataxe, ctx()))).not.toContain("Mejora");
+  });
+
   it("sin entrada: solo cantidad y notas", () => {
     expect(itemDetails(line("Regalo raro", { notes: "Regalo" }), undefined, ctx())).toEqual({
       name: "Regalo raro", subtitle: null, location: "En Equipo", icon: "item", mastery: null,

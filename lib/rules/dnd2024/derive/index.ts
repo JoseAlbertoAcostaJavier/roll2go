@@ -4,6 +4,7 @@
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { Defenses } from "@/lib/rules/types";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
+import { withBonus } from "@/lib/rules/dnd2024/sheet/itemBonus";
 import type { AnySheet, Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
 import { summarizeClasses, upgradeSheet } from "@/lib/rules/dnd2024/sheet/upgrade";
@@ -190,7 +191,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
       missing.push(i.name);
       continue;
     }
-    const data = entry.data as ItemData;
+    const data = withBonus(entry.data as ItemData, i.bonus);
     if (i.equipped) equipped.push({ id: i.id, name: i.name, key: i.ref.key, data, attuned: i.attuned });
     if (itemIsActive(i, data)) active.push({ name: i.name, data });
   }
@@ -287,7 +288,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   const weaponCards: Record<string, Attack> = {};
   for (const i of sheet.inventory.items) {
     const data = i.ref ? (entries.get(refKey(i.ref))?.data as ItemData | undefined) : undefined;
-    if (i.ref && data?.weapon) weaponCards[i.id] = attackOf({ id: i.id, name: i.name, key: i.ref.key, data, attuned: i.attuned });
+    if (i.ref && data?.weapon) weaponCards[i.id] = attackOf({ id: i.id, name: i.name, key: i.ref.key, data: withBonus(data, i.bonus), attuned: i.attuned });
   }
   attacks.push(unarmedAttack(mods, proficiencyBonus, martialArts, {
     attack: effects.total("attack"),

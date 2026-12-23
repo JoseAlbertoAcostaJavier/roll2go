@@ -3,6 +3,7 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { ItemData } from "@/lib/rules/types";
 import { attackRange, type Attack } from "../derive/attacks";
 import { effectiveContainer, type WeightInfo } from "./inventory";
+import { canImprove, withBonus } from "./itemBonus";
 import type { InventoryItem } from "./sheet";
 import {
   damageTypeId, damageTypeName, itemTypeName, MASTERY_TEXTS, masteryName, rarityName, weaponPropertyName,
@@ -54,7 +55,8 @@ export function locationText(
 export function itemDetails(line: InventoryItem, entry: CatalogEntry | undefined, ctx: ItemContext): ItemDetails {
   const rows: ItemRow[] = [];
   const add = (label: string, value: string, icon?: string) => rows.push(icon ? { label, value, icon } : { label, value });
-  const data = entry?.data as ItemData | undefined;
+  const base = entry?.data as ItemData | undefined;
+  const data = base && withBonus(base, line.bonus);
   const w = data?.weapon;
   let mastery: ItemDetails["mastery"] = null;
 
@@ -80,6 +82,7 @@ export function itemDetails(line: InventoryItem, entry: CatalogEntry | undefined
       add("CA", a.category === "shield" ? `+${a.ac}` : String(a.ac));
       if (a.stealthDisadvantage) add("Sigilo", "Desventaja");
     }
+    if (line.bonus && canImprove(base)) add("Mejora", `+${line.bonus} ${w ? "al ataque y al daño" : a ? "a la CA" : "al ataque y al daño con ella"}`);
     const capacity = ctx.capacityText ?? (data.container?.weight ? `${fmt(data.container.weight)} lb` : null);
     if (capacity) add("Capacidad", capacity);
     if (data.container?.weightless) add("Peso del contenido", "No cuenta para el peso cargado");
