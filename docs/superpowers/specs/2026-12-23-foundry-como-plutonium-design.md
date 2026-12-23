@@ -201,7 +201,7 @@ foundry-module/src/automate/animations.ts      nombre en inglés para las animac
 
 1. **Comparar con Plutonium. Hecha.** Importar la misma lista con los dos en «Roll2Go Pruebas» y apuntar las diferencias. Probar allí CAT y
    las animaciones con unos pocos objetos. Confirma o corrige las cifras del §2 antes de construir encima.
-2. **Todos los datos de 5etools.** Opciones, rasgos de especie, prioridad y iconos.
+2. **Todos los datos de 5etools. Hecha.** Opciones, rasgos de especie, prioridad y iconos.
 3. **Automatización.**
 4. **Animaciones.**
 

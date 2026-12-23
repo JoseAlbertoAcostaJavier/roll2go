@@ -45,6 +45,25 @@ Otras diferencias, en todas las cosas:
 
 Los costes del Guerrero psiónico salen de la misma reserva en Roll2Go. En Plutonium cada rasgo lleva la suya.
 
+### 2.1. Después de la etapa 2
+
+Repetido el 23 de diciembre de 2026 en «Roll2Go Pruebas», con los datos de 5etools de la versión que trae Plutonium.
+
+| Cosa | Ahora |
+| --- | --- |
+| Trip Attack y las otras 19 maniobras | Completas. La de derribo pide salvación (CD de Fuerza o Destreza), tira el dado y lo gasta de Superioridad en combate |
+| Metamagia | Conjuro acelerado gasta 2 puntos de Fuente de magia |
+| Booming Blade | Ya no es un ataque de conjuro inventado: daño de trueno, con libro y reglas de Tasha (2014) |
+| Astral Elf | Especie con sus seis rasgos por separado. 5etools no trae sus acciones: son texto. El libro ya estaba en el catálogo |
+| Aasimar, dracónido | Un objeto por rasgo. Manos sanadoras y el aliento gastan su uso; hay un solo aliento |
+| Summon Fey | Igual: acción sin invocación (etapa 3) |
+| +1 Longsword | Igual: sin decidir |
+| Libro y reglas | Cada objeto lleva los de su libro |
+| Iconos | Todos cargan; el genérico solo sale donde el compendio no tiene uno, y es distinto según el tipo |
+
+**48 personajes, uno por subclase del Manual:** ningún objeto no válido. 27 rasgos y conjuros dejan de estar «a mano» y uno pasa a estarlo:
+Misty Wanderer, que ahora lanza un conjuro. Reimportar no cambia nada, y sobre una ficha hecha con la versión anterior conserva lo gastado.
+
 ## 3. Automatización con CAT
 
 ### 3.1. Qué reconoce
