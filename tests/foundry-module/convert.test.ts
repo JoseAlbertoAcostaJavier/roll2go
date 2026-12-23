@@ -198,6 +198,10 @@ describe("entryItem", () => {
   it("nombres en inglés si se pide; el identificador, siempre en inglés", () => {
     expect(entryItem(entry(), undefined, ctx({ useSpanish: false })).value.name).toBe("Feature");
     expect(entryItem(entry({ identifier: "", name: "Hunter's Prey" }), undefined, ctx()).value.system.identifier).toBe("hunters-prey");
+    // El que esperan dnd5e y CPR; en un libro propio, el suyo
+    const superiority = { identifier: "combat-superiority", name: "Combat Superiority" };
+    expect(entryItem(entry(superiority), undefined, ctx()).value.system.identifier).toBe("superiority-dice");
+    expect(entryItem(entry({ ...superiority, bookId: "mio" }), undefined, ctx()).value.system.identifier).toBe("combat-superiority");
   });
   it("especie sin pareja: su velocidad y su visión, que FoundryVTT lee de ella", () => {
     const r = entryItem(entry({ kind: "species", data: { speed: 35, darkvision: 60, creatureType: "humanoid", size: ["M"] } }), undefined, ctx());

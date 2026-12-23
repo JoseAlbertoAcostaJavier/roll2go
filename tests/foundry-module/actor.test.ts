@@ -105,11 +105,11 @@ describe("classItem", () => {
     expect(advancement(value, "ScaleValue").map((a) => a.configuration)).toMatchObject([
       { identifier: "runic-power", type: "number", scale: { 1: { value: 2 }, 5: { value: 3 } } }, { identifier: "rune-die", type: "dice", scale: { 1: { number: 1, faces: 6 } } },
     ]);
-    expect([...classScales(e, undefined)]).toEqual(["death-knight.runic-power", "death-knight.rune-die"]);
+    expect([...classScales(e, undefined, new Map())]).toEqual(["death-knight.runic-power", "death-knight.rune-die"]);
   });
   it("las escalas de una clase del compendio", () => {
     const doc = structuredClone(wizardDoc);
     (doc.source.system.advancement as Rec).x = { type: "ScaleValue", configuration: { identifier: "die" } };
-    expect([...classScales(entry(), doc)]).toEqual(["wizard.die"]);
+    expect([...classScales(entry(), doc, new Map())]).toEqual(["wizard.die"]);
   });
 });

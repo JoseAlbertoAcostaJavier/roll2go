@@ -10,7 +10,8 @@ import { asList, isRec, slug, type Ctx } from "./context";
 export type GrantedChild = { id: string; uuid: string | null; level: number };
 export type ClassResult = { value: ItemSource; origins: Map<string, string> };
 
-const identifierOf = (entry: ExportEntry, match: CompendiumDoc | undefined) => String(match?.source.system.identifier ?? ownIdentifier(entry));
+const identifierOf = (entry: ExportEntry, match: CompendiumDoc | undefined, books: Ctx["books"]) =>
+  String(match?.source.system.identifier ?? ownIdentifier(entry, books));
 
 type Column = NonNullable<ClassTable["columns"]>[number];
 // Una columna de números o de dados sirve como escala de dnd5e: solo los niveles en que cambia
@@ -68,8 +69,8 @@ function ownScales(entry: ExportEntry): Scale[] {
 }
 
 /** Escalas «clase.escala» que tendrá la clase o subclase: las del compendio o las suyas. */
-export function classScales(entry: ExportEntry, match: CompendiumDoc | undefined): Set<string> {
-  const prefix = identifierOf(entry, match);
+export function classScales(entry: ExportEntry, match: CompendiumDoc | undefined, books: Ctx["books"]): Set<string> {
+  const prefix = identifierOf(entry, match, books);
   const ids = match
     ? advancements(match).filter((a) => a.type === "ScaleValue").map((a) => (a.configuration as Rec | undefined)?.identifier || slug(String(a.title ?? a.name ?? "")))
     : ownScales(entry).map((s) => s.identifier);

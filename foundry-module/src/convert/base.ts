@@ -8,10 +8,15 @@ import { bookMechanics } from "./mechanics";
 
 export const displayName = (e: { name: string; nameEs: string | null }, ctx: Ctx): string => (ctx.useSpanish && e.nameEs) || e.name;
 
-/** El identificador que le da 5etools, del que dependen sus fórmulas, o el de Roll2Go. */
-export function ownIdentifier(source: Pick<ExportCatalog, "name" | "identifier" | "foundry">): string {
+// Los que usan dnd5e («path-zealot», como las subclases de sus compendios) y CPR (el rasgo que guarda los dados de superioridad)
+const CANONICAL: Record<string, string> = { "combat-superiority": "superiority-dice", "path-of-the-zealot": "path-zealot" };
+
+/** El identificador que le da 5etools, del que dependen sus fórmulas; el que esperan dnd5e y CPR, o el de Roll2Go. */
+export function ownIdentifier(source: Pick<ExportCatalog, "name" | "identifier" | "foundry" | "bookId">, books: Ctx["books"]): string {
   const book = isRec(source.foundry) && typeof source.foundry.identifier === "string" ? slug(source.foundry.identifier) : "";
-  return book || source.identifier || slug(source.name);
+  if (book) return book;
+  const own = source.identifier || slug(source.name);
+  return (!books.get(source.bookId)?.own && CANONICAL[own]) || own;
 }
 
 /** Libro y edición de sus reglas, como los guarda dnd5e. Los libros propios no tienen sigla: va su nombre. */
@@ -31,7 +36,7 @@ export function baseItem(
   const copy = match ? structuredClone(match.source) : null;
   const system: Rec = copy?.system ?? { source: sourceOf(source, ctx) };
   if (source.text) system.description = { ...(isRec(system.description) ? system.description : {}), value: source.text };
-  if (!system.identifier) system.identifier = ownIdentifier(source);
+  if (!system.identifier) system.identifier = ownIdentifier(source, ctx.books);
   const item: ItemSource = {
     _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: displayName(source, ctx), type: copy?.type ?? type,
     img: (ctx.compendiumIcons && copy?.img) || PLACEHOLDER, system, effects: copy?.effects ?? [],

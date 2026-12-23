@@ -19,7 +19,11 @@ export type { ImportOptions } from "./diff";
 
 export type Status = "complete" | "manual";
 /** `reasons`: claves de `lang`. En un rasgo completo, «included»: dnd5e ya lo trae dentro de otro. */
-export type ReportLine = { section: Section; name: string; status: Status; reasons: string[]; source: "compendium" | "roll2go" };
+export type ReportLine = {
+  /** `instanceId` de su objeto, si lo tiene. */
+  id?: string;
+  section: Section; name: string; status: Status; reasons: string[]; source: "compendium" | "roll2go";
+};
 export type ImportPlan = {
   actorUpdate: Rec;
   /** Todo lo que quiere Roll2Go, con los ids de lo que ya hay. Lo que se escribe va en `create`, `update` y `remove`. */
@@ -155,24 +159,33 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     return resource ? [[resource, itemIds.get(e.instanceId)!] as const] : [];
   }) : []);
   const casters = data.entries.filter((e) => e.kind === "class" || e.kind === "subclass");
+  const books: Ctx["books"] = new Map(data.books.map((b) => [b.id, { key: b.key, name: b.name, rules: b.rules ?? "2024", own: b.license === "own" }]));
+  const idOf = (e: ExportEntry) => identifierOf(e, matches.get(e.instanceId), books);
   const ctx: Ctx = {
     makeId, useSpanish: input.options.spanish, compendiumIcons: input.options.compendiumIcons, itemIds, keyIds, resources,
-    scales: new Set(sections.has("classes") ? casters.flatMap((e) => [...classScales(e, matches.get(e.instanceId))]) : []),
-    sources: new Map(casters.map((e) => [e.instanceId, `${e.kind}:${identifierOf(e, matches.get(e.instanceId))}`])),
-    books: new Map(data.books.map((b) => [b.id, { key: b.key, name: b.name, rules: b.rules ?? "2024", own: b.license === "own" }])),
+    scales: new Set(sections.has("classes") ? casters.flatMap((e) => [...classScales(e, matches.get(e.instanceId), books)]) : []),
+    sources: new Map(casters.map((e) => [e.instanceId, `${e.kind}:${idOf(e)}`])),
+    books,
   };
 
   const items: ItemSource[] = [];
   const report: ReportLine[] = [];
   const lineOf = new Map<string, ReportLine>();
   const origins = new Map<string, string>();
-  const push = (section: Section, { value, missing }: Converted<ItemSource>, fromCompendium: boolean) => {
+  /** Identificadores de la subclase y la clase que dan un rasgo: los que se llaman igual en dos clases no son el mismo. */
+  const ownersOf = (e: ExportEntry): string[] | undefined => {
+    if (!isFeature(e)) return undefined;
+    const giver = giverOf(e);
+    const cls = giver?.kind === "subclass" ? giverOf(giver) : undefined;
+    return [giver, cls].flatMap((x) => (x && (x.kind === "class" || x.kind === "subclass") ? [idOf(x)] : []));
+  };
+  const push = (section: Section, { value, missing }: Converted<ItemSource>, fromCompendium: boolean, owners?: string[]) => {
     const mark = isRec(value.flags?.[MODULE_ID]) ? value.flags[MODULE_ID] : {};
-    value.flags = { ...value.flags, [MODULE_ID]: { ...mark, section } };
+    value.flags = { ...value.flags, [MODULE_ID]: { ...mark, section, ...(owners ? { owners } : {}) } };
     if (isGenericIcon(value.img)) value.img = iconFor(value);
     items.push(value);
     const line: ReportLine = {
-      section, name: value.name, status: missing.length ? "manual" : "complete", reasons: missing, source: fromCompendium ? "compendium" : "roll2go",
+      id: String(mark.instanceId), section, name: value.name, status: missing.length ? "manual" : "complete", reasons: missing, source: fromCompendium ? "compendium" : "roll2go",
     };
     report.push(line);
     lineOf.set(String(value._id), line);
@@ -198,7 +211,7 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
       const sub = cls.subclass ? byId.get(cls.subclass) : undefined;
       if (!sub) continue;
       const subMatch = matches.get(sub.instanceId);
-      const subItem = keepOrigins(subclassItem(sub, subMatch, identifierOf(entry, match), childrenOf(sub.instanceId), ctx));
+      const subItem = keepOrigins(subclassItem(sub, subMatch, idOf(entry), childrenOf(sub.instanceId), ctx));
       linkSubclass(item, String(subItem._id), subMatch?.uuid ?? null);
       push("classes", { value: subItem, missing: [] }, !!subMatch);
     }
@@ -212,10 +225,10 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
     const source = e === lineage && isRec(parts.lineageData) ? { ...e, foundry: { ...(isRec(e.foundry) ? e.foundry : {}), ...parts.lineageData } } : e;
     const converted = entryItem(source, match, ctx);
     if (e.kind === "species" && !match) Object.assign(converted.value.system, speciesSystem(e.data, lineage?.data));
-    push(section, converted, !!match);
+    push(section, converted, !!match, ownersOf(e));
     for (const c of e.chosen ?? []) {
       const id = choiceId(e, c.key);
-      push(section, choiceItem(id, e, c, matches.get(id), ctx), matches.has(id));
+      push(section, choiceItem(id, e, c, matches.get(id), ctx), matches.has(id), ownersOf(e));
     }
     if (e === species) {
       const left = new Map(parts.uses);

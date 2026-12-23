@@ -67,6 +67,16 @@ describe("reimportar", () => {
     expect({ create: again.create, update: again.update, remove: again.remove, play: again.play }).toEqual({ create: [], update: [], remove: [], play: [] });
   });
 
+  it("lo importado con una versión anterior recibe lo que falta en su marca, sin sustituirse, y solo una vez", async () => {
+    const sheet = applied(await planFor(data()));
+    const old = sheet.find((i) => i.type === "feat" && Array.isArray((i.flags[MODULE_ID] as Rec).owners))!;
+    const { owners, source5e } = structuredClone(old.flags[MODULE_ID]) as Rec;
+    for (const k of ["owners", "source5e"]) delete (old.flags[MODULE_ID] as Rec)[k];
+    const p = await planFor(data(), snapshotOf(sheet.actor));
+    expect(p.update).toEqual([]);
+    expect(p.play).toEqual([{ _id: old.id, [`flags.${MODULE_ID}.owners`]: owners, ...(source5e ? { [`flags.${MODULE_ID}.source5e`]: source5e } : {}) }]);
+  });
+
   it("un rasgo repetido (#2) conserva su objeto al subir de nivel", async () => {
     const repeated = (levels: number) => {
       const x = data(levels);

@@ -18,7 +18,7 @@ export type ImportOptions = {
 };
 export type ChangeKind = "create" | "update" | "remove" | "keepEdited" | "keepMissing" | "skipDeleted";
 export type Change = { kind: ChangeKind; section: Section; name: string };
-/** `play`: cambios solo de partida que manda Roll2Go (preparado, gastado): se escriben sin sustituir el objeto. */
+/** `play`: cambios de partida que manda Roll2Go (preparado, gastado) y lo que falte en la marca: se escriben sin sustituir el objeto. */
 export type Diff = { create: ItemSource[]; update: ItemSource[]; play: Rec[]; remove: string[]; changes: Change[] };
 
 const STRUCTURE = new Set(["class", "subclass"]);
@@ -58,6 +58,13 @@ function playChanges(item: ItemSource, had: ImportedItem, sections: ReadonlySet<
   return out;
 }
 
+/** Datos de la marca que no apuntaban las versiones anteriores del módulo: se completan sin sustituir el objeto. */
+function missingMark(item: ItemSource, had: ImportedItem): Rec {
+  const mark = markOf(item);
+  const old = (had.flags[MODULE_ID] ?? {}) as Rec;
+  return Object.fromEntries(["source5e", "owners"].filter((k) => k in mark && !(k in old)).map((k) => [`flags.${MODULE_ID}.${k}`, mark[k]]));
+}
+
 // Al sustituir un objeto se conservan las marcas de otros módulos y de dnd5e, y el icono, si no es uno genérico: no son reglas
 function keepForeign(item: ItemSource, had: ImportedItem): void {
   const own = item.flags ?? {};
@@ -90,7 +97,7 @@ export function diffItems(
     }
     // Se creó en FoundryVTT y se envió a Roll2Go: es del jugador y se queda siempre como está
     if (had.pushed) continue;
-    const play = playChanges(item, had, sections, options);
+    const play = { ...missingMark(item, had), ...playChanges(item, had, sections, options) };
     const playOnly = () => Object.keys(play).length && out.play.push({ _id: had.id, ...play });
     keepPlay(item, had, sections, options);
     // Sin cambios en Roll2Go no se sustituye, aunque se haya editado en FoundryVTT; lo de la partida sí se escribe

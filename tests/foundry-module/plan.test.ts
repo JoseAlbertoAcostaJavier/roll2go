@@ -269,6 +269,23 @@ describe("buildPlan", () => {
     expect(p.items.find((i) => i.type === "subclass")!.system.identifier).toBe("circle-stars");
     expect(p.report.find((r) => r.name === "Chalice")).toMatchObject({ status: "complete" });
   });
+  it("el zelote se llama como en dnd5e, y sus fórmulas y su marca lo siguen", async () => {
+    const from = { instanceId: "subclass:zealot|fighter|xphb@x", level: 3 };
+    const advancement = [{ type: "ScaleValue", configuration: { identifier: "warrior", type: "dice", scale: { 3: { number: 4, faces: 12 } } } }];
+    const heal = { activities: [{ type: "heal", healing: { types: ["healing"], custom: { enabled: true, formula: "@scale.path-zealot.warrior.die" } } }] };
+    const p = await plan(fighterData([
+      entry("subclass:zealot|fighter|xphb", "Path of the Zealot", { identifier: "path-of-the-zealot", from: { instanceId: fighter.instanceId, level: 3 }, foundry: { advancement } }),
+      entry("subclassFeature:warrior|fighter|xphb|zealot|xphb|3", "Warrior of the Gods", { from, foundry: heal }),
+      featureOf(fighter, "Truco", 3, { bookId: "otro" }),
+    ], { classes: [{ instanceId: fighter.instanceId, subclass: from.instanceId, level: 5, hp: ["max", 6, 6, 6, 6] }] }));
+    expect(p.items.find((i) => i.type === "subclass")!.system.identifier).toBe("path-zealot");
+    expect(p.report.find((r) => r.name === "Warrior of the Gods")).toMatchObject({ status: "complete", id: "subclassFeature:warrior|fighter|xphb|zealot|xphb|3@x" });
+    // Quién da cada rasgo: con eso se distinguen los que se llaman igual en dos subclases
+    const owners = (name: string) => (named(p, name)[0].flags![MODULE_ID] as Rec).owners;
+    expect(owners("Warrior of the Gods")).toEqual(["path-zealot", "fighter"]);
+    expect(owners("Truco")).toEqual(["fighter"]);
+    expect(owners("Path of the Zealot")).toBeUndefined();
+  });
   it("la reserva de dados de la subclase, en el rasgo que la guarda", async () => {
     const from = { instanceId: "subclass:battle master|fighter|xphb@x", level: 3 };
     const advancement = [{ type: "ScaleValue", configuration: { identifier: "superiority", type: "dice", scale: { 3: { number: 4, faces: 8 } } } }];
