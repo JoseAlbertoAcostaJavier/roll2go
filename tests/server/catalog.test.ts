@@ -189,3 +189,25 @@ describe("listBookSummaries", () => {
     expect(b).toMatchObject({ visibility: "private", imageUrl: null, archived: false, imported: false });
   });
 });
+
+describe("edición y tamaño de los libros propios", () => {
+  it("las entradas de un libro que declara su edición la llevan; las demás, no", async () => {
+    db.results["Book.find"] = [{ _id: A, name: "Libro A" }, { _id: B, name: "Mío", edition: "2024" }];
+    db.results["BookEntry.find"] = [entry(A, "language:a|x", language), entry(B, "language:b|x", language)];
+    const out = await catalog.listEntries({ books: [A, B], kind: "language" });
+    expect(out.map((o) => o.edition)).toEqual([undefined, "2024"]);
+    expect("edition" in out[0]).toBe(false);
+  });
+
+  it("los resúmenes recortan la descripción y se piden de 100 en 100 libros", async () => {
+    const ids = Array.from({ length: 150 }, (_, i) => `b${String(i).padStart(23, "0")}`);
+    db.results["BookEntry.aggregate"] = [];
+    db.results["User.find"] = [];
+    db.results["Book.find"] = (f: { _id: { $in: string[] } }) => f._id.$in.map((_id) => ({ _id, systemId: "dnd-2024", name: "L", description: "a".repeat(5000) }));
+    const out = await catalog.listBookSummaries(ids);
+    expect(out).toHaveLength(150);
+    expect(Math.max(...out.map((b) => b.description.length))).toBeLessThanOrEqual(300);
+    expect(cache.options.every((o) => o.tags!.length <= 100)).toBe(true);
+    expect(db.callsOf("BookEntry", "aggregate")).toHaveLength(2);
+  });
+});

@@ -11,6 +11,8 @@ import type { BookEdition } from "@/lib/rules/catalog/types";
 import { ACCESS_LABEL, BOOK_ACCESS, hasBookEdition, type BookAccess } from "@/lib/shared/bookAccess";
 
 type Field = "name" | "edition" | "visibility" | "image" | "description";
+// Libro con contenido y sin edición: elegirla la fija
+const EDITION_ERROR = "Elige para qué reglas es el libro.";
 type Errors = Partial<Record<Field, string>>;
 // Orden de los campos en la página: el primero con error recibe el foco
 const FIELDS: Field[] = ["name", "edition", "visibility", "image", "description"];
@@ -36,7 +38,7 @@ export default function BookForm({ systemId, base, initial }: { systemId: string
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [visibility, setVisibility] = useState<BookAccess>(initial?.visibility ?? "private");
-  const [edition, setEdition] = useState<BookEdition>(initial?.edition ?? "2024");
+  const [edition, setEdition] = useState<BookEdition | null>(initial?.edition ?? (initial?.hasEntries ? null : "2024"));
   const [image, setImage] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -66,9 +68,10 @@ export default function BookForm({ systemId, base, initial }: { systemId: string
     if (loading) return;
     setFormError("");
     if (!name.trim()) return showErrors({ name: "Escribe un nombre de 120 caracteres como máximo." });
+    if (hasBookEdition(systemId) && !edition) return showErrors({ edition: EDITION_ERROR });
     setErrors({});
     const fd = new FormData();
-    for (const [k, v] of Object.entries({ name, systemId, description, visibility, edition, removeImage: String(removeImage) })) fd.set(k, v);
+    for (const [k, v] of Object.entries({ name, systemId, description, visibility, edition: edition ?? "", removeImage: String(removeImage) })) fd.set(k, v);
     if (image) fd.set("image", image);
     setLoading(true);
     try {
@@ -106,7 +109,7 @@ export default function BookForm({ systemId, base, initial }: { systemId: string
           <Choices
             name="edition" legend="Reglas" errors={errors} value={edition} onChange={setEdition}
             options={EDITIONS.map(([value, title, hint]) => ({ value, title, hint, disabled: !!initial?.hasEntries && !!initial.edition && value !== initial.edition }))}
-            note={initial?.hasEntries ? "No se puede cambiar: el libro ya tiene contenido." : undefined}
+            note={!initial?.hasEntries ? undefined : initial.edition ? "No se puede cambiar: el libro ya tiene contenido." : "Elige la edición; después no se podrá cambiar."}
           />
         )}
         <Choices
@@ -149,7 +152,7 @@ function FieldError({ name, errors }: { name: Field; errors: Errors }) {
 // Opciones excluyentes con su explicación, dos por fila
 function Choices<T extends string>({ name, legend, options, value, onChange, note, errors }: {
   name: Field; legend: string; options: { value: T; title: string; hint: string; disabled: boolean }[];
-  value: T; onChange: (v: T) => void; note?: string; errors: Errors;
+  value: T | null; onChange: (v: T) => void; note?: string; errors: Errors;
 }) {
   const describedBy = [note && `book-${name}-note`, errors[name] && `book-${name}-error`].filter(Boolean).join(" ") || undefined;
   return (

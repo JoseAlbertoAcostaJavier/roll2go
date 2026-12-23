@@ -2,7 +2,7 @@
 // filtros que el creador (libro, habilidades, características que mejora y dote de origen). Módulo puro.
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { equipmentOptionText } from "@/lib/rules/catalog/catalogPages";
-import { backgroundFacets, isEdition2024, type Facets } from "@/lib/rules/dnd2024/optionFilters";
+import { backgroundFacets, entryIs2024, type Facets } from "@/lib/rules/dnd2024/optionFilters";
 import { ABILITY_NAMES, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { BackgroundData, Ref } from "@/lib/rules/types";
 
@@ -37,7 +37,7 @@ export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): Ba
     name,
     nameEn: name === e.name ? "" : e.name,
     book: e.bookName,
-    is2024: isEdition2024(e.ref.key),
+    is2024: entryIs2024(e),
     basic: e.srd52,
     feat: data.feat ? nameOf(data.feat) : null,
     skills: data.skills.map(skillName),

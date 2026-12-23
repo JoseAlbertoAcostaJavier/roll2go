@@ -1,7 +1,7 @@
 // Filas de la página de Dotes de la sección Sistemas: categoría, requisito (en español) y nivel mínimo de cada dote, con sus
 // facetas para el filtro del creador (libro y categoría). Módulo puro.
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
-import { isEdition2024, type Facets } from "@/lib/rules/dnd2024/optionFilters";
+import { entryIs2024, type Facets } from "@/lib/rules/dnd2024/optionFilters";
 import { ABILITY_NAMES, toolName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { Ability, FeatData } from "@/lib/rules/types";
 
@@ -114,7 +114,7 @@ export function featRow(e: CatalogEntry): FeatRow {
     name,
     nameEn: name === e.name ? "" : e.name,
     book: e.bookName,
-    is2024: isEdition2024(e.ref.key),
+    is2024: entryIs2024(e),
     basic: e.srd52,
     category,
     ...featRequirement(data.prerequisite),

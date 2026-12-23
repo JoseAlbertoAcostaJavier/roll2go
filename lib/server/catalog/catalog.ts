@@ -12,6 +12,7 @@ import { isBookAccess } from "@/lib/shared/bookAccess";
 import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
+import { bbcodeToText } from "@/lib/utils/bbcode";
 import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
 import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
@@ -81,11 +82,16 @@ type EntryDoc = {
   data?: unknown;
 };
 
-const toOption = (d: EntryDoc, bookName: string, withData: boolean): EntryOption => ({
+// Lo que cada entrada lleva de su libro: el nombre y, en los propios, la edición que declara
+type BookInfo = { name: string; edition?: BookEdition };
+const NO_BOOK: BookInfo = { name: "" };
+
+const toOption = (d: EntryDoc, book: BookInfo, withData: boolean): EntryOption => ({
   ref: { book: String(d.book), key: d.key },
   name: d.name,
   nameEs: d.nameEs || null,
-  bookName,
+  bookName: book.name,
+  ...(book.edition ? { edition: book.edition } : {}),
   srd52: !!d.srd52,
   data: withData ? (d.data ?? null) : null,
 });
@@ -93,19 +99,19 @@ const toOption = (d: EntryDoc, bookName: string, withData: boolean): EntryOption
 const NOT_SUPERSEDED = { superseded: { $ne: true } };
 const validIds = (books: string[]) => [...new Set(books)].filter((id) => mongoose.isValidObjectId(id)).sort();
 
-async function bookNames(ids: string[]): Promise<Map<string, string>> {
-  const docs = (await Book.find({ _id: { $in: ids } }).select("name").lean()) as unknown as { _id: unknown; name: string }[];
-  return new Map(docs.map((b) => [String(b._id), b.name]));
+async function bookInfos(ids: string[]): Promise<Map<string, BookInfo>> {
+  const docs = (await Book.find({ _id: { $in: ids } }).select("name edition").lean()) as unknown as (BookInfo & { _id: unknown })[];
+  return new Map(docs.map((b) => [String(b._id), { name: b.name, ...(b.edition ? { edition: b.edition } : {}) }]));
 }
 
 /* Una lista del catálogo para un conjunto de libros: una sola consulta aunque haya decenas de libros. La clave de caché lleva
    los libros y las etiquetas `book:<id>` permiten invalidar la lista al editar cualquiera de ellos. */
-function cachedList<T>(name: string, args: string[], ids: string[], load: (names: Map<string, string>) => Promise<T[]>): Promise<T[]> {
+function cachedList<T>(name: string, args: string[], ids: string[], load: (names: Map<string, BookInfo>) => Promise<T[]>): Promise<T[]> {
   if (!ids.length) return Promise.resolve([]);
   return unstable_cache(
     async () => {
       await connectDB();
-      return load(await bookNames(ids));
+      return load(await bookInfos(ids));
     },
     [name, ids.join(","), ...args],
     { tags: ids.map((id) => `book:${id}`), revalidate: CACHE_SECONDS },
@@ -222,10 +228,20 @@ export async function listMonsters(books: string[]): Promise<MonsterOption[]> {
   });
 }
 
-/** Libros dados con su presentación y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
+// Next descarta las etiquetas de caché a partir de unas 128: los resúmenes se guardan en lotes más pequeños
+const SUMMARY_BATCH = 100;
+const SUMMARY_TEXT = 300;
+
+/** Libros dados con el principio de su presentación (en texto) y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
 export async function listBookSummaries(books: string[]): Promise<BookSummary[]> {
-  const ids = validIds(books);
-  return cachedList("rules-book-summaries-v3", [], ids, async () => {
+  const all = validIds(books);
+  const batches: string[][] = [];
+  for (let i = 0; i < all.length; i += SUMMARY_BATCH) batches.push(all.slice(i, i + SUMMARY_BATCH));
+  return (await Promise.all(batches.map(summariesOf))).flat();
+}
+
+function summariesOf(ids: string[]): Promise<BookSummary[]> {
+  return cachedList("rules-book-summaries-v4", [], ids, async () => {
     const [docs, counts] = await Promise.all([
       Book.find({ _id: { $in: ids } }).lean(),
       BookEntry.aggregate<{ _id: { book: unknown; kind: EntryKind }; n: number }>([
@@ -240,7 +256,7 @@ export async function listBookSummaries(books: string[]): Promise<BookSummary[]>
     const author = new Map(users.map((u) => [String(u._id), { id: String(u._id), name: u.displayName || u.username, username: u.username }]));
     return list
       .map((b) => ({
-        id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: b.description ?? "",
+        id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: bbcodeToText(b.description ?? "").trim().slice(0, SUMMARY_TEXT),
         license: b.license?.type ?? "own", attribution: b.license?.attribution ?? "",
         ...(b.edition ? { edition: b.edition } : {}),
         visibility: isBookAccess(b.visibility) ? b.visibility : "private" as const,
@@ -258,7 +274,7 @@ export async function listBookContents(bookId: string): Promise<(EntryOption & {
       .select("book key kind name nameEs nameLower srd52 parent")
       .sort({ nameLower: 1 })
       .lean()) as unknown as (EntryDoc & { kind: EntryKind; parent?: { key: string } })[];
-    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? "", false), kind: d.kind, parent: d.parent?.key ?? null }));
+    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? NO_BOOK, false), kind: d.kind, parent: d.parent?.key ?? null }));
   });
 }
 
@@ -323,8 +339,8 @@ type FullEntryDoc = EntryDoc & {
   foundry?: unknown;
 };
 
-const toEntry = (d: FullEntryDoc, bookName: string): CatalogEntry => ({
-  ...toOption(d, bookName, true),
+const toEntry = (d: FullEntryDoc, book: BookInfo): CatalogEntry => ({
+  ...toOption(d, book, true),
   description: d.description ?? "",
   descriptionEs: d.descriptionEs ?? "",
   lore: d.lore ?? "",
@@ -343,8 +359,8 @@ export async function getEntry(ref: Ref): Promise<CatalogEntry | null> {
   await connectDB();
   const doc = await BookEntry.findOne({ book: ref.book, key: ref.key }).lean();
   if (!doc) return null;
-  const book = await Book.findById(ref.book).select("name").lean();
-  return toEntry(doc as unknown as FullEntryDoc, book?.name ?? "");
+  const books = await bookInfos([ref.book]);
+  return toEntry(doc as unknown as FullEntryDoc, books.get(ref.book) ?? NO_BOOK);
 }
 
 const BATCH_SIZE = 200;
@@ -359,10 +375,8 @@ export async function getEntries(refs: Ref[]): Promise<CatalogEntry[]> {
   const docs = (await Promise.all(batches.map((b) =>
     BookEntry.find({ $or: b.map((r) => ({ book: r.book, key: r.key })) }).lean(),
   ))).flat() as unknown as FullEntryDoc[];
-  const bookIds = [...new Set(docs.map((d) => String(d.book)))];
-  const books = await Book.find({ _id: { $in: bookIds } }).select("name").lean();
-  const bookName = new Map(books.map((b) => [String(b._id), b.name as string]));
-  return docs.map((d) => toEntry(d, bookName.get(String(d.book)) ?? ""));
+  const books = await bookInfos([...new Set(docs.map((d) => String(d.book)))]);
+  return docs.map((d) => toEntry(d, books.get(String(d.book)) ?? NO_BOOK));
 }
 
 // Como getEntry, pero solo si el libro de la referencia está entre los permitidos

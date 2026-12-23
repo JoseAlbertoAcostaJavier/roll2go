@@ -1,5 +1,5 @@
 // Filas de la ventana «Añadir objetos» de la ficha y su filtro. Módulo puro.
-import { isEdition2024 } from "@/lib/rules/dnd2024/optionFilters";
+import { entryIs2024 } from "@/lib/rules/dnd2024/optionFilters";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { damageTypeId } from "@/lib/rules/dnd2024/sheet/labels";
@@ -104,7 +104,7 @@ function classify(d: ItemData, name: string): Pick<ItemRow, "kinds" | "subs"> {
 export function itemRowOf(e: CatalogEntry): ItemRow {
   const d = e.data as ItemData;
   return {
-    ref: e.ref, name: e.name, nameEs: e.nameEs, bookName: e.bookName, is2024: isEdition2024(e.ref.key), ...classify(d, bareName(e.ref.key)),
+    ref: e.ref, name: e.name, nameEs: e.nameEs, bookName: e.bookName, is2024: entryIs2024(e), ...classify(d, bareName(e.ref.key)),
     weight: d.weight, value: d.value, rarity: d.rarity ?? null, attunement: !!d.attunement, charges: itemUses(e) !== null,
     damageType: d.weapon?.damageType ? damageTypeId(d.weapon.damageType) || null : null,
     die: /d\d+/.exec(d.weapon?.damage ?? "")?.[0] ?? null,

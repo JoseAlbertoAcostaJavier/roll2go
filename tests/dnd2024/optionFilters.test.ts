@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntryOption } from "@/lib/rules/catalog/types";
-import { backgroundFacets, classFacets, classSummary, filterGroups, isBook2024, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
+import { backgroundFacets, classFacets, classSummary, entryIs2024, filterGroups, isBook2024, isEdition2024, matchesFilters, matchesSearch, speciesFacets, toggleFilter } from "@/lib/rules/dnd2024/optionFilters";
 import { normalizeSpecies } from "@/lib/rules/import/normalize";
 import { validateEntryData } from "@/lib/rules/schemas";
 
@@ -109,5 +109,17 @@ describe("filtrar", () => {
     expect(matchesSearch(o, "wiz")).toBe(true);
     expect(matchesSearch(o, "bardo")).toBe(false);
     expect(matchesSearch(o, "  ")).toBe(true);
+  });
+});
+
+describe("entryIs2024", () => {
+  it("la edición de una entrada propia es la de su libro", () => {
+    const ref = { book: "b", key: "feat:x|casa" };
+    expect(entryIs2024({ ref, edition: "2024" })).toBe(true);
+    expect(entryIs2024({ ref, edition: "2014" })).toBe(false);
+    expect(entryIs2024({ ref: { book: "p", key: "feat:alert|xphb" } })).toBe(true);
+  });
+  it("un libro propio de 2014 con claves del Manual de 2024 es de 2014", () => {
+    expect(entryIs2024({ ref: { book: "b", key: "feat:alert|xphb" }, edition: "2014" })).toBe(false);
   });
 });

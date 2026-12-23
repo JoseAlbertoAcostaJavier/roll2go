@@ -34,9 +34,11 @@ const load = cache(async (system: string, slug: string) => {
   const own = isValidId(wanted) ? await loadBook(wanted, user?.id ?? null) : null;
   if (own?.book.owner) {
     const [book] = own.book.systemId === system ? await listBookSummaries([wanted]) : [];
-    return { book: book ?? null, canEdit: own.canEdit, usable: usable.includes(wanted) };
+    // El resumen solo trae el principio de la presentación
+    return { book: book ? { ...book, description: own.book.description ?? "" } : null, canEdit: own.canEdit, usable: usable.includes(wanted) };
   }
-  const book = (await listBookSummaries(usable)).find((b) => bookSlug(b) === wanted) ?? null;
+  const summary = (await listBookSummaries(usable)).find((b) => bookSlug(b) === wanted);
+  const book = summary ? { ...summary, description: (await loadBook(summary.id, user?.id ?? null))?.book.description ?? "" } : null;
   return { book, canEdit: false, usable: true };
 });
 

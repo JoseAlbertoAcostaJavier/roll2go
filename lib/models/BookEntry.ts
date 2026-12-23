@@ -49,6 +49,7 @@ const BookEntrySchema = new Schema(
 BookEntrySchema.index({ book: 1, key: 1 }, { unique: true });
 BookEntrySchema.index({ book: 1, kind: 1, nameLower: 1 });
 BookEntrySchema.index({ kind: 1, "parent.key": 1 });
+BookEntrySchema.index({ "parent.book": 1, "parent.key": 1 });
 
 export const BookEntry =
   mongoose.models.BookEntry || mongoose.model("BookEntry", BookEntrySchema);
