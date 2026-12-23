@@ -634,7 +634,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
   // ---- entradas que se piden al servidor ----
   const [cacheRefs, setCacheRefs] = useState<Ref[]>([]);
-  const cache = useCatalogEntries(cacheRefs, campaign?.id ?? null);
+  const cache = useCatalogEntries(cacheRefs, { campaignId: campaign?.id ?? null });
   const equipmentNeeded = useMemo(
     () =>
       equipmentRefs(

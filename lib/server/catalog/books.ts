@@ -104,6 +104,15 @@ export async function officialBookIds(ids: string[]): Promise<string[]> {
   return docs.map((d) => String(d._id));
 }
 
+/** Ids (de los dados) que son de libros creados por usuarios, también los archivados. */
+export async function ownBookIds(ids: string[]): Promise<string[]> {
+  const valid = ids.filter((id) => mongoose.isValidObjectId(id));
+  if (valid.length === 0) return [];
+  await connectDB();
+  const docs = await Book.find({ _id: { $in: valid }, owner: { $ne: null } }).select("_id").lean();
+  return docs.map((d: { _id: unknown }) => String(d._id));
+}
+
 // Libros por id; los ids que no son válidos o no existen se ignoran
 export async function booksByIds(ids: string[]): Promise<BookOption[]> {
   const valid = ids.filter((id) => mongoose.isValidObjectId(id));

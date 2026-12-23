@@ -383,8 +383,6 @@ export default async function CharacterPage({ params, searchParams }: Props) {
             info={itemInfo}
             capacity={d.weight.capacity}
             armorWarning={d.armorWarning}
-            systemId={c.systemId as string}
-            books={found.books}
             details={itemCards}
             descriptions={itemDescriptions}
             custom={custom}

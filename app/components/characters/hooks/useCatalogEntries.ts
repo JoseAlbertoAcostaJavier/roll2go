@@ -6,12 +6,14 @@ import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Ref } from "@/lib/rules/types";
 
 /* Entradas completas del catálogo pedidas al servidor (descripciones, objetos del equipo…), por `libro:clave`:
-   undefined = cargando; null = no disponible. Cada referencia se pide una sola vez. */
-export default function useCatalogEntries(refs: Ref[], campaignId: string | null) {
+   undefined = cargando; null = no disponible. Cada referencia se pide una sola vez.
+   Se buscan en los libros del personaje o, al crearlo, en los que se pueden usar en la campaña. */
+export default function useCatalogEntries(refs: Ref[], from: { characterId: string } | { campaignId: string | null }) {
+  const [name, id] = "characterId" in from ? ["character", from.characterId] : ["campaign", from.campaignId];
   const [cache, setCache] = useState<Record<string, CatalogEntry | null>>({});
   const requested = useRef(new Set<string>());
   useEffect(() => {
-    const qs = campaignId ? `?campaign=${encodeURIComponent(campaignId)}` : "";
+    const qs = id ? `?${name}=${encodeURIComponent(id)}` : "";
     for (const ref of refs) {
       const k = refKey(ref);
       if (requested.current.has(k)) continue;
@@ -22,6 +24,6 @@ export default function useCatalogEntries(refs: Ref[], campaignId: string | null
         .then((data) => setCache((c) => ({ ...c, [k]: (data?.entry as CatalogEntry | undefined) ?? null })))
         .catch(() => setCache((c) => ({ ...c, [k]: null })));
     }
-  }, [refs, campaignId]);
+  }, [refs, name, id]);
   return cache;
 }

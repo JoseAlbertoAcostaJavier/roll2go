@@ -244,7 +244,7 @@ function Wizard(props: Props & { draftKey: string; draft: string | null }) {
   const lazyKey = lazyRefs.map(refKey).join("\n");
   const [cacheRefs, setCacheRefs] = useState<{ key: string; refs: Ref[] }>({ key: "", refs: [] });
   if (lazyKey !== cacheRefs.key) setCacheRefs({ key: lazyKey, refs: lazyRefs });
-  const cache = useCatalogEntries(cacheRefs.refs, props.campaignId);
+  const cache = useCatalogEntries(cacheRefs.refs, { characterId: props.characterId });
   const entry = (r: Ref): CatalogEntry | null | undefined => {
     const k = refKey(r);
     if (entries.has(k)) return entries.get(k);

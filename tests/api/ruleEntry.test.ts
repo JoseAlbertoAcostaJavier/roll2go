@@ -28,6 +28,10 @@ vi.mock("@/lib/server/rateLimit", () => ({
   tooManyRequests: () => new Response(null, { status: 429 }),
 }));
 
+vi.mock("@/lib/server/characters/characterAccess", () => ({
+  loadCharacterBooks: async (userId: string, id: string) => (userId === "u1" && id === "p1" ? { systemId: "dnd-2024", books: ["casero"] } : null),
+}));
+
 const { GET } = await import("@/app/api/rules/entries/[bookId]/[key]/route");
 const call = (book: string, campaign?: string, key = "feat:x|xphb") =>
   GET(new NextRequest(`http://localhost/api/rules/entries/${book}/feat:x${campaign ? `?campaign=${campaign}` : ""}`), {
@@ -62,5 +66,15 @@ describe("GET /api/rules/entries/[bookId]/[key] (AC-14)", () => {
     state.allowed = false;
     expect((await call("b24", undefined, "spell:x|xphb")).status).toBe(429);
     state.allowed = true;
+  });
+
+  it("con `character`, los libros de ese personaje; si no se puede leer, 404", async () => {
+    state.session = { id: "u1" };
+    state.usable = [];
+    const of = (character: string) => GET(new NextRequest(`http://localhost/api/rules/entries/casero/x?character=${character}`), {
+      params: Promise.resolve({ bookId: "casero", key: "item:x|1" }),
+    });
+    expect((await of("p1")).status).toBe(200);
+    expect((await of("ajeno")).status).toBe(404);
   });
 });

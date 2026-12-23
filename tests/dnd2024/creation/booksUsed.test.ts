@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { booksUsedBy } from "@/lib/rules/dnd2024/creation/booksUsed";
+import { booksUsedBy, sheetRefs } from "@/lib/rules/dnd2024/creation/booksUsed";
 import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
 
 const r = (book: string, key: string) => ({ book, key });
@@ -38,6 +38,16 @@ const sheet = {
   weaponMasteries: [],
   hitDiceUsed: {},
 } as Dnd2024SheetV2;
+
+describe("sheetRefs", () => {
+  test("todas las referencias, sin repetir y de cualquier versión de la hoja", () => {
+    expect(sheetRefs(sheet).map((x) => `${x.book}:${x.key}`).sort()).toEqual([
+      "A:background:sage", "A:class:wizard", "A:species:elf", "B:feat:alert", "C:item:dagger", "D:spell:shield",
+    ]);
+    expect(sheetRefs({ version: 1, classes: [{ ref: r("Z", "class:x") }] })).toEqual([r("Z", "class:x")]);
+    expect(sheetRefs(undefined)).toEqual([]);
+  });
+});
 
 describe("booksUsedBy", () => {
   test("recoge los libros de especie, elecciones, inventario y conjuros, sin duplicados", () => {

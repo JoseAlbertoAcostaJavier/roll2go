@@ -6,7 +6,7 @@ const DM = "a00000000000000000000002";
 const MEMBER = "a00000000000000000000003";
 const CAMPAIGN = "c00000000000000000000001";
 const ID = "b00000000000000000000001";
-const db = vi.hoisted(() => ({ character: null as Record<string, unknown> | null }));
+const db = vi.hoisted(() => ({ character: null as Record<string, unknown> | null, own: [] as string[], asked: [] as string[][], loadedWith: [] as string[] }));
 const sheet = { version: 2 };
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
@@ -28,14 +28,25 @@ vi.mock("@/lib/server/catalog/catalog", () => ({
   getEntry: async () => null,
   usableBooks: async () => ["libro"],
 }));
-vi.mock("@/lib/rules/dnd2024/sheet/sheetEntries", () => ({ loadSheetEntries: async () => new Map() }));
+vi.mock("@/lib/server/catalog/books", () => ({
+  ownBookIds: async (ids: string[]) => {
+    db.asked.push(ids);
+    return ids.filter((id) => db.own.includes(id));
+  },
+}));
+vi.mock("@/lib/rules/dnd2024/sheet/sheetEntries", () => ({
+  loadSheetEntries: async (_sheet: unknown, books: string[]) => {
+    db.loadedWith = books;
+    return new Map();
+  },
+}));
 vi.mock("@/lib/rules/dnd2024/sheet/upgrade", () => ({
   loadUpgradeEntries: async () => new Map(),
   missingForUpgrade: () => [],
   upgradeSheet: (s: unknown) => s,
 }));
 
-const { loadCharacterFor } = await import("@/lib/server/characters/characterAccess");
+const { loadCharacterBooks, loadCharacterFor } = await import("@/lib/server/characters/characterAccess");
 
 const readable = async (userId: string) => (await loadCharacterFor(userId, ID, "read")) !== null;
 
@@ -67,5 +78,38 @@ describe("loadCharacterFor: personajes pendientes y aprobados", () => {
   it("nadie más que el dueño escribe, aunque esté aprobado", async () => {
     db.character = { ...base, campaignStatus: "approved" };
     expect(await loadCharacterFor(DM, ID, "write")).toBeNull();
+  });
+});
+
+describe("libros propios que la ficha ya usa", () => {
+  const using = (...books: string[]) => ({
+    _id: ID, owner: OWNER, systemId: "dnd-2024", campaign: CAMPAIGN, books: [],
+    sheet: { version: 2, inventory: { items: books.map((book) => ({ ref: { book, key: "item:x" } })) } },
+  });
+  beforeEach(() => {
+    db.own = ["casero"];
+    db.asked = [];
+  });
+
+  it("los conserva aunque ya no se compartan o estén archivados; un oficial no permitido sigue fuera", async () => {
+    db.character = using("libro", "casero", "oficial-no-permitido");
+    const found = await loadCharacterFor(OWNER, ID, "read");
+    expect(found?.books).toEqual(["libro", "casero"]);
+    expect(db.loadedWith).toEqual(["libro", "casero"]);
+    expect(db.asked).toEqual([["casero", "oficial-no-permitido"]]);
+  });
+
+  it("si no falta ninguno, no se hace otra consulta", async () => {
+    db.character = using("libro");
+    expect((await loadCharacterFor(OWNER, ID, "read"))?.books).toEqual(["libro"]);
+    expect(db.asked).toEqual([]);
+  });
+
+  it("solo los libros, para las rutas del catálogo, con el mismo permiso de lectura", async () => {
+    db.character = using("casero");
+    expect(await loadCharacterBooks(MEMBER, ID)).toEqual({ systemId: "dnd-2024", books: ["libro", "casero"] });
+    db.character = { ...using("casero"), campaignStatus: "pending" };
+    expect(await loadCharacterBooks(MEMBER, ID)).toBeNull();
+    expect(await loadCharacterBooks(OWNER, "no-es-un-id")).toBeNull();
   });
 });

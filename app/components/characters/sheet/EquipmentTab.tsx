@@ -30,9 +30,6 @@ type Props = {
   info: Record<string, ItemInfo>;
   capacity: number;
   armorWarning: string | null;
-  systemId: string;
-  /** Libros que puede usar el personaje (calculados en el servidor). */
-  books: string[];
   /** Datos y descripción de cada línea (clave: id de la línea) para su ficha. */
   details: Record<string, ItemDetails>;
   descriptions: Record<string, string>;
@@ -43,7 +40,7 @@ const toDraft = (c: Coins) => ({ cp: String(c.cp), sp: String(c.sp), ep: String(
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 // Pestaña Equipo: inventario, monedas, peso y otras posesiones. Edita el dueño; el resto solo lee.
-export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, systemId, books, details, descriptions, custom }: Props) {
+export default function EquipmentTab({ characterId, isOwner, inventory, info, capacity, armorWarning, details, descriptions, custom }: Props) {
   const router = useRouter();
   const [inv, setInv] = useState(inventory);
   const [error, setError] = useState("");
@@ -237,8 +234,7 @@ export default function EquipmentTab({ characterId, isOwner, inventory, info, ca
 
       {adding && !readOnly && (
         <AddItemsDialog
-          systemId={systemId}
-          books={books}
+          characterId={characterId}
           owned={new Set(inv.items.flatMap((l) => (l.ref ? [l.ref.key] : [])))}
           onAdd={(items) => send({ op: "addMany", items })}
           onClose={() => setAdding(null)}

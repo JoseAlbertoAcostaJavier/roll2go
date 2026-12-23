@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { getClientIp, rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { booksByIds } from "@/lib/server/catalog/books";
+import { loadCharacterBooks } from "@/lib/server/characters/characterAccess";
 import { NotFoundError, resolveRef, usableBooks } from "@/lib/server/catalog/catalog";
 import { spellClassNames } from "@/lib/rules/dnd2024/spells/spellText";
 import type { SpellData } from "@/lib/rules/types";
@@ -35,11 +36,15 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   if (!book) return notFound();
 
   try {
-    const books = await usableBooks({
-      userId: session?.id ?? null,
-      systemId: book.systemId,
-      campaignId: req.nextUrl.searchParams.get("campaign") || undefined,
-    });
+    // Desde una ficha, los libros de ese personaje (con los del director de su campaña); si no, los del usuario
+    const character = req.nextUrl.searchParams.get("character");
+    const books = character
+      ? ((session && (await loadCharacterBooks(session.id, character)))?.books ?? [])
+      : await usableBooks({
+        userId: session?.id ?? null,
+        systemId: book.systemId,
+        campaignId: req.nextUrl.searchParams.get("campaign") || undefined,
+      });
     const entry = await resolveRef({ book: bookId, key }, books);
     if (!entry) return notFound();
     // Un conjuro lleva también sus clases en español (la ficha del conjuro, en el cliente, no carga `es.json`)

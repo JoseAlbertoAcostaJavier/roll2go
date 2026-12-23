@@ -26,9 +26,8 @@ const RARITY_CLASS: Record<string, string> = {
 };
 
 type Props = {
-  systemId: string;
-  /** Libros que puede usar el personaje, ya calculados (sirven aunque el dueño haya dejado la campaña). */
-  books: string[];
+  /** Se ofrecen los libros de este personaje, que calcula el servidor. */
+  characterId: string;
   /** Claves de los objetos que ya lleva. */
   owned: ReadonlySet<string>;
   /** Devuelve un mensaje de error o null si se añadieron. */
@@ -40,7 +39,7 @@ type Props = {
 
 /* Ventana «Añadir objetos», como la de Roll20: la lista del catálogo con buscador y filtros, en la que se marcan varios con
    su cantidad y se añaden de una vez; o un objeto personalizado. Lo que el personaje ya lleva se suma a su línea. */
-export default function AddItemsDialog({ systemId, books, owned, onAdd, onClose, opener }: Props) {
+export default function AddItemsDialog({ characterId, owned, onAdd, onClose, opener }: Props) {
   const uid = useId();
   const box = useRef<HTMLDivElement>(null);
   const [custom, setCustom] = useState(false);
@@ -58,11 +57,9 @@ export default function AddItemsDialog({ systemId, books, owned, onAdd, onClose,
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const bookList = books.join(",");
   useEffect(() => {
     let stale = false;
-    const params = new URLSearchParams({ system: systemId, ...(bookList ? { books: bookList } : {}) });
-    fetch(`/api/rules/items?${params}`)
+    fetch(`/api/rules/items?character=${encodeURIComponent(characterId)}`)
       .then(async (res) => {
         if (!res.ok) throw new Error();
         const data = await res.json();
@@ -70,7 +67,7 @@ export default function AddItemsDialog({ systemId, books, owned, onAdd, onClose,
       })
       .catch(() => !stale && setLoadError("No se pudo cargar el catálogo de objetos."));
     return () => { stale = true; };
-  }, [systemId, bookList]);
+  }, [characterId]);
 
   useEffect(() => {
     const overflow = document.body.style.overflow;
@@ -195,6 +192,7 @@ export default function AddItemsDialog({ systemId, books, owned, onAdd, onClose,
                   const key = refKey(r.ref);
                   return (
                     <PickRow
+                      characterId={characterId}
                       key={key} row={r} checked={picked.has(key)} full={picked.size >= MAX_ADD} quantity={quantities[key] ?? 1}
                       owned={owned.has(r.ref.key)}
                       onToggle={() => toggle(key)}
@@ -251,8 +249,8 @@ export default function AddItemsDialog({ systemId, books, owned, onAdd, onClose,
   );
 }
 
-function PickRow({ row: r, checked, full, quantity, owned, onToggle, onQuantity }: {
-  row: ItemRow; checked: boolean; full: boolean; quantity: number; owned: boolean; onToggle: () => void; onQuantity: (n: number) => void;
+function PickRow({ row: r, characterId, checked, full, quantity, owned, onToggle, onQuantity }: {
+  row: ItemRow; characterId: string; checked: boolean; full: boolean; quantity: number; owned: boolean; onToggle: () => void; onQuantity: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const name = r.nameEs ?? r.name;
@@ -303,25 +301,25 @@ function PickRow({ row: r, checked, full, quantity, owned, onToggle, onQuantity 
           <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       </div>
-      {open && <Description row={r} />}
+      {open && <Description row={r} characterId={characterId} />}
     </li>
   );
 }
 
 // La descripción se pide al desplegar la fila
-function Description({ row }: { row: ItemRow }) {
+function Description({ row, characterId }: { row: ItemRow; characterId: string }) {
   const [text, setText] = useState<string | null>(null);
   const { book, key } = row.ref;
   useEffect(() => {
     let stale = false;
-    fetch(`/api/rules/entries/${encodeURIComponent(book)}/${encodeURIComponent(key)}`)
+    fetch(`/api/rules/entries/${encodeURIComponent(book)}/${encodeURIComponent(key)}?character=${encodeURIComponent(characterId)}`)
       .then(async (res) => {
         const entry = res.ok ? (await res.json()).entry : null;
         if (!stale) setText(entry ? entry.descriptionEs || entry.description || "Sin descripción." : "No se pudo cargar la descripción.");
       })
       .catch(() => !stale && setText("No se pudo cargar la descripción."));
     return () => { stale = true; };
-  }, [book, key]);
+  }, [book, key, characterId]);
   return (
     <div className="border-t border-line px-3 py-2">
       {text === null ? <p className="text-sm text-muted">Cargando…</p> : <Bbcode source={text} className="text-sm" />}
