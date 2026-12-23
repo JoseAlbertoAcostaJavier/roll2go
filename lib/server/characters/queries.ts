@@ -4,7 +4,7 @@ import { connectDB } from "@/lib/models/mongodb";
 import { Campaign } from "@/lib/models/Campaign";
 import { Character } from "@/lib/models/Character";
 import { joinReasons } from "@/lib/server/campaigns/campaignEligibility";
-import { visibleBooksOf } from "@/lib/server/catalog/books";
+import { sharedBooksOf, visibleBooksOf } from "@/lib/server/catalog/books";
 import { NotFoundError, listEntries, listChoiceItems, listMasteryWeapons, usableBooks, type EntryOption } from "@/lib/server/catalog/catalog";
 import type { loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { isValidId } from "@/lib/server/ids";
@@ -36,7 +36,7 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
 
   // Campañas del usuario: alimentan el diálogo y los enlaces de las tarjetas
   const myCampaigns = await Campaign.find({ members: userId, status: "active" })
-    .select("name systemId restrictBooks allowedBooks characters")
+    .select("name owner systemId restrictBooks allowedBooks sharedBooks characters")
     .sort({ name: 1 })
     .collation({ locale: "es", strength: 2 })
     .lean();
@@ -104,15 +104,16 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
     };
   });
 
-  const dialogCampaigns = myCampaigns
+  const dialogCampaigns = await Promise.all(myCampaigns
     .filter((c) => c.characters?.allowed === true && c.characters?.internal === true)
-    .map((c) => ({
+    .map(async (c) => ({
       id: String(c._id),
       name: c.name as string,
       systemId: c.systemId as string,
       restrictBooks: !!c.restrictBooks,
       allowedBooks: c.restrictBooks ? ((c.allowedBooks ?? []) as unknown[]).map(String) : [],
-    }));
+      sharedBooks: c.sharedBooks?.length ? (await sharedBooksOf(c)).map((b) => ({ id: b.id, name: b.name })) : [],
+    })));
 
   const counts = { active: 0, retired: 0, dead: 0, npc: 0, all: statuses.length };
   for (const c of statuses) if (c.status in counts) counts[c.status as keyof typeof counts] += 1;

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronRight, CircleAlert, ScrollText, ShieldAlert, User as UserIcon, UserRound } from "lucide-react";
 import Bbcode from "@/app/components/ui/Bbcode";
@@ -24,7 +25,7 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
     campaignOverview(campaign, isDm, session.id),
     latestSessionSummary(campaign, session.id, isDm),
   ]);
-  const { notes, ownerId, people, bookNames, nextSession, hadSession, safety, party, pending, myPending, withoutCharacter } = overview;
+  const { notes, ownerId, people, bookNames, sharedBooks, nextSession, hadSession, safety, party, pending, myPending, withoutCharacter } = overview;
 
   const ch = campaign.characters;
   const characterText = !ch?.allowed
@@ -278,6 +279,17 @@ export default async function CampaignOverviewPage({ params }: { params: Promise
                   : bookNames.length > 0
                     ? `Reglas básicas y ${bookNames.join(", ")}.`
                     : "Solo las reglas básicas."}
+                {sharedBooks.length > 0 && (
+                  <span className="mt-1 block">
+                    Libros del director:{" "}
+                    {sharedBooks.map((b, i) => (
+                      <Fragment key={b.id}>
+                        {i > 0 && ", "}
+                        <Link href={`/systems/${encodeURIComponent(campaign.systemId)}/books/${b.id}`} className="text-brand-soft hover:underline">{b.name}</Link>
+                      </Fragment>
+                    ))}.
+                  </span>
+                )}
               </dd>
             </div>
             <div>

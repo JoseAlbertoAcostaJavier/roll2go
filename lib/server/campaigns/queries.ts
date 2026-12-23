@@ -10,7 +10,7 @@ import { Character } from "@/lib/models/Character";
 import { loadUserCards } from "@/lib/server/account/userCards";
 import type { getCampaignAccess } from "@/lib/server/campaigns/campaignAccess";
 import { joinReasons } from "@/lib/server/campaigns/campaignEligibility";
-import { booksByIds, visibleBooksOf } from "@/lib/server/catalog/books";
+import { booksByIds, sharedBooksOf, visibleBooksOf } from "@/lib/server/catalog/books";
 import { isValidId } from "@/lib/server/ids";
 import { blockedIdsOf } from "@/lib/server/social/blocks";
 import { friendIdsOf } from "@/lib/server/social/friends";
@@ -182,6 +182,7 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, 
   const people = [...cards.values()].sort(
     (a, b) => Number(b.id === ownerId) - Number(a.id === ownerId) || a.displayName.localeCompare(b.displayName, "es"),
   );
+  const sharedBooks = campaign.sharedBooks?.length ? (await sharedBooksOf(campaign)).map((b) => ({ id: b.id, name: b.name })) : [];
   const bookNames = campaign.restrictBooks
     ? (await booksByIds(campaign.allowedBooks as string[])).map((b) => b.name)
     : null;
@@ -237,7 +238,7 @@ export async function campaignOverview(campaign: AccessCampaign, isDm: boolean, 
   const withoutCharacter = people.filter((p) => p.id !== ownerId && !withCharacter.has(p.id)).map((p) => p.displayName);
 
   return {
-    notes, ownerId, people, bookNames, nextSession, hadSession, safety, party: partyRows, pending, myPending, withoutCharacter,
+    notes, ownerId, people, bookNames, sharedBooks, nextSession, hadSession, safety, party: partyRows, pending, myPending, withoutCharacter,
   };
 }
 

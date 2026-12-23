@@ -74,7 +74,7 @@ export type HomeData = {
   owners: Record<string, { username: string; displayName: string; avatarUrl: string | null }>;
   invites: { id: string; campaignName: string; systemName: string; inviter: { displayName: string; avatarUrl: string | null } | null }[];
   newCharacter: {
-    campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[] }[];
+    campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[]; sharedBooks: { id: string; name: string }[] }[];
     books: BookOption[];
   };
   notifications: {

@@ -13,19 +13,19 @@ import type { BookOption } from "@/lib/rules/catalog/types";
 type Option = { id: string; name: string };
 type Errors = Partial<
   Record<
-    | "name" | "systemId" | "status" | "shortDescription" | "description" | "privateNotes" | "books" | "characters" | "image" | "logo"
+    | "name" | "systemId" | "status" | "shortDescription" | "description" | "privateNotes" | "books" | "sharedBooks" | "characters" | "image" | "logo"
     | "safetyTone" | "safetyLines" | "safetyVeils",
     string
   >
 >;
 // Orden de los campos en la página: el primer error de esta lista recibe el foco
 const FIELD_ORDER: (keyof Errors)[] = [
-  "systemId", "name", "status", "image", "logo", "shortDescription", "description", "books", "characters",
+  "systemId", "name", "status", "image", "logo", "shortDescription", "description", "books", "sharedBooks", "characters",
   "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
 ];
 // Campos que, al crear, quedan plegados hasta pulsar «Configurar ahora»
 const LATER_FIELDS = new Set<keyof Errors>([
-  "description", "books", "characters", "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
+  "description", "books", "sharedBooks", "characters", "safetyTone", "safetyLines", "safetyVeils", "privateNotes",
 ]);
 const FIELD_ID: Partial<Record<keyof Errors, string>> = { books: "restrictBooks", characters: "allowCharacters" };
 
@@ -39,6 +39,7 @@ export type CampaignInitial = {
   privateNotes: string;
   restrictBooks: boolean;
   allowedBooks: string[];
+  sharedBooks: string[];
   allowCharacters: boolean;
   allowInternal: boolean;
   allowExternal: boolean;
@@ -261,6 +262,7 @@ export default function CampaignForm({
   const [privateNotes, setPrivateNotes] = useState(initial?.privateNotes ?? "");
   const [restrictBooks, setRestrictBooks] = useState(initial?.restrictBooks ?? false);
   const [selectedBooks, setSelectedBooks] = useState<string[]>(initial?.allowedBooks ?? []);
+  const [sharedBooks, setSharedBooks] = useState<string[]>(initial?.sharedBooks ?? []);
   const [allowCharacters, setAllowCharacters] = useState(initial?.allowCharacters ?? true);
   const [allowInternal, setAllowInternal] = useState(initial?.allowInternal ?? true);
   const [allowExternal, setAllowExternal] = useState(initial?.allowExternal ?? true);
@@ -296,11 +298,15 @@ export default function CampaignForm({
   }, []);
 
   // Libros del sistema elegido que el usuario puede ver (oficiales y propios)
-  const available = books.filter((b) => b.systemId === systemId);
+  const ofSystem = books.filter((b) => b.systemId === systemId);
+  const ownBooks = ofSystem.filter((b) => b.license === "own");
+  // Los propios no se aprueban: se comparten aparte
+  const available = ofSystem.filter((b) => b.license !== "own");
 
   function changeSystem(id: string) {
     setSystemId(id);
     setSelectedBooks([]); // los libros elegidos eran de otro sistema
+    setSharedBooks([]);
   }
 
   function validate(): Errors {
@@ -339,6 +345,7 @@ export default function CampaignForm({
     fd.set("privateNotes", privateNotes);
     fd.set("restrictBooks", String(restrictBooks));
     fd.set("allowedBooks", JSON.stringify(restrictBooks ? selectedBooks : []));
+    fd.set("sharedBooks", JSON.stringify(sharedBooks));
     fd.set("allowCharacters", String(allowCharacters));
     fd.set("allowInternal", String(allowInternal));
     fd.set("allowExternal", String(allowExternal));
@@ -585,6 +592,38 @@ export default function CampaignForm({
               </div>
             )}
             <FieldError id="restrictBooks" text={errors.books} />
+
+            <fieldset id="sharedBooks" tabIndex={-1} aria-describedby={describedBy("sharedBooks", true, errors.sharedBooks)} className="mt-6 border-t border-line pt-5 focus:outline-none">
+              <legend className="float-left w-full font-semibold">Tus libros en esta campaña</legend>
+              <p id="sharedBooks-hint" className="clear-both text-sm text-muted">
+                Tus jugadores podrán verlos y usarlos en los personajes de esta campaña, aunque sean privados.
+              </p>
+              {ownBooks.length > 0 ? (
+                <div className="mt-3 max-h-72 overflow-y-auto rounded-md border border-line bg-surface-inset px-3 py-2">
+                  {ownBooks.map((b) => (
+                    <label key={b.id} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={sharedBooks.includes(b.id)}
+                        onChange={() => setSharedBooks((s) => (s.includes(b.id) ? s.filter((id) => id !== b.id) : [...s, b.id]))}
+                        className="h-4 w-4 shrink-0 accent-brand"
+                      />
+                      <span className="min-w-0 wrap-anywhere">{b.name}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-muted">
+                  {systemId ? (
+                    <>
+                      Aún no tienes libros de este sistema.{" "}
+                      <Link href={`/systems/${encodeURIComponent(systemId)}/books/new`} target="_blank" className="font-semibold text-brand-soft hover:underline">Crear libro (se abre en otra pestaña)</Link>
+                    </>
+                  ) : "Elige primero un sistema de rol."}
+                </p>
+              )}
+              <FieldError id="sharedBooks" text={errors.sharedBooks} />
+            </fieldset>
 
             <div className="mt-6 border-t border-line pt-5">
               <label className="flex cursor-pointer items-start gap-3">

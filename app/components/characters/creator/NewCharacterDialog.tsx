@@ -16,7 +16,7 @@ const MAX_CHIPS = 8;
 
 type Props = {
   systems: { id: string; name: string; creator: boolean }[];
-  campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[] }[];
+  campaigns: { id: string; name: string; systemId: string; restrictBooks: boolean; allowedBooks: string[]; /** Los que comparte el director: siempre disponibles. */ sharedBooks: { id: string; name: string }[] }[];
   books: BookOption[];
   /** Abierto al cargar (`/characters?nuevo=1`, adonde lleva `/characters/new` sin sistema). */
   defaultOpen?: boolean;
@@ -45,7 +45,8 @@ export default function NewCharacterDialog({ systems, campaigns, books, defaultO
   const campaignRestricts = campaign?.restrictBooks ?? false;
   const coreBook = systemBooks.find((b) => b.key === CORE_BOOK_KEY);
   // Los que se pueden añadir a las reglas básicas: los del sistema o, si la campaña filtra, solo los que permite
-  const extraBooks = systemBooks.filter((b) => b.key !== CORE_BOOK_KEY && (!campaignRestricts || campaign!.allowedBooks.includes(b.id)));
+  const sharedBooks = campaign?.sharedBooks ?? [];
+  const extraBooks = systemBooks.filter((b) => b.key !== CORE_BOOK_KEY && !sharedBooks.some((s) => s.id === b.id) && (!campaignRestricts || campaign!.allowedBooks.includes(b.id)));
   // Los marcados arriba y el resto por procedencia (oficiales, de terceros, SRD, los tuyos)
   const listed = groupBooks(extraBooks, picked, query);
 
@@ -174,6 +175,17 @@ export default function NewCharacterDialog({ systems, campaigns, books, defaultO
                     <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">Incluido</span>
                   </span>
                 </div>
+
+                {sharedBooks.length > 0 && (
+                  <div className="flex items-center gap-3 p-4 text-sm">
+                    <Library size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-fg wrap-anywhere">{sharedBooks.map((b) => b.name).join(", ")}</span>
+                      <span className="block text-muted">{sharedBooks.length === 1 ? "Lo añade" : "Los añade"} el director de la campaña.</span>
+                    </span>
+                    <span className="shrink-0 rounded-full border border-line-strong px-2 py-0.5 text-xs font-bold text-muted">Incluido</span>
+                  </div>
+                )}
 
                 <label className="flex cursor-pointer items-center gap-3 p-4 text-sm transition-colors hover:bg-surface/60 has-disabled:cursor-not-allowed has-disabled:opacity-60 has-disabled:hover:bg-transparent">
                   <span className="min-w-0 flex-1">

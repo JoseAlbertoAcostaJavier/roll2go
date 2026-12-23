@@ -9,7 +9,7 @@ import type { BookOption } from "@/lib/rules/catalog/types";
 const GROUPS: { license: BookOption["license"]; title: string }[] = [
   { license: "official", title: "Oficiales" },
   { license: "srd", title: "Contenido libre (SRD)" },
-  { license: "own", title: "Tus libros" },
+  { license: "own", title: "Caseros" },
 ];
 
 // Sin tildes ni mayúsculas: «tasha» encuentra «Tasha», «guia» encuentra «Guía»

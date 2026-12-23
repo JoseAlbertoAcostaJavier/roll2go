@@ -29,6 +29,7 @@ vi.mock("@/lib/server/campaigns/campaignEligibility", () => ({
 vi.mock("@/lib/server/catalog/books", () => ({
   booksByIds: async (ids: string[]) => ids.map((id) => ({ id, name: `Libro ${id}` })),
   visibleBooksOf: async () => [],
+  sharedBooksOf: async (c: { sharedBooks?: string[] }) => (c.sharedBooks ?? []).map((id) => ({ id, key: "", name: `Casero ${id}`, systemId: "dnd-2024" })),
 }));
 vi.mock("@/lib/server/social/blocks", () => ({
   blockedIdsOf: async () => [],
@@ -116,6 +117,12 @@ describe("campaignOverview", () => {
     expect(r.people.map((p) => p.id)).toEqual([DM, PLAYER]);
     expect(r.bookNames).toEqual(["Libro b1"]);
     expect((await queries.campaignOverview(campaign(), false)).bookNames).toBeNull();
+  });
+
+  it("cualquier miembro ve los libros que comparte el director, con su enlace", async () => {
+    const r = await queries.campaignOverview(campaign({ sharedBooks: ["x1"] }), false);
+    expect(r.sharedBooks).toEqual([{ id: "x1", name: "Casero x1" }]);
+    expect((await queries.campaignOverview(campaign(), false)).sharedBooks).toEqual([]);
   });
 });
 

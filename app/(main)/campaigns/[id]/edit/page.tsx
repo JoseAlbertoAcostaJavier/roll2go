@@ -38,6 +38,7 @@ export default async function EditCampaignPage({ params }: { params: Promise<{ i
           privateNotes: full.privateNotes ?? "",
           restrictBooks: !!full.restrictBooks,
           allowedBooks: [...(full.allowedBooks ?? [])],
+          sharedBooks: [...(full.sharedBooks ?? [])],
           allowCharacters: full.characters?.allowed ?? true,
           allowInternal: full.characters?.internal ?? true,
           allowExternal: full.characters?.external ?? true,
