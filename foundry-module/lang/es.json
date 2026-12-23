@@ -47,6 +47,8 @@
       "spanishHint": "Cuando Roll2Go los tiene. Si no, se queda el inglés.",
       "compendiumIcons": "Usar los iconos de los compendios",
       "compendiumIconsHint": "Si no, se usa un icono genérico de cada tipo.",
+      "automate": "Automatizar rasgos, conjuros y objetos",
+      "automateHint": "Con CAT, lo que venga de libros oficiales se aplica solo en combate. Lo de tus libros propios y lo que edites aquí no se toca.",
       "keepEdited": "Mantener lo editado a mano en FoundryVTT",
       "keepEditedHint": "Un rasgo, conjuro u objeto que hayas cambiado aquí no se pisa. Las clases se actualizan siempre.",
       "usePrepared": "Usar los conjuros preparados de Roll2Go",
@@ -62,8 +64,10 @@
     "moveDown": "Bajar {name}",
     "details": "Detalles",
     "summary": "{complete} completos y {manual} que tendrás que aplicar a mano",
+    "summaryAutomated": "{automated} automatizados, {complete} completos y {manual} que tendrás que aplicar a mano",
     "showReport": "Ver cambios",
     "manual": "a mano",
+    "automatedBy": "Automatizado ({source})",
     "done": "{name} se ha importado.",
     "differences": "Estos valores no coinciden con los de Roll2Go. Revísalos en la ficha:",
     "noDifferences": "Los valores de la ficha coinciden con los de Roll2Go.",
@@ -97,7 +101,7 @@
       "step2": "Copia el enlace y pégalo arriba.",
       "step3": "Marca lo que quieres importar y pulsa «Importar personaje».",
       "manualTitle": "Qué significa «a mano»",
-      "manual": "El rasgo se importa con su texto, pero FoundryVTT no aplica todo su efecto. En «Ver cambios» tienes el motivo de cada uno.",
+      "manual": "El rasgo se importa con su texto, pero FoundryVTT no aplica todo su efecto. En «Ver cambios» tienes el motivo de cada uno. Con CAT, los que salen como «Automatizado» sí se aplican solos: los mueve Midi-QoL, que se configura en su propio menú.",
       "connectionTitle": "Si no conecta",
       "connection": "Una dirección con localhost solo funciona en el ordenador donde está abierto Roll2Go. En otro caso, descarga el archivo e impórtalo en Avanzado."
     },
@@ -242,6 +246,15 @@
       "webChanged": "Roll2Go ha cambiado desde la última vez. Lo que cambió allí sale sin marcar: si lo marcas, se sustituye por lo de aquí.",
       "webToo": "(cambió en Roll2Go)"
     },
-    "noChanges": "Los rasgos, conjuros y objetos ya coinciden con Roll2Go."
+    "noChanges": "Los rasgos, conjuros y objetos ya coinciden con Roll2Go.",
+    "automation": {
+      "missing": "Hace falta el módulo «Coven's Automation Toolkit» (CAT) y una fuente, como «Cauldron of Plentiful Resources».",
+      "noSources": "CAT está activo, pero sin ninguna fuente. Instala «Cauldron of Plentiful Resources».",
+      "permission": "En esta mesa no tienes permiso para automatizar: por defecto solo puede el director de juego. Se cambia en los permisos de CAT.",
+      "version": "Esta versión de CAT no es compatible. Tu personaje se importa sin automatizar.",
+      "failed": "Sin automatizar por un fallo: {count}. Se quedan como los envía Roll2Go.",
+      "stopped": "La automatización se ha cortado. Vuelve a actualizar el personaje para terminarla.",
+      "pending": "No hay cambios en Roll2Go. Al actualizar se automatizarán {count}."
+    }
   }
 }

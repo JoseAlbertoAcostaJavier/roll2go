@@ -1,6 +1,9 @@
 // La ventana de importación, una por personaje. Guarda el estado y llama a las piezas: leer, emparejar, planear y aplicar.
 import type { FoundryExport } from "@/lib/shared/foundryExport";
 import { applyPlan } from "../apply";
+import { automator, isWorking, sourceLabel } from "../automate/cat";
+import { liveSource, withAutomation } from "../automate/plan";
+import { automatable, automate } from "../automate/run";
 import { compare, expectedValues, readValues, type Difference } from "../check";
 import { isRec, MODULE_ID } from "../convert/context";
 import type { Change, ChangeKind } from "../diff";
@@ -29,7 +32,7 @@ type Source = { id: string; enabled: boolean };
 type Options = ImportOptions;
 type Message = { kind: "error" | "info" | "success"; text: string };
 
-const OPTIONS = ["spanish", "compendiumIcons", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"] as const;
+const OPTIONS = ["spanish", "compendiumIcons", "automate", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"] as const;
 const CHANGE_KINDS: ChangeKind[] = ["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"];
 const DEFAULT_PACKS = [/^dnd-players-handbook\./, /^dnd5e\.(?:classes|origins|feats|spells|equipment)24$/];
 const isDefault = (id: string) => DEFAULT_PACKS.some((re) => re.test(id));
@@ -317,13 +320,35 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#fail(result.error === "busy" ? t("errors.busy") : tf(result.restored ? "errors.restored" : "errors.notRestored", { detail: result.error }));
       return;
     }
+    const { failed, text } = await this.#automate();
     const differences = compare(expectedValues(data.expected), readValues(this.#actor), this.#sections);
     await this.#saveSynced();
-    this.#done = { report: plan.report, differences, changes: plan.changes, keepDamage: plan.keepDamage };
-    this.#message = { kind: "success", text: tf(again ? "updated" : "done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
+    this.#done = { report: withAutomation(plan.report, this.#automated(), new Set(failed)), differences, changes: plan.changes, keepDamage: plan.keepDamage };
+    this.#message = { kind: "success", text: tf(again ? "updated" : "done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") + text };
     this.#remember();
     // Con la ventana abierta, lo que cambia jugando deja de estar marcado, como al volver a abrirla
     this.#sections = new Set(initialSections([...this.#sections], true));
+  }
+
+  /** Automatiza lo importado, si se ha pedido y se puede. Que falle no estropea la importación: solo se dice. */
+  async #automate(): Promise<{ failed: string[]; text: string }> {
+    const cat = automator();
+    if (!this.#options.automate || typeof cat === "string") return { failed: [], text: "" };
+    try {
+      const { failed } = await automate(this.#actor, cat);
+      return { failed, text: failed.length ? ` ${tf("automation.failed", { count: failed.length })}` : "" };
+    } catch (err) {
+      console.error("Roll2Go Importer |", err);
+      return { failed: [], text: ` ${t("automation.stopped")}` };
+    }
+  }
+
+  /** Quién automatiza cada objeto importado de la ficha, por su `instanceId`. `except`: ids que se van a sustituir. */
+  #automated(except: ReadonlySet<string> = new Set()): Map<string, string> {
+    return new Map([...takeSnapshot(this.#actor).items.values()].flatMap((i) => {
+      const source = liveSource(i.flags);
+      return source && isWorking(source) && !except.has(i.id) ? [[i.instanceId, source]] : [];
+    }));
   }
 
   /** La ficha ya es del personaje leído: importar es actualizarla. */
@@ -337,7 +362,15 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   override async _prepareContext(): Promise<Record<string, unknown>> {
     const plan = this.#done ? null : this.#plan();
     const blocked = plan && "blocked" in plan ? plan.blocked : null;
-    const report = this.#done?.report ?? (plan && !("blocked" in plan) ? plan.report : []);
+    const ready = plan && !("blocked" in plan) ? plan : null;
+    const report = this.#done?.report
+      ?? (ready ? withAutomation(ready.report, this.#automated(new Set([...ready.update, ...ready.create].map((i) => String(i._id)))), new Set()) : []);
+    const automated = report.filter((r) => r.status === "automated").length;
+    const cat = automator();
+    const unavailable = typeof cat === "string" ? cat : null;
+    const noChanges = !!ready && this.#isSameCharacter() && !ready.create.length && !ready.update.length && !ready.remove.length && !ready.play.length;
+    // Sin cambios también se puede automatizar lo que se importó antes de tener CAT
+    const pending = noChanges && this.#options.automate && typeof cat !== "string" ? automatable(this.#actor, cat).length : 0;
     const manual = report.filter((r) => r.status === "manual");
     const manualIn = (s: Section) => manual.filter((r) => r.section === s).length;
     const canUpload = game.user.can("FILES_UPLOAD");
@@ -360,23 +393,32 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       sections: SECTIONS.map((id) => ({
         id, label: t(`sections.${id}`), checked: this.#sections.has(id), disabled: id === "image" && !canUpload, manual: manualIn(id) || "",
       })),
-      options: OPTIONS.map((id) => ({ id, label: t(`options.${id}`), hint: t(`options.${id}Hint`), checked: this.#options[id] })),
+      options: OPTIONS.map((id) => {
+        const off = id === "automate" && unavailable;
+        return { id, label: t(`options.${id}`), hint: off ? t(`automation.${off}`) : t(`options.${id}Hint`), checked: this.#options[id] && !off, disabled: !!off };
+      }),
       sources: this.#sources.map((s, i) => ({
         ...s, label: game.packs.get(s.id)?.metadata.label ?? s.id, first: i === 0, last: i === this.#sources.length - 1,
       })),
       noSources: this.#sources.every((s) => !s.enabled),
       blocked: blocked && t(`blocked.${blocked}`), canImport: !!plan && !blocked && !this.#busy && this.#sections.size > 0,
       unsupported: major === SUPPORTED.major && minor !== SUPPORTED.minor ? tf("version", { version: game.system.version }) : null,
-      warnings: plan && !("blocked" in plan) ? plan.warnings.map((w) => t(`warnings.${w}`)) : [],
-      summary: report.length ? tf("summary", { complete: report.length - manual.length, manual: manual.length }) : null,
+      warnings: ready ? [
+        ...ready.warnings.map((w) => t(`warnings.${w}`)),
+        // Sin CAT no hay nada que avisar; con él, quien espera que se automatice tiene que saber por qué no
+        ...(this.#options.automate && (unavailable === "permission" || unavailable === "version") ? [t(`automation.${unavailable}`)] : []),
+      ] : [],
+      summary: !report.length ? null
+        : automated ? tf("summaryAutomated", { automated, complete: report.length - manual.length - automated, manual: manual.length })
+          : tf("summary", { complete: report.length - manual.length, manual: manual.length }),
       showReport: this.#showReport,
       report: SECTIONS.map((s) => ({
         label: t(`sections.${s}`),
-        lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
+        lines: report.filter((r) => r.section === s).map((r) => ({ name: r.name, manual: r.status === "manual", by: r.by ? tf("automatedBy", { source: sourceLabel(r.by) }) : null, reasons: r.reasons.map((k) => t(`reasons.${k}`)).join(" ") })),
       })).filter((g) => g.lines.length),
       done: !!this.#done, again: this.#isSameCharacter(), hasUpdateKey: !!this.#updateKey,
-      noChanges: !!plan && !("blocked" in plan) && this.#isSameCharacter() && !plan.create.length && !plan.update.length && !plan.remove.length && !plan.play.length,
-      ...this.#changesContext(plan && !("blocked" in plan) ? plan : this.#done),
+      noChanges: noChanges && (pending ? tf("automation.pending", { count: pending }) : t("noChanges")),
+      ...this.#changesContext(ready ?? this.#done),
       differences: this.#done?.differences.map((d) => ({ ...d, label: `${t(`values.${d.label}`)}${d.detail ? ` (${nameOf(d.detail)})` : ""}` })) ?? [],
     };
   }

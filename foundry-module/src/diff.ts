@@ -8,6 +8,8 @@ import type { ItemSource, Rec, Section } from "./types";
 
 export type ImportOptions = {
   spanish: boolean; compendiumIcons: boolean;
+  /** Después de importar, automatizar con CAT lo de libros oficiales. */
+  automate: boolean;
   /** Lo editado a mano en FoundryVTT no se pisa. */
   keepEdited: boolean;
   /** Los conjuros preparados son los de Roll2Go. */

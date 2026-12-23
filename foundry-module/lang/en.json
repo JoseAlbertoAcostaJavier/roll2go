@@ -47,6 +47,8 @@
       "spanishHint": "When Roll2Go has them. Otherwise the English text stays.",
       "compendiumIcons": "Use compendium icons",
       "compendiumIconsHint": "Otherwise each type gets a generic icon.",
+      "automate": "Automate features, spells and items",
+      "automateHint": "With CAT, anything from official books applies itself in combat. Your own books and whatever you edit here are left alone.",
       "keepEdited": "Keep what was edited by hand in FoundryVTT",
       "keepEditedHint": "A feature, spell or item you changed here is not overwritten. Classes are always updated.",
       "usePrepared": "Use the prepared spells from Roll2Go",
@@ -62,8 +64,10 @@
     "moveDown": "Move {name} down",
     "details": "Details",
     "summary": "{complete} complete and {manual} to apply by hand",
+    "summaryAutomated": "{automated} automated, {complete} complete and {manual} to apply by hand",
     "showReport": "View changes",
     "manual": "by hand",
+    "automatedBy": "Automated ({source})",
     "done": "{name} has been imported.",
     "differences": "These values differ from Roll2Go. Check them on the sheet:",
     "noDifferences": "The values on the sheet match Roll2Go.",
@@ -97,7 +101,7 @@
       "step2": "Copy the link and paste it above.",
       "step3": "Tick what you want and choose “Import character”.",
       "manualTitle": "What “by hand” means",
-      "manual": "The feature is imported with its text, but FoundryVTT does not apply all of its effect. “View changes” gives the reason for each.",
+      "manual": "The feature is imported with its text, but FoundryVTT does not apply all of its effect. “View changes” gives the reason for each. With CAT, those shown as “Automated” do apply themselves: Midi-QoL runs them, and it has its own settings menu.",
       "connectionTitle": "If it does not connect",
       "connection": "A localhost address only works on the computer running Roll2Go. Otherwise, download the file and import it under Advanced."
     },
@@ -242,6 +246,15 @@
       "webChanged": "Roll2Go has changed since last time. What changed there is unticked: if you tick it, it is replaced with what is here.",
       "webToo": "(changed in Roll2Go)"
     },
-    "noChanges": "Features, spells and items already match Roll2Go."
+    "noChanges": "Features, spells and items already match Roll2Go.",
+    "automation": {
+      "missing": "You need the “Coven's Automation Toolkit” (CAT) module and a source, such as “Cauldron of Plentiful Resources”.",
+      "noSources": "CAT is active but has no source. Install “Cauldron of Plentiful Resources”.",
+      "permission": "You are not allowed to automate at this table: by default only the Gamemaster can. It is changed in CAT's permissions.",
+      "version": "This version of CAT is not supported. Your character is imported without automation.",
+      "failed": "Not automated because of an error: {count}. They stay as Roll2Go sends them.",
+      "stopped": "Automation was interrupted. Update the character again to finish it.",
+      "pending": "Nothing has changed in Roll2Go. Updating will automate {count}."
+    }
   }
 }

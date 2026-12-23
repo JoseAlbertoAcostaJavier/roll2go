@@ -44,7 +44,7 @@
         <fieldset>
           <legend>{{localize "ROLL2GO.subtabs.options"}}</legend>
           {{#each options}}
-            <div class="r2g-option"><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-o-{{id}}" data-option="{{id}}" {{checked checked}}> {{label}}</label><p class="hint">{{hint}}</p></div>
+            <div class="r2g-option"><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-o-{{id}}" data-option="{{id}}" aria-describedby="{{@root.rootId}}-h-{{id}}" {{checked checked}} {{disabled disabled}}> {{label}}</label><p class="hint" id="{{@root.rootId}}-h-{{id}}">{{hint}}</p></div>
           {{/each}}
         </fieldset>
       {{/if}}
@@ -64,7 +64,7 @@
         </fieldset>
       {{/if}}
 
-      {{#if noChanges}}<p class="r2g-message">{{localize "ROLL2GO.noChanges"}}</p>{{/if}}
+      {{#if noChanges}}<p class="r2g-message">{{noChanges}}</p>{{/if}}
       {{#unless done}}<button type="button" id="{{rootId}}-import" class="r2g-import" data-action="import" {{disabled (not canImport)}}>{{#if again}}{{localize "ROLL2GO.update"}}{{else}}{{localize "ROLL2GO.import"}}{{/if}}</button>{{/unless}}
 
       {{#if summary}}
@@ -88,7 +88,7 @@
             {{/if}}
             {{#each report}}
               <h4>{{label}}</h4>
-              <ul class="r2g-report">{{#each lines}}<li class="{{#if manual}}r2g-manual{{/if}}"><i class="fa-solid {{#if manual}}fa-hand{{else}}fa-check{{/if}}" aria-hidden="true"></i> {{name}}{{#if manual}} — {{localize "ROLL2GO.manual"}}.{{/if}} {{reasons}}</li>{{/each}}</ul>
+              <ul class="r2g-report">{{#each lines}}<li class="{{#if manual}}r2g-manual{{/if}}"><i class="fa-solid {{#if manual}}fa-hand{{else if by}}fa-gears{{else}}fa-check{{/if}}" aria-hidden="true"></i> {{name}}{{#if manual}} — {{localize "ROLL2GO.manual"}}.{{/if}}{{#if by}} — {{by}}{{/if}} {{reasons}}</li>{{/each}}</ul>
             {{/each}}
           {{/if}}
         </fieldset>

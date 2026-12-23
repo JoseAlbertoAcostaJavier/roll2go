@@ -41,6 +41,19 @@
           "verified": "6.1.2"
         }
       }
+    ],
+    "recommends": [
+      {
+        "id": "cat",
+        "type": "module",
+        "compatibility": {
+          "minimum": "0.1.10"
+        }
+      },
+      {
+        "id": "chris-premades",
+        "type": "module"
+      }
     ]
   }
 }

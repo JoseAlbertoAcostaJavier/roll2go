@@ -43,7 +43,7 @@ export type ImportPlan = {
 };
 export type Blocked = { blocked: "otherCharacter" | "hasClass" };
 export const DEFAULT_OPTIONS: ImportOptions = {
-  spanish: true, compendiumIcons: true, keepEdited: true, usePrepared: true, removeMissing: false, restoreDeleted: false,
+  spanish: true, compendiumIcons: true, automate: true, keepEdited: true, usePrepared: true, removeMissing: false, restoreDeleted: false,
 };
 export type PlanInput = {
   data: FoundryExport;

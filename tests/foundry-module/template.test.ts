@@ -16,6 +16,14 @@ describe("plantilla de la ventana", () => {
   });
 });
 
+describe("opciones", () => {
+  it("una que no se puede usar sale desactivada, y su explicación está unida a la casilla", () => {
+    const option = /<input[^>]*data-option="[^>]*>/.exec(read("templates/importer.hbs"))![0];
+    expect(option).toContain("{{disabled disabled}}");
+    expect(option).toContain('aria-describedby="{{@root.rootId}}-h-{{id}}"');
+  });
+});
+
 describe("foco al repintar", () => {
   // FoundryVTT devuelve el foco tras pintar de nuevo buscando «#id» o «[name]»; un id con puntos («dnd5e.classes24») no vale
   it("cada botón y casilla tiene id o name, y los de los compendios no llevan su nombre", () => {
