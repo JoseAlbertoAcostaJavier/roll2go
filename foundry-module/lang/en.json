@@ -102,6 +102,8 @@
       "step3": "Tick what you want and choose “Import character”.",
       "manualTitle": "What “by hand” means",
       "manual": "The feature is imported with its text, but FoundryVTT does not apply all of its effect. “View changes” gives the reason for each. With CAT, those shown as “Automated” do apply themselves: Midi-QoL runs them, and it has its own settings menu.",
+      "animationsTitle": "Animations",
+      "animations": "With the “Automated Animations” and “D&D5e Animations” modules, weapons, spells and features from official books are animated even if your sheet is in Spanish. There is nothing to turn on, but this module must stay active while you play.",
       "connectionTitle": "If it does not connect",
       "connection": "A localhost address only works on the computer running Roll2Go. Otherwise, download the file and import it under Advanced."
     },

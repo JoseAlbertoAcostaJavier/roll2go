@@ -35,6 +35,14 @@ const dynamic = [
 ];
 const used = [...sources.matchAll(/ROLL2GO\.([\w.]+)/g), ...sources.matchAll(/\btf?\("([\w.]+)"/g)].map((m) => m[1]);
 
+describe("manifiesto", () => {
+  it("recomienda los módulos que aprovecha, sin exigirlos", () => {
+    const { relationships } = JSON.parse(read("module.json"));
+    expect(relationships.recommends.map((m: { id: string }) => m.id)).toEqual(["cat", "chris-premades", "autoanimations", "dnd5e-animations"]);
+    expect(relationships.requires).toBeUndefined();
+  });
+});
+
 describe("textos del módulo", () => {
   it("español e inglés tienen las mismas claves y los mismos huecos", () => {
     expect([...es.keys()].sort()).toEqual([...en.keys()].sort());

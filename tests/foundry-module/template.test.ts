@@ -16,6 +16,14 @@ describe("plantilla de la ventana", () => {
   });
 });
 
+describe("ayuda", () => {
+  it("cuenta cómo tener animaciones", () => {
+    const help = /{{#if isHelp}}([\s\S]*?){{\/if}}/.exec(read("templates/importer.hbs"))![1];
+    expect(help).toContain("ROLL2GO.help.animationsTitle");
+    expect(help).toContain('"ROLL2GO.help.animations"');
+  });
+});
+
 describe("opciones", () => {
   it("una que no se puede usar sale desactivada, y su explicación está unida a la casilla", () => {
     const option = /<input[^>]*data-option="[^>]*>/.exec(read("templates/importer.hbs"))![0];

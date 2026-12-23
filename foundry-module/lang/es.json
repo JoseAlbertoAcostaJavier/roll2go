@@ -102,6 +102,8 @@
       "step3": "Marca lo que quieres importar y pulsa «Importar personaje».",
       "manualTitle": "Qué significa «a mano»",
       "manual": "El rasgo se importa con su texto, pero FoundryVTT no aplica todo su efecto. En «Ver cambios» tienes el motivo de cada uno. Con CAT, los que salen como «Automatizado» sí se aplican solos: los mueve Midi-QoL, que se configura en su propio menú.",
+      "animationsTitle": "Animaciones",
+      "animations": "Con los módulos «Automated Animations» y «D&D5e Animations», las armas, los conjuros y los rasgos de libros oficiales se animan aunque tu ficha esté en español. No hay que marcar nada, pero este módulo tiene que seguir activo al jugar.",
       "connectionTitle": "Si no conecta",
       "connection": "Una dirección con localhost solo funciona en el ordenador donde está abierto Roll2Go. En otro caso, descarga el archivo e impórtalo en Avanzado."
     },

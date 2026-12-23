@@ -53,6 +53,17 @@
       {
         "id": "chris-premades",
         "type": "module"
+      },
+      {
+        "id": "autoanimations",
+        "type": "module",
+        "compatibility": {
+          "minimum": "8.0.7"
+        }
+      },
+      {
+        "id": "dnd5e-animations",
+        "type": "module"
       }
     ]
   }
