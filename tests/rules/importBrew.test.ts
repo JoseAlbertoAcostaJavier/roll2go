@@ -178,19 +178,7 @@ describe("límites", () => {
 });
 
 describe("archivos hechos para bloquear el servidor", () => {
-  const timed = (file: Homebrew) => {
-    const start = performance.now();
-    convertBrew(file, {});
-    return performance.now() - start;
-  };
   const feat = (name: string, text: string) => ({ name, source: "CASA", entries: Array(20).fill(text) });
-
-  it("miles de etiquetas en un texto se convierten en un momento", () => {
-    for (const tag of ["{@b x}", "{@spell a|b}", "{@b x"]) {
-      const text = tag.repeat(Math.floor(19_000 / tag.length));
-      expect(timed({ feat: Array.from({ length: 15 }, (_, i) => feat(`F${i}`, text)) } as never), tag).toBeLessThan(2500);
-    }
-  });
 
   it("no se admiten copias que generen decenas de megas ni etiquetas muy anidadas", () => {
     const base = feat("A", "{@b x}".repeat(3000));

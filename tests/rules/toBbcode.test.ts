@@ -65,6 +65,10 @@ describe("entriesToBbcode", () => {
     expect(inlineTags("{ {@b x} } {@b y")).toBe("{ [b]x[/b] } {@b y");
     expect(inlineTags("{@b a {z} b}")).toBe("{@b a {z} b}");
   });
+  // De una pasada: volver a empezar tras cada etiqueta bloquearía el servidor con un archivo hecho para ello
+  it("cien mil etiquetas en un texto", () => {
+    expect(inlineTags("{@b x}".repeat(100_000)) === "[b]x[/b]".repeat(100_000)).toBe(true);
+  });
   it("referencias de rasgos no generan nada", () => {
     expect(entriesToBbcode(["A", { type: "refClassFeature", classFeature: "x|y|z" }, "B"])).toBe("A\n\nB");
   });
