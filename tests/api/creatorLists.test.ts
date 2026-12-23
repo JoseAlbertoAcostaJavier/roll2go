@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const catalog = vi.hoisted(() => ({
+  listLineages: vi.fn(async (books: string[]) => ({ [`${books[0]}:species:elf|a`]: [{ ref: { book: "b", key: "lineage:umbrio|b" } }] })),
   listEntries: vi.fn(async ({ kind }: { kind: string }) => (kind === "species"
     ? [
       { ref: { book: "a", key: "species:elf|a" }, data: { hasLineages: true } },
@@ -18,6 +19,7 @@ const catalog = vi.hoisted(() => ({
 vi.mock("@/lib/server/catalog/catalog", () => ({
   NotFoundError: class extends Error {},
   listEntries: catalog.listEntries,
+  listLineages: catalog.listLineages,
   listChoiceItems: vi.fn(async () => []),
   listMasteryWeapons: vi.fn(async () => []),
   usableBooks: vi.fn(async () => []),
@@ -29,15 +31,18 @@ describe("loadCreatorLists", () => {
   it("carga las subclases solo de las clases que la eligen en el nivel 1", async () => {
     catalog.listEntries.mockClear();
     const lists = await loadCreatorLists(["a", "b"]);
-    const asked = catalog.listEntries.mock.calls.map(([o]) => o as { kind: string; parent?: string }).filter((o) => o.kind === "subclass");
-    expect(asked.map((o) => o.parent)).toEqual(["class:apothecary|a"]);
+    const asked = catalog.listEntries.mock.calls.map(([o]) => o as { kind: string; parent?: string; parentBook?: string }).filter((o) => o.kind === "subclass");
+    // Del mismo libro que la clase: otro puede traer la misma
+    expect(asked.map((o) => [o.parentBook, o.parent])).toEqual([["a", "class:apothecary|a"]]);
     expect(Object.keys(lists.levelOneSubclasses)).toEqual(["a:class:apothecary|a"]);
   });
 
-  it("busca los legados de cada especie solo en su libro, no en todos", async () => {
+  it("los legados de todas las especies llegan en una sola lista", async () => {
+    catalog.listLineages.mockClear();
     catalog.listEntries.mockClear();
-    await loadCreatorLists(["a", "b", "c"]);
-    const lineages = catalog.listEntries.mock.calls.map(([o]) => o as { kind: string; books: string[]; parent?: string }).filter((o) => o.kind === "lineage");
-    expect(lineages.map((o) => [o.parent, o.books])).toEqual([["species:elf|a", ["a"]], ["species:genasi|b", ["b"]]]);
+    const lists = await loadCreatorLists(["a", "b", "c"]);
+    expect(catalog.listLineages.mock.calls).toEqual([[["a", "b", "c"]]]);
+    expect(Object.keys(lists.lineages)).toEqual(["a:species:elf|a"]);
+    expect(catalog.listEntries.mock.calls.filter(([o]) => (o as { kind: string }).kind === "lineage")).toEqual([]);
   });
 });

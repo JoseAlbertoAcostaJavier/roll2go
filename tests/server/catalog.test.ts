@@ -98,6 +98,12 @@ describe("listEntries", () => {
     expect(db.callsOf("Book", "find")).toHaveLength(1);
   });
 
+  it("lo que cuelga de una clase, solo del libro de esa clase si se pide", async () => {
+    db.results["BookEntry.find"] = [];
+    await catalog.listEntries({ books: [A, B], kind: "subclass", parent: "class:cleric|phb", parentBook: A });
+    expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ "parent.key": "class:cleric|phb", "parent.book": A });
+  });
+
   it("no ofrece lo sustituido por una versión más nueva", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [A], kind: "language" });
@@ -131,7 +137,7 @@ describe("listEntries", () => {
   it("la caché depende de los libros y de los filtros, y se invalida con cualquiera de sus libros", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [B, A, A], kind: "lineage", parent: "species:elf|a", q: "Dró" });
-    expect(cache.keys[0]).toEqual(["rules-entries-v15", `${A},${B}`, "lineage", "species:elf|a", "dro"]);
+    expect(cache.keys[0]).toEqual(["rules-entries-v16", `${A},${B}`, "lineage", "species:elf|a", "", "dro"]);
     expect(cache.options[0].tags).toEqual([`book:${A}`, `book:${B}`]);
     expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ book: { $in: [A, B] }, "parent.key": "species:elf|a", $and: [{ $or: expect.arrayContaining([{ nameLower: { $regex: "dro" } }]) }] });
   });
@@ -149,7 +155,8 @@ describe("listas especializadas", () => {
     ["acciones", () => catalog.listActions([A, B]), "action"],
   ])("%s: una consulta y sin lo sustituido", async (_name, list, kind) => {
     await list();
-    const calls = db.callsOf("BookEntry", "find");
+    // Los conjuros piden aparte las listas de las clases importadas
+    const calls = db.callsOf("BookEntry", "find").filter(([f]) => !("data.extraSpells.0" in (f as object)));
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toMatchObject({ book: { $in: [A, B] }, kind, superseded: { $ne: true } });
   });
@@ -187,5 +194,64 @@ describe("listBookSummaries", () => {
     const [a, b] = await catalog.listBookSummaries([A, B]);
     expect(a).toMatchObject({ visibility: "friends", edition: "2014", imageUrl: "/api/images/img", archived: true, imported: true });
     expect(b).toMatchObject({ visibility: "private", imageUrl: null, archived: false, imported: false });
+  });
+});
+
+describe("edición y tamaño de los libros propios", () => {
+  it("las entradas de un libro que declara su edición la llevan; las demás, no", async () => {
+    db.results["Book.find"] = [{ _id: A, name: "Libro A" }, { _id: B, name: "Mío", edition: "2024" }];
+    db.results["BookEntry.find"] = [entry(A, "language:a|x", language), entry(B, "language:b|x", language)];
+    const out = await catalog.listEntries({ books: [A, B], kind: "language" });
+    expect(out.map((o) => o.edition)).toEqual([undefined, "2024"]);
+    expect("edition" in out[0]).toBe(false);
+  });
+
+  it("los resúmenes recortan la descripción y se piden de 100 en 100 libros", async () => {
+    const ids = Array.from({ length: 150 }, (_, i) => `b${String(i).padStart(23, "0")}`);
+    db.results["BookEntry.aggregate"] = [];
+    db.results["User.find"] = [];
+    db.results["Book.find"] = (f: { _id: { $in: string[] } }) => f._id.$in.map((_id) => ({ _id, systemId: "dnd-2024", name: "L", description: "a".repeat(5000) }));
+    const out = await catalog.listBookSummaries(ids);
+    expect(out).toHaveLength(150);
+    expect(Math.max(...out.map((b) => b.description.length))).toBeLessThanOrEqual(300);
+    expect(cache.options.every((o) => o.tags!.length <= 100)).toBe(true);
+    expect(db.callsOf("BookEntry", "aggregate")).toHaveLength(2);
+  });
+});
+
+describe("listLineages", () => {
+  it("los legados de cada especie, también los de otro libro, con una sola consulta", async () => {
+    const lineage = (book: string, key: string, parent: string) => ({ ...entry(book, key, { spells: [], traitName: "x" }), parent: { book: A, key: parent } });
+    db.results["BookEntry.find"] = [lineage(A, "lineage:alto|a", "species:elfo|a"), lineage(B, "lineage:umbrio|b", "species:elfo|a")];
+    const out = await catalog.listLineages([A, B]);
+    expect(out[`${A}:species:elfo|a`].map((o) => o.ref.key)).toEqual(["lineage:alto|a", "lineage:umbrio|b"]);
+    expect(db.callsOf("BookEntry", "find")).toHaveLength(1);
+  });
+});
+
+describe("listas de conjuros de clases importadas", () => {
+  const light = { ...entry(A, "spell:light|xphb", { level: 0, school: "V", time: "1 acción", range: "Toque", components: "V", duration: "1 hora", concentration: false, ritual: false, classes: ["wizard"], tags: [] }) };
+  type Filter = { kind?: string; book?: unknown; key?: string; $or?: { key: string }[] };
+  beforeEach(() => {
+    db.results["BookEntry.find"] = (f: Filter & { book?: { $in: string[] } }) =>
+      f.kind === "class" ? (f.book!.$in.includes(B) ? [{ identifier: "vigia", data: { extraSpells: [{ book: A, key: light.key }] } }] : []) : [light];
+    db.results["BookEntry.findOne"] = light;
+  });
+  const classes = (e: unknown) => (e as { data: { classes: string[] } }).data.classes;
+
+  it("salen solo con el libro de la clase", async () => {
+    expect(classes((await catalog.listSpells([A, B]))[0])).toEqual(["wizard", "vigia"]);
+    expect(classes((await catalog.listSpells([A]))[0])).toEqual(["wizard"]);
+  });
+
+  it("también al resolver referencias, que es lo que valida una elección", async () => {
+    const ref = { book: A, key: light.key };
+    expect(classes(await catalog.resolveRef(ref, [A, B]))).toEqual(["wizard", "vigia"]);
+    expect(classes(await catalog.resolveRef(ref, [A]))).toEqual(["wizard"]);
+    expect(classes((await catalog.getEntriesIn([ref], [A, B]))[0])).toEqual(["wizard", "vigia"]);
+  });
+
+  it("un libro que no se puede usar no llega por getEntriesIn", async () => {
+    expect(await catalog.getEntriesIn([{ book: A, key: light.key }], [B])).toEqual([]);
   });
 });

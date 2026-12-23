@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { loadBook } from "@/lib/server/books/bookAccess";
-import { charactersUsing } from "@/lib/server/books/bookUsage";
+import { charactersUsing, dependentsOf } from "@/lib/server/books/bookUsage";
 
-// Cuántos personajes usan un libro propio, para avisar antes de borrarlo
+// Cuántos personajes usan un libro propio y cuántas entradas de otros dependen de él, para avisar antes de borrarlo
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await sessionOf(req);
@@ -14,5 +14,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
   const found = await loadBook(id, session.id);
   if (!found?.canEdit) return NextResponse.json({ error: "Libro no encontrado." }, { status: 404 });
-  return NextResponse.json({ characters: await charactersUsing(id) });
+  const [characters, dependents] = await Promise.all([charactersUsing(id), dependentsOf(id)]);
+  return NextResponse.json({ characters, dependents });
 }

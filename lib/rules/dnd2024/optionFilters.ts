@@ -138,6 +138,9 @@ export const isBook2024 = (key: string) => BOOKS_2024.includes(key.toLowerCase()
 /** Si la entrada es de un libro con las reglas de 2024 (va en su clave: «class:artificer|efa»). */
 export const isEdition2024 = (key: string) => EDITION_2024.test(key);
 
+/** Lo mismo para una entrada del catálogo: en un libro propio manda la edición que declara el libro. */
+export const entryIs2024 = (e: Pick<EntryOption, "ref" | "edition">) => (e.edition ? e.edition === "2024" : isEdition2024(e.ref.key));
+
 /** Marca o desmarca un valor; los grupos vacíos desaparecen. */
 export function toggleFilter(state: FilterState, group: string, value: string): FilterState {
   const current = state[group] ?? [];

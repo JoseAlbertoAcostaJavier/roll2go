@@ -43,7 +43,7 @@ import AbilityScores from "./AbilityScores";
 import CharacterSummary, { type MissingItem } from "./CharacterSummary";
 import CreatorStepper, { StepAnchor, StepBlock, StepSection, focusSection, type CreatorStep } from "./CreatorSteps";
 import OptionCards from "./OptionCards";
-import { isEdition2024 } from "@/lib/rules/dnd2024/optionFilters";
+import { entryIs2024 } from "@/lib/rules/dnd2024/optionFilters";
 import ClassFeaturesSection, { choicesFor, refFromKey, unfinished, type ChoiceValues } from "./ClassFeaturesSection";
 import EquipmentPicks from "./EquipmentPicks";
 import LanguagesSection from "./LanguagesSection";
@@ -1366,7 +1366,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
                 <StepBlock className="animate-fade-in">
                   <RuleSelect
                     id="lineage"
-                    label={form.species && isEdition2024(form.species.key) ? "Legado" : "Subespecie"}
+                    label={speciesOpt && entryIs2024(speciesOpt) ? "Legado" : "Subespecie"}
                     options={lineageOptions}
                     value={form.lineage}
                     onChange={(ref) => update({ lineage: ref }, "lineage")}

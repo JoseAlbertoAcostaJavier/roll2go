@@ -7,15 +7,16 @@ import Dialog, { dialogDanger, dialogSecondary, WarningIcon } from "@/app/compon
 import { secondaryButtonSm } from "@/app/components/ui/formStyles";
 
 /* Borrar un libro propio. Al abrir la ventana se cuentan los personajes que lo usan, para decir qué va a pasar: si hay
-   alguno, el libro se archiva en vez de borrarse. */
+   alguno, o depende de él otro libro, el libro se archiva en vez de borrarse. */
 export default function DeleteBook({ bookId, name, listHref }: { bookId: string; name: string; listHref: string }) {
   const router = useRouter();
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const [characters, setCharacters] = useState<number | null>(null);
+  const [dependents, setDependents] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const archives = !!characters;
+  const archives = characters !== null && (characters > 0 || dependents > 0);
 
   async function request<T>(url: string, method: "GET" | "DELETE"): Promise<T | null> {
     try {
@@ -33,8 +34,10 @@ export default function DeleteBook({ bookId, name, listHref }: { bookId: string;
     setOpener(button);
     setCharacters(null);
     setError("");
-    const usage = await request<{ characters: number }>(`/api/books/${bookId}/usage`, "GET");
-    if (usage) setCharacters(usage.characters);
+    const usage = await request<{ characters: number; dependents: number }>(`/api/books/${bookId}/usage`, "GET");
+    if (!usage) return;
+    setCharacters(usage.characters);
+    setDependents(usage.dependents);
   }
 
   async function remove() {
@@ -63,11 +66,11 @@ export default function DeleteBook({ bookId, name, listHref }: { bookId: string;
           <div aria-live="polite" className="text-sm text-muted">
             <p className="mb-2 font-semibold text-fg wrap-anywhere">{name}</p>
             {characters === null && !error && <p>Comprobando si lo usa algún personaje…</p>}
-            {characters === 0 && <p>No lo usa ningún personaje. Se borrará con todo su contenido y no se puede deshacer.</p>}
+            {characters === 0 && !archives && <p>No lo usa ningún personaje. Se borrará con todo su contenido y no se puede deshacer.</p>}
             {archives && (
               <p>
-                {characters === 1 ? "Lo usa 1 personaje" : `Lo usan ${characters} personajes`}, así que se archivará: dejará de
-                ofrecerse y de compartirse en tus campañas, y las fichas que lo usan seguirán funcionando. Podrás recuperarlo.
+                {characters === 0 ? "Otro de tus libros depende de él" : characters === 1 ? "Lo usa 1 personaje" : `Lo usan ${characters} personajes`}, así
+                que se archivará: dejará de ofrecerse y de compartirse en tus campañas, y lo que lo usa seguirá funcionando. Podrás recuperarlo.
               </p>
             )}
           </div>

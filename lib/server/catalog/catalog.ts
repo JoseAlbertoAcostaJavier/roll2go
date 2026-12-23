@@ -12,9 +12,11 @@ import { isBookAccess } from "@/lib/shared/bookAccess";
 import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
+import { bbcodeToText } from "@/lib/utils/bbcode";
 import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
-import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
+import { extraListsOf, withExtraLists } from "@/lib/rules/catalog/classSpellLists";
+import type { ClassData, EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
 import type { BookEdition, CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
 import type { NameRow } from "@/lib/rules/catalog/mentions";
 import { compareItemRows, itemRowOf, type ItemRow } from "@/lib/rules/catalog/itemRows";
@@ -81,11 +83,16 @@ type EntryDoc = {
   data?: unknown;
 };
 
-const toOption = (d: EntryDoc, bookName: string, withData: boolean): EntryOption => ({
+// Lo que cada entrada lleva de su libro: el nombre y, en los propios, la edición que declara
+type BookInfo = { name: string; edition?: BookEdition };
+const NO_BOOK: BookInfo = { name: "" };
+
+const toOption = (d: EntryDoc, book: BookInfo, withData: boolean): EntryOption => ({
   ref: { book: String(d.book), key: d.key },
   name: d.name,
   nameEs: d.nameEs || null,
-  bookName,
+  bookName: book.name,
+  ...(book.edition ? { edition: book.edition } : {}),
   srd52: !!d.srd52,
   data: withData ? (d.data ?? null) : null,
 });
@@ -93,19 +100,19 @@ const toOption = (d: EntryDoc, bookName: string, withData: boolean): EntryOption
 const NOT_SUPERSEDED = { superseded: { $ne: true } };
 const validIds = (books: string[]) => [...new Set(books)].filter((id) => mongoose.isValidObjectId(id)).sort();
 
-async function bookNames(ids: string[]): Promise<Map<string, string>> {
-  const docs = (await Book.find({ _id: { $in: ids } }).select("name").lean()) as unknown as { _id: unknown; name: string }[];
-  return new Map(docs.map((b) => [String(b._id), b.name]));
+async function bookInfos(ids: string[]): Promise<Map<string, BookInfo>> {
+  const docs = (await Book.find({ _id: { $in: ids } }).select("name edition").lean()) as unknown as (BookInfo & { _id: unknown })[];
+  return new Map(docs.map((b) => [String(b._id), { name: b.name, ...(b.edition ? { edition: b.edition } : {}) }]));
 }
 
 /* Una lista del catálogo para un conjunto de libros: una sola consulta aunque haya decenas de libros. La clave de caché lleva
    los libros y las etiquetas `book:<id>` permiten invalidar la lista al editar cualquiera de ellos. */
-function cachedList<T>(name: string, args: string[], ids: string[], load: (names: Map<string, string>) => Promise<T[]>): Promise<T[]> {
+function cachedList<T>(name: string, args: string[], ids: string[], load: (names: Map<string, BookInfo>) => Promise<T[]>): Promise<T[]> {
   if (!ids.length) return Promise.resolve([]);
   return unstable_cache(
     async () => {
       await connectDB();
-      return load(await bookNames(ids));
+      return load(await bookInfos(ids));
     },
     [name, ids.join(","), ...args],
     { tags: ids.map((id) => `book:${id}`), revalidate: CACHE_SECONDS },
@@ -119,16 +126,20 @@ export async function listEntries(opts: {
   books: string[];
   kind: EntryKind;
   parent?: string;
+  /** El libro de `parent`, si dos libros pueden traer la misma clave. */
+  parentBook?: string;
   q?: string;
 }): Promise<EntryOption[]> {
   const { kind } = opts;
   const parent = opts.parent ?? "";
+  const parentBook = opts.parentBook ?? "";
   const q = normalizeName((opts.q ?? "").trim());
   const ids = validIds(opts.books);
-  return cachedList("rules-entries-v15", [kind, parent, q], ids, async (names) => {
+  return cachedList("rules-entries-v16", [kind, parent, parentBook, q], ids, async (names) => {
     const withData = KINDS_WITH_DATA.includes(kind);
     const filter: Record<string, unknown> = { book: { $in: ids }, kind, ...NOT_SUPERSEDED };
     if (parent) filter["parent.key"] = parent;
+    if (parentBook) filter["parent.book"] = parentBook;
     if (q) Object.assign(filter, catalogSearchFilter(q, kind));
     const docs = (await BookEntry.find(filter)
       .select("-description -descriptionEs -foundry")
@@ -140,6 +151,23 @@ export async function listEntries(opts: {
       .sort((a, b) => q ? searchScore(q, a.nameEs, a.name) - searchScore(q, b.nameEs, b.name) : 0)
       .map((d) => toOption(d, names.get(String(d.book))!, withData));
   });
+}
+
+/** Los legados de los libros dados por especie («libro:clave»), ordenados por nombre. Un libro propio puede añadirlos a la especie de otro. */
+export async function listLineages(books: string[]): Promise<Record<string, EntryOption[]>> {
+  const ids = validIds(books);
+  const rows = await cachedList("rules-lineages-v1", [], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "lineage", ...NOT_SUPERSEDED })
+      .select("-description -descriptionEs -foundry")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as (EntryDoc & { parent?: { book: unknown; key: string } })[];
+    return docs
+      .filter((d) => names.has(String(d.book)) && d.parent && validateEntryData("lineage", d.data).ok)
+      .map((d) => ({ species: `${String(d.parent!.book)}:${d.parent!.key}`, option: toOption(d, names.get(String(d.book))!, true) }));
+  });
+  const out: Record<string, EntryOption[]> = {};
+  for (const { species, option } of rows) (out[species] ??= []).push(option);
+  return out;
 }
 
 // Objetos (con `data`) que cumplen `match` y son válidos, de los libros dados y ordenados por nombre
@@ -188,6 +216,22 @@ export async function listItemRows(books: string[]): Promise<ItemRow[]> {
 /** Conjuros de los libros dados con datos y resumen, para la pestaña Conjuros (sin el límite del listado); ordenados por nombre. */
 export async function listSpells(books: string[]): Promise<SpellOption[]> {
   const ids = validIds(books);
+  const [spells, lists] = await Promise.all([ownSpells(ids), extraLists(ids)]);
+  return withExtraLists(spells, lists);
+}
+
+// Las listas de conjuros que traen las clases importadas de esos libros
+async function extraLists(ids: string[]): Promise<Map<string, string[]>> {
+  const classes = await cachedList("rules-extra-spells-v1", [], ids, async () => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "class", "data.extraSpells.0": { $exists: true }, ...NOT_SUPERSEDED })
+      .select("identifier data.extraSpells")
+      .lean()) as unknown as { identifier?: string; data: Pick<ClassData, "extraSpells"> }[];
+    return docs.map((d) => ({ identifier: d.identifier ?? "", data: { extraSpells: d.data.extraSpells } }));
+  });
+  return extraListsOf(classes);
+}
+
+function ownSpells(ids: string[]): Promise<SpellOption[]> {
   return cachedList("rules-spells-v6", [], ids, async (names) => {
     const docs = (await BookEntry.find({ book: { $in: ids }, kind: "spell", ...NOT_SUPERSEDED })
       .select("-foundry")
@@ -222,10 +266,20 @@ export async function listMonsters(books: string[]): Promise<MonsterOption[]> {
   });
 }
 
-/** Libros dados con su presentación y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
+// Next descarta las etiquetas de caché a partir de unas 128: los resúmenes se guardan en lotes más pequeños
+const SUMMARY_BATCH = 100;
+const SUMMARY_TEXT = 300;
+
+/** Libros dados con el principio de su presentación (en texto) y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
 export async function listBookSummaries(books: string[]): Promise<BookSummary[]> {
-  const ids = validIds(books);
-  return cachedList("rules-book-summaries-v3", [], ids, async () => {
+  const all = validIds(books);
+  const batches: string[][] = [];
+  for (let i = 0; i < all.length; i += SUMMARY_BATCH) batches.push(all.slice(i, i + SUMMARY_BATCH));
+  return (await Promise.all(batches.map(summariesOf))).flat();
+}
+
+function summariesOf(ids: string[]): Promise<BookSummary[]> {
+  return cachedList("rules-book-summaries-v4", [], ids, async () => {
     const [docs, counts] = await Promise.all([
       Book.find({ _id: { $in: ids } }).lean(),
       BookEntry.aggregate<{ _id: { book: unknown; kind: EntryKind }; n: number }>([
@@ -240,7 +294,7 @@ export async function listBookSummaries(books: string[]): Promise<BookSummary[]>
     const author = new Map(users.map((u) => [String(u._id), { id: String(u._id), name: u.displayName || u.username, username: u.username }]));
     return list
       .map((b) => ({
-        id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: b.description ?? "",
+        id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: bbcodeToText(b.description ?? "").trim().slice(0, SUMMARY_TEXT),
         license: b.license?.type ?? "own", attribution: b.license?.attribution ?? "",
         ...(b.edition ? { edition: b.edition } : {}),
         visibility: isBookAccess(b.visibility) ? b.visibility : "private" as const,
@@ -258,7 +312,7 @@ export async function listBookContents(bookId: string): Promise<(EntryOption & {
       .select("book key kind name nameEs nameLower srd52 parent")
       .sort({ nameLower: 1 })
       .lean()) as unknown as (EntryDoc & { kind: EntryKind; parent?: { key: string } })[];
-    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? "", false), kind: d.kind, parent: d.parent?.key ?? null }));
+    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? NO_BOOK, false), kind: d.kind, parent: d.parent?.key ?? null }));
   });
 }
 
@@ -323,8 +377,8 @@ type FullEntryDoc = EntryDoc & {
   foundry?: unknown;
 };
 
-const toEntry = (d: FullEntryDoc, bookName: string): CatalogEntry => ({
-  ...toOption(d, bookName, true),
+const toEntry = (d: FullEntryDoc, book: BookInfo): CatalogEntry => ({
+  ...toOption(d, book, true),
   description: d.description ?? "",
   descriptionEs: d.descriptionEs ?? "",
   lore: d.lore ?? "",
@@ -343,8 +397,8 @@ export async function getEntry(ref: Ref): Promise<CatalogEntry | null> {
   await connectDB();
   const doc = await BookEntry.findOne({ book: ref.book, key: ref.key }).lean();
   if (!doc) return null;
-  const book = await Book.findById(ref.book).select("name").lean();
-  return toEntry(doc as unknown as FullEntryDoc, book?.name ?? "");
+  const books = await bookInfos([ref.book]);
+  return toEntry(doc as unknown as FullEntryDoc, books.get(ref.book) ?? NO_BOOK);
 }
 
 const BATCH_SIZE = 200;
@@ -359,14 +413,21 @@ export async function getEntries(refs: Ref[]): Promise<CatalogEntry[]> {
   const docs = (await Promise.all(batches.map((b) =>
     BookEntry.find({ $or: b.map((r) => ({ book: r.book, key: r.key })) }).lean(),
   ))).flat() as unknown as FullEntryDoc[];
-  const bookIds = [...new Set(docs.map((d) => String(d.book)))];
-  const books = await Book.find({ _id: { $in: bookIds } }).select("name").lean();
-  const bookName = new Map(books.map((b) => [String(b._id), b.name as string]));
-  return docs.map((d) => toEntry(d, bookName.get(String(d.book)) ?? ""));
+  const books = await bookInfos([...new Set(docs.map((d) => String(d.book)))]);
+  return docs.map((d) => toEntry(d, books.get(String(d.book)) ?? NO_BOOK));
 }
 
 // Como getEntry, pero solo si el libro de la referencia está entre los permitidos
 export async function resolveRef(ref: Ref, books: string[]): Promise<CatalogEntry | null> {
-  if (!books.includes(ref.book)) return null;
-  return getEntry(ref);
+  return (await getEntriesIn([ref], books))[0] ?? null;
+}
+
+/** Como getEntries, pero solo de los libros permitidos, y los conjuros con las listas de las clases importadas de esos libros. */
+export async function getEntriesIn(refs: Ref[], books: string[]): Promise<CatalogEntry[]> {
+  const allowed = refs.filter((r) => books.includes(r.book));
+  const [entries, lists] = await Promise.all([
+    getEntries(allowed),
+    allowed.some((r) => String(r.key).startsWith("spell:")) ? extraLists(validIds(books)) : new Map<string, string[]>(),
+  ]);
+  return withExtraLists(entries, lists);
 }

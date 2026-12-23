@@ -8,10 +8,11 @@ import type {
   Ability, ActionData, ContainerData, ClassTable, Defenses, DefenseList, EntryData, EntryKind, Equipment, FeatSpellChoice, FeatSpellFilter, FeatureData, ItemBonuses, ItemData, LevelCounts,
   LevelFeature, MulticlassData, ChoiceKind, NameGender, OptionalFeatureData, Pack, Ref, Spellcasting, SpellcastingProgression, SpellData, SpellGrant,
 } from "../types";
+import { baseLookup, IDENTITY } from "./bases";
 import { normalizeName, validateEntryData } from "../schemas";
 import { activationFor } from "./activation";
-import { entriesToBbcode, inlineTags } from "./toBbcode";
-import { ABILITY_NAMES, CHOICE_LABELS, FEAT_CATEGORIES, proficiencyName, skillName, toolName } from "../dnd2024/sheet/labels";
+import { entriesToBbcode, inlineTags, replaceTags } from "./toBbcode";
+import { ABILITY_NAMES, CHOICE_LABELS, FEAT_CATEGORIES, proficiencyName, SKILL_NAMES, skillName, toolName } from "../dnd2024/sheet/labels";
 import { spellComponents, spellDuration, spellRange, spellTags, spellTime } from "../dnd2024/spells/spellText";
 import { spellcastingMode } from "../dnd2024/spells/spellcastingModes";
 import es from "../i18n/es.json";
@@ -106,20 +107,18 @@ const ref = (kind: EntryKind, bare: string): Ref => ({ book: BOOK_PLACEHOLDER, k
 
 /** Quita las etiquetas `{@tag texto|…}` dejando el texto visible. */
 function plainText(s: string): string {
-  let out = s;
-  const innermost = /\{@(\w+)\s+([^{}]*)\}/;
-  for (let guard = 0; guard < 1000; guard++) {
-    const m = innermost.exec(out);
-    if (!m) break;
-    const parts = m[2].split("|");
+  return replaceTags(s, (name, args) => {
+    if (args === undefined) return null;
+    const parts = args.split("|");
     // En `{@filter texto|página|filtros…}` el texto visible es siempre el primero
-    const shown = m[1] !== "filter" && parts.length >= 3 && parts[2] ? parts[2] : parts[0];
-    out = out.slice(0, m.index) + shown + out.slice(m.index + m[0].length);
-  }
-  return out;
+    return name !== "filter" && parts.length >= 3 && parts[2] ? parts[2] : parts[0];
+  });
 }
 
 // ---------- herencias: _mod, _copy, _versions ----------
+
+/** Cambios de una copia que se saben aplicar. */
+export const MOD_MODES: ReadonlySet<string> = new Set(["replaceArr", "appendArr", "prependArr", "insertArr", "removeArr"]);
 
 const nameOf = (v: unknown) => (isObj(v) ? str(v.name) : str(v));
 
@@ -167,12 +166,36 @@ export function applyMod(obj: Rec, mod: unknown): Rec {
 // del mismo libro y no trae la suya
 const NOT_COPIED = ["srd52", "basicRules2024", "_versions", "hasFluff", "hasFluffImages", "reprintedAs"];
 
+// Los elementos de cada lista por `nombre|fuente`: sin este índice, buscar la base de miles de copias recorre la lista miles de veces
+const poolIndex = new WeakMap<unknown[], Map<string, Rec[]>>();
+function basesNamed(all: unknown[], name: string): Rec[] {
+  let index = poolIndex.get(all);
+  if (!index) {
+    index = new Map();
+    for (const x of all) {
+      if (!isObj(x)) continue;
+      const list = index.get(baseLookup(x));
+      if (list) list.push(x);
+      else index.set(baseLookup(x), [x]);
+    }
+    poolIndex.set(all, index);
+  }
+  return index.get(name) ?? [];
+}
+
+/** El original de una copia. Con varios del mismo nombre y fuente (los rasgos), el que coincide en clase, nivel, subclase… */
+function baseOf(copy: Rec, all: unknown[]): Rec | undefined {
+  const named = basesNamed(all, baseLookup(copy));
+  if (named.length < 2) return named[0];
+  const same = (a: unknown, b: unknown) => lower(String(a)) === lower(String(b));
+  return named.find((x) => IDENTITY.every((k) => copy[k] === undefined || same(copy[k], x[k])));
+}
+
 /** Resuelve `_copy`: copia la base (buscada por `nombre|fuente` en `all`), encima los campos propios y aplica `_mod`. */
 export function resolveCopy(raw: unknown, all: unknown[], depth = 0): unknown {
   if (!isObj(raw) || !isObj(raw._copy) || depth > 10) return raw;
   const { _copy: copy, ...own } = raw as Rec & { _copy: Rec };
-  const base = all.find((x) => isObj(x)
-    && lower(str(x.name)) === lower(str(copy.name)) && lower(str(x.source)) === lower(str(copy.source)));
+  const base = baseOf(copy, all);
   if (!base) throw new Error(`no se encuentra la base de _copy: ${str(copy.name)}|${str(copy.source)}`);
   const out = clone(resolveCopy(base, all, depth + 1)) as Rec;
   for (const k of NOT_COPIED) delete out[k];
@@ -396,7 +419,8 @@ function classEquipment(raw: unknown): Equipment {
   const equipment = rows.length === 1 ? toEquipment(rows[0]) : {};
   if (Object.keys(equipment).length) return equipment;
   const dice = /(\d+)d(\d+)(?: × (\d+))?/.exec(str(start.goldAlternative));
-  if (!dice) return equipment;
+  // Sin nada que elegir (algunas clases de la comunidad), se empieza sin equipo
+  if (!dice) return { A: [{ value: 0 }] as Pack[] };
   const gold = Number(dice[1]) * ((Number(dice[2]) + 1) / 2) * Number(dice[3] ?? 1);
   return { A: [{ value: gold * 100 }] } as unknown as Equipment;
 }
@@ -648,7 +672,7 @@ function spellDamage(raw: Rec): SpellData["damage"] {
 export function spellHealing(raw: Rec): SpellData["healing"] {
   const text = JSON.stringify([raw.entries]);
   if (text.includes("{@damage")) return undefined;
-  const m = /\b(?:regains?|restore)\b[^."]*\{@dice\s+([^}|]+)/.exec(text);
+  const m = /\b(?:regains?|restore)\b[^."]{0,1000}\{@dice\s+([^}|]+)/.exec(text);
   return m ? { dice: m[1].trim() } : undefined;
 }
 
@@ -982,7 +1006,7 @@ export function classSpellKeys(raw: Rec): { id: string; keys: string[] } {
  * nombre, para enlazar el del catálogo.
  */
 export function relinkRefs(json: string, opts: {
-  own: Set<string>;
+  own: ReadonlySet<string>;
   byKey: (key: string) => Ref | undefined;
   spellByName: (name: string) => Ref | undefined;
 }): string {
@@ -1139,6 +1163,7 @@ export function normalizeClass(raw: Rec, ctx: NormalizeContext): NormalizedEntry
     .find((x) => x !== null);
   const hd = isObj(raw.hd) ? raw.hd.faces : undefined;
   const key = keyOf("class", str(raw.name), str(raw.source));
+  const listed = [...new Set(classSpellKeys(raw).keys)];
   const data: EntryData["class"] = {
     hitDie: hd as EntryData["class"]["hitDie"],
     primaryAbility: ABILITIES.filter((a) => asArr(raw.primaryAbility).some((p) => isObj(p) && p[a] === true)),
@@ -1158,6 +1183,7 @@ export function normalizeClass(raw: Rec, ctx: NormalizeContext): NormalizedEntry
     table: classTable(raw.classTableGroups),
     multiclass: multiclassData(raw, ctx),
     subclassTitle: subclassTitle(raw),
+    ...(listed.length ? { extraSpells: listed.map((k): Ref => ({ book: BOOK_PLACEHOLDER, key: k })) } : {}),
   };
   // Descripción: la propia, si no la del `fluff` y, si tampoco hay, un resumen hecho con los datos
   const head = header("class", raw, key);
@@ -1395,21 +1421,27 @@ export function unreachableFeatures(entries: NormalizedEntry[], required: Iterab
  * Normaliza todas las entradas de la fuente `source` (p. ej. `"XPHB"`). Resuelve `_copy` y `_versions` y valida
  * cada entrada; las que no validan (o fallan al normalizarse) van a `errors` y no a `entries`.
  */
-export function normalizeAll(files: RawFiles, source: string): {
+export function normalizeAll(files: RawFiles, source: string, opts: {
+  /** Elementos que solo sirven de base para las copias y no se convierten. */
+  skip?: ReadonlySet<unknown>;
+  /** Convierte también las subespecies de una especie de otro libro. */
+  foreignSubraces?: boolean;
+} = {}): {
   entries: NormalizedEntry[];
-  errors: { key: string; errors: string[] }[];
+  errors: { key: string; name?: string; errors: string[] }[];
 } {
   const src = lower(source);
   const entries: NormalizedEntry[] = [];
-  const errors: { key: string; errors: string[] }[] = [];
+  const errors: { key: string; name?: string; errors: string[] }[] = [];
+  const skipped = (x: unknown) => !!opts.skip?.has(x);
   // Entradas de la fuente con su `_copy` resuelto; `pool` es donde se buscan las bases
   const fromSource = (kind: EntryKind, list: unknown[] | undefined, pool: unknown[] = list ?? []): Rec[] =>
     (list ?? []).flatMap((x) => {
-      if (!isObj(x) || lower(str(x.source)) !== src) return [];
+      if (!isObj(x) || lower(str(x.source)) !== src || skipped(x)) return [];
       try {
         return [resolveCopy(x, pool) as Rec];
       } catch (err) {
-        errors.push({ key: keyOf(kind, str(x.name), str(x.source)), errors: [err instanceof Error ? err.message : String(err)] });
+        errors.push({ key: keyOf(kind, str(x.name), str(x.source)), name: str(x.name), errors: [err instanceof Error ? err.message : String(err)] });
         return [];
       }
     });
@@ -1420,19 +1452,20 @@ export function normalizeAll(files: RawFiles, source: string): {
     try {
       e = make();
     } catch (err) {
-      errors.push({ key: keyOf(kind, str(raw.name), str(raw.source)), errors: [err instanceof Error ? err.message : String(err)] });
+      errors.push({ key: keyOf(kind, str(raw.name), str(raw.source)), name: str(raw.name), errors: [err instanceof Error ? err.message : String(err)] });
       return;
     }
     if (asArr(raw.reprintedAs).length || (kind === "subclass" && isSupersededSubclass(raw))) e.superseded = true;
     const r = validateEntryData(e.kind, e.data);
     if (r.ok) entries.push(e);
-    else errors.push({ key: e.key, errors: r.errors });
+    else errors.push({ key: e.key, name: e.name, errors: r.errors });
   };
 
   // Contexto
   const skills = fromSource("skill", files.skills?.skill);
   const ctx: NormalizeContext = {
-    skillNames: skills.map((s) => lower(str(s.name))),
+    // Las del libro y las del Manual, que casi ningún otro repite
+    skillNames: [...new Set([...skills.map((s) => lower(str(s.name))), ...Object.keys(SKILL_NAMES)])],
     spellClasses: new Map(),
     subclasses: new Map(),
     classFluff: new Map(),
@@ -1468,7 +1501,8 @@ export function normalizeAll(files: RawFiles, source: string): {
   const ownSubclasses = new Set(classPool.subclass.filter((s): s is Rec => isObj(s) && lower(str(s.source)) === lower(str(s.classSource))).map(subclassId));
   isSupersededSubclass = (s) => lower(str(s.source)) !== lower(str(s.classSource)) && ownSubclasses.has(subclassId(s));
   const subclasses = classFiles.flatMap((f) => fromSource("subclass", f.subclass, classPool.subclass));
-  for (const s of subclasses) {
+  // También las de otras fuentes: un rasgo puede ser de una subclase que está en otra
+  for (const s of [...classPool.subclass.filter(isObj), ...subclasses]) {
     ctx.subclasses.set(
       subclassLookup(str(s.shortName), str(s.className), str(s.classSource), str(s.source)),
       { key: subclassKey(s), name: str(s.name) },
@@ -1478,12 +1512,22 @@ export function normalizeAll(files: RawFiles, source: string): {
   for (const r of fromSource("species", files.races?.race)) {
     // Algunas especies (Genasi, Cambiante de Eberron) traen sus variantes como subrazas en vez de versiones
     const subs = asArr(files.races?.subrace).filter((s): s is Rec => isObj(s) && !!s.name
-      && lower(str(s.raceName)) === lower(str(r.name)) && lower(str(s.raceSource)) === lower(str(r.source)));
+      && lower(str(s.raceName)) === lower(str(r.name)) && lower(str(s.raceSource)) === lower(str(r.source)) && !skipped(s));
     run("species", r, () => normalizeSpecies(subs.length ? { ...r, _hasSubraces: true } : r, ctx));
     for (const v of expandVersions(r)) run("lineage", v, () => normalizeLineage(v, r));
     for (const s of subs) {
       const version = { ...s, name: `${str(r.name)} (${str(s.name)})`, _versionEntries: asArr(s.entries) };
       run("lineage", version, () => normalizeLineage(version, r));
+    }
+  }
+  if (opts.foreignSubraces) {
+    const races = (files.races?.race ?? []).filter(isObj);
+    for (const s of fromSource("lineage", files.races?.subrace)) {
+      const species = races.find((r) => lower(str(r.name)) === lower(str(s.raceName)) && lower(str(r.source)) === lower(str(s.raceSource)));
+      // Las de una especie de esta misma fuente ya han salido con ella
+      if (!species || !s.name || (lower(str(species.source)) === src && !skipped(species))) continue;
+      const version = { ...s, name: `${str(species.name)} (${str(s.name)})`, _versionEntries: asArr(s.entries) };
+      run("lineage", version, () => normalizeLineage(version, species));
     }
   }
   const lore = backgroundLore(asArr(files.backgroundFluff?.backgroundFluff));
@@ -1501,7 +1545,9 @@ export function normalizeAll(files: RawFiles, source: string): {
       if (!classes.includes(id)) ctx.spellClasses.set(grant.ref.key, [...classes, id]);
     }
   }
-  for (const s of (files.spells ?? []).flatMap((f) => fromSource("spell", f.spell))) run("spell", s, () => normalizeSpell(s, ctx));
+  // De todos los archivos a la vez: un conjuro puede copiar uno de otro libro
+  const spellPool = (files.spells ?? []).flatMap((f) => f.spell ?? []);
+  for (const s of fromSource("spell", spellPool)) run("spell", s, () => normalizeSpell(s, ctx));
   // Los `itemGroup` (Símbolo sagrado, Canalizador druídico…) son entradas de equipo como las demás
   const itemPool = [...(files.itemsBase?.baseitem ?? []), ...(files.items?.item ?? []), ...(files.items?.itemGroup ?? [])];
   for (const i of fromSource("item", itemPool)) run("item", i, () => normalizeItem(i));

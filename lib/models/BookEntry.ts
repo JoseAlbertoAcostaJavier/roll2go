@@ -42,6 +42,11 @@ const BookEntrySchema = new Schema(
     data: { type: Schema.Types.Mixed, default: {} },
     // Activities y efectos de Foundry tal cual; solo para exportar
     foundry: { type: Schema.Types.Mixed },
+    // Solo en lo importado de 5etools: fuente, huella de lo que llegó, si su dueño la ha cambiado y si ya no viene en el archivo
+    origin: {
+      type: new Schema({ source: String, hash: String, edited: Boolean, replaced: Boolean }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true },
 );
@@ -49,6 +54,11 @@ const BookEntrySchema = new Schema(
 BookEntrySchema.index({ book: 1, key: 1 }, { unique: true });
 BookEntrySchema.index({ book: 1, kind: 1, nameLower: 1 });
 BookEntrySchema.index({ kind: 1, "parent.key": 1 });
+BookEntrySchema.index({ "parent.book": 1, "parent.key": 1 });
+
+// Como en Book: tras una recarga en caliente se descarta el modelo de antes de un cambio de esquema
+const previous = mongoose.models.BookEntry;
+if (previous && !previous.schema.path("origin")) mongoose.deleteModel("BookEntry");
 
 export const BookEntry =
   mongoose.models.BookEntry || mongoose.model("BookEntry", BookEntrySchema);

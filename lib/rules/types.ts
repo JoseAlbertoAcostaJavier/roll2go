@@ -137,6 +137,8 @@ export type ClassData = {
   multiclass: MulticlassData;
   /** Nombre del grupo de subclases en español («Senda primitiva», «Dominio divino»…). */
   subclassTitle: string;
+  /** Conjuros de otros libros que están en su lista (clases importadas): se unen a los de cada conjuro al leer. */
+  extraSpells?: Ref[];
 };
 
 /** Conjuros alternativos con nombre: el personaje tiene los de una sola (la tierra del Círculo de la Tierra). */

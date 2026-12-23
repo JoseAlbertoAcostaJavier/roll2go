@@ -7,7 +7,7 @@ import type { EntryOption } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { portraitSrc } from "@/lib/utils/icons";
-import { classFacets, classSummary, filterGroups, isEdition2024, matchesFilters, matchesSearch, speciesFacets, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
+import { classFacets, classSummary, filterGroups, entryIs2024, matchesFilters, matchesSearch, speciesFacets, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import OptionFilterBar from "./OptionFilterBar";
 
 const sameRef = (a: Ref | null, b: Ref) => !!a && a.book === b.book && a.key === b.key;
@@ -97,7 +97,7 @@ export default function OptionCards({ id, label, kind, options, lineages, value,
                 className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
               />
               {/* Pensada para las reglas de 2024 (también las de libros posteriores, como World of Warcraft) */}
-              {isEdition2024(o.ref.key) && (
+              {entryIs2024(o) && (
                 <span title="Pensada para las reglas de 2024" className="absolute left-2 top-2 rounded-md border border-line-strong bg-surface/85 px-1.5 py-0.5 text-xs font-semibold leading-none text-fg shadow-sm">2024</span>
               )}
               {selected && (

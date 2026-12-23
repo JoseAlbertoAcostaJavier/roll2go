@@ -20,7 +20,7 @@ function plainText(entries: unknown): string {
   let text = parts.join(" ");
   for (let prev = ""; prev !== text; ) {
     prev = text;
-    text = text.replace(/\{@\w+ ([^{}|]*)[^{}]*\}/g, "$1");
+    text = text.replace(/\{@\w+ ([^{}|]*)(?:\|[^{}]*)?\}/g, "$1");
   }
   return text.replace(/\s+/g, " ");
 }

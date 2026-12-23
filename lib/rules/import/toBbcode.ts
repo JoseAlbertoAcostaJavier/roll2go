@@ -111,18 +111,33 @@ function convertTag(name: string, rawArgs: string): string {
   return first; // etiqueta desconocida: texto plano
 }
 
-// Convierte las etiquetas en línea `{@tag args}`, resolviendo de dentro hacia fuera las anidadas
-export function inlineTags(s: string): string {
-  const innermost = /\{@(\w+)(?:\s+([^{}]*))?\}/;
-  let out = s;
-  // Cada vuelta elimina una etiqueta; el tope evita bucles con datos raros
-  for (let guard = 0; guard < 10000; guard++) {
-    const m = innermost.exec(out);
-    if (!m) break;
-    out = out.slice(0, m.index) + convertTag(m[1], m[2] ?? "") + out.slice(m.index + m[0].length);
+/**
+ * Sustituye las etiquetas `{@tag args}` de dentro hacia fuera; las que `convert` no conoce (`null`) y las llaves sueltas se quedan
+ * como están. Recorre el texto una sola vez: buscar desde el principio tras cada etiqueta bloquearía el servidor con un archivo
+ * preparado para ello.
+ */
+export function replaceTags(s: string, convert: (name: string, args: string | undefined) => string | null): string {
+  if (!s.includes("{@")) return s;
+  // Lo abierto y sin cerrar. `literal`: lleva dentro una llave que no es de una etiqueta, así que ya no puede serlo
+  const open: { text: string; literal: boolean }[] = [{ text: "", literal: false }];
+  for (const part of s.split(/([{}])/)) {
+    const top = open[open.length - 1];
+    if (part === "{") open.push({ text: "", literal: false });
+    else if (part !== "}" || open.length === 1) top.text += part;
+    else {
+      open.pop();
+      const parent = open[open.length - 1];
+      const m = top.literal ? null : /^@(\w+)(?:\s+([^]*))?$/.exec(top.text);
+      const done = m && convert(m[1], m[2]);
+      parent.text += done ?? `{${top.text}}`;
+      if (done === null) parent.literal = true;
+    }
   }
-  return out;
+  return open.map((o) => o.text).join("{");
 }
+
+// Convierte las etiquetas en línea al BBCode de la aplicación
+export const inlineTags = (s: string): string => replaceTags(s, (name, args) => convertTag(name, args ?? ""));
 
 type Entry = Record<string, unknown>;
 const isObj = (e: unknown): e is Entry => typeof e === "object" && e !== null && !Array.isArray(e);

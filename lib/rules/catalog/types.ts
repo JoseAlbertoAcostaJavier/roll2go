@@ -19,6 +19,8 @@ export type EntryOption = {
   name: string;
   nameEs: string | null;
   bookName: string;
+  /** Edición del libro propio del que sale; en los oficiales va en la clave (`entryIs2024`). */
+  edition?: BookEdition;
   srd52: boolean;
   data: unknown;
 };

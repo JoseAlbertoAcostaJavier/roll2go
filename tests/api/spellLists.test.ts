@@ -42,6 +42,8 @@ vi.mock("@/lib/models/BookEntry", () => ({
   BookEntry: {
     find: (f: { book: { $in: string[] } }) => ({
       select: () => ({
+        // La consulta de las listas de las clases importadas, que aquí no hay
+        lean: async () => [],
         sort: () => ({
           lean: async () => f.book.$in
             .flatMap((book) => (SPELLS[book] ?? []).map((s) => ({ ...s, book })))

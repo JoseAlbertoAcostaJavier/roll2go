@@ -163,6 +163,9 @@ export async function updateBookEntry(bookId: string, entryId: string, update: {
     set.nameLower = normalizeName(update.name);
   }
   if (update.description !== undefined) set.description = update.description;
+  // Una entrada importada queda marcada: al volver a importar no se pisa lo que ha cambiado su dueño
+  const imported = await BookEntry.updateOne({ _id: entryId, book: bookId, origin: { $exists: true } }, { $set: { ...set, "origin.edited": true } });
+  if (imported.matchedCount > 0) return true;
   const res = await BookEntry.updateOne({ _id: entryId, book: bookId }, { $set: set });
   return res.matchedCount > 0;
 }

@@ -18,6 +18,7 @@ const other = { sheet: { version: 2, species: { ref: { book: "otro", key: "speci
 beforeEach(() => {
   db.reset();
   db.results["Character.find"] = [other, {}];
+  db.results["BookEntry.countDocuments"] = 0;
 });
 
 describe("charactersUsing", () => {
@@ -32,7 +33,7 @@ describe("charactersUsing", () => {
 describe("removeBook", () => {
   it("si nadie lo usa, se borra con sus entradas y su imagen, y sale de las campañas", async () => {
     db.results["Book.findById"] = { _id: BOOK, imageId: "img" };
-    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: false, characters: 0 });
+    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: false, characters: 0, dependents: 0 });
     expect(db.callsOf("Campaign", "updateMany")).toEqual([[
       { $or: [{ sharedBooks: BOOK }, { allowedBooks: BOOK }] }, { $pull: { sharedBooks: BOOK, allowedBooks: BOOK } },
     ]]);
@@ -43,14 +44,21 @@ describe("removeBook", () => {
 
   it("si lo usa algún personaje, se archiva y no se borra nada", async () => {
     db.results["Character.find"] = [character("class:a")];
-    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: true, characters: 1 });
+    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: true, characters: 1, dependents: 0 });
     expect(db.callsOf("Book", "updateOne")).toEqual([[{ _id: BOOK }, { $set: { archived: true } }]]);
     expect(db.callsOf("Campaign", "updateMany")).toHaveLength(1);
     expect([...db.callsOf("BookEntry", "deleteMany"), ...db.callsOf("Book", "deleteOne"), ...db.callsOf("CampaignImage", "deleteOne")]).toEqual([]);
   });
 
+  it("si otro libro depende de él, se archiva", async () => {
+    db.results["BookEntry.countDocuments"] = 2;
+    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: true, characters: 0, dependents: 2 });
+    expect(db.callsOf("BookEntry", "countDocuments")).toEqual([[{ "parent.book": BOOK, book: { $ne: BOOK } }]]);
+    expect(db.callsOf("Book", "deleteOne")).toEqual([]);
+  });
+
   it("si se confirmó archivarlo, se archiva aunque mientras tanto haya dejado de usarse", async () => {
-    expect(await removeBook(BOOK, { archive: true })).toEqual({ ok: true, archived: true, characters: 0 });
+    expect(await removeBook(BOOK, { archive: true })).toEqual({ ok: true, archived: true, characters: 0, dependents: 0 });
     expect([...db.callsOf("BookEntry", "deleteMany"), ...db.callsOf("Book", "deleteOne")]).toEqual([]);
   });
 
@@ -87,17 +95,31 @@ describe("removeBookEntry", () => {
   });
 
   it("sin uso, se borran ella y todo lo que depende de ella", async () => {
-    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: false, characters: 0 });
+    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: false, characters: 0, dependents: 0 });
     expect(db.callsOf("BookEntry", "deleteMany")).toEqual([[{ book: BOOK, key: { $in: ["class:a", "subclass:b", "subclassFeature:c"] } }]]);
   });
 
   it("si se usa ella o algo que depende de ella, deja de ofrecerse sin borrarse", async () => {
     db.results["Character.find"] = [character("subclassFeature:c")];
-    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 1 });
+    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 1, dependents: 0 });
     expect(db.callsOf("BookEntry", "updateMany")).toEqual([[
       { book: BOOK, key: { $in: ["class:a", "subclass:b", "subclassFeature:c"] } }, { $set: { superseded: true } },
     ]]);
     expect(db.callsOf("BookEntry", "deleteMany")).toEqual([]);
+  });
+
+  it("borrar un rasgo de una clase en uso cuenta a quien usa la clase", async () => {
+    db.results["Character.find"] = [character("class:a")];
+    expect(await removeBookEntry(BOOK, "e3")).toEqual({ ok: true, superseded: true, characters: 1, dependents: 0 });
+    expect(db.callsOf("BookEntry", "updateMany")).toEqual([[{ book: BOOK, key: { $in: ["subclassFeature:c"] } }, { $set: { superseded: true } }]]);
+  });
+
+  it("si otro libro depende de la entrada, no se borra", async () => {
+    db.results["BookEntry.countDocuments"] = 1;
+    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 0, dependents: 1 });
+    expect(db.callsOf("BookEntry", "countDocuments")).toEqual([[
+      { "parent.book": BOOK, "parent.key": { $in: ["class:a", "subclass:b", "subclassFeature:c"] }, book: { $ne: BOOK } },
+    ]]);
   });
 
   it("una entrada de otro libro no existe", async () => {

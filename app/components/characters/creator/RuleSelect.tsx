@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, LoaderCircle, SearchX, X } from "lucide-react";
 import type { EntryOption } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
-import { isEdition2024 } from "@/lib/rules/dnd2024/optionFilters";
+import { entryIs2024 } from "@/lib/rules/dnd2024/optionFilters";
 import { matchesSearch } from "@/lib/rules/dnd2024/optionFilters";
 import { searchScore } from "@/lib/rules/catalog/search";
 import { labelClass } from "../../ui/formStyles";
@@ -249,7 +249,7 @@ export default function RuleSelect({
                 <span className="block truncate font-medium">{displayName(o)}</span>
                 {o.bookName && <span className="block truncate text-xs text-muted">{o.bookName}</span>}
               </span>
-              {showEdition && isEdition2024(o.ref.key) && (
+              {showEdition && entryIs2024(o) && (
                 <span className="rounded-md bg-brand px-1.5 py-0.5 text-xs font-bold leading-none text-white" title="De las reglas de 2024">
                   2024
                 </span>

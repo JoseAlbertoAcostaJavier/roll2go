@@ -25,6 +25,7 @@ vi.mock("@/lib/server/catalog/catalog", () => {
   class NotFoundError extends Error {}
   return {
     NotFoundError,
+    listLineages: async () => ({}),
     usableBooks: async () => {
       if (state.booksError) throw new NotFoundError();
       return ["libro"];

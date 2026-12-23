@@ -22,19 +22,25 @@ export async function charactersUsing(bookId: string, keys?: string[]): Promise<
   return count;
 }
 
-/* Borra el libro o, si lo usa algún personaje, lo archiva. Primero deja de ofrecerse y después se cuenta: así nadie empieza a
+/** Cuántas entradas de otros libros cuelgan de este (la subclase de una clase suya) o, con `keys`, de esas entradas. */
+export async function dependentsOf(bookId: string, keys?: string[]): Promise<number> {
+  await connectDB();
+  return BookEntry.countDocuments({ "parent.book": bookId, ...(keys ? { "parent.key": { $in: keys } } : {}), book: { $ne: bookId } });
+}
+
+/* Borra el libro o, si lo usa algún personaje o depende de él otro libro, lo archiva. Primero deja de ofrecerse y después se cuenta: así nadie empieza a
    usarlo entre medias. `archive`: a su autor se le dijo que se archivaría, y se cumple aunque ya no lo use nadie. */
-export async function removeBook(bookId: string, { archive = false } = {}): Promise<{ ok: true; archived: boolean; characters: number }> {
+export async function removeBook(bookId: string, { archive = false } = {}): Promise<{ ok: true; archived: boolean; characters: number; dependents: number }> {
   await connectDB();
   await Book.updateOne({ _id: bookId }, { $set: { archived: true } });
   await Campaign.updateMany({ $or: [{ sharedBooks: bookId }, { allowedBooks: bookId }] }, { $pull: { sharedBooks: bookId, allowedBooks: bookId } });
-  const characters = await charactersUsing(bookId);
-  if (archive || characters > 0) return { ok: true, archived: true, characters };
+  const [characters, dependents] = await Promise.all([charactersUsing(bookId), dependentsOf(bookId)]);
+  if (archive || characters > 0 || dependents > 0) return { ok: true, archived: true, characters, dependents };
   const book = await Book.findById(bookId).select("imageId").lean<{ imageId?: unknown }>();
   await BookEntry.deleteMany({ book: bookId });
   await Book.deleteOne({ _id: bookId });
   if (book?.imageId) await CampaignImage.deleteOne({ _id: book.imageId });
-  return { ok: true, archived: false, characters };
+  return { ok: true, archived: false, characters, dependents };
 }
 
 /** Vuelve a ofrecer un libro archivado. false si no es suyo o no lo estaba. */
@@ -46,7 +52,7 @@ export async function restoreBook(userId: string, bookId: string): Promise<boole
 }
 
 /** Quita una entrada con todo lo que depende de ella (subclases, legados, rasgos). null si no es de este libro. */
-export async function removeBookEntry(bookId: string, entryId: string): Promise<{ ok: true; superseded: boolean; characters: number } | null> {
+export async function removeBookEntry(bookId: string, entryId: string): Promise<{ ok: true; superseded: boolean; characters: number; dependents: number } | null> {
   await connectDB();
   const all = await BookEntry.find({ book: bookId }).select("key parent").lean<{ _id: unknown; key: string; parent?: { book: unknown; key: string } }[]>();
   const entry = all.find((e) => String(e._id) === entryId);
@@ -57,9 +63,14 @@ export async function removeBookEntry(bookId: string, entryId: string): Promise<
     // `keys` crece mientras se recorre: así se llega también a los nietos
     for (const e of all) if (e.parent?.key === key && String(e.parent.book) === bookId && !keys.includes(e.key)) keys.push(e.key);
   }
-  const characters = await charactersUsing(bookId, keys);
+  // Quien usa la clase usa también sus rasgos, aunque la hoja no los nombre: cuentan los antecesores
+  const used = [...keys];
+  const parentOf = (key: string) => all.find((e) => e.key === key && String(e.parent?.book) === bookId)?.parent?.key;
+  for (let up = parentOf(entry.key); up && !used.includes(up); up = parentOf(up)) used.push(up);
+  const [characters, dependents] = await Promise.all([charactersUsing(bookId, used), dependentsOf(bookId, keys)]);
+  const superseded = characters > 0 || dependents > 0;
   const filter = { book: bookId, key: { $in: keys } };
-  if (characters > 0) await BookEntry.updateMany(filter, { $set: { superseded: true } });
+  if (superseded) await BookEntry.updateMany(filter, { $set: { superseded: true } });
   else await BookEntry.deleteMany(filter);
-  return { ok: true, superseded: characters > 0, characters };
+  return { ok: true, superseded, characters, dependents };
 }

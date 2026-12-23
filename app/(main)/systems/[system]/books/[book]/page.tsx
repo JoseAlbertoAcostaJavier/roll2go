@@ -1,10 +1,13 @@
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronDown, Pencil } from "lucide-react";
+import { ChevronDown, FileDown, Pencil } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { loadBook } from "@/lib/server/books/bookAccess";
+import { IMPORT_SYSTEM } from "@/lib/server/books/importLinks";
+import type { BookImport } from "@/lib/server/books/bookImport";
+import { listCollection } from "@/lib/server/books/collection";
 import { isValidId } from "@/lib/server/ids";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listBookContents, listBookSummaries, usableBooks } from "@/lib/server/catalog/catalog";
@@ -34,10 +37,12 @@ const load = cache(async (system: string, slug: string) => {
   const own = isValidId(wanted) ? await loadBook(wanted, user?.id ?? null) : null;
   if (own?.book.owner) {
     const [book] = own.book.systemId === system ? await listBookSummaries([wanted]) : [];
-    return { book: book ?? null, canEdit: own.canEdit, usable: usable.includes(wanted) };
+    // El resumen solo trae el principio de la presentación
+    return { book: book ? { ...book, description: own.book.description ?? "" } : null, canEdit: own.canEdit, usable: usable.includes(wanted), imports: (own.book.imports ?? []) as BookImport[] };
   }
-  const book = (await listBookSummaries(usable)).find((b) => bookSlug(b) === wanted) ?? null;
-  return { book, canEdit: false, usable: true };
+  const summary = (await listBookSummaries(usable)).find((b) => bookSlug(b) === wanted);
+  const book = summary ? { ...summary, description: (await loadBook(summary.id, user?.id ?? null))?.book.description ?? "" } : null;
+  return { book, canEdit: false, usable: true, imports: [] as BookImport[] };
 });
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -61,10 +66,23 @@ function hrefOf(system: string, e: Entry, keys: BookKeys): string | null {
   return null;
 }
 
+// «Hay una versión nueva» en un libro importado de la colección de 5etools, para su autor. Solo avisa: actualizar lo decide él.
+async function NewVersion({ imports, href }: { imports: BookImport[]; /** Dirección de la importación en este libro. */ href: string }) {
+  const { items } = await listCollection();
+  const found = imports.find((i) => i.updatedAt && (items.find((x) => x.path === i.path)?.updatedAt ?? 0) > i.updatedAt);
+  if (!found?.path) return null;
+  return (
+    <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm">
+      <span>Hay una versión nueva de «{found.name}».</span>
+      <Link href={`${href}&path=${encodeURIComponent(found.path)}`} className="font-semibold text-brand-soft hover:underline">Revisar cambios</Link>
+    </p>
+  );
+}
+
 // Un libro, como en Nivel20: su tipo y acceso, su presentación y un resumen de lo que trae (cada línea se despliega con la lista)
 export default async function BookPage(props: Props) {
   const { system, book: slug } = await props.params;
-  const { book, canEdit, usable } = await load(system, slug);
+  const { book, canEdit, usable, imports } = await load(system, slug);
   if (!book) notFound();
   const [entries, keys, core] = await Promise.all([listBookContents(book.id), bookKeysOf([book.id]), coreBookIds()]);
   const base = `/systems/${encodeURIComponent(system)}`;
@@ -100,10 +118,15 @@ export default async function BookPage(props: Props) {
         {canEdit && (
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <Link href={`${base}/books/${book.id}/edit`} className={secondaryButtonSm}><Pencil size={14} aria-hidden="true" /> Editar</Link>
+            {system === IMPORT_SYSTEM && !book.archived && <Link href={`${base}/books/import?book=${book.id}`} className={secondaryButtonSm}><FileDown size={14} aria-hidden="true" /> Importar</Link>}
             {book.archived
               ? <ConfirmAction url={`/api/books/${book.id}/restore`} method="POST" label="Recuperar" question="¿Volver a ofrecerlo?" confirmLabel="Sí, recuperar" />
               : <DeleteBook bookId={book.id} name={book.name} listHref={`${base}/books`} />}
           </div>
+        )}
+
+        {canEdit && !book.archived && imports.some((i) => i.path && i.updatedAt) && (
+          <Suspense><NewVersion imports={imports} href={`${base}/books/import?book=${book.id}`} /></Suspense>
         )}
 
         <div className="gap-10 [column-rule:1px_solid_var(--color-line)] lg:columns-2">
@@ -115,6 +138,15 @@ export default async function BookPage(props: Props) {
               <Link href={`/users/${book.author.username}`} className="text-brand-soft hover:underline">{book.author.name}</Link>
             </p>
           )}
+          {imports.map((i) => (
+            <div key={i.source} className="mb-4 text-sm">
+              <p className="wrap-anywhere"><span className="font-semibold text-fg">Importado de: </span>
+                {i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-soft hover:underline">{i.name}</a> : i.name}
+                {i.authors.length > 0 && `, de ${i.authors.join(", ")}`}
+              </p>
+              {canEdit && !i.complete && <p className="mt-1 text-brand-soft">La importación no terminó: vuelve a importar el mismo archivo.</p>}
+            </div>
+          ))}
           {type === "thirdParty" && book.attribution && <p className="mb-4 text-sm"><span className="font-semibold text-fg">Autoría: </span>{book.attribution}</p>}
 
           <h2 className="mb-1 break-after-avoid font-heading text-lg font-bold text-fg">Contenido</h2>

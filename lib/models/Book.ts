@@ -20,6 +20,8 @@ const BookSchema = new Schema(
     imageId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
     // Origen de cada importación de 5etools
     imports: { type: [Schema.Types.Mixed], default: [] },
+    // Desde cuándo hay una importación en marcha, para que no se crucen dos
+    importing: { type: Date },
     // false = libro de apoyo que no se ofrece como libro de reglas (p. ej. las tablas de nombres de la Guía de Xanathar)
     listed: { type: Boolean, default: true },
     license: {
@@ -41,6 +43,6 @@ BookSchema.index(
 
 // Como en Campaign: tras una recarga en caliente se descarta el modelo de antes de un cambio de esquema
 const previous = mongoose.models.Book;
-if (previous && !previous.schema.path("archived")) mongoose.deleteModel("Book");
+if (previous && !previous.schema.path("importing")) mongoose.deleteModel("Book");
 
 export const Book = mongoose.models.Book || mongoose.model("Book", BookSchema);
