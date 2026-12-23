@@ -23,7 +23,7 @@ const dynamic = [
   ...[...read("src/check.ts").matchAll(/key: "(\w+)"/g)].map((m) => `values.${m[1]}`),
   ...["otherCharacter", "hasClass"].map((b) => `blocked.${b}`), ...["spellsWithoutClass", "activeState", "handMade", "interrupted", "traitsNotTranslated"].map((w) => `warnings.${w}`),
   ...["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"].map((c) => `changes.${c}`),
-  ...["scale", "formula", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
+  ...["scale", "formula", "activity", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
   ...["import", "push", "advanced", "help"].map((x) => `tabs.${x}`),
   ...PUSH_SECTIONS.map((s) => `push.sections.${s}`), "push.tags.equipped", "push.tags.attuned",
   ...union("src/read/client.ts", "PushError").map((e) => `push.errors.${e}`),

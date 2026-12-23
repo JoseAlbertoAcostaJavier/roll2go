@@ -93,6 +93,18 @@ describe("convertMechanics", () => {
   it.each(["summon", "enchant", "cast", "transform"])("%s queda a mano", (type) => {
     expect(convertMechanics({ activities: [{ type, profiles: [] }] }, ctx())).toEqual({ value: { activities: {}, effects: [] }, missing: [type] });
   });
+  it("teletransporte, y desde qué nivel se ve cada acción", () => {
+    const r = convertMechanics({ activities: [{
+      type: "teleport", range: { value: "60", units: "ft" }, teleport: { units: "ft", evil: 1 }, visibility: { level: { min: 11 }, identifier: "monk" },
+    }] }, ctx());
+    expect(r.missing).toEqual([]);
+    expect(values(r.value.activities)).toEqual([expect.objectContaining({
+      type: "teleport", teleport: { units: "ft" }, visibility: { level: { min: 11 }, identifier: "monk" },
+    })]);
+  });
+  it("una acción de un tipo que no se conoce se avisa, no desaparece", () => {
+    expect(convertMechanics({ activities: [{ type: "forward" }] }, ctx()).missing).toEqual(["activity"]);
+  });
   it("CA por otra característica: de la clave antigua a la de dnd5e 6", () => {
     const changes = [{ key: "system.attributes.ac.calc", mode: "OVERRIDE", value: "unarmoredBard" }];
     const r = convertMechanics({ effects: [{ name: "Armor", transfer: true, changes }] }, ctx());
@@ -123,6 +135,19 @@ describe("convertMechanics", () => {
     expect(roll("(floor((@details.level + 1) / 6))d8[on hit]").missing).toEqual([]);
     expect(roll("1d8[<b>x</b>]").missing).toEqual(["formula"]);
     expect(roll("1d8[on hit").missing).toEqual(["formula"]);
+  });
+  it("ventajas y mínimos de dnd5e 6, con sus condiciones, y la luz de la ficha en la mesa", () => {
+    const one = (change: Rec) => convertMechanics({ effects: [{ name: "x", changes: [change] }] }, ctx());
+    const changes = (change: Rec) => (one(change).value.effects[0]?.system as Rec | undefined)?.changes;
+    expect(changes({ key: "save", mode: "dnd5e.advantage", value: 1 })).toEqual([{ key: "save", type: "dnd5e.advantage", phase: "initial", value: 1 }]);
+    expect(changes({ key: "attack", mode: "dnd5e.advantage", value: 1, conditions: { k: "item.classIdentifier", v: "sorcerer" } })).toEqual([
+      { key: "attack", type: "dnd5e.advantage", phase: "initial", value: 1, conditions: '{"k":"item.classIdentifier","v":"sorcerer"}' },
+    ]);
+    expect(changes({ key: "token.light.dim", mode: "OVERRIDE", value: 90 })).toEqual([{ key: "token.light.dim", type: "override", phase: "initial", value: 90 }]);
+    for (const bad of [
+      { key: "hp", mode: "dnd5e.advantage", value: 1 }, { key: "save", mode: "dnd5e.otro", value: 1 }, { key: "token.actorId", mode: "OVERRIDE", value: "x" },
+      { key: "save", mode: "dnd5e.advantage", value: 1, conditions: { k: "a", v: { constructor: 1 } } },
+    ]) expect(one(bad).missing).toEqual(["effect"]);
   });
   it("campos que no se conocen se descartan", () => {
     const r = convertMechanics({ activities: [{ type: "utility", macro: "x", roll: { formula: "1d6", evil: 1 } }] }, ctx());

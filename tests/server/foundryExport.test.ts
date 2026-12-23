@@ -48,7 +48,7 @@ describe("exportCharacter", () => {
     if (!res.ok) throw new Error("debería exportar");
     expect(res.data.character).toMatchObject({ id: CHAR, name: "Gromar", url: `${ORIGIN}/characters/${CHAR}`, hasPortrait: true });
     expect(res.data.spells.find((s) => s.key === ref("spell:shield|xphb").key)?.text).toBe("<p>Un conjuro</p>");
-    expect(res.data.books).toEqual([{ id: B, key: "XPHB", name: "Manual", license: "official", attribution: "" }]);
+    expect(res.data.books).toEqual([{ id: B, key: "XPHB", name: "Manual", license: "official", rules: "2024", attribution: "" }]);
   });
   it("no salen datos internos", async () => {
     const res = await exportCharacter(OWNER, CHAR, ORIGIN);

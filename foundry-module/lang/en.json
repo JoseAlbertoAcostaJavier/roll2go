@@ -118,6 +118,7 @@
       "formula": "It has a formula that cannot be carried over.",
       "cost": "The resource it spends is not deducted automatically.",
       "effect": "One of its effects is not applied automatically.",
+      "activity": "One of its actions cannot be converted.",
       "summon": "The creature it summons is not created.",
       "enchant": "Its item enhancement is not applied automatically.",
       "cast": "The spell it casts is not linked.",

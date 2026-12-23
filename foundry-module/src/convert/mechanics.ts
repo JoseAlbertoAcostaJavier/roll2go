@@ -50,6 +50,7 @@ const COMMON: { [key: string]: Spec } = {
     template: { type: "word", size: "formula", width: "formula", height: "formula", count: "formula", contiguous: "bool", units: "word" },
     affects: { type: "word", count: "formula", choice: "bool", special: "text" }, prompt: "bool", override: "bool",
   },
+  visibility: { identifier: "word", level: { min: "num", max: "num" } },
   uses: { max: "formula", recovery: [{ period: "word", type: "word", formula: "formula" }] },
 };
 const ACTIVITIES: Record<string, { [key: string]: Spec }> = {
@@ -61,6 +62,7 @@ const ACTIVITIES: Record<string, { [key: string]: Spec }> = {
   damage: { damage: { critical: { allow: "bool", bonus: "formula" }, parts: [DAMAGE] } },
   heal: { healing: DAMAGE },
   utility: { roll: { formula: "formula", name: "text", visible: "bool" } },
+  teleport: { teleport: { value: "formula", units: "word", override: "bool" } },
   check: { check: { ability: "word", associated: ["word"], dc: DC } },
 };
 /** Acciones que todavía no se convierten: el rasgo queda a mano, con este motivo. */
@@ -92,7 +94,25 @@ function consumption(v: unknown, ctx: Ctx, problems: string[], missing: Set<stri
 }
 
 const CHANGE_TYPES: Record<string, string> = { ADD: "add", OVERRIDE: "override", UPGRADE: "upgrade", DOWNGRADE: "downgrade", MULTIPLY: "multiply" };
-const CHANGE_KEY = /^system\.(?:traits|attributes|bonuses|abilities|skills|damage|attack|scale)\.[\w.-]+$|^system\.properties$/;
+const CHANGE_KEY = /^system\.(?:traits|attributes|bonuses|abilities|skills|damage|attack|scale)\.[\w.-]+$|^system\.properties$|^token\.light\.(?:bright|dim)$/;
+
+// Reglas de dnd5e 6 sobre las tiradas: ventaja, bonificador, mínimo… Su clave es la tirada, no un dato de la ficha
+const ROLL_RULE = /^dnd5e\.(?:advantage|bonus|minimum|maximum|damage\.ignore\.(?:resistance|immunity|vulnerability))$/;
+const ROLLS: ReadonlySet<string> = new Set(["d20", "attack", "check", "save", "damage", "healing"]);
+
+/** Condiciones de una regla («solo conjuros de hechicero»): `{ k, o, v }`, anidadas en `v`. `null` si no se entienden. */
+function conditions(v: unknown, depth = 0): unknown {
+  if (["string", "number", "boolean"].includes(typeof v)) return depth && String(v).length <= 80 ? v : null;
+  if (depth > 6) return null;
+  if (Array.isArray(v)) {
+    const list = v.map((x) => conditions(x, depth + 1));
+    return list.includes(null) ? null : list;
+  }
+  if (!isRec(v) || Object.keys(v).some((k) => !["k", "o", "v"].includes(k)) || v.v === undefined) return null;
+  const value = conditions(v.v, depth + 1);
+  const names = [v.k, v.o].every((x) => x === undefined || /^[\w.]{1,60}$/.test(String(x)));
+  return value === null || !names ? null : { ...v, v: value };
+}
 
 function validValue(value: unknown, ctx: Ctx): boolean {
   if (typeof value === "number" || typeof value === "boolean") return true;
@@ -101,8 +121,15 @@ function validValue(value: unknown, ctx: Ctx): boolean {
 
 function change(v: unknown, ctx: Ctx): Rec | null {
   if (!isRec(v)) return null;
-  const type = CHANGE_TYPES[String(v.mode)];
   const key = String(v.key);
+  if (ROLL_RULE.test(String(v.mode))) {
+    const only = v.conditions === undefined ? undefined : conditions(v.conditions);
+    if (!ROLLS.has(key) || !validValue(v.value, ctx) || only === null) return null;
+    // dnd5e las guarda como texto
+    return { key, type: v.mode, phase: "initial", value: v.value, ...(only ? { conditions: JSON.stringify(only) } : {}) };
+  }
+  if (v.conditions !== undefined) return null;
+  const type = CHANGE_TYPES[String(v.mode)];
   if (!type || !CHANGE_KEY.test(key) || !validValue(v.value, ctx)) return null;
   // dnd5e 6 elige la mejor de varias formas de calcular la CA, en lugar de imponer una
   if (key === "system.attributes.ac.calc") return { key: "system.attributes.ac.calcs", type: "add", phase: "initial", value: v.value };
@@ -150,9 +177,11 @@ export function convertMechanics(source: unknown, ctx: Ctx): Converted<Mechanics
   for (const a of asList(source.activities)) {
     if (!isRec(a)) continue;
     const type = String(a.type);
-    if (NOT_YET.has(type)) missing.add(type);
     const spec = ACTIVITIES[type];
-    if (!spec) continue;
+    if (!spec) {
+      missing.add(NOT_YET.has(type) ? type : "activity");
+      continue;
+    }
     const problems: string[] = [];
     const body = copy(a, { ...COMMON, ...spec }, ctx, problems) as Rec | undefined;
     const costs = consumption(a.consumption, ctx, problems, missing);

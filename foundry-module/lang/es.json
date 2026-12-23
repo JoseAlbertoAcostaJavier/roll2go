@@ -118,6 +118,7 @@
       "formula": "Tiene una fórmula que no se puede pasar.",
       "cost": "El recurso que gasta no se descuenta solo.",
       "effect": "Un efecto suyo no se aplica solo.",
+      "activity": "Una de sus acciones no se puede pasar.",
       "summon": "La criatura que invoca no se crea.",
       "enchant": "La mejora que da a un objeto no se aplica sola.",
       "cast": "El conjuro que lanza no está enlazado.",
