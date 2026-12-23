@@ -197,7 +197,7 @@
         "coins": "Coins",
         "xp": "XP",
         "slot": "Spent level {level} slots",
-        "slot.pact": "Spent pact slots",
+        "slotPact": "Spent pact slots",
         "hitDice": "Hit dice spent",
         "use": "Uses spent",
         "prepared": "Prepared",
@@ -230,6 +230,10 @@
         "tooMany": "Too many attempts. Wait a few minutes.",
         "server": "Roll2Go had an error. Try again later.",
         "changed": "The Roll2Go sheet changed."
+      },
+      "tags": {
+        "equipped": "equipped",
+        "attuned": "attuned"
       }
     },
     "noChanges": "Features, spells and items already match Roll2Go."

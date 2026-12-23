@@ -4,7 +4,8 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
 import type { FoundryPushChange } from "@/lib/shared/foundryExport";
 import { derive } from "../derive";
-import { applyHp, applyInventoryOp, MAX_COINS } from "../sheet/edits";
+import { MAX_XP } from "../creation/validateSheet";
+import { applyHp, applyInventoryOp } from "../sheet/edits";
 import { hitDicePools } from "../sheet/rest";
 import type { Dnd2024SheetV2 } from "../sheet/sheet";
 import { applyStatus, type StatusCtx } from "../sheet/status";
@@ -12,7 +13,6 @@ import { applySpellOp, type SpellOpCtx } from "../spells/spellOps";
 
 /** Cambios por envío. */
 export const MAX_PUSH_CHANGES = 200;
-const MAX_XP = MAX_COINS;
 
 export type PushCtx = {
   maxHp: number;

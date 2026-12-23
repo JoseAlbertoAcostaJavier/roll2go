@@ -387,7 +387,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
         groups: PUSH_SECTIONS.filter((s) => this.#pushSections.has(s)).map((s) => ({
           label: t(`push.sections.${s}`),
           lines: lines.filter((l) => l.section === s).map((l, i) => ({
-            pick: this.#pickId(l), index: `${s}-${i}`, label: label(l), from: l.from, to: l.to, checked: this.#picked(l),
+            pick: this.#pickId(l), index: `${s}-${i}`, label: label(l), checked: this.#picked(l),
+            from: [l.from, ...(l.fromTags ?? []).map((k) => t(`push.tags.${k}`))].join(", "), to: [l.to, ...(l.toTags ?? []).map((k) => t(`push.tags.${k}`))].join(", "),
           })),
         })).filter((g) => g.lines.length),
         empty: !lines.length,

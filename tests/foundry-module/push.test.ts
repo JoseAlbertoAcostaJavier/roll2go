@@ -63,6 +63,18 @@ describe("pushLines", () => {
     expect(changes.some((c) => c.kind === "condition" && c.key === "bleeding")).toBe(false);
   });
 
+  it("un estado que solo está en Roll2Go sale sin marcar: al importar no se traen", async () => {
+    const x = await imported();
+    x.data.state.conditions = ["prone"];
+    expect(lines(x)).toMatchObject([{ checked: false, change: { kind: "condition", key: "prone", active: false } }]);
+  });
+
+  it("equipado y sintonizado van como claves, para escribirlos en el idioma de cada uno", async () => {
+    const x = await imported();
+    Object.assign(item(x.actor, "Cuerda").system, { equipped: true });
+    expect(lines(x)[0]).toMatchObject({ from: "×2", to: "×2", toTags: ["equipped"] });
+  });
+
   it("bajar los PX en Foundry no se propone", async () => {
     const x = await imported();
     x.data.state.xp = 500;

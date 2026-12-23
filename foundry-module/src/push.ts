@@ -8,7 +8,12 @@ import type { Rec } from "./types";
 export type PushSection = "hp" | "hitDice" | "slots" | "uses" | "inspiration" | "conditions" | "coins" | "xp" | "prepared" | "gear";
 export const PUSH_SECTIONS: readonly PushSection[] = ["hp", "hitDice", "slots", "uses", "inspiration", "conditions", "coins", "xp", "prepared", "gear"];
 /** `what`: clave de `lang` (`push.what.*`) o el nombre del objeto, rasgo o conjuro; `from` y `to`, ya escritos. */
-export type PushLine = { section: PushSection; what: string; name: string | null; from: string; to: string; change: FoundryPushChange; checked: boolean };
+export type PushTag = "equipped" | "attuned";
+export type PushLine = {
+  section: PushSection; what: string; name: string | null; from: string; to: string; change: FoundryPushChange; checked: boolean;
+  /** Cómo se lleva el objeto, para añadirlo a `from` y `to` en el idioma de la ventana. */
+  fromTags?: PushTag[]; toTags?: PushTag[];
+};
 export type PushItem = { id: string; type: string; name: string; flags: Rec; system: Rec };
 export type PushActor = { flags: Rec; system: Rec; statuses: string[]; items: PushItem[] };
 
@@ -51,7 +56,8 @@ export function pushLines(actor: PushActor, data: FoundryExport, snapshot: Actor
   const now = new Set(actor.statuses.filter((s) => CONDITIONS.has(s)));
   for (const key of CONDITIONS) {
     const before = state.conditions.includes(key);
-    if (now.has(key) !== before) add("conditions", `condition.${key}`, null, yesNo(before), yesNo(now.has(key)), { kind: "condition", key, active: now.has(key) });
+    // Al importar no se traen estados: uno que solo está en Roll2Go no es que se haya quitado en la mesa
+    if (now.has(key) !== before) add("conditions", `condition.${key}`, null, yesNo(before), yesNo(now.has(key)), { kind: "condition", key, active: now.has(key) }, now.has(key));
   }
 
   // Monedas y PX (estos, solo hacia arriba)
@@ -70,7 +76,7 @@ export function pushLines(actor: PushActor, data: FoundryExport, snapshot: Actor
     if (!isRec(slot)) continue;
     const used = Math.max(0, num(slot.max) - num(slot.value));
     const before = state.slotsUsed[level] ?? 0;
-    if (used !== before) add("slots", level === "pact" ? "slot.pact" : "slot", level, String(before), String(used), { kind: "slot", level, used });
+    if (used !== before) add("slots", level === "pact" ? "slotPact" : "slot", level, String(before), String(used), { kind: "slot", level, used });
   }
 
   // Lo que puso el módulo: dados de golpe, usos, preparados y equipo
@@ -105,8 +111,11 @@ export function pushLines(actor: PushActor, data: FoundryExport, snapshot: Actor
       const now = { quantity: num(item.system.quantity), equipped: item.system.equipped === true, attuned: item.system.attuned === true };
       const changed = (["quantity", "equipped", "attuned"] as const).filter((k) => now[k] !== line[k]);
       if (changed.length) {
-        const text = (x: typeof now) => `×${x.quantity}${x.equipped ? ", equipado" : ""}${x.attuned ? ", sintonizado" : ""}`;
-        add("gear", "item", item.name, text(line), text(now), { kind: "itemUpdate", line: line.instanceId, ...Object.fromEntries(changed.map((k) => [k, now[k]])) });
+        const tags = (x: typeof now) => (["equipped", "attuned"] as const).filter((k) => x[k]);
+        out.push({
+          section: "gear", what: "item", name: item.name, from: `×${line.quantity}`, to: `×${now.quantity}`, fromTags: tags(line), toTags: tags(now), checked: true,
+          change: { kind: "itemUpdate", line: line.instanceId, ...Object.fromEntries(changed.map((k) => [k, now[k]])) },
+        });
       }
     }
   }

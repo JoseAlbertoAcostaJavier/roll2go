@@ -65,6 +65,7 @@ describe("applyPush", () => {
     ["un uso de un rasgo que no tiene", { kind: "featureUse", key: "nada", used: 1 }],
     ["un objeto de otra línea", { kind: "itemUpdate", line: "otra", quantity: 1 }],
     ["bajar los PX", { kind: "xp", value: 0 }],
+    ["más PX de los que admite la ficha", { kind: "xp", value: 355_001 }],
     ["espacios que no tiene", { kind: "slot", level: "9", used: 1 }],
     ["un tipo desconocido", { kind: "level", value: 20 }],
   ])("%s: no se guarda nada", (_n, bad) => {

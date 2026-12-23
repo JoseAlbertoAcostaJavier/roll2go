@@ -197,7 +197,7 @@
         "coins": "Monedas",
         "xp": "PX",
         "slot": "Espacios gastados de nivel {level}",
-        "slot.pact": "Espacios de pacto gastados",
+        "slotPact": "Espacios de pacto gastados",
         "hitDice": "Dados de golpe gastados",
         "use": "Usos gastados",
         "prepared": "Preparado",
@@ -230,6 +230,10 @@
         "tooMany": "Demasiados intentos seguidos. Espera unos minutos.",
         "server": "Roll2Go ha tenido un error. Inténtalo más tarde.",
         "changed": "La ficha de Roll2Go ha cambiado."
+      },
+      "tags": {
+        "equipped": "equipado",
+        "attuned": "sintonizado"
       }
     },
     "noChanges": "Los rasgos, conjuros y objetos ya coinciden con Roll2Go."

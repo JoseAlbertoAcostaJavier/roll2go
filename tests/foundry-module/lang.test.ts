@@ -25,9 +25,9 @@ const dynamic = [
   ...["create", "update", "remove", "keepEdited", "keepMissing", "skipDeleted"].map((c) => `changes.${c}`),
   ...["scale", "formula", "summon", "enchant", "cast", "transform"].map((r) => `reasons.${r}`),
   ...["import", "push", "advanced", "help"].map((x) => `tabs.${x}`),
-  ...PUSH_SECTIONS.map((s) => `push.sections.${s}`),
+  ...PUSH_SECTIONS.map((s) => `push.sections.${s}`), "push.tags.equipped", "push.tags.attuned",
   ...union("src/read/client.ts", "PushError").map((e) => `push.errors.${e}`),
-  ...["hp", "inspiration", "exhaustion", "coins", "xp", "slot", "slot.pact", "hitDice", "use", "prepared", "item", "removed", "added", "condition"].map((w) => `push.what.${w}`),
+  ...["hp", "inspiration", "exhaustion", "coins", "xp", "slot", "slotPact", "hitDice", "use", "prepared", "item", "removed", "added", "condition"].map((w) => `push.what.${w}`),
   ...["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone",
     "restrained", "stunned", "unconscious"].map((c) => `push.conditions.${c}`), ...["main", "options", "sources"].map((x) => `subtabs.${x}`),
   ...["spanish", "compendiumIcons", "keepEdited", "usePrepared", "removeMissing", "restoreDeleted"].flatMap((x) => [`options.${x}`, `options.${x}Hint`]),
@@ -39,6 +39,10 @@ describe("textos del módulo", () => {
     expect([...es.keys()].sort()).toEqual([...en.keys()].sort());
     const gaps = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
     for (const [key, text] of es) expect(gaps(en.get(key)!), key).toEqual(gaps(text));
+  });
+  it("ninguna clave lleva puntos: FoundryVTT los toma como niveles y, si chocan, no carga ningún texto", () => {
+    const names = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => [k, ...(typeof v === "string" ? [] : names(v as object))]);
+    for (const l of ["es", "en"]) expect(names(JSON.parse(read(`lang/${l}.json`))).filter((k) => k.includes("."))).toEqual([]);
   });
   it("toda clave usada existe", () => {
     expect(used.length).toBeGreaterThan(40);
