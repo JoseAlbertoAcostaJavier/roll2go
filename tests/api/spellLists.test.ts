@@ -61,8 +61,7 @@ vi.mock("@/lib/models/Campaign", () => ({
   },
 }));
 vi.mock("@/lib/server/characters/characterAccess", () => ({
-  loadCharacterFor: async (_user: string, _id: string, mode: string) =>
-    (db.reader && mode === "read" ? { books: [B] } : null),
+  loadCharacterBooks: async () => (db.reader ? { systemId: "dnd-2024", books: [B] } : null),
 }));
 
 const rules = await import("@/app/api/rules/spells/route");

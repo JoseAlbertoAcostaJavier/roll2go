@@ -13,7 +13,8 @@ las que es (2024 o 2014), quién puede verlo, una imagen y una descripción. Des
 y **Borrar**. Por ahora el libro no admite contenido: solo su presentación.
 
 Quién puede verlo: **Privado** (solo tú), **Solo con enlace** (quien tenga la dirección), **Amigos o enlace** (además sale en
-la lista de tus amigos) o **Público** (sale en la lista de todos). Ver un libro no permite usarlo en un personaje.
+la lista de tus amigos) o **Público** (sale en la lista de todos). En las listas de los demás
+solo aparece cuando tiene contenido. Ver un libro no permite usarlo en un personaje.
 
 Para que tu mesa lo use, abre los **Ajustes** de tu campaña y márcalo en **Tus libros en esta campaña**. Funciona aunque sea
 privado, y solo en los personajes de esa campaña.

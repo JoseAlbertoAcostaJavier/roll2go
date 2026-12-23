@@ -8,8 +8,8 @@ export const isBookAccess = (v: unknown): v is BookAccess => (BOOK_ACCESS as rea
 export const ACCESS_LABEL: Record<BookAccess, { label: string; hint: string }> = {
   private: { label: "Privado", hint: "Solo tú, y los jugadores de las campañas en las que lo compartas." },
   link: { label: "Solo con enlace", hint: "Cualquiera que tenga la dirección. No sale en ninguna lista." },
-  friends: { label: "Amigos o enlace", hint: "Sale en la lista de tus amigos y lo ve quien tenga la dirección." },
-  public: { label: "Público", hint: "Sale en la lista de libros de todo el mundo." },
+  friends: { label: "Amigos o enlace", hint: "Lo ve quien tenga la dirección y, cuando tenga contenido, sale en la lista de tus amigos." },
+  public: { label: "Público", hint: "Lo ve cualquiera y, cuando tenga contenido, sale en la lista de todo el mundo." },
 };
 
 /** Si se puede leer con la dirección. Que salga en una lista lo decide `listedBookIds`. */

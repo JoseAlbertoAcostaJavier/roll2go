@@ -49,6 +49,21 @@ describe("removeBook", () => {
     expect([...db.callsOf("BookEntry", "deleteMany"), ...db.callsOf("Book", "deleteOne"), ...db.callsOf("CampaignImage", "deleteOne")]).toEqual([]);
   });
 
+  it("si se confirmó archivarlo, se archiva aunque mientras tanto haya dejado de usarse", async () => {
+    expect(await removeBook(BOOK, { archive: true })).toEqual({ ok: true, archived: true, characters: 0 });
+    expect([...db.callsOf("BookEntry", "deleteMany"), ...db.callsOf("Book", "deleteOne")]).toEqual([]);
+  });
+
+  it("deja de ofrecerse antes de contar: quien lo empiece a usar mientras tanto no lo pierde", async () => {
+    let offered: boolean | null = null;
+    db.results["Character.find"] = () => {
+      offered = db.callsOf("Book", "updateOne").length === 0 || db.callsOf("Campaign", "updateMany").length === 0;
+      return [];
+    };
+    await removeBook(BOOK);
+    expect(offered).toBe(false);
+  });
+
   it("recuperarlo: solo su dueño y solo si está archivado", async () => {
     db.results["Book.updateOne"] = { matchedCount: 1 };
     expect(await restoreBook(USER, BOOK)).toBe(true);

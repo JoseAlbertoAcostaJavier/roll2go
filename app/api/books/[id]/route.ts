@@ -36,7 +36,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true });
 }
 
-// Borra el libro con sus entradas o, si lo usa algún personaje, lo archiva
+// Borra el libro con sus entradas o lo archiva, si lo usa algún personaje o si se pide con ?archive=1
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const session = await sessionOf(req);
@@ -48,7 +48,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const found = await loadBook(id, session.id);
   if (!found?.canEdit) return notFound();
 
-  const result = await removeBook(id);
+  const result = await removeBook(id, { archive: req.nextUrl.searchParams.get("archive") === "1" });
   revalidateTag(`book:${id}`, { expire: 0 });
   return NextResponse.json(result);
 }

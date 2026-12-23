@@ -22,13 +22,14 @@ export async function charactersUsing(bookId: string, keys?: string[]): Promise<
   return count;
 }
 
-export async function removeBook(bookId: string): Promise<{ ok: true; archived: boolean; characters: number }> {
-  const characters = await charactersUsing(bookId);
+/* Borra el libro o, si lo usa algún personaje, lo archiva. Primero deja de ofrecerse y después se cuenta: así nadie empieza a
+   usarlo entre medias. `archive`: a su autor se le dijo que se archivaría, y se cumple aunque ya no lo use nadie. */
+export async function removeBook(bookId: string, { archive = false } = {}): Promise<{ ok: true; archived: boolean; characters: number }> {
+  await connectDB();
+  await Book.updateOne({ _id: bookId }, { $set: { archived: true } });
   await Campaign.updateMany({ $or: [{ sharedBooks: bookId }, { allowedBooks: bookId }] }, { $pull: { sharedBooks: bookId, allowedBooks: bookId } });
-  if (characters > 0) {
-    await Book.updateOne({ _id: bookId }, { $set: { archived: true } });
-    return { ok: true, archived: true, characters };
-  }
+  const characters = await charactersUsing(bookId);
+  if (archive || characters > 0) return { ok: true, archived: true, characters };
   const book = await Book.findById(bookId).select("imageId").lean<{ imageId?: unknown }>();
   await BookEntry.deleteMany({ book: bookId });
   await Book.deleteOne({ _id: bookId });

@@ -58,7 +58,7 @@ import SkillPicker from "../fields/SkillPicker";
 import FeatSpellsStep from "../levelup/steps/FeatSpellsStep";
 import SpellsStep from "../levelup/steps/SpellsStep";
 import SpellListsStatus from "../SpellListsStatus";
-import useCatalogEntries from "../hooks/useCatalogEntries";
+import useCatalogEntries, { catalogSource } from "../hooks/useCatalogEntries";
 import useSpellLists from "../hooks/useSpellLists";
 import StatusField from "../fields/StatusField";
 import { LIMITS, STATUSES, type Status } from "../fields/constants";
@@ -634,7 +634,7 @@ function CreatorForm(props: Props & { draftKey: string; draft: string | null }) 
 
   // ---- entradas que se piden al servidor ----
   const [cacheRefs, setCacheRefs] = useState<Ref[]>([]);
-  const cache = useCatalogEntries(cacheRefs, { campaignId: campaign?.id ?? null });
+  const cache = useCatalogEntries(cacheRefs, catalogSource(recreate, campaign?.id ?? null));
   const equipmentNeeded = useMemo(
     () =>
       equipmentRefs(

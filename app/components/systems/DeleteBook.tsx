@@ -15,6 +15,8 @@ export default function DeleteBook({ bookId, name, listHref }: { bookId: string;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const archives = !!characters;
+
   async function request<T>(url: string, method: "GET" | "DELETE"): Promise<T | null> {
     try {
       const res = await fetch(url, { method });
@@ -39,7 +41,7 @@ export default function DeleteBook({ bookId, name, listHref }: { bookId: string;
     if (loading) return;
     setLoading(true);
     setError("");
-    const done = await request<{ archived: boolean }>(`/api/books/${bookId}`, "DELETE");
+    const done = await request<{ archived: boolean }>(`/api/books/${bookId}${archives ? "?archive=1" : ""}`, "DELETE");
     setLoading(false);
     if (!done) return;
     setOpener(null);
@@ -47,7 +49,6 @@ export default function DeleteBook({ bookId, name, listHref }: { bookId: string;
     router.refresh();
   }
 
-  const archives = !!characters;
   return (
     <>
       <button type="button" onClick={(e) => open(e.currentTarget)} aria-haspopup="dialog" className={secondaryButtonSm}>

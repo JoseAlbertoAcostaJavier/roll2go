@@ -105,11 +105,11 @@ describe("libros propios que la ficha ya usa", () => {
     expect(db.asked).toEqual([]);
   });
 
-  it("solo los libros, para las rutas del catálogo, con el mismo permiso de lectura", async () => {
+  it("los libros para elegir contenido, solo al dueño: incluyen sus libros privados aunque no los comparta", async () => {
     db.character = using("casero");
-    expect(await loadCharacterBooks(MEMBER, ID)).toEqual({ systemId: "dnd-2024", books: ["libro", "casero"] });
-    db.character = { ...using("casero"), campaignStatus: "pending" };
+    expect(await loadCharacterBooks(OWNER, ID)).toEqual({ systemId: "dnd-2024", books: ["libro", "casero"] });
     expect(await loadCharacterBooks(MEMBER, ID)).toBeNull();
+    expect(await loadCharacterBooks(DM, ID)).toBeNull();
     expect(await loadCharacterBooks(OWNER, "no-es-un-id")).toBeNull();
   });
 });

@@ -55,9 +55,10 @@ async function booksOfCharacter(character: BooksOf, sheet: unknown): Promise<str
   return missing.length ? [...books, ...(await ownBookIds(missing))] : books;
 }
 
-/** Sistema y libros de un personaje que `userId` puede leer, para las rutas del catálogo. null = 404. */
+/** Sistema y libros de un personaje de `userId`, para elegir contenido nuevo. null = 404. Solo para su dueño: son todos los
+    libros que puede usar, también los privados que no comparte con la campaña. */
 export async function loadCharacterBooks(userId: string, id: string): Promise<{ systemId: string; books: string[] } | null> {
-  const character = await accessible(userId, id, "read");
+  const character = await accessible(userId, id, "write");
   return character ? { systemId: character.systemId, books: await booksOfCharacter(character, character.sheet) } : null;
 }
 
