@@ -1,5 +1,6 @@
 // Contenido de un personaje de D&D 2024 para importarlo en FoundryVTT. No recalcula reglas: todo sale de `derive`, sin
 // los efectos que dependen del momento. Función pura, sin acceso a datos ni a Next.
+import { improvedName } from "../sheet/itemBonus";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
 import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
@@ -73,7 +74,7 @@ function exportItem(i: InventoryItem, entries: Map<string, CatalogEntry>): Expor
   const entry = i.ref ? entries.get(refKey(i.ref)) : undefined;
   const uses = itemUses(entry);
   return {
-    instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entry, i.name) : null, name: i.name, quantity: i.quantity,
+    instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entry, improvedName(i.name, i.bonus, undefined)) : null, name: i.name, quantity: i.quantity,
     equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, notes: i.notes,
     ...(i.bonus ? { bonus: i.bonus } : {}),
     ...(uses ? { uses: { max: uses.max, used: Math.min(i.used ?? 0, uses.max), kind: uses.kind } } : {}),

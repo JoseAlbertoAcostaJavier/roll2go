@@ -37,6 +37,7 @@ describe("validateExport", () => {
     ["un nivel que es texto", (x) => (x.classes[0].level = "5"), "classes[0].level"],
     ["PG nulos", (x) => (x.classes[0].hp = [null]), "classes[0].hp[0]"],
     ["una cantidad negativa", (x) => (x.inventory[0].quantity = -1), "inventory[0].quantity"],
+    ["una mejora que no existe", (x) => (x.inventory[0].bonus = 7), "inventory[0].bonus"],
     ["un método de conjuro desconocido", (x) => (x.spells[0].method = "gratis"), "spells[0].method"],
     ["un rasgo de especie sin nombre", (x) => (x.entries[0].traits = [{ name: 1, nameEs: null, text: "" }]), "entries[0].traits[0].name"],
     ["reglas desconocidas", (x) => (x.books[0].rules = "2030"), "books[0].rules"],

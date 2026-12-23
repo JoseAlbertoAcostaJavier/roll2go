@@ -63,6 +63,7 @@ const spell = shape({
 const item = shape({
   instanceId: str, entry: or(null, shape(catalog)), name: str, quantity: count, equipped: bool, attuned: bool, container: or(null, str),
   notes: str, "uses?": shape({ max: count, used: count, kind: oneOf("uses", "charges") }), "weight?": num, "equippable?": bool, "canEquip?": bool,
+  "bonus?": oneOf(1, 2, 3),
 });
 const custom: Check = (v, p, e) => shape({
   instanceId: str, name: str, kind: oneOf("attack", "action", "feature"),

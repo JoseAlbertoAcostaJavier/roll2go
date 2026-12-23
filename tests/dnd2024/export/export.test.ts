@@ -52,6 +52,11 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(a).toMatchObject({ name: "Hacha +2", bonus: 2 });
     expect(b).not.toHaveProperty("bonus");
   });
+  it("un objeto mejorado que ya no está en el catálogo se exporta con su nombre sin la mejora", () => {
+    const s = wizard();
+    s.inventory.items.push({ id: "a", ref: ref("item:perdida|xphb"), name: "Espada perdida +1", bonus: 1, quantity: 1, equipped: false, notes: "" });
+    expect(build(s).inventory[0]).toMatchObject({ name: "Espada perdida +1", bonus: 1, entry: { name: "Espada perdida" } });
+  });
   it("usos que solo dice el texto del rasgo", () => {
     const k = refKey(ref("classFeature:scholar|wizard|xphb|2"));
     const cat = new Map(entries).set(k, {

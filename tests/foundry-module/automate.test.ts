@@ -317,6 +317,16 @@ describe("automatizar", () => {
     expect(edited(w)).toEqual(["b"]);
   });
 
+  it("actualizar a mano la automatización de un arma mejorada no le quita la mejora", () => {
+    const replace = (bonus?: number) => {
+      const changes: Rec = { system: { magicalBonus: "", properties: ["ver"] }, flags: { cat: { automation: { source: "cpr", version: "3" } } } };
+      const flags = { [MODULE_ID]: { instanceId: "i", ...(bonus ? { bonus } : {}) } };
+      keepMark({ type: "weapon", flags, toObject: () => ({ name: "", system: {} }) } as never, changes, { recursive: false });
+      return changes.system;
+    };
+    expect(replace(1)).toEqual({ magicalBonus: "1", properties: ["ver", "mgc"], rarities: ["uncommon"] });
+    expect(replace()).toEqual({ magicalBonus: "", properties: ["ver"] });
+  });
   it("si otro módulo sustituye el objeto, conserva la marca de Roll2Go", () => {
     const flags = { [MODULE_ID]: { instanceId: "i" }, x: {} };
     const replaced: Rec = { flags: { cat: {} } };

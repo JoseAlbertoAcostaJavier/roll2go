@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { derive } from "@/lib/rules/dnd2024/derive";
+import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
 import { canImprove, improvedName, isItemBonus, withBonus } from "@/lib/rules/dnd2024/sheet/itemBonus";
 import { MAX_ITEM_NAME } from "@/lib/rules/dnd2024/sheet/limits";
 import type { Dnd2024Sheet, InventoryItem, ItemBonus } from "@/lib/rules/dnd2024/sheet/sheet";
@@ -59,6 +60,13 @@ describe("nombre", () => {
     const name = improvedName("x".repeat(MAX_ITEM_NAME), undefined, 2);
     expect(name).toHaveLength(MAX_ITEM_NAME);
     expect(name.endsWith("x +2")).toBe(true);
+  });
+});
+
+describe("competencia", () => {
+  it("quien es competente con un arma por su nombre lo es con la mejorada", () => {
+    expect(weaponProficient(sword, ["Espada larga +1", "longsword"], ["Espada larga"])).toBe(true);
+    expect(weaponProficient(sword, ["Espada corta +1"], ["Espada larga"])).toBe(false);
   });
 });
 

@@ -91,12 +91,14 @@ export async function proposeAction(userId: string, characterId: string, questio
   // Sin un objeto del inventario no es una petición de cambio («ponme un ejemplo», «quítame una duda»): no hay acción
   if (!lines.length) return null;
   const { line, entry } = lines[0];
+  // La mejora («+1») solo está en el nombre de la línea
+  const itemName = line.bonus ? line.name : nameOf(entry, line.name);
   const equip = intent.type === "equipItem";
-  if (line.equipped === equip) return { error: `${nameOf(entry, line.name)} ya está ${equip ? "equipado" : "sin equipar"}.` };
+  if (line.equipped === equip) return { error: `${itemName} ya está ${equip ? "equipado" : "sin equipar"}.` };
   const result = applyInventoryOp(sheet, { op: "update", id: line.id, equipped: equip }, (r) => entries.get(refKey(r)) ?? null, newId);
   if (!result.ok) return { error: result.error };
   const after = derive(result.sheet, entries);
-  const changes = [`${nameOf(entry, line.name)}: ${equip ? "sin equipar → equipado" : "equipado → sin equipar"}`];
+  const changes = [`${itemName}: ${equip ? "sin equipar → equipado" : "equipado → sin equipar"}`];
   if (after.ac !== d.ac) changes.push(`CA: ${d.ac} → ${after.ac}`);
   // Al equipar, la ficha desequipa lo que ocupa el mismo sitio (otra armadura, otro escudo)
   for (const other of sheet.inventory.items) {
@@ -107,7 +109,7 @@ export async function proposeAction(userId: string, characterId: string, questio
     action: {
       type: intent.type,
       characterId,
-      label: `${equip ? "Equipar" : "Desequipar"} ${nameOf(entry, line.name)}`,
+      label: `${equip ? "Equipar" : "Desequipar"} ${itemName}`,
       changes,
       itemId: line.id,
       version: inventoryVersion(sheet),

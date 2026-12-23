@@ -1,4 +1,5 @@
 // Automatiza lo importado, objeto a objeto, después de una importación correcta. Un fallo deja su objeto como estaba.
+import { applyBonus, isBonus } from "../convert/bonus";
 import { running } from "../apply";
 import { isRec, MODULE_ID } from "../convert/context";
 import { fingerprint } from "../fingerprint";
@@ -136,6 +137,8 @@ export function keepMark(item: FoundryItem, changes: Rec, options: Rec): void {
     const before = isRec(kept.automation) ? (kept.automation as AutomationMark).flags : [];
     const flags = [...new Set([...before, ...broughtFlags(changes.flags, item.flags)])];
     kept.automation = { source: String(source ?? ""), version: String(version ?? ""), flags } satisfies AutomationMark;
+    // CAT trae el objeto normal: vuelve su mejora
+    if (isBonus(mark.bonus) && isRec(changes.system)) changes.system = applyBonus(item.type, changes.system, mark.bonus);
     // Si nadie lo había editado, el cambio es solo de la automatización
     if (mark.hash === fingerprint(item.toObject() as Parameters<typeof fingerprint>[0])) options[REHASH] = true;
   }

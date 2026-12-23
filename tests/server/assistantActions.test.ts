@@ -104,6 +104,15 @@ describe("proposeAction", () => {
     expect(await proposeAction(OWNER, CHAR, "equípame el escudo")).toEqual({ error: "Escudo ya está equipado." });
     state.invOp = { ok: false, error: "Solo se pueden equipar armaduras…" };
     expect(await proposeAction(OWNER, CHAR, "equípame la armadura de cuero")).toEqual({ error: "Solo se pueden equipar armaduras…" });
+    // Con una normal y otra mejorada, la confirmación dice cuál es
+    state.invOp = { ok: true };
+    const s = sheet();
+    const line = s.inventory.items[0];
+    const better = { ...s, inventory: { items: [line, { ...line, id: "l3", name: `${line.name} +1`, bonus: 1 }] } };
+    const entries = new Map([[`${line.ref.book}:${line.ref.key}`, { name: "Leather Armor", nameEs: line.name }]]);
+    state.found = { ...state.found, sheet: better, entries };
+    expect(await proposeAction(OWNER, CHAR, "equípame la armadura de cuero +1")).toMatchObject({ action: { itemId: "l3", label: "Equipar Armadura de cuero +1" } });
+    expect(await proposeAction(OWNER, CHAR, "equípame la armadura de cuero")).toMatchObject({ action: { itemId: "l1", label: "Equipar Armadura de cuero" } });
     // Sin un objeto del inventario no es una petición de cambio: ni propuesta ni error
     expect(await proposeAction(OWNER, CHAR, "equípame la espada vorpal")).toBeNull();
     expect(await proposeAction(OWNER, CHAR, "Ponme un ejemplo de turno de combate")).toBeNull();

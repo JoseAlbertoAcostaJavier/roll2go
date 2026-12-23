@@ -64,7 +64,9 @@ const largerDie = (dice: string, other: string) => ((dieFaces(other) ?? 0) > (di
 export function weaponProficient(weapon: ItemData, names: string[], proficiencies: string[]): boolean {
   const list = proficiencies.map((p) => p.trim().toLowerCase());
   const category = weapon.weapon?.category.toLowerCase();
-  if ((!!category && list.includes(category)) || names.some((n) => list.includes(n.toLowerCase()))) return true;
+  // Una «Espada larga +1» es una espada larga
+  const named = names.some((n) => list.includes(n.toLowerCase().replace(/ \+[123]$/, "")));
+  if ((!!category && list.includes(category)) || named) return true;
   if (category !== MARTIAL) return false;
   const properties = weapon.weapon?.properties ?? [];
   return list.some((p) => {
