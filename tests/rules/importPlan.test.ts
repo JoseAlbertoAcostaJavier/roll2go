@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { planImport } from "@/lib/rules/import/plan";
+import { planFoundry, planImport } from "@/lib/rules/import/plan";
 import { matchFoundry } from "@/lib/rules/import/foundry";
 import type { NormalizedEntry } from "@/lib/rules/import/normalize";
 
@@ -29,6 +29,28 @@ describe("planImport", () => {
   test("reimportar lo mismo no borra nada", () => {
     const plan = planImport(incoming.map((e) => e.key), incoming, { srdOnly: false });
     expect(plan.deletes).toEqual([]);
+  });
+});
+
+describe("planFoundry", () => {
+  const species = { ...mk("species:elf|xphb", true, "species"), data: { traits: ["Trance"] } } as unknown as NormalizedEntry;
+  const incoming = [mk("feat:a|xphb", true), mk("feat:b|xphb", true), species];
+  const foundry = new Map([["feat:a|xphb", { effects: [1] }], ["feat:b|xphb", { effects: [2] }]]);
+
+  test("solo entradas que ya existen, y de ellas solo lo que cambia", () => {
+    const existing = [
+      { key: "feat:a|xphb", foundry: { effects: [0] } }, { key: "species:elf|xphb", foundry: { system: {} } }, { key: "feat:c|xphb", foundry: { effects: [3] } },
+    ];
+    expect(planFoundry(existing, incoming, foundry)).toEqual([
+      { key: "feat:a|xphb", foundry: { effects: [1] } }, { key: "species:elf|xphb", traits: ["Trance"] },
+    ]);
+  });
+  test("los rasgos de un monstruo no son los de una especie", () => {
+    const monster = { ...mk("monster:orc|xmm", true, "monster"), data: { traits: [{ name: "X" }] } } as unknown as NormalizedEntry;
+    expect(planFoundry([{ key: "monster:orc|xmm" }], [monster], new Map())).toEqual([]);
+  });
+  test("lo que ya está al día no sale", () => {
+    expect(planFoundry([{ key: "feat:a|xphb", foundry: { effects: [1] } }, { key: "species:elf|xphb", traits: ["Trance"] }], incoming, foundry)).toEqual([]);
   });
 });
 

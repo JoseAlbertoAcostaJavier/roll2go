@@ -4,7 +4,11 @@
 // Con --homebrew <archivo> se añade una clase de homebrew en formato 5etools; la fuente sale de su `_meta`.
 // Con --only solo se importan (y se borran) entradas de esos tipos; p. ej. las tablas de nombres de la Guía de Xanathar:
 // npm run import:5etools -- --data <carpeta> --source XGE --only nameTable
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+// Con --foundry-only solo se actualizan los datos de FoundryVTT y los nombres de los rasgos de especie de entradas que ya
+// existen, sin crear, borrar ni tocar textos. Admite varias fuentes («XPHB,TCE») o «all», todos los libros oficiales cargados, y con
+// --backup <archivo> guarda antes lo que va a cambiar:
+// npm run import:5etools -- --data <carpeta> --source all --foundry-only --backup copia.json --dry-run
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
 
@@ -20,7 +24,7 @@ import { withHomebrew, type Homebrew } from "../lib/rules/import/homebrew";
 import {
   BOOK_PLACEHOLDER, classSpellKeys, normalizeAll, relinkRefs, textChoiceFeatures, unreachableFeatures, type RawFiles,
 } from "../lib/rules/import/normalize";
-import { planImport } from "../lib/rules/import/plan";
+import { planFoundry, planImport, type StoredFoundry } from "../lib/rules/import/plan";
 import { matchFoundry, type FoundryFiles } from "../lib/rules/import/foundry";
 import { normalizeName } from "../lib/rules/schemas";
 import { FEATURE_CHOICES, SPECIFIED_CHOICES } from "../lib/rules/dnd2024/levels/featureChoices";
@@ -57,7 +61,7 @@ function fail(msg: string): never {
 }
 
 function parseArgs(argv: string[]) {
-  const o = { data: "", source: "XPHB", homebrew: "", srdOnly: false, dryRun: false, only: [] as string[] };
+  const o = { data: "", source: "XPHB", homebrew: "", srdOnly: false, dryRun: false, foundryOnly: false, backup: "", only: [] as string[] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--data") o.data = argv[++i] ?? "";
@@ -65,6 +69,8 @@ function parseArgs(argv: string[]) {
     else if (a === "--homebrew") o.homebrew = argv[++i] ?? "";
     else if (a === "--only") o.only = (argv[++i] ?? "").split(",").map((k) => k.trim()).filter(Boolean);
     else if (a === "--srd-only") o.srdOnly = true;
+    else if (a === "--foundry-only") o.foundryOnly = true;
+    else if (a === "--backup") o.backup = argv[++i] ?? "";
     else if (a === "--dry-run") o.dryRun = true;
     else fail(`Argumento desconocido: ${a}`);
   }
@@ -72,6 +78,8 @@ function parseArgs(argv: string[]) {
   if (!o.source) fail("Falta el valor de --source.");
   if (!existsSync(o.data)) fail(`No existe la carpeta: ${o.data}`);
   if (o.homebrew && !existsSync(o.homebrew)) fail(`No existe el archivo: ${o.homebrew}`);
+  if (o.backup && existsSync(o.backup)) fail(`Ya existe el archivo: ${o.backup}`);
+  if (o.foundryOnly && !o.dryRun && !o.backup) fail("Con --foundry-only hace falta --backup <archivo>.");
   const unknown = o.only.filter((k) => !(ENTRY_KINDS as readonly string[]).includes(k));
   if (unknown.length) fail(`Tipos desconocidos en --only: ${unknown.join(", ")}`);
   return o;
@@ -142,8 +150,42 @@ const count = (xs: string[]) => {
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
 };
 
+/** Actualiza solo los datos de FoundryVTT de lo ya importado. */
+async function updateFoundry(args: ReturnType<typeof parseArgs>) {
+  const raw = loadRaw(args.data, false);
+  const files = loadFoundry(args.data);
+  await connectDB();
+  const wanted = args.source.toUpperCase().split(",");
+  const books = (await Book.find({ owner: null }).select("key").lean()) as unknown as { _id: mongoose.Types.ObjectId; key: string }[];
+  const plans: { book: mongoose.Types.ObjectId; key: string; changes: StoredFoundry[]; before: StoredFoundry[] }[] = [];
+  console.log(`\nDatos de FoundryVTT${args.dryRun ? " (simulación, no se escribe nada)" : ""}`);
+  for (const { _id, key } of books.filter((b) => wanted.includes("ALL") || wanted.includes(b.key.toUpperCase()))) {
+    const { entries } = normalizeAll(raw, key.toUpperCase());
+    const docs = (await BookEntry.find({ book: _id }).select("key foundry data.traits").lean()) as unknown as { key: string; foundry?: unknown; data?: { traits?: string[] } }[];
+    const stored = docs.map((d) => ({ key: d.key, foundry: d.foundry, traits: d.data?.traits }));
+    const changes = planFoundry(stored, entries, matchFoundry(entries, files));
+    const had = new Map(stored.map((s) => [s.key, s]));
+    plans.push({ book: _id, key, changes, before: changes.map((c) => had.get(c.key)!) });
+    console.log(`\n${key}: ${changes.length} de ${docs.length} entradas`);
+    const label = (c: StoredFoundry) => `${c.key.split(":")[0]}: ${!c.foundry ? "solo rasgos" : had.get(c.key)?.foundry ? "datos que cambian" : "datos nuevos"}`;
+    for (const [l, n] of count(changes.map(label))) console.log(`  ${l}: ${n}`);
+    for (const c of changes) if (c.foundry && had.get(c.key)?.foundry) console.log(`    cambia ${c.key}`);
+  }
+  if (!args.dryRun) {
+    writeFileSync(args.backup, JSON.stringify(plans.map(({ key, before }) => ({ key, before }))));
+    for (const { book, changes } of plans) {
+      if (!changes.length) continue;
+      await BookEntry.bulkWrite(changes.map((c) => ({ updateOne: {
+        filter: { book, key: c.key }, update: { $set: { ...(c.foundry ? { foundry: c.foundry } : {}), ...(c.traits ? { "data.traits": c.traits } : {}) } },
+      } })));
+    }
+  }
+  await mongoose.disconnect();
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.foundryOnly) return updateFoundry(args);
   const brew = args.homebrew ? (readJson<Homebrew>(args.homebrew) as Homebrew) : null;
   const brewSource = brew?._meta?.sources?.[0];
   if (brew && !brewSource) fail("El archivo de homebrew no declara su fuente en _meta.sources.");
