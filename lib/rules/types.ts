@@ -63,6 +63,8 @@ export type SpeciesData = {
   /** Su cuerpo le da una CA propia (Tortle, Forjado…). */
   naturalArmor?: boolean;
   defenses?: Defenses;
+  /** Nombres en inglés de sus rasgos, en el orden del libro: con ellos se separa su texto. */
+  traits?: string[];
 };
 
 export type LineageData = {

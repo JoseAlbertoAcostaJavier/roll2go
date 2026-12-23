@@ -1,6 +1,6 @@
 // Empareja los datos de Foundry (`foundry-*.json`) con las entradas normalizadas.
 import type { EntryKind } from "../types";
-import type { NormalizedEntry } from "./normalize";
+import { lineageName, type NormalizedEntry } from "./normalize";
 
 type Rec = Record<string, unknown>;
 
@@ -8,7 +8,8 @@ type Rec = Record<string, unknown>;
 export type FoundryFiles = {
   feats?: { feat?: unknown[] };
   items?: { item?: unknown[]; baseitem?: unknown[] };
-  races?: { race?: unknown[] };
+  optionalFeatures?: { optionalfeature?: unknown[] };
+  races?: { race?: unknown[]; raceFeature?: unknown[] };
   backgrounds?: { background?: unknown[] };
   classes?: { class?: unknown[]; subclass?: unknown[]; classFeature?: unknown[]; subclassFeature?: unknown[] };
   spells?: { spell?: unknown[] };
@@ -47,7 +48,22 @@ function listsByKind(f: FoundryFiles): [EntryKind, unknown[]][] {
     ["classFeature", f.classes?.classFeature ?? []],
     ["subclassFeature", f.classes?.subclassFeature ?? []],
     ["spell", f.spells?.spell ?? []],
+    ["optionalFeature", f.optionalFeatures?.optionalfeature ?? []],
   ];
+}
+
+/** Datos de los rasgos de especie, por la clave de la especie o del legado que los da («Elf; Drow Lineage», «Dragonborn (Black)»). */
+function traitsByKey(list: unknown[], known: ReadonlySet<string>): Map<string, Rec[]> {
+  const out = new Map<string, Rec[]>();
+  for (const o of list) {
+    if (!isObj(o)) continue;
+    const { source: _source, raceName, raceSource, ...trait } = o; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const [name, book] = [s(raceName), s(raceSource)];
+    const key = [`species:${name}|${book}`, `lineage:${name}|${book}`, `lineage:${lineageName(name)}|${book}`]
+      .map((k) => k.toLowerCase()).find((k) => known.has(k));
+    if (key) out.set(key, [...(out.get(key) ?? []), trait]);
+  }
+  return out;
 }
 
 /**
@@ -66,5 +82,7 @@ export function matchFoundry(entries: NormalizedEntry[], files: FoundryFiles): M
       out.set(e.key, rest);
     }
   }
+  const traits = traitsByKey(files.races?.raceFeature ?? [], new Set(entries.map((e) => e.key)));
+  for (const [key, list] of traits) out.set(key, { ...out.get(key), traits: list });
   return out;
 }

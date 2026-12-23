@@ -52,4 +52,28 @@ describe("matchFoundry", () => {
     });
     expect(m.get("classFeature:rage|barbarian|phb|1")).toMatchObject({ a: 1 });
   });
+
+  test("las opciones se emparejan por nombre y libro", () => {
+    const m = matchFoundry([mk("optionalFeature:trip attack|xphb", false, "optionalFeature")], {
+      optionalFeatures: { optionalfeature: [{ name: "Trip Attack", source: "XPHB", activities: [{ type: "save" }] }] },
+    });
+    expect(m.get("optionalFeature:trip attack|xphb")).toEqual({ activities: [{ type: "save" }] });
+  });
+
+  test("los rasgos de especie van a su especie o a su legado, sin perder los datos que ya tuviera", () => {
+    const f = (name: string, raceName: string) => ({ name, source: "XPHB", raceName, raceSource: "XPHB", effects: [] });
+    const m = matchFoundry([
+      mk("species:aasimar|xphb", false, "species"), mk("species:human|xphb", true, "species"),
+      mk("lineage:dragonborn (black)|xphb", true, "lineage"), mk("lineage:drow|xphb", true, "lineage"),
+    ], {
+      races: {
+        race: [{ name: "Aasimar", source: "XPHB", system: { a: 1 } }],
+        raceFeature: [f("Healing Hands", "Aasimar"), f("Breath Weapon", "Dragonborn (Black)"), f("Drow Magic", "Elf; Drow Lineage"), f("Nadie", "Nada")],
+      },
+    });
+    expect(m.get("species:aasimar|xphb")).toEqual({ system: { a: 1 }, traits: [{ name: "Healing Hands", effects: [] }] });
+    expect(m.get("lineage:dragonborn (black)|xphb")).toEqual({ traits: [{ name: "Breath Weapon", effects: [] }] });
+    expect(m.get("lineage:drow|xphb")).toEqual({ traits: [{ name: "Drow Magic", effects: [] }] });
+    expect(m.size).toBe(3);
+  });
 });

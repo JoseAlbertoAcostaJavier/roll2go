@@ -46,6 +46,12 @@ describe("validateEntryData", () => {
       spells: [], hasLineages: true });
     expect(r.ok).toBe(true);
   });
+  test("species acepta los nombres de sus rasgos, solo si son texto", () => {
+    const base = { size: ["M"], speed: 30, darkvision: 0, creatureType: "humanoid", skills: { fixed: [] }, spells: [], hasLineages: false };
+    expect(validateEntryData("species", { ...base, traits: ["Trance"] }).ok).toBe(true);
+    expect(validateEntryData("species", { ...base, traits: [1] }).ok).toBe(false);
+  });
+
   test("species rechaza tamaño inválido y devuelve la ruta", () => {
     const r = validateEntryData("species", { size: ["XL"], speed: 30, darkvision: 0, creatureType: "humanoid",
       skills: { fixed: [] }, spells: [], hasLineages: false });

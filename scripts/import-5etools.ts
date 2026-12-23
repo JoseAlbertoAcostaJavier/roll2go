@@ -127,6 +127,7 @@ function loadFoundry(data: string): FoundryFiles {
   const j = <T>(f: string) => readJson<T>(path.join(data, f));
   return {
     feats: j("foundry-feats.json"),
+    optionalFeatures: j("foundry-optionalfeatures.json"),
     items: j("foundry-items.json"),
     races: j("foundry-races.json"),
     backgrounds: j("foundry-backgrounds.json"),
