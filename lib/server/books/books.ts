@@ -12,7 +12,9 @@ import { isValidId, newId } from "@/lib/server/ids";
 import { fail, invalid, type Result } from "@/lib/server/result";
 import { normalizeName } from "@/lib/rules/schemas";
 import { escapeRegex } from "@/lib/utils/utils";
+import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { EntryKind } from "@/lib/rules/types";
+import { isBookAccess } from "@/lib/shared/bookAccess";
 
 // Mis libros (de un sistema, si se indica), sin el texto completo
 export async function listMyBooks(userId: string, systemId: string | null) {
@@ -56,6 +58,22 @@ export async function createBook(userId: string, form: FormData): Promise<Result
     console.error("Error al crear el libro:", err);
     return fail(500, "No se pudo crear el libro. Inténtalo de nuevo.");
   }
+}
+
+// Datos de un libro propio para su formulario. null si no es suyo.
+export async function bookForEdit(userId: string, bookId: string) {
+  if (!isValidId(bookId)) return null;
+  await connectDB();
+  const b = await Book.findOne({ _id: bookId, owner: userId }).lean();
+  if (!b) return null;
+  return {
+    id: bookId, systemId: b.systemId as string, name: b.name as string, description: (b.description ?? "") as string,
+    visibility: isBookAccess(b.visibility) ? b.visibility : ("private" as const),
+    edition: (b.edition ?? null) as BookEdition | null,
+    imageUrl: b.imageId ? `/api/images/${b.imageId}` : null,
+    imported: !!b.imports?.length,
+    hasEntries: !!(await BookEntry.exists({ book: bookId })),
+  };
 }
 
 // Cambia los datos de un libro propio. El sistema no cambia.

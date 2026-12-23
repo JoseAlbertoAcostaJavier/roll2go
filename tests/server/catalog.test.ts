@@ -17,7 +17,7 @@ vi.mock("next/cache", () => ({
   revalidateTag: () => {},
 }));
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
-for (const name of ["Book", "BookEntry", "Campaign"]) {
+for (const name of ["Book", "BookEntry", "Campaign", "User"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 
@@ -173,5 +173,19 @@ describe("usableBooks con los libros del director", () => {
 
   it("sin campaña, no", async () => {
     expect(await catalog.usableBooks({ userId: PLAYER, systemId: "dnd-2024" })).toEqual([CORE]);
+  });
+});
+
+describe("listBookSummaries", () => {
+  it("imagen, acceso, edición y si está archivado o tiene contenido importado", async () => {
+    db.results["BookEntry.aggregate"] = [];
+    db.results["User.find"] = [];
+    db.results["Book.find"] = [
+      { _id: A, systemId: "dnd-2024", name: "Mío", visibility: "friends", edition: "2014", imageId: "img", archived: true, imports: [{}] },
+      { _id: B, systemId: "dnd-2024", name: "Antiguo" },
+    ];
+    const [a, b] = await catalog.listBookSummaries([A, B]);
+    expect(a).toMatchObject({ visibility: "friends", edition: "2014", imageUrl: "/api/images/img", archived: true, imported: true });
+    expect(b).toMatchObject({ visibility: "private", imageUrl: null, archived: false, imported: false });
   });
 });

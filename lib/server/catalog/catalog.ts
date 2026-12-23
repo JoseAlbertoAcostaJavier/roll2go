@@ -8,13 +8,14 @@ import { BookEntry } from "@/lib/models/BookEntry";
 import { Campaign } from "@/lib/models/Campaign";
 import { User } from "@/lib/models/User";
 import { sharedBooksOf, visibleBooksOf } from "@/lib/server/catalog/books";
+import { isBookAccess } from "@/lib/shared/bookAccess";
 import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
 import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
 import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
-import type { CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
+import type { BookEdition, CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
 import type { NameRow } from "@/lib/rules/catalog/mentions";
 import { compareItemRows, itemRowOf, type ItemRow } from "@/lib/rules/catalog/itemRows";
 import type { BookSummary } from "@/lib/rules/catalog/bookCatalog";
@@ -224,7 +225,7 @@ export async function listMonsters(books: string[]): Promise<MonsterOption[]> {
 /** Libros dados con su presentación y cuántas entradas trae cada uno de cada tipo, para la página Libros de reglas. */
 export async function listBookSummaries(books: string[]): Promise<BookSummary[]> {
   const ids = validIds(books);
-  return cachedList("rules-book-summaries-v2", [], ids, async () => {
+  return cachedList("rules-book-summaries-v3", [], ids, async () => {
     const [docs, counts] = await Promise.all([
       Book.find({ _id: { $in: ids } }).lean(),
       BookEntry.aggregate<{ _id: { book: unknown; kind: EntryKind }; n: number }>([
@@ -232,7 +233,7 @@ export async function listBookSummaries(books: string[]): Promise<BookSummary[]>
         { $group: { _id: { book: "$book", kind: "$kind" }, n: { $sum: 1 } } },
       ]),
     ]);
-    type Doc = { _id: unknown; owner?: unknown; key?: string; systemId: string; name: string; description?: string; visibility?: string; license?: { type?: BookSummary["license"]; attribution?: string } };
+    type Doc = { _id: unknown; owner?: unknown; key?: string; systemId: string; name: string; description?: string; visibility?: string; license?: { type?: BookSummary["license"]; attribution?: string }; edition?: BookEdition; imageId?: unknown; archived?: boolean; imports?: unknown[] };
     const list = docs as unknown as Doc[];
     const owners = [...new Set(list.flatMap((b) => (b.owner ? [String(b.owner)] : [])))];
     const users = (await User.find({ _id: { $in: owners } }).select("username displayName").lean()) as unknown as { _id: unknown; username: string; displayName?: string }[];
@@ -241,7 +242,9 @@ export async function listBookSummaries(books: string[]): Promise<BookSummary[]>
       .map((b) => ({
         id: String(b._id), key: b.key ?? "", systemId: b.systemId, name: b.name, description: b.description ?? "",
         license: b.license?.type ?? "own", attribution: b.license?.attribution ?? "",
-        visibility: b.visibility === "public" ? "public" as const : "private" as const,
+        ...(b.edition ? { edition: b.edition } : {}),
+        visibility: isBookAccess(b.visibility) ? b.visibility : "private" as const,
+        imageUrl: b.imageId ? `/api/images/${b.imageId}` : null, archived: !!b.archived, imported: !!b.imports?.length,
         author: b.owner ? (author.get(String(b.owner)) ?? null) : null,
         counts: Object.fromEntries(counts.filter((c) => String(c._id.book) === String(b._id)).map((c) => [c._id.kind, c.n])),
       }));

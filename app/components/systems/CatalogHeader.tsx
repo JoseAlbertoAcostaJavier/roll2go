@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import PageHeader from "@/app/components/ui/PageHeader";
@@ -32,16 +33,18 @@ export function CompendiumCrumbs({ trail }: { trail: Crumb[] }) {
 
 // Cabecera de las páginas de catálogo de un sistema (Especies, Clases, Trasfondos, Dotes): migas, título y una línea
 // que presenta la página. Es la cabecera común (PageHeader) con las migas del compendio.
-export default function CatalogHeader({ systemHref, systemName, title, subtitle }: {
+export default function CatalogHeader({ systemHref, systemName, title, subtitle, actions }: {
   systemHref: string;
   systemName: string;
   title: string;
   subtitle: string;
+  actions?: ReactNode;
 }) {
   return (
     <PageHeader
       title={title}
       description={subtitle}
+      actions={actions}
       breadcrumb={<CompendiumCrumbs trail={[{ href: systemHref, label: systemName }, { label: title }]} />}
     />
   );

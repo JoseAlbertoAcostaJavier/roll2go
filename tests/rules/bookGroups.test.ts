@@ -32,7 +32,7 @@ describe("bookGroups", () => {
 
   test("agrupa por procedencia, por nombre, sin grupos vacíos, y cuenta los marcados", () => {
     const { groups, selected } = groupBooks(books, ["3"]);
-    expect(groups.map((g) => g.label)).toEqual(["Oficiales", "De terceros", "Reglas libres (SRD)", "Tus libros"]);
+    expect(groups.map((g) => g.label)).toEqual(["Oficiales", "De terceros", "Reglas libres (SRD)", "Caseros"]);
     expect(groups[0].books.map((b) => b.id)).toEqual(["3", "1", "2"]);
     expect(groups[0].picked).toBe(1);
     // Los marcados van arriba y también siguen en su grupo

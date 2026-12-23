@@ -4,13 +4,18 @@ import { matchesTextSearch } from "./search";
 import { slugify } from "./slugs";
 import type { BookOption } from "./types";
 import type { EntryKind } from "@/lib/rules/types";
+import type { BookAccess } from "@/lib/shared/bookAccess";
 
 /** Libro con su presentación, quién lo creó (los caseros), su acceso y cuántas entradas trae de cada tipo (sin las sustituidas). */
 export type BookSummary = BookOption & {
   description: string;
-  visibility: "private" | "public";
+  visibility: BookAccess;
   author: { id: string; name: string; username: string } | null;
   counts: Partial<Record<EntryKind, number>>;
+  imageUrl: string | null;
+  archived: boolean;
+  /** Con contenido importado: no puede dejar de ser privado. */
+  imported: boolean;
 };
 
 /** Tipo de contenido, como en Nivel20: las Reglas básicas, lo oficial, lo de terceros (lleva sus autores) y lo casero (de un usuario). */
@@ -64,11 +69,12 @@ export const EDITION_LABEL = { 2024: "Reglas de 2024", 2014: "Reglas de 2014" } 
 export type BookFilter = { q: string; type: BookType | "mine" | "" };
 
 /** Libros que se enseñan (con algo que listar), filtrados y en orden: las Reglas básicas primero y luego por nombre.
-    `userId`: para «Creados por mí». */
+    Los propios salen aunque estén vacíos; los archivados, solo en «Creados por mí», que necesita `userId`. */
 export function filterBooks(books: BookSummary[], core: string[], f: BookFilter, userId: string | null): BookSummary[] {
+  const isMine = (b: BookSummary) => !!userId && b.author?.id === userId;
   return books
-    .filter((b) => contentsLine(b.counts) || b.author)
-    .filter((b) => (f.type === "mine" ? !!userId && b.author?.id === userId : !f.type || bookType(b, core) === f.type))
+    .filter((b) => contentsLine(b.counts) || isMine(b))
+    .filter((b) => (f.type === "mine" ? isMine(b) : !b.archived && (!f.type || bookType(b, core) === f.type)))
     .filter((b) => matchesTextSearch(f.q, b.name, b.key, b.author?.name))
     .sort((a, b) => Number(core.includes(b.id)) - Number(core.includes(a.id)) || a.name.localeCompare(b.name, "es"));
 }

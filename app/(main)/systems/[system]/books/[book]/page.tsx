@@ -1,8 +1,11 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
+import { loadBook } from "@/lib/server/books/bookAccess";
+import { isValidId } from "@/lib/server/ids";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listBookContents, listBookSummaries, usableBooks } from "@/lib/server/catalog/catalog";
 import { BOOK_CONTENTS, BOOK_TYPES, bookEdition, bookSlug, bookType, EDITION_LABEL, sampleNames } from "@/lib/rules/catalog/bookCatalog";
@@ -14,23 +17,35 @@ import { systemById } from "@/lib/utils/systems";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import BookBadges from "@/app/components/systems/BookBadges";
 import { CompendiumCrumbs } from "@/app/components/systems/CatalogHeader";
+import DeleteBook from "@/app/components/systems/DeleteBook";
 import ShareButton from "@/app/components/systems/ShareButton";
 import Bbcode from "@/app/components/ui/Bbcode";
+import ConfirmAction from "@/app/components/ui/ConfirmAction";
+import { badge, secondaryButtonSm } from "@/app/components/ui/formStyles";
 
 type Props = { params: Promise<{ system: string; book: string }> };
 
-async function load({ params }: Props) {
-  const { system, book: slug } = await params;
+// Un libro casero va por su id y se ve según su acceso (loadBook); uno oficial, por su sigla. `usable`: si el usuario puede
+// usarlo en sus personajes y, por tanto, abrir las páginas de sus elementos
+const load = cache(async (system: string, slug: string) => {
   const user = await getCurrentUser();
-  const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
+  const usable = await usableBooks({ userId: user?.id ?? null, systemId: system });
   const wanted = decodeURIComponent(slug).toLowerCase();
-  const book = (await listBookSummaries(books)).find((b) => bookSlug(b) === wanted) ?? null;
-  return { system, book };
-}
+  const own = isValidId(wanted) ? await loadBook(wanted, user?.id ?? null) : null;
+  if (own?.book.owner) {
+    const [book] = own.book.systemId === system ? await listBookSummaries([wanted]) : [];
+    return { book: book ?? null, canEdit: own.canEdit, usable: usable.includes(wanted) };
+  }
+  const book = (await listBookSummaries(usable)).find((b) => bookSlug(b) === wanted) ?? null;
+  return { book, canEdit: false, usable: true };
+});
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { book } = await load(props);
-  return { title: book?.name ?? "Libro de reglas" };
+  const { system, book: slug } = await props.params;
+  const { book } = await load(system, slug);
+  // Los caseros que no son públicos no van a los buscadores, aunque alguien publique su enlace
+  const hidden = !!book?.author && book.visibility !== "public";
+  return { title: book?.name ?? "Libro de reglas", ...(hidden ? { robots: { index: false } } : {}) };
 }
 
 type Entry = EntryOption & { kind: EntryKind; parent: string | null };
@@ -48,7 +63,8 @@ function hrefOf(system: string, e: Entry, keys: BookKeys): string | null {
 
 // Un libro, como en Nivel20: su tipo y acceso, su presentación y un resumen de lo que trae (cada línea se despliega con la lista)
 export default async function BookPage(props: Props) {
-  const { system, book } = await load(props);
+  const { system, book: slug } = await props.params;
+  const { book, canEdit, usable } = await load(system, slug);
   if (!book) notFound();
   const [entries, keys, core] = await Promise.all([listBookContents(book.id), bookKeysOf([book.id]), coreBookIds()]);
   const base = `/systems/${encodeURIComponent(system)}`;
@@ -67,15 +83,28 @@ export default async function BookPage(props: Props) {
       <CompendiumCrumbs trail={[{ href: base, label: systemById(system)?.name ?? system }, { href: `${base}/books`, label: "Libros de reglas" }, { label: book.name }]} />
       <article aria-labelledby="book-title" className="animate-fade-up rounded-xl border border-line bg-panel p-5 shadow-sm sm:p-6">
         <header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-          <div>
+          {book.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={book.imageUrl} alt="" className="size-24 shrink-0 rounded-lg border border-line-strong object-cover sm:size-28" />
+          )}
+          <div className="min-w-0 flex-1">
             <h1 id="book-title" className="inline font-heading text-3xl font-extrabold leading-tight text-fg wrap-anywhere">{book.name}</h1>{" "}
             <BookBadges book={book} type={type} size={18} />
             <p className="mt-1 text-sm text-muted">{[edition && EDITION_LABEL[edition], book.key].filter(Boolean).join(" · ")}</p>
+            {book.archived && <p className="mt-2 text-sm text-muted"><span className={badge}>Archivado</span> No se ofrece a nadie; lo siguen usando los personajes que ya lo tenían.</p>}
           </div>
           {type === "basic"
             ? <BasicRulesBadge label size={15} />
             : <span className="text-sm font-semibold text-brand-soft">{BOOK_TYPES[type].label}</span>}
         </header>
+        {canEdit && (
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <Link href={`${base}/books/${book.id}/edit`} className={secondaryButtonSm}><Pencil size={14} aria-hidden="true" /> Editar</Link>
+            {book.archived
+              ? <ConfirmAction url={`/api/books/${book.id}/restore`} method="POST" label="Recuperar" question="¿Volver a ofrecerlo?" confirmLabel="Sí, recuperar" />
+              : <DeleteBook bookId={book.id} name={book.name} listHref={`${base}/books`} />}
+          </div>
+        )}
 
         <div className="gap-10 [column-rule:1px_solid_var(--color-line)] lg:columns-2">
           {book.description
@@ -91,7 +120,7 @@ export default async function BookPage(props: Props) {
           <h2 className="mb-1 break-after-avoid font-heading text-lg font-bold text-fg">Contenido</h2>
           {sections.length === 0 ? <p className="text-sm text-muted">Este libro aún no tiene contenido.</p> : (
             <>
-              <p className="mb-3 text-sm text-muted">Con este libro tienes acceso a lo siguiente. Despliega cada línea para verlo todo.</p>
+              <p className="mb-3 text-sm text-muted">{usable ? "Con este libro tienes acceso a lo siguiente." : "Esto es lo que trae el libro."} Despliega cada línea para verlo todo.</p>
               <ul className="space-y-1.5 text-sm">
                 {sections.map((s) => (
                   <li key={s.kind} className="break-inside-avoid">
@@ -105,7 +134,7 @@ export default async function BookPage(props: Props) {
                       </summary>
                       <ul className="mb-2 mt-1 gap-x-6 pl-6 sm:columns-2">
                         {s.list.map(({ e, name }) => {
-                          const href = hrefOf(system, e, keys);
+                          const href = usable ? hrefOf(system, e, keys) : null;
                           return (
                             <li key={e.ref.key} className="flex break-inside-avoid items-center gap-1.5 py-0.5">
                               {href ? <Link href={href} prefetch={false} className="text-brand-soft hover:underline">{name}</Link> : <span>{name}</span>}

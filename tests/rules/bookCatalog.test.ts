@@ -3,7 +3,7 @@ import { bookSlug, bookType, contentsLine, filterBooks, sampleNames, type BookSu
 
 const book = (id: string, name: string, counts: BookSummary["counts"], extra: Partial<BookSummary> = {}): BookSummary => ({
   id, key: id.toUpperCase(), systemId: "dnd-2024", name, license: "official", attribution: "", description: "", visibility: "public",
-  author: null, counts, ...extra,
+  author: null, counts, imageUrl: null, archived: false, imported: false, ...extra,
 });
 
 describe("Libros de reglas", () => {
@@ -38,6 +38,18 @@ describe("Libros de reglas", () => {
     expect(ids({ q: "", type: "mine" })).toEqual(["own"]);
     expect(ids({ q: "", type: "mine" }, null)).toEqual([]);
     expect(ids({ q: "xanathar", type: "" })).toEqual(["xge"]);
+  });
+
+  it("uno propio vacío o archivado: el vacío sale siempre a su autor; el archivado, solo en «Creados por mí»", () => {
+    const by = (id: string) => ({ license: "own" as const, key: "", author: { id, name: id, username: id } });
+    const mine = [
+      book("vacio", "A", {}, by("u1")), book("archivado", "B", { spell: 1 }, { ...by("u1"), archived: true }),
+      book("ajeno-vacio", "C", {}, by("u2")), book("ajeno", "D", { spell: 1 }, by("u2")),
+    ];
+    const shown = (type: "" | "mine" | "homebrew") => filterBooks(mine, [], { q: "", type }, "u1").map((b) => b.id);
+    expect(shown("")).toEqual(["vacio", "ajeno"]);
+    expect(shown("homebrew")).toEqual(["vacio", "ajeno"]);
+    expect(shown("mine")).toEqual(["vacio", "archivado"]);
   });
 
   it("la dirección es la sigla o, sin ella, el id", () => {

@@ -7,7 +7,7 @@ import { BOOK_TYPES, bookEdition, bookSlug, bookType, contentsLine, EDITION_LABE
 import { bbcodeToText } from "@/lib/utils/bbcode";
 import BookBadges from "@/app/components/systems/BookBadges";
 import NativeSelect from "@/app/components/ui/NativeSelect";
-import { field } from "@/app/components/ui/formStyles";
+import { badge, field } from "@/app/components/ui/formStyles";
 
 /* Libros de reglas de Sistemas, como la lista de Nivel20: buscador, filtro por tipo de contenido (y «Creados por mí» con
    sesión) y una fila por libro con su presentación y lo que trae. `core`: ids de las Reglas básicas. */
@@ -47,8 +47,9 @@ export default function BooksBrowser({ books, core, base, userId }: { books: Boo
             const about = bbcodeToText(b.description).trim();
             return (
               <li key={b.id} className="relative flex gap-4 p-4 transition-colors hover:bg-surface/60">
-                <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface px-1 text-center font-heading text-[0.65rem] font-bold uppercase leading-tight text-muted wrap-anywhere">
-                  {b.key && b.key.length <= 6 ? b.key : <BookOpen size={22} />}
+                <span aria-hidden="true" className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-strong bg-surface ${b.imageUrl ? "" : "px-1"} text-center font-heading text-[0.65rem] font-bold uppercase leading-tight text-muted wrap-anywhere`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {b.imageUrl ? <img src={b.imageUrl} alt="" loading="lazy" className="size-full object-cover" /> : b.key && b.key.length <= 6 ? b.key : <BookOpen size={22} />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -57,6 +58,7 @@ export default function BooksBrowser({ books, core, base, userId }: { books: Boo
                         {b.name}
                       </Link>
                       <BookBadges book={b} type={type} />
+                      {b.archived && <span className={badge}>Archivado</span>}
                     </h3>
                     <span className="text-xs font-semibold text-brand-soft">{BOOK_TYPES[type].label}</span>
                   </div>

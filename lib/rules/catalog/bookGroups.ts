@@ -9,7 +9,7 @@ export const BOOK_ORIGIN_LABEL: Record<BookOrigin, string> = {
   official: "Oficiales",
   thirdParty: "De terceros",
   srd: "Reglas libres (SRD)",
-  own: "Tus libros",
+  own: "Caseros",
 };
 const ORDER: BookOrigin[] = ["official", "thirdParty", "srd", "own"];
 
