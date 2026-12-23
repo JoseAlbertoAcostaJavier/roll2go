@@ -3,7 +3,7 @@ import { isRec, MODULE_ID } from "../convert/context";
 import { fingerprint } from "../fingerprint";
 import { takeSnapshot, type ImportedItem } from "../snapshot";
 import type { Rec } from "../types";
-import type { Automator } from "./cat";
+import type { Automator, Scaler } from "./cat";
 import { candidates, giveBack, liveSource, ownersOf, pickAutomation, type Automation } from "./plan";
 
 /** `failed`: `instanceId` de lo que no se ha podido automatizar. */
@@ -52,10 +52,35 @@ async function automateOne(actor: FoundryActor, cat: Automator, { item, automati
   }
 }
 
+/** Huella de lo que hay guardado ahora: lo que ha cambiado CAT no es una edición del jugador. */
+async function writeHashes(actor: FoundryActor, ids: string[]): Promise<void> {
+  const hashes = ids.flatMap((id) => {
+    const saved = actor.items.get(id)?.toObject() as { name: string; system: Rec; effects?: unknown[] } | undefined;
+    return saved ? [{ _id: id, [`${FLAG}.hash`]: fingerprint(saved) }] : [];
+  });
+  if (hashes.length) await actor.updateEmbeddedDocuments("Item", hashes);
+}
+
+/** Clases y subclases que nadie ha editado. */
+const untouched = (actor: FoundryActor) => [...takeSnapshot(actor).items.values()].filter((i) => isStructure(i) && i.hash && !i.edited).map((i) => i.id);
+
+async function addScales(actor: FoundryActor, cat: Scaler): Promise<void> {
+  for (const { id, flags } of [...actor.items]) if (isRec(flags[MODULE_ID]) && liveSource(flags)) await cat.addScales(actor.items.get(id)!);
+}
+
+/** Al sustituir una clase se van las escalas que le puso CAT, y lo ya automatizado las necesita: vuelve a ponerlas. */
+export async function refreshScales(actor: FoundryActor, cat: Scaler): Promise<void> {
+  const structures = untouched(actor);
+  try {
+    await addScales(actor, cat);
+  } finally {
+    await writeHashes(actor, structures);
+  }
+}
+
 export async function automate(actor: FoundryActor, cat: Automator): Promise<AutomateResult> {
   const chosen = automatable(actor, cat);
-  // CAT añade escalas a las clases: no es una edición del jugador, salvo que ya la hubiera
-  const structures = [...takeSnapshot(actor).items.values()].filter((i) => isStructure(i) && i.hash && !i.edited).map((i) => i.id);
+  const structures = untouched(actor);
   const done: string[] = [];
   const failed: string[] = [];
   try {
@@ -65,14 +90,10 @@ export async function automate(actor: FoundryActor, cat: Automator): Promise<Aut
       if (await automateOne(actor, cat, one)) done.push(one.item.id);
       else failed.push(one.item.instanceId);
     }
-    // También por lo automatizado en importaciones anteriores: si la clase se ha sustituido, ha perdido esas escalas
-    for (const { id, flags } of [...actor.items]) if (isRec(flags[MODULE_ID]) && liveSource(flags)) await cat.addScales(actor.items.get(id)!);
+    // Todas, no solo las de ahora: la clase puede haberse sustituido en esta importación
+    await addScales(actor, cat);
   } finally {
-    const hashes = [...done, ...structures].flatMap((id) => {
-      const saved = actor.items.get(id)?.toObject() as { name: string; system: Rec; effects?: unknown[] } | undefined;
-      return saved ? [{ _id: id, [`${FLAG}.hash`]: fingerprint(saved) }] : [];
-    });
-    if (hashes.length) await actor.updateEmbeddedDocuments("Item", hashes);
+    await writeHashes(actor, [...done, ...structures]);
   }
   // Si algo se ha cortado antes, las marcas se quedan: la siguiente importación repara con ellas la ficha
   if (chosen.length) await actor.update({ [`${FLAG}.automating`]: null });

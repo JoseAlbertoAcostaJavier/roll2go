@@ -4,12 +4,12 @@ import type { Automation } from "./plan";
 
 /** Por qué no se puede automatizar aquí. */
 export type Unavailable = "missing" | "noSources" | "permission" | "version";
-export type Automator = {
+/** Pone en la clase o subclase las escalas que pide la automatización que ya tiene el objeto. */
+export type Scaler = { addScales(item: FoundryItem): Promise<void> };
+export type Automator = Scaler & {
   /** Las automatizaciones que hay para un objeto, por orden de preferencia. */
   list(item: FoundryItem): Automation[];
   apply(item: FoundryItem, automation: Automation): Promise<void>;
-  /** Pone en la clase o subclase las escalas que pide la automatización que ya tiene el objeto. */
-  addScales(item: FoundryItem): Promise<void>;
 };
 
 type Api = {
@@ -31,6 +31,12 @@ function api(): Api | null {
   return isRec(utils) && NEEDED.every((k) => typeof utils[k] === "function") ? (utils as unknown as Api) : null;
 }
 
+/** Para lo que ya está automatizado: no hace falta permiso, porque no se automatiza nada nuevo. */
+export function scaler(): Scaler | null {
+  const cat = isActive("cat") ? api() : null;
+  return cat && { addScales: async (item) => void (await cat.updateScales(item)) };
+}
+
 export function automator(): Automator | Unavailable {
   if (!isActive("cat")) return "missing";
   const cat = api();
@@ -45,7 +51,7 @@ export function automator(): Automator | Unavailable {
   return {
     list: (item) => cat.sortByPriority(cat.getMassApplyAutomations(item)),
     apply: async (item, { source, rules }) => void (await cat.updateItem(item, { source, rules, massApply: true })),
-    addScales: async (item) => void (await cat.updateScales(item)),
+    ...scaler()!,
   };
 }
 

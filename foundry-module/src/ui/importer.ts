@@ -1,9 +1,9 @@
 // La ventana de importación, una por personaje. Guarda el estado y llama a las piezas: leer, emparejar, planear y aplicar.
 import type { FoundryExport } from "@/lib/shared/foundryExport";
 import { applyPlan } from "../apply";
-import { automator, isWorking, sourceLabel } from "../automate/cat";
+import { automator, isWorking, scaler, sourceLabel } from "../automate/cat";
 import { liveSource, withAutomation } from "../automate/plan";
-import { automatable, automate } from "../automate/run";
+import { automatable, automate, refreshScales } from "../automate/run";
 import { compare, expectedValues, readValues, type Difference } from "../check";
 import { isRec, MODULE_ID } from "../convert/context";
 import type { Change, ChangeKind } from "../diff";
@@ -333,8 +333,12 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Automatiza lo importado, si se ha pedido y se puede. Que falle no estropea la importación: solo se dice. */
   async #automate(): Promise<{ failed: string[]; text: string }> {
     const cat = automator();
-    if (!this.#options.automate || typeof cat === "string") return { failed: [], text: "" };
     try {
+      if (!this.#options.automate || typeof cat === "string") {
+        const scales = scaler();
+        if (scales) await refreshScales(this.#actor, scales);
+        return { failed: [], text: "" };
+      }
       const { failed } = await automate(this.#actor, cat);
       return { failed, text: failed.length ? ` ${tf("automation.failed", { count: failed.length })}` : "" };
     } catch (err) {

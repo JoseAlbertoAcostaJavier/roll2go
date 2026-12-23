@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { automator, sourceLabel, type Automator } from "@/foundry-module/src/automate/cat";
+import { automator, scaler, sourceLabel, type Automator } from "@/foundry-module/src/automate/cat";
 import { candidates, cleanFlags, giveBack, liveSource, ownersOf, pickAutomation, withAutomation, type Automation } from "@/foundry-module/src/automate/plan";
-import { automate, keepMark } from "@/foundry-module/src/automate/run";
+import { automate, keepMark, refreshScales } from "@/foundry-module/src/automate/run";
 import { isRec, MODULE_ID } from "@/foundry-module/src/convert/context";
 import { fingerprint } from "@/foundry-module/src/fingerprint";
 import type { ReportLine } from "@/foundry-module/src/plan";
@@ -241,7 +241,8 @@ describe("automatizar", () => {
     const clean = doc("sub", "subclass", { identifier: "psi", classIdentifier: "fighter" });
     (clean.flags[MODULE_ID] as Rec).hash = fingerprint(clean);
     w.items.set("sub", clean);
-    expect(await automate(w.actor, cat)).toEqual({ applied: 0, failed: [] });
+    // También sin automatizar nada: con la opción quitada o sin permiso, lo que ya lo estaba tiene que seguir funcionando
+    await refreshScales(w.actor, cat);
     expect(w.items.get("sub")!.system.advancement).toHaveProperty("cpr");
     expect(edited(w)).toEqual([]);
   });
@@ -270,6 +271,7 @@ describe("si se puede usar CAT", () => {
   it("cada motivo por el que no", () => {
     stub({ active: [] });
     expect(automator()).toBe("missing");
+    expect(scaler()).toBeNull();
     stub({ utils: { ...api, updateItem: undefined } });
     expect(automator()).toBe("version");
     stub({ need: new Error("no existe") });
@@ -279,6 +281,7 @@ describe("si se puede usar CAT", () => {
     expect(automator()).toBe("noSources");
     stub({ role: 1 });
     expect(automator()).toBe("permission");
+    expect(scaler()).not.toBeNull();
     stub({ role: 1, need: 1 });
     expect(automator()).toMatchObject({ apply: expect.any(Function) });
     vi.stubGlobal("cat", undefined);
