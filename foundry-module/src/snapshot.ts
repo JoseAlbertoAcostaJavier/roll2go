@@ -65,13 +65,17 @@ export function sectionOf(mark: Rec, type: string): Section {
 
 export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<SnapshotItem> }): ActorSnapshot {
   const flags = isRec(actor.flags[MODULE_ID]) ? actor.flags[MODULE_ID] : {};
+  // Marcas de los objetos que se estaban automatizando cuando se cerró la página
+  const automating = isRec(flags.automating) ? flags.automating : {};
   const items = new Map<string, ImportedItem>();
   const handMadeClass: string[] = [];
   const allIds: string[] = [];
   let handMade = false;
   for (const i of actor.items) {
     allIds.push(i.id);
-    const mark = isRec(i.flags[MODULE_ID]) ? i.flags[MODULE_ID] : null;
+    const cut = isRec(automating[i.id]) ? (automating[i.id] as Rec) : null;
+    // A medio automatizar no está como lo dejó Roll2Go ni lo ha editado nadie: sin huellas, se sustituye por uno limpio
+    const mark = cut ? { ...cut, sent: null, hash: null } : isRec(i.flags[MODULE_ID]) ? (i.flags[MODULE_ID] as Rec) : null;
     // No son de esta importación: la copia de un objeto importado ni lo recibido de otro personaje importado
     const foreign = !!mark && (items.has(String(mark.instanceId)) || (INVENTORY.has(i.type) && mark.pushed !== true && flags.pending !== true
       && Array.isArray(flags.lines) && !flags.lines.includes(mark.instanceId)));
@@ -82,7 +86,7 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
     }
     const hash = typeof mark.hash === "string" ? mark.hash : null;
     items.set(mark.instanceId, {
-      id: i.id, type: i.type, name: i.name, flags: i.flags, img: i.img ?? null, pushed: mark.pushed === true, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
+      id: i.id, type: i.type, name: i.name, flags: { ...i.flags, [MODULE_ID]: mark }, img: i.img ?? null, pushed: mark.pushed === true, instanceId: mark.instanceId, section: sectionOf(mark, i.type), sent: typeof mark.sent === "string" ? mark.sent : null, hash, edited: !!hash && hash !== fingerprint(i), state: stateOf(i.system),
     });
   }
   const hp = isRec(actor.system.attributes) && isRec(actor.system.attributes.hp) ? actor.system.attributes.hp : {};

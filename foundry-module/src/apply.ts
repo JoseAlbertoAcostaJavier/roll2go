@@ -59,6 +59,16 @@ async function restore(actor: FoundryActor, before: Saved, plan: ImportPlan): Pr
   }
 }
 
+/** Si la página se cerró mientras se automatizaba, devuelve a esos objetos su marca, sin huellas: se volverán a enviar. */
+async function repairMarks(actor: FoundryActor): Promise<void> {
+  const mark = actor.flags[MODULE_ID];
+  if (!isRec(mark) || !isRec(mark.automating)) return;
+  const lost = Object.entries(mark.automating).filter(([id]) => actor.items.get(id))
+    .map(([id, m]) => ({ _id: id, [FLAG]: { ...(m as Rec), sent: null, hash: null } }));
+  if (lost.length) await actor.updateEmbeddedDocuments("Item", lost);
+  await actor.update({ [`${FLAG}.automating`]: null });
+}
+
 export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: Origin, portrait: Blob | null): Promise<ApplyResult> {
   if (running.has(actor.id)) return { ok: false, restored: true, error: "busy" };
   running.add(actor.id);
@@ -66,6 +76,7 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
   try {
     // Si la página se cierra a mitad, la próxima vez se sabrá
     await actor.update({ [`${FLAG}.pending`]: true });
+    await repairMarks(actor);
     // Lo que ya estaba se sustituye entero: sus actividades cambian de id en cada importación
     if (plan.update.length) await actor.updateEmbeddedDocuments("Item", plan.update.map(cleaned), { recursive: false, diff: false });
     if (plan.play.length) await actor.updateEmbeddedDocuments("Item", plan.play);

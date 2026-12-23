@@ -73,7 +73,7 @@ function fakeActor(id: string, fail: { at?: Step; dropOnCreate?: boolean; restor
     },
     updateEmbeddedDocuments: async (_: string, data: Rec[]) => {
       const hashes = data.every((d) => `flags.${MODULE_ID}.hash` in d);
-      const play = !hashes && data.every((d) => Object.keys(d).some((k) => k.startsWith("system.")));
+      const play = !hashes && data.every((d) => Object.keys(d).some((k) => k.includes(".")));
       step(restoring ? "revert" : hashes ? "hashes" : play ? "play" : "updateItems");
       for (const d of data) {
         const had = items.get(String(d._id));
@@ -219,6 +219,16 @@ describe("applyPlan", () => {
     const bad = fakeActor("7");
     expect(await applyPlan(bad.actor, plan(), origin, blob)).toEqual({ ok: true, portraitFailed: true });
     expect(bad.actor.name).toBe("Elara");
+  });
+
+  it("tras un corte al automatizar, los objetos recuperan su marca antes de nada, aunque esta vez no se importen", async () => {
+    const { actor, items, flags } = fakeActor("7b");
+    const mark = { instanceId: "o", sent: "s", hash: "h" };
+    flags[MODULE_ID] = { automating: { old: mark, borrado: mark } };
+    (items.get("old") as Rec).flags = { cat: {} };
+    await applyPlan(actor, plan({ create: [], update: [], remove: [] }), origin, null);
+    expect(items.get("old")!.flags).toEqual({ cat: {}, [MODULE_ID]: { instanceId: "o", sent: null, hash: null } });
+    expect(flags[MODULE_ID]).toMatchObject({ automating: null });
   });
 
   it("dos a la vez sobre el mismo personaje: la segunda no empieza", async () => {

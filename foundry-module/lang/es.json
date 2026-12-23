@@ -126,7 +126,8 @@
       "howToCast": "Revisa cómo se lanza: el rasgo que lo da tiene reglas propias.",
       "tool": "Falta elegir la herramienta o no existe en dnd5e.",
       "usesUnknown": "Lleva tú la cuenta de sus usos.",
-      "included": "Ya va incluido en otro rasgo."
+      "included": "Ya va incluido en otro rasgo.",
+      "automationFailed": "No se ha podido automatizar: se queda como lo envía Roll2Go."
     },
     "errors": {
       "format": "No parece un enlace de Roll2Go. Cópialo de nuevo desde la ficha.",

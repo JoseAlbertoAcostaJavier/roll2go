@@ -126,7 +126,8 @@
       "howToCast": "Check how it is cast: the feature that grants it has its own rules.",
       "tool": "The tool is not chosen yet or does not exist in dnd5e.",
       "usesUnknown": "Keep track of its uses yourself.",
-      "included": "Already included in another feature."
+      "included": "Already included in another feature.",
+      "automationFailed": "It could not be automated: it stays as Roll2Go sends it."
     },
     "errors": {
       "format": "This does not look like a Roll2Go link. Copy it again from the sheet.",

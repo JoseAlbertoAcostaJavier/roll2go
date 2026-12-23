@@ -77,6 +77,40 @@ describe("reimportar", () => {
     expect(p.play).toEqual([{ _id: old.id, [`flags.${MODULE_ID}.owners`]: owners, ...(source5e ? { [`flags.${MODULE_ID}.source5e`]: source5e } : {}) }]);
   });
 
+  it("lo automatizado que no cambia se queda; lo que cambia llega sin las marcas de la automatización", async () => {
+    const sheet = applied(await planFor(data()));
+    const item = sheet.find((i) => i.type === "feat")!;
+    const mark = item.flags[MODULE_ID] as Rec;
+    mark.automation = { source: "cpr", version: "1", flags: ["cat", "midi-qol"] };
+    Object.assign(item.flags, { cat: { automation: { source: "cpr" }, config: { a: 1 } }, "midi-qol": { b: 1 }, otro: { c: 1 } });
+    item.system.activities = { cpr: { type: "utility" } };
+    mark.hash = fingerprint(item);
+    const same = await planFor(data(), snapshotOf(sheet.actor));
+    expect({ create: same.create, update: same.update, remove: same.remove, play: same.play }).toEqual({ create: [], update: [], remove: [], play: [] });
+    mark.sent = "otra cosa";
+    const { update } = await planFor(data(), snapshotOf(sheet.actor));
+    expect(update).toHaveLength(1);
+    expect(update[0].flags).toMatchObject({ cat: { config: { a: 1 } }, otro: { c: 1 } });
+    expect(update[0].flags!.cat).not.toHaveProperty("automation");
+    expect(update[0].flags).not.toHaveProperty("midi-qol");
+    expect(update[0].flags![MODULE_ID]).not.toHaveProperty("automation");
+  });
+
+  it("si se cerró la página mientras se automatizaba, el objeto se reconoce y no se duplica", async () => {
+    const sheet = applied(await planFor(data()));
+    const [cut, done] = sheet.filter((i) => i.type === "feat");
+    const automating = { [cut.id]: cut.flags[MODULE_ID], [done.id]: done.flags[MODULE_ID] };
+    cut.flags = { cat: { automation: { source: "cpr" } } };
+    // Este llegó a recibir su marca, pero no su huella nueva: no es una edición del jugador
+    done.system = { ...done.system, activities: { cpr: { type: "utility" } } };
+    const flags = { ...(sheet.actor.flags[MODULE_ID] as Rec), automating };
+    const p = await planFor(data(), snapshotOf({ ...sheet.actor, flags: { [MODULE_ID]: flags } }));
+    expect(p.create).toEqual([]);
+    expect(p.remove).toEqual([]);
+    expect(p.update.map((i) => i._id).sort()).toEqual([cut.id, done.id].sort());
+    expect(p.warnings).not.toContain("handMade");
+  });
+
   it("un rasgo repetido (#2) conserva su objeto al subir de nivel", async () => {
     const repeated = (levels: number) => {
       const x = data(levels);
