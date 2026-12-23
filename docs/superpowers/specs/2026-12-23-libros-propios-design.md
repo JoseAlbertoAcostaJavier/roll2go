@@ -236,3 +236,18 @@ Se pueden corregir antes de aprobar.
 ## A cargo de quien lo construya
 
 Nombres de componentes y rutas, reparto en archivos, forma de la huella, textos menores e índices de la base de datos.
+
+## Pendientes de la etapa 1
+
+Para la etapa 2:
+
+- `removeBookEntry` solo cuenta lo que nombra la hoja: borrar un rasgo suelto de una clase en uso debe contar también a su padre, y las hijas pueden estar en otro libro.
+- La edición de una entrada (`isEdition2024`) debe salir del libro en los propios, no de la clave.
+- `listBookSummaries` guarda en caché la descripción entera y una etiqueta por libro (Next descarta a partir de unas 128): recortarla y guardar por lotes.
+- Un libro con contenido y sin edición no debe fijar 2024 sin avisar.
+
+Detalles menores:
+
+- Un id de libro ya borrado en `sharedBooks` bloquea el formulario de la campaña; los propios antiguos en `allowedBooks` no se ven en el selector.
+- El contador de la lista no cuadra con archivados, y el texto del acceso está escrito para el autor aunque lo lea otra persona.
+- Un libro archivado no se puede borrar sin recuperarlo, y si falla el borrado de su imagen la respuesta es un error.

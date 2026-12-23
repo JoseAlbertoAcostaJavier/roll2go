@@ -87,7 +87,7 @@ export default async function BookPage(props: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={book.imageUrl} alt="" className="size-24 shrink-0 rounded-lg border border-line-strong object-cover sm:size-28" />
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 grow basis-full sm:basis-0">
             <h1 id="book-title" className="inline font-heading text-3xl font-extrabold leading-tight text-fg wrap-anywhere">{book.name}</h1>{" "}
             <BookBadges book={book} type={type} size={18} />
             <p className="mt-1 text-sm text-muted">{[edition && EDITION_LABEL[edition], book.key].filter(Boolean).join(" · ")}</p>
