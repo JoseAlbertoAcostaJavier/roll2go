@@ -53,8 +53,8 @@ Ninguna pide sintonización. El valor en monedas no cambia: el de un objeto mág
 
 - `InventoryItem` gana `bonus?: 1 | 2 | 3`. Sin el campo, no hay mejora: las fichas de hoy no cambian y no hay que convertir nada.
 - La operación `update` del inventario acepta `bonus` (0 la quita). La valida el servidor: solo 0 a 3 y solo en lo que se puede mejorar.
-  También rehace `name`, que ya es una copia del nombre: el del catálogo más « +N».
-- Una función pura, `withBonus(data, bonus)`, da los datos del objeto con la mejora (`bonuses` y `rarity`). La usan todos los
+  También rehace `name`, que ya es una copia del nombre: el que tenía la línea, con « +N» al final.
+- Una función pura, `withBonus(data, bonus)`, da los datos del objeto con la mejora (`bonuses`, salvo en la munición, y `rarity`). La usan todos los
   cálculos y vistas que hoy leen los datos del catálogo de una línea; así los ataques y la CA salen del mismo sitio que los demás objetos mágicos.
 - Añadir otra vez un objeto normal no lo suma a una línea mejorada.
 
@@ -63,7 +63,8 @@ Ninguna pide sintonización. El valor en monedas no cambia: el de un objeto mág
 - `ExportItem` gana `bonus?`, opcional, sin cambiar la versión del formato.
 - El módulo parte del objeto base, como ahora (la `Longsword` del compendio), y le pone el bonificador mágico
   (`system.magicalBonus`; en armaduras y escudos, `system.armor.magicalBonus`), la propiedad «mágico», la rareza y el nombre.
-- La marca `source5e` sigue siendo la del objeto base: así conserva su animación y su automatización.
+- La marca `source5e` sigue siendo la del objeto base: así conserva su animación y su automatización. CAT borra el
+  bonificador al automatizar: el módulo lo vuelve a poner.
 - Una versión antigua del módulo la importa como normal, sin avisar: hay que actualizar el módulo.
 
 ## 7. Qué hay que comprobar
