@@ -1011,7 +1011,7 @@ export function classSpellKeys(raw: Rec): { id: string; keys: string[] } {
  * nombre, para enlazar el del catálogo.
  */
 export function relinkRefs(json: string, opts: {
-  own: Set<string>;
+  own: ReadonlySet<string>;
   byKey: (key: string) => Ref | undefined;
   spellByName: (name: string) => Ref | undefined;
 }): string {

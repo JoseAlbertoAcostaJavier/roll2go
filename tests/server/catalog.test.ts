@@ -211,3 +211,13 @@ describe("edición y tamaño de los libros propios", () => {
     expect(db.callsOf("BookEntry", "aggregate")).toHaveLength(2);
   });
 });
+
+describe("listLineages", () => {
+  it("los legados de cada especie, también los de otro libro, con una sola consulta", async () => {
+    const lineage = (book: string, key: string, parent: string) => ({ ...entry(book, key, { spells: [], traitName: "x" }), parent: { book: A, key: parent } });
+    db.results["BookEntry.find"] = [lineage(A, "lineage:alto|a", "species:elfo|a"), lineage(B, "lineage:umbrio|b", "species:elfo|a")];
+    const out = await catalog.listLineages([A, B]);
+    expect(out[`${A}:species:elfo|a`].map((o) => o.ref.key)).toEqual(["lineage:alto|a", "lineage:umbrio|b"]);
+    expect(db.callsOf("BookEntry", "find")).toHaveLength(1);
+  });
+});

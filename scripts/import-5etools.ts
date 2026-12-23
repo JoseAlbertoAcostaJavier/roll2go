@@ -22,14 +22,14 @@ import { Book } from "../lib/models/Book";
 import { BookEntry, ENTRY_KINDS } from "../lib/models/BookEntry";
 import { withHomebrew, type Homebrew } from "../lib/rules/import/homebrew";
 import {
-  BOOK_PLACEHOLDER, classSpellKeys, normalizeAll, relinkRefs, textChoiceFeatures, unreachableFeatures, type RawFiles,
+  BOOK_PLACEHOLDER, normalizeAll, relinkRefs, textChoiceFeatures, unreachableFeatures, type RawFiles,
 } from "../lib/rules/import/normalize";
 import { planFoundry, planImport, type StoredFoundry } from "../lib/rules/import/plan";
 import { matchFoundry, type FoundryFiles } from "../lib/rules/import/foundry";
 import { normalizeName } from "../lib/rules/schemas";
 import { FEATURE_CHOICES, SPECIFIED_CHOICES } from "../lib/rules/dnd2024/levels/featureChoices";
 import es from "../lib/rules/i18n/es.json";
-import type { SpellData } from "../lib/rules/types";
+import type { Ref, SpellData } from "../lib/rules/types";
 
 const SRD_ATTRIBUTION =
   'This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.';
@@ -247,10 +247,12 @@ async function main() {
       if (!spellByName.has(name) || d.key.endsWith("|xphb")) spellByName.set(name, target);
     }
     const own = new Set(normalized.entries.map((e) => e.key));
-    const withBook = (data: unknown) => JSON.parse(
-      relinkRefs(JSON.stringify(data), { own, byKey: (k) => refByKey.get(k), spellByName: (n) => spellByName.get(n) })
-        .replaceAll(JSON.stringify(BOOK_PLACEHOLDER), JSON.stringify(bookId)),
-    );
+    const withBook = (data: unknown) => {
+      const linked = JSON.parse(relinkRefs(JSON.stringify(data), { own, byKey: (k) => refByKey.get(k), spellByName: (n) => spellByName.get(n) })) as { extraSpells?: Ref[] };
+      // La lista de una clase de homebrew: solo los conjuros que existen
+      if (linked.extraSpells) linked.extraSpells = linked.extraSpells.filter((r) => r.book !== BOOK_PLACEHOLDER || own.has(r.key));
+      return JSON.parse(JSON.stringify(linked).replaceAll(JSON.stringify(BOOK_PLACEHOLDER), JSON.stringify(bookId)));
+    };
 
     for (let i = 0; i < upserts.length; i += BATCH) {
       const ops = upserts.slice(i, i + BATCH).map((e) => {
@@ -285,11 +287,6 @@ async function main() {
         };
       });
       await BookEntry.bulkWrite(ops);
-    }
-    // Una clase de homebrew con lista propia también usa conjuros de otros libros: se añade a sus clases
-    for (const c of (brew?.class ?? []) as Record<string, unknown>[]) {
-      const { id, keys } = classSpellKeys(c);
-      if (keys.length) await BookEntry.updateMany({ kind: "spell", key: { $in: keys } }, { $addToSet: { "data.classes": id } });
     }
     for (let i = 0; i < deletes.length; i += BATCH) {
       await BookEntry.deleteMany({ book: book._id, key: { $in: deletes.slice(i, i + BATCH) } });

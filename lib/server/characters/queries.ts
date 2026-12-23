@@ -5,7 +5,7 @@ import { Campaign } from "@/lib/models/Campaign";
 import { Character } from "@/lib/models/Character";
 import { joinReasons } from "@/lib/server/campaigns/campaignEligibility";
 import { sharedBooksOf, visibleBooksOf } from "@/lib/server/catalog/books";
-import { NotFoundError, listEntries, listChoiceItems, listMasteryWeapons, usableBooks, type EntryOption } from "@/lib/server/catalog/catalog";
+import { NotFoundError, listEntries, listChoiceItems, listLineages, listMasteryWeapons, usableBooks, type EntryOption } from "@/lib/server/catalog/catalog";
 import type { loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { isValidId } from "@/lib/server/ids";
 import { system as rpgSystems } from "@/lib/utils/systems";
@@ -14,7 +14,7 @@ import { MAX_LEVEL } from "@/lib/rules/dnd2024/levels/validateLevel";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
-import type { ClassData, SpeciesData } from "@/lib/rules/types";
+import type { ClassData } from "@/lib/rules/types";
 import { characterPortraitUrl } from "@/lib/shared/defaultPortraits";
 
 type LoadedCharacter = NonNullable<Awaited<ReturnType<typeof loadCharacterFor>>>["character"];
@@ -121,12 +121,13 @@ export async function listMyCharacters(userId: string, { q, status, sort, system
   return { cards, counts, dialogCampaigns, books };
 }
 
-/* Listas del creador con los libros dados: especies (con los legados de cada una que los tiene, del mismo libro, por
-   "libro:clave" de la especie), clases, trasfondos, y dotes, rasgos opcionales y armas con maestría para las
+/* Listas del creador con los libros dados: especies (con los legados de cada una, por "libro:clave" de la
+   especie), clases, trasfondos, y dotes, rasgos opcionales y armas con maestría para las
    elecciones de nivel 1 de la clase, y los idiomas y los objetos a elegir del equipo inicial. Las listas de conjuros las pide el creador al elegir la clase. */
 export async function loadCreatorLists(books: string[]) {
-  const [species, classes, backgrounds, feats, optionalFeatures, weapons, languages, choiceItems] = await Promise.all([
+  const [species, lineages, classes, backgrounds, feats, optionalFeatures, weapons, languages, choiceItems] = await Promise.all([
     listEntries({ books, kind: "species" }),
+    listLineages(books),
     listEntries({ books, kind: "class" }),
     listEntries({ books, kind: "background" }),
     listEntries({ books, kind: "feat" }),
@@ -135,15 +136,6 @@ export async function loadCreatorLists(books: string[]) {
     listEntries({ books, kind: "language" }),
     listChoiceItems(books),
   ]);
-  const lineages: Record<string, EntryOption[]> = {};
-  await Promise.all(
-    species
-      .filter((s) => (s.data as SpeciesData | null)?.hasLineages)
-      .map(async (s) => {
-        // Solo en su libro: con muchos libros, buscar en todos multiplica las consultas (especies × libros)
-        lineages[`${s.ref.book}:${s.ref.key}`] = await listEntries({ books: [s.ref.book], kind: "lineage", parent: s.ref.key });
-      }),
-  );
   // Subclases de las clases que la eligen en el nivel 1 (las de 2024 lo hacen en el 3)
   const levelOneSubclasses: Record<string, EntryOption[]> = {};
   await Promise.all(

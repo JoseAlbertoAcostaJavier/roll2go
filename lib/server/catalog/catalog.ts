@@ -148,6 +148,23 @@ export async function listEntries(opts: {
   });
 }
 
+/** Los legados de los libros dados por especie («libro:clave»), ordenados por nombre. Un libro propio puede añadirlos a la especie de otro. */
+export async function listLineages(books: string[]): Promise<Record<string, EntryOption[]>> {
+  const ids = validIds(books);
+  const rows = await cachedList("rules-lineages-v1", [], ids, async (names) => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "lineage", ...NOT_SUPERSEDED })
+      .select("-description -descriptionEs -foundry")
+      .sort({ nameLower: 1 })
+      .lean()) as unknown as (EntryDoc & { parent?: { book: unknown; key: string } })[];
+    return docs
+      .filter((d) => names.has(String(d.book)) && d.parent && validateEntryData("lineage", d.data).ok)
+      .map((d) => ({ species: `${String(d.parent!.book)}:${d.parent!.key}`, option: toOption(d, names.get(String(d.book))!, true) }));
+  });
+  const out: Record<string, EntryOption[]> = {};
+  for (const { species, option } of rows) (out[species] ??= []).push(option);
+  return out;
+}
+
 // Objetos (con `data`) que cumplen `match` y son válidos, de los libros dados y ordenados por nombre
 async function listItems(cacheName: string, books: string[], match: Record<string, unknown>, keep: (data: ItemData) => boolean) {
   const ids = validIds(books);
