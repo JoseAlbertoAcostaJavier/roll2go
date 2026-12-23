@@ -24,6 +24,7 @@ type BookDoc = {
   systemId: string;
   name: string;
   license?: { type?: BookOption["license"]; attribution?: string };
+  edition?: BookOption["edition"];
 };
 
 const toOption = (b: BookDoc): BookOption => ({
@@ -33,6 +34,7 @@ const toOption = (b: BookDoc): BookOption => ({
   name: b.name,
   license: b.license?.type ?? "own",
   attribution: b.license?.attribution ?? "",
+  ...(b.edition ? { edition: b.edition } : {}),
 });
 
 // Solo los libros que se ofrecen como libros de reglas (no los de apoyo, como el de las tablas de nombres)

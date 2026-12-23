@@ -1,7 +1,7 @@
 // Libros de «Prepara tu personaje»: procedencia, edición y la lista agrupada con los marcados primero. Módulo puro.
 import { matchesTextSearch } from "./search";
 import { isBook2024 } from "@/lib/rules/dnd2024/optionFilters";
-import type { BookOption } from "./types";
+import type { BookEdition, BookOption } from "./types";
 
 export type BookOrigin = "official" | "thirdParty" | "srd" | "own";
 
@@ -20,9 +20,10 @@ export function bookOrigin(b: Pick<BookOption, "license" | "attribution">): Book
   return b.attribution.trim() ? "thirdParty" : "official";
 }
 
-/** Edición de reglas para la que está pensado (los libros propios no la declaran). */
-export function bookEdition(b: Pick<BookOption, "key" | "license">): "2024" | "2014" | null {
-  if (b.license === "own" || !b.key) return null;
+/** Edición de reglas para la que está pensado ; los propios la declaran. */
+export function bookEdition(b: Pick<BookOption, "key" | "license" | "edition">): BookEdition | null {
+  if (b.license === "own") return b.edition ?? null;
+  if (!b.key) return null;
   return isBook2024(b.key) ? "2024" : "2014";
 }
 

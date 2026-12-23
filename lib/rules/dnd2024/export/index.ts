@@ -1,11 +1,11 @@
 // Contenido de un personaje de D&D 2024 para importarlo en FoundryVTT. No recalcula reglas: todo sale de `derive`, sin
 // los efectos que dependen del momento. Función pura, sin acceso a datos ni a Next.
 import { improvedName } from "../sheet/itemBonus";
-import type { CatalogEntry } from "@/lib/rules/catalog/types";
+import type { BookEdition, CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
 import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
-import { isBook2024 } from "@/lib/rules/dnd2024/optionFilters";
+import { bookEdition } from "@/lib/rules/catalog/bookGroups";
 import { canEquip, itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
@@ -27,7 +27,7 @@ export type ExportInput = {
   sheet: Dnd2024SheetV2;
   /** Las entradas de la hoja y las de sus conjuros. */
   entries: Map<string, CatalogEntry>;
-  books: ExportBook[];
+  books: (ExportBook & { edition?: BookEdition | null })[];
   now: Date;
 };
 
@@ -127,7 +127,7 @@ export function buildFoundryExport({ character, sheet, entries, books, now }: Ex
         extraNotes: custom.notes.map(({ title, text }) => ({ title, text })),
       },
     },
-    books: books.filter((b) => usedBooks.has(b.id)).map((b) => ({ ...b, rules: b.license === "own" || isBook2024(b.key) ? "2024" : "2014" })),
+    books: books.filter((b) => usedBooks.has(b.id)).map(({ edition, ...b }) => ({ ...b, rules: bookEdition({ ...b, edition }) ?? (b.license === "own" ? "2024" : "2014") })),
     abilities: scores(own),
     proficiencies: {
       saves: own.saves.filter((s) => s.proficient).map((s) => s.ability),

@@ -54,7 +54,7 @@ export async function exportCharacter(userId: string, id: string, origin: string
         updatedAt: new Date(character.updatedAt), hasPortrait: !!characterPortraitUrl(character), url: `${origin}/characters/${id}`,
       },
       sheet, entries,
-      books: books.map((b) => ({ id: b.id, key: b.key, name: b.name, license: b.license, attribution: b.attribution })),
+      books: books.map((b) => ({ id: b.id, key: b.key, name: b.name, license: b.license, attribution: b.attribution, edition: b.edition })),
       now: new Date(),
     }),
   };

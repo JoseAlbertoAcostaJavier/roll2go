@@ -1,6 +1,6 @@
 // Personajes de prueba para la exportación a FoundryVTT.
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
-import { buildFoundryExport } from "@/lib/rules/dnd2024/export";
+import { buildFoundryExport, type ExportInput } from "@/lib/rules/dnd2024/export";
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { B, buildCatalog, ref } from "../fixtureCatalog";
@@ -92,14 +92,14 @@ export const warlockEntries = withSpells(buildCatalog(["class-warlock.json"]), {
 /** `instanceId` de la clase de Mago del personaje de prueba. */
 export const CLASS = `${B}:class:wizard|xphb@class`;
 
-export const build = (sheet = wizard(), entries = wizardEntries) => buildFoundryExport({
+export const build = (sheet = wizard(), entries = wizardEntries, book: Partial<ExportInput["books"][number]> = {}) => buildFoundryExport({
   character: {
     id: "p1", name: "Gromar", pronouns: ["he"], backstory: "[b]Hola[/b]", updatedAt: new Date("2026-12-20T10:00:00Z"),
     hasPortrait: false, url: "http://localhost:3000/characters/p1",
   },
   sheet, entries,
   books: [
-    { id: B, key: "XPHB", name: "Manual", license: "official", attribution: "" },
+    { id: B, key: "XPHB", name: "Manual", license: "official", attribution: "", ...book },
     { id: "otro", key: "XGE", name: "Otro", license: "official", attribution: "" },
   ],
   now: new Date("2026-12-20T11:00:00Z"),

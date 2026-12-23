@@ -29,6 +29,12 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(build().entries.find((e) => e.kind === "background")).not.toHaveProperty("traits");
     expect(build().books).toMatchObject([{ key: "XPHB", rules: "2024" }]);
   });
+  it("un libro propio lleva las reglas de su edición; sin ella, las de 2024", () => {
+    const rules = (edition: "2014" | "2024" | null) => build(wizard(), entries, { key: "", license: "own", edition }).books[0];
+    expect(rules("2014").rules).toBe("2014");
+    expect(rules(null).rules).toBe("2024");
+    expect(rules("2014")).not.toHaveProperty("edition");
+  });
   it("clase con los PG de cada nivel", () => {
     expect(build().classes).toEqual([{ instanceId: CLASS, subclass: null, level: 2, hp: ["max", 4] }]);
   });

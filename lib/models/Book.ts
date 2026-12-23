@@ -10,6 +10,8 @@ const BookSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: "", maxlength: 20000 }, // BBCode
     language: { type: String, default: "es", maxlength: 8 },
+    // Reglas para las que está escrito un libro propio de D&D (en los oficiales se deduce de la sigla)
+    edition: { type: String, enum: ["2024", "2014"] },
     // private: solo el autor. public: lo ve cualquiera (la Librería llegará más adelante).
     visibility: { type: String, enum: ["private", "public"], default: "private", index: true },
     // false = libro de apoyo que no se ofrece como libro de reglas (p. ej. las tablas de nombres de la Guía de Xanathar)

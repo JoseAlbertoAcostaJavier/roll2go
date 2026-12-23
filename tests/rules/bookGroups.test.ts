@@ -23,6 +23,13 @@ describe("bookGroups", () => {
     expect(books.map(bookEdition)).toEqual(["2024", "2014", "2024", "2024", "2014", null]);
   });
 
+  test("un libro propio usa la edición que declara", () => {
+    expect(bookEdition({ key: "", license: "own", edition: "2014" })).toBe("2014");
+    expect(bookEdition({ key: "", license: "own", edition: "2024" })).toBe("2024");
+    expect(bookEdition({ key: "", license: "own", edition: null })).toBeNull();
+    expect(bookEdition({ key: "XPHB", license: "official" })).toBe("2024");
+  });
+
   test("agrupa por procedencia, por nombre, sin grupos vacíos, y cuenta los marcados", () => {
     const { groups, selected } = groupBooks(books, ["3"]);
     expect(groups.map((g) => g.label)).toEqual(["Oficiales", "De terceros", "Reglas libres (SRD)", "Tus libros"]);

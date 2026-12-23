@@ -19,6 +19,12 @@ describe("booksForEdition2024", () => {
     expect(booksForEdition2024(usable, info, ["xge"])).toEqual(["xphb", "efa", "xge", "mio"]);
   });
 
+  it("un libro propio de 2014 solo entra si está activado", () => {
+    const own: BookInfo[] = [{ id: "viejo", key: "", license: "own", edition: "2014" }, { id: "nuevo", key: "", license: "own", edition: "2024" }];
+    expect(booksForEdition2024(["viejo", "nuevo"], own, [])).toEqual(["nuevo"]);
+    expect(booksForEdition2024(["viejo", "nuevo"], own, ["viejo"])).toEqual(["viejo", "nuevo"]);
+  });
+
   it("nunca añade libros que el usuario no puede usar", () => {
     expect(booksForEdition2024(["xphb"], info, ["phb"])).toEqual(["xphb"]);
   });

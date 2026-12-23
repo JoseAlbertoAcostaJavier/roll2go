@@ -1,6 +1,8 @@
 // Formas del catálogo de reglas que comparten el servidor (lib/server/catalog) y el navegador. Módulo puro.
 import type { Ref, SpellData } from "@/lib/rules/types";
 
+export type BookEdition = "2024" | "2014";
+
 export type BookOption = {
   id: string;
   key: string;
@@ -8,6 +10,8 @@ export type BookOption = {
   name: string;
   license: "own" | "srd" | "official";
   attribution: string;
+  /** Edición que declara un libro propio; en los oficiales sale de su sigla (`bookEdition`). */
+  edition?: BookEdition | null;
 };
 
 export type EntryOption = {
