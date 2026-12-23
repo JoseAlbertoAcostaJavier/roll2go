@@ -334,6 +334,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#done = { report: plan.report, differences, changes: plan.changes, keepDamage: plan.keepDamage };
     this.#message = { kind: "success", text: tf(again ? "updated" : "done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
     this.#remember();
+    // Con la ventana abierta, lo que cambia jugando deja de estar marcado, como al volver a abrirla
+    this.#sections = new Set(initialSections([...this.#sections], true));
   }
 
   /** La ficha ya es del personaje leído: importar es actualizarla. */
