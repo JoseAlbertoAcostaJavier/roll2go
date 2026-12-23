@@ -2,6 +2,8 @@ import "server-only";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
+import { Campaign } from "@/lib/models/Campaign";
+import { canReadBook, isBookAccess, type BookAccess } from "@/lib/shared/bookAccess";
 
 export const MAX_BOOKS_PER_USER = 50;
 export const MAX_ENTRIES_PER_BOOK = 3000;
@@ -15,8 +17,14 @@ export async function loadBook(bookId: string, userId: string | null) {
   await connectDB();
   const book = await Book.findById(bookId).lean();
   if (!book) return null;
-  const isOwner = !!userId && !!book.owner && String(book.owner) === userId;
-  const canRead = book.visibility === "public" || isOwner;
-  if (!canRead) return null; // 404 en lugar de 403: no se revela que existe
+  const ownerId = book.owner ? String(book.owner) : null;
+  const isOwner = !!userId && ownerId === userId;
+  const access: BookAccess = isBookAccess(book.visibility) ? book.visibility : "private";
+  const canRead = (sharedWithMe: boolean) => canReadBook({ access, ownerId }, { id: userId, sharedWithMe });
+  if (!canRead(false)) {
+    // Privado y ajeno: solo si su autor lo comparte en una campaña de quien pregunta
+    const shared = !!userId && !!ownerId && !!(await Campaign.exists({ members: userId, owner: ownerId, sharedBooks: bookId }));
+    if (!canRead(shared)) return null; // 404 en lugar de 403: no se revela que existe
+  }
   return { book, canEdit: isOwner };
 }

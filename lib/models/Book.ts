@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { BOOK_ACCESS } from "@/lib/shared/bookAccess";
 
 const BookSchema = new Schema(
   {
@@ -12,8 +13,13 @@ const BookSchema = new Schema(
     language: { type: String, default: "es", maxlength: 8 },
     // Reglas para las que está escrito un libro propio de D&D (en los oficiales se deduce de la sigla)
     edition: { type: String, enum: ["2024", "2014"] },
-    // private: solo el autor. public: lo ve cualquiera (la Librería llegará más adelante).
-    visibility: { type: String, enum: ["private", "public"], default: "private", index: true },
+    // Quién lo ve (lib/shared/bookAccess.ts). Con contenido importado, siempre private.
+    visibility: { type: String, enum: BOOK_ACCESS, default: "private", index: true },
+    // Lo usan personajes y su autor lo ha borrado: ya no se ofrece, pero las fichas lo siguen leyendo
+    archived: { type: Boolean, default: false },
+    imageId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
+    // Origen de cada importación de 5etools
+    imports: { type: [Schema.Types.Mixed], default: [] },
     // false = libro de apoyo que no se ofrece como libro de reglas (p. ej. las tablas de nombres de la Guía de Xanathar)
     listed: { type: Boolean, default: true },
     license: {
@@ -32,5 +38,9 @@ BookSchema.index(
   { key: 1 },
   { unique: true, partialFilterExpression: { owner: null, key: { $gt: "" } } },
 );
+
+// Como en Campaign: tras una recarga en caliente se descarta el modelo de antes de un cambio de esquema
+const previous = mongoose.models.Book;
+if (previous && !previous.schema.path("archived")) mongoose.deleteModel("Book");
 
 export const Book = mongoose.models.Book || mongoose.model("Book", BookSchema);

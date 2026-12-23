@@ -26,6 +26,8 @@ const CampaignSchema = new Schema(
     // Si restrictBooks es true, los personajes solo pueden usar los libros de allowedBooks
     restrictBooks: { type: Boolean, default: false },
     allowedBooks: { type: [String], default: [] }, // ids de `Book` (hex)
+    // Libros propios del DM que ven y usan los miembros, haya o no límite de libros
+    sharedBooks: { type: [String], default: [] },
 
     characters: {
       allowed: { type: Boolean, default: true },
@@ -71,9 +73,9 @@ const CampaignSchema = new Schema(
 CampaignSchema.index({ members: 1, status: 1, updatedAt: -1 });
 
 // En desarrollo, la recarga en caliente conserva el modelo ya compilado: si es de antes de un cambio de esquema
-// (le falta `nextSession`), se descarta para que los campos nuevos no se pierdan al guardar
+// (le falta `sharedBooks`), se descarta para que los campos nuevos no se pierdan al guardar
 const previous = mongoose.models.Campaign;
-if (previous && !previous.schema.path("nextSession")) mongoose.deleteModel("Campaign");
+if (previous && !previous.schema.path("sharedBooks")) mongoose.deleteModel("Campaign");
 
 export const Campaign =
   mongoose.models.Campaign || mongoose.model("Campaign", CampaignSchema);

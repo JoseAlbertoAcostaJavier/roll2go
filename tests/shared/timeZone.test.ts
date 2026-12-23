@@ -30,6 +30,6 @@ describe("libros visibles en el catálogo", () => {
 
   it("un usuario ve además los suyos", () => {
     const filter = visibleBooksFilter("u1") as { $or: unknown[] };
-    expect(filter.$or).toContainEqual({ owner: "u1" });
+    expect(filter.$or).toContainEqual({ owner: "u1", archived: { $ne: true } });
   });
 });

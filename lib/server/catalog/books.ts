@@ -4,6 +4,8 @@ import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { CORE_BOOK_KEY } from "@/lib/rules/catalog/pickBooks";
 import type { BookOption } from "@/lib/rules/catalog/types";
+import { blockedIdsOf } from "@/lib/server/social/blocks";
+import { friendIdsOf } from "@/lib/server/social/friends";
 
 export type { BookOption };
 
@@ -40,11 +42,13 @@ const toOption = (b: BookDoc): BookOption => ({
 // Solo los libros que se ofrecen como libros de reglas (no los de apoyo, como el de las tablas de nombres)
 export const LISTED = { listed: { $ne: false } } as const;
 
-/** Filtro de los libros que ve un usuario: oficiales públicos y listados, y los suyos (opcionalmente de un sistema).
- *  Sin usuario (un visitante del catálogo), solo los oficiales. */
+const NOT_ARCHIVED = { archived: { $ne: true } } as const;
+
+/** Filtro de los libros que un usuario puede usar en sus personajes: oficiales públicos y listados, y los suyos sin
+ *  archivar (opcionalmente de un sistema). Sin usuario (un visitante del catálogo), solo los oficiales. */
 export function visibleBooksFilter(userId: string | null, systemId?: string): Record<string, unknown> {
   return {
-    $or: [{ owner: null, visibility: "public", ...LISTED }, ...(userId ? [{ owner: userId }] : [])],
+    $or: [{ owner: null, visibility: "public", ...LISTED }, ...(userId ? [{ owner: userId, ...NOT_ARCHIVED }] : [])],
     ...(systemId ? { systemId } : {}),
   };
 }
@@ -58,7 +62,24 @@ export async function officialBooksOf(systemId: string): Promise<BookOption[]> {
   return docs.map(toOption);
 }
 
-// Libros que el usuario puede ver: oficiales públicos + los suyos (opcionalmente de un sistema)
+/** Libros de un sistema que salen en su lista, que son más de los que se pueden usar: los oficiales, los públicos de
+ *  cualquiera, todos los propios (también los archivados) y los que sus amigos comparten con sus amigos. */
+export async function listedBookIds(userId: string | null, systemId: string): Promise<string[]> {
+  await connectDB();
+  const [friends, blocked] = userId ? await Promise.all([friendIdsOf(userId), blockedIdsOf(userId)]) : [[], []];
+  const off = new Set(blocked);
+  const docs = await Book.find({
+    systemId,
+    $or: [
+      { owner: null, visibility: "public", ...LISTED },
+      { owner: { $ne: null }, visibility: "public", ...NOT_ARCHIVED },
+      ...(userId ? [{ owner: userId }, { owner: { $in: friends.filter((f) => !off.has(f)) }, visibility: "friends", ...NOT_ARCHIVED }] : []),
+    ],
+  }).select("_id").sort({ name: 1 }).lean();
+  return docs.map((d: { _id: unknown }) => String(d._id));
+}
+
+// Libros que el usuario puede usar: oficiales públicos + los suyos (opcionalmente de un sistema)
 export async function visibleBooksOf(userId: string | null, systemId?: string): Promise<BookOption[]> {
   await connectDB();
   const docs = await Book.find(visibleBooksFilter(userId, systemId)).sort({ name: 1 }).lean();
