@@ -10,6 +10,16 @@ const MAX_LOGO = 1 * 1024 * 1024; // 1 MB
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
 const flag = (v: FormDataEntryValue | null) => v === "true";
 
+// Lista de ids en JSON. Mal formada, se trata como vacía
+function idList(v: FormDataEntryValue | null): string[] {
+  try {
+    const parsed: unknown = JSON.parse(text(v) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((b): b is string => typeof b === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export type NewImage = { data: Buffer; contentType: string };
 
 // Lee y valida un archivo de imagen. Si no se ha enviado archivo, no hay imagen ni error.
@@ -35,10 +45,11 @@ export async function storeImage(img: NewImage, owner: string) {
 }
 
 /* Valida los datos del formulario de campaña (el servidor repite todas las comprobaciones del navegador).
-   visibleBooks: libros que el usuario puede aprobar (los que ve). lockedSystemId: al editar, el sistema no cambia. */
+   visibleBooks: libros que el usuario puede aprobar (los que ve). ownBooks: los suyos, que puede compartir con la mesa.
+   lockedSystemId: al editar, el sistema no cambia. */
 export async function parseCampaignForm(
   form: FormData,
-  opts: { visibleBooks: BookOption[]; lockedSystemId?: string },
+  opts: { visibleBooks: BookOption[]; ownBooks: BookOption[]; lockedSystemId?: string },
 ) {
   const name = text(form.get("name")).trim();
   const systemId = opts.lockedSystemId ?? text(form.get("systemId"));
@@ -57,14 +68,8 @@ export async function parseCampaignForm(
     veils: text(form.get("safetyVeils")).trim(),
   };
 
-  let allowedBooks: string[] = [];
-  try {
-    const parsed = JSON.parse(text(form.get("allowedBooks")) || "[]");
-    if (Array.isArray(parsed))
-      allowedBooks = parsed.filter((b): b is string => typeof b === "string");
-  } catch {
-    // JSON mal formado: se trata como lista vacía
-  }
+  let allowedBooks = idList(form.get("allowedBooks"));
+  const sharedBooks = [...new Set(idList(form.get("sharedBooks")))];
 
   const errors: Record<string, string> = {};
   if (name.length < 3 || name.length > 80)
@@ -99,6 +104,9 @@ export async function parseCampaignForm(
     allowedBooks = [];
   }
 
+  const own = new Set(opts.ownBooks.filter((b) => b.systemId === systemId).map((b) => b.id));
+  if (!errors.systemId && sharedBooks.some((id) => !own.has(id))) errors.sharedBooks = "Solo puedes compartir tus propios libros de ese sistema.";
+
   const image = await readImage(form.get("image"), MAX_IMAGE);
   const logo = await readImage(form.get("logo"), MAX_LOGO);
   if (image.error) errors.image = image.error;
@@ -115,6 +123,7 @@ export async function parseCampaignForm(
       privateNotes,
       restrictBooks,
       allowedBooks,
+      sharedBooks,
       characters: allowCharacters
         ? { allowed: true, internal: allowInternal, external: allowExternal }
         : { allowed: false, internal: false, external: false },

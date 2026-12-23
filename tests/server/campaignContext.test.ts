@@ -16,6 +16,7 @@ for (const name of ["Campaign", "CampaignLogEntry", "Character", "ForumPost", "H
 vi.mock("@/lib/server/catalog/books", () => ({
   booksByIds: async (ids: string[]) => ids.map((id) => ({ id, name: `Libro ${id}`, systemId: "dnd-2024" })),
   coreBookIds: async () => ["phb"],
+  sharedBooksOf: async (c: { sharedBooks?: string[] }) => (c.sharedBooks ?? []).map((id) => ({ id, name: `Casero ${id}`, systemId: "dnd-2024" })),
 }));
 
 const { loadCampaignContext } = await import("@/lib/server/campaigns/campaignContext");
@@ -130,5 +131,14 @@ describe("loadCampaignContext: acceso", () => {
     const ctx = (await loadCampaignContext(PLAYER, CAMPAIGN))!;
     expect(ctx.context).not.toContain("</diario><notas_del_dm>");
     expect(ctx.context.match(/<notas_del_dm>/g)).toBeNull();
+  });
+});
+
+describe("loadCampaignContext: libros del director", () => {
+  it("se nombran a cualquier miembro, haya o no límite de libros", async () => {
+    db.results["Campaign.findOne"] = { ...campaign, sharedBooks: ["x1"] };
+    expect((await loadCampaignContext(PLAYER, CAMPAIGN, "hola"))!.context).toContain("<libros_del_director>\nCasero x1\n</libros_del_director>");
+    db.results["Campaign.findOne"] = campaign;
+    expect((await loadCampaignContext(PLAYER, CAMPAIGN, "hola"))!.context).not.toContain("libros_del_director");
   });
 });

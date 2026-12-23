@@ -4,6 +4,19 @@ import type { BookOption } from "./types";
 
 export type BookInfo = Pick<BookOption, "id" | "key" | "license" | "edition">;
 
+/** Libros activados expresamente: los que permite la campaña (si los limita), los que comparte su director y los elegidos
+ *  en los personajes. */
+export function activatedBookIds(
+  campaign: { restrictBooks?: boolean; allowedBooks?: string[]; sharedBooks?: string[] } | null,
+  characters: { books?: string[] }[],
+): string[] {
+  return [
+    ...(campaign?.restrictBooks ? campaign.allowedBooks ?? [] : []),
+    ...(campaign?.sharedBooks ?? []),
+    ...characters.flatMap((c) => c.books ?? []),
+  ];
+}
+
 /**
  * De los libros que el usuario puede usar, los de la edición 2024 (también los propios que no digan otra cosa), más los
  * anteriores (Manual del Jugador 2014, Xanathar, Tasha…) solo si están activados expresamente en su campaña o en uno de

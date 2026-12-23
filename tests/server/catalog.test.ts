@@ -154,3 +154,24 @@ describe("listas especializadas", () => {
     expect(calls[0][0]).toMatchObject({ book: { $in: [A, B] }, kind, superseded: { $ne: true } });
   });
 });
+
+describe("usableBooks con los libros del director", () => {
+  const PLAYER = "a00000000000000000000009";
+  const DM = "a00000000000000000000008";
+  const CAMPAIGN = "c00000000000000000000001";
+  const CORE = "b00000000000000000000009";
+  type Filter = { _id?: { $in: string[] }; owner?: unknown; systemId?: string; archived?: unknown };
+  beforeEach(() => {
+    db.results["Book.find"] = (f: Filter) => (f._id ? (f.owner === DM && f._id.$in.includes(B) ? [{ _id: B, systemId: "dnd-2024", name: "Del director" }] : []) : [{ _id: CORE, key: "XPHB", systemId: "dnd-2024", name: "Manual" }]);
+    db.results["Campaign.findOne"] = { owner: DM, systemId: "dnd-2024", restrictBooks: true, allowedBooks: [], sharedBooks: [B, A] };
+  });
+
+  it("un jugador los usa en la campaña; un id que no es del director no llega a nadie", async () => {
+    expect(await catalog.usableBooks({ userId: PLAYER, systemId: "dnd-2024", campaignId: CAMPAIGN })).toEqual([CORE, B]);
+    expect(db.callsOf("Book", "find").at(-1)![0]).toEqual({ _id: { $in: [B, A] }, owner: DM, systemId: "dnd-2024", archived: { $ne: true } });
+  });
+
+  it("sin campaña, no", async () => {
+    expect(await catalog.usableBooks({ userId: PLAYER, systemId: "dnd-2024" })).toEqual([CORE]);
+  });
+});

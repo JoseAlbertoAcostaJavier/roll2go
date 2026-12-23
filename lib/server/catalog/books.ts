@@ -113,6 +113,15 @@ export async function booksByIds(ids: string[]): Promise<BookOption[]> {
   return docs.map(toOption);
 }
 
+/** Libros que el director comparte con la mesa. Solo valen los suyos, del sistema de la campaña y sin archivar. */
+export async function sharedBooksOf(campaign: { owner: unknown; systemId: string; sharedBooks?: unknown[] | null }): Promise<BookOption[]> {
+  const ids = (campaign.sharedBooks ?? []).map(String).filter((id) => mongoose.isValidObjectId(id));
+  if (ids.length === 0) return [];
+  await connectDB();
+  const docs = await Book.find({ _id: { $in: ids }, owner: campaign.owner, systemId: campaign.systemId, ...NOT_ARCHIVED }).sort({ name: 1 }).lean();
+  return docs.map(toOption);
+}
+
 /** Sigla en minúsculas de cada libro (vacía en los de usuario), para las direcciones de la sección Sistemas (`slugs.ts`). */
 export async function bookKeysOf(ids: string[]): Promise<Map<string, string>> {
   const books = await booksByIds([...new Set(ids)]);

@@ -202,7 +202,7 @@ export async function loadSheetCampaign(userId: string, character: LoadedCharact
     }
   } else if (isOwner) {
     const mine = await Campaign.find({ members: userId, status: "active", systemId: character.systemId })
-      .select("name owner members systemId status characters restrictBooks allowedBooks")
+      .select("name owner members systemId status characters restrictBooks allowedBooks sharedBooks")
       .sort({ name: 1 })
       .collation({ locale: "es", strength: 2 })
       .lean();

@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { coreBookIds, visibleBooksOf } from "@/lib/server/catalog/books";
 import { Campaign } from "@/lib/models/Campaign";
 import { Character } from "@/lib/models/Character";
-import { booksForEdition2024 } from "@/lib/rules/catalog/editionBooks";
+import { activatedBookIds, booksForEdition2024 } from "@/lib/rules/catalog/editionBooks";
 import { findMentions, type NameRow } from "@/lib/rules/catalog/mentions";
 import { formatCatalogContext, fragmentFitsCharacter, pickFragments, rankFragments, type CharacterProfile } from "@/lib/rules/catalog/catalogContextText";
 import { searchKnowledge } from "@/lib/server/chat/knowledgeSearch";
@@ -82,20 +82,20 @@ export async function catalogLookup(opts: CatalogOpts): Promise<{ context: strin
 
 const EDITION_2024_SYSTEM = "dnd-2024";
 
-/* Libros que el usuario ha activado expresamente: los que permite su campaña (si los restringe) y los de sus
+/* Libros que el usuario ha activado expresamente: los que permite su campaña (si los restringe), los que comparte su director y los de sus
    personajes de esa campaña; sin campaña, los de todos sus personajes de ese sistema. Un visitante, ninguno. */
 async function activatedBooks(userId: string | null, systemId: string, campaignId?: string): Promise<string[]> {
   if (!userId || !mongoose.isValidObjectId(userId)) return [];
   const owner = new mongoose.Types.ObjectId(userId);
   const [campaign, characters] = await Promise.all([
     campaignId && mongoose.isValidObjectId(campaignId)
-      ? Campaign.findById(campaignId).select("restrictBooks allowedBooks").lean<{ restrictBooks?: boolean; allowedBooks?: string[] }>()
+      ? Campaign.findById(campaignId).select("restrictBooks allowedBooks sharedBooks").lean<{ restrictBooks?: boolean; allowedBooks?: string[]; sharedBooks?: string[] }>()
       : null,
     Character.find(campaignId && mongoose.isValidObjectId(campaignId) ? { owner, campaign: campaignId } : { owner, systemId })
       .select("books")
       .lean<{ books?: string[] }[]>(),
   ]);
-  return [...(campaign?.restrictBooks ? campaign.allowedBooks ?? [] : []), ...characters.flatMap((c) => c.books ?? [])];
+  return activatedBookIds(campaign, characters);
 }
 
 // Entradas nombradas en la pregunta. Los libros básicos primero: si un nombre está en varios, se cita el de 2024

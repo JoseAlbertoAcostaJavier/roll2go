@@ -39,7 +39,7 @@ export function scopeFromLink(link: { character: LinkableCharacter } | { campaig
   };
 }
 
-/** Libros y homebrew de la campaña, para su tarjeta. `restricted: false` = todos los libros del sistema. */
+/** Libros y homebrew de la campaña, para su tarjeta. `restricted: false` = todos los del sistema; en `books`, entonces, solo los del director. */
 export type CampaignPanelInfo = {
   restricted: boolean;
   books: { id: string; label: string; name: string }[];

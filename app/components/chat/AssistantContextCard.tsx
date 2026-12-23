@@ -232,7 +232,8 @@ function BookChips({ info }: { info: CampaignPanelInfo | null | undefined }) {
   if (info === undefined) return <p className="mt-1.5 text-xs text-muted">Cargando libros…</p>;
   if (info === null) return null;
   const chips = [
-    ...(info.restricted ? info.books.map((b) => ({ id: b.id, label: b.label, title: b.name })) : [{ id: "all", label: "Todos los libros del sistema", title: "" }]),
+    ...(info.restricted ? [] : [{ id: "all", label: "Todos los libros del sistema", title: "" }]),
+    ...info.books.map((b) => ({ id: b.id, label: b.label, title: b.name })),
     ...(info.homebrew ? [{ id: "homebrew", label: "Homebrew", title: "Contenido propio de la campaña" }] : []),
   ];
   return (

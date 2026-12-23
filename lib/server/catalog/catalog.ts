@@ -7,7 +7,7 @@ import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
 import { Campaign } from "@/lib/models/Campaign";
 import { User } from "@/lib/models/User";
-import { visibleBooksOf } from "@/lib/server/catalog/books";
+import { sharedBooksOf, visibleBooksOf } from "@/lib/server/catalog/books";
 import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
@@ -41,7 +41,7 @@ const CACHE_SECONDS = 3600;
 const KINDS_WITH_DATA: readonly EntryKind[] = ["species", "lineage", "class", "background", "feat", "optionalFeature", "language"];
 
 /* Libros que el usuario puede usar para crear un personaje:
-   visibles (oficiales públicos del sistema + propios) ∩ campaña ∩ elegidos.
+   visibles (oficiales públicos del sistema + propios) ∩ campaña ∩ elegidos, más los que comparte el director.
    Sin usuario (el catálogo público de Sistemas), los oficiales; una campaña exige usuario. */
 export async function usableBooks(opts: {
   userId: string | null;
@@ -53,18 +53,20 @@ export async function usableBooks(opts: {
   const visible = options.map((b) => b.id);
   const core = options.filter((b) => b.key === CORE_BOOK_KEY).map((b) => b.id);
 
+  let shared: string[] = [];
   let campaign: { restrictBooks: boolean; allowedBooks: string[] } | null = null;
   if (opts.campaignId) {
     if (!opts.userId || !mongoose.isValidObjectId(opts.campaignId)) throw new NotFoundError();
     await connectDB();
     const doc = await Campaign.findOne({ _id: opts.campaignId, members: opts.userId })
-      .select("restrictBooks allowedBooks")
+      .select("owner systemId restrictBooks allowedBooks sharedBooks")
       .lean();
     if (!doc) throw new NotFoundError();
     campaign = { restrictBooks: !!doc.restrictBooks, allowedBooks: (doc.allowedBooks ?? []).map(String) };
+    if (doc.sharedBooks?.length && doc.systemId === opts.systemId) shared = (await sharedBooksOf(doc)).map((b) => b.id);
   }
 
-  return pickBooks({ visible, campaign, chosen: opts.chosenBooks ?? [], core });
+  return pickBooks({ visible, campaign, chosen: opts.chosenBooks ?? [], core, shared });
 }
 
 type EntryDoc = {

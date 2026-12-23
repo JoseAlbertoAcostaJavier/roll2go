@@ -8,7 +8,7 @@ import { ForumPost } from "@/lib/models/ForumPost";
 import { HomebrewEntry } from "@/lib/models/HomebrewEntry";
 import { bbcodeToText } from "@/lib/utils/bbcode";
 import { pickRelevant } from "@/lib/utils/relevance";
-import { booksByIds, coreBookIds } from "@/lib/server/catalog/books";
+import { booksByIds, coreBookIds, sharedBooksOf } from "@/lib/server/catalog/books";
 import { categoryLabel } from "@/lib/shared/forum";
 
 /* Contexto de una campaña para el Asistente de Rol (fase 3 del asistente contextual).
@@ -129,6 +129,8 @@ export async function loadCampaignContext(userId: string, campaignId: string, qu
       .map((b) => b.name);
     parts.push(`<libros_permitidos>\n${names.join(", ")}\n</libros_permitidos>`);
   }
+  const shared = campaign.sharedBooks?.length ? await sharedBooksOf(campaign) : [];
+  if (shared.length) parts.push(`<libros_del_director>\n${shared.map((b) => b.name).join(", ")}\n</libros_del_director>`);
   if (dm?.privateNotes) {
     parts.push(`<notas_del_dm>\n${shorten(clean(dm.privateNotes), BUDGET.dmNotes)}\n</notas_del_dm>`);
   }

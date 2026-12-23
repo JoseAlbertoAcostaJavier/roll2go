@@ -21,6 +21,7 @@ vi.mock("@/lib/server/catalog/books", () => ({
     { id: PHB, key: "XPHB", systemId: "dnd-2024", name: "Manual del Jugador (2024)" },
     { id: SECRET, key: "", systemId: "dnd-2024", name: "Libro privado de otro" },
   ].filter((b) => ids.includes(b.id)),
+  sharedBooksOf: async (c: { sharedBooks?: string[] }) => (c.sharedBooks ?? []).map((id) => ({ id, key: "", systemId: "dnd-2024", name: "Del director" })),
 }));
 const catalog = vi.hoisted(() => ({ usable: ["e00000000000000000000001"] }));
 vi.mock("@/lib/server/catalog/catalog", () => ({
@@ -85,6 +86,12 @@ describe("tarjeta de la campaña", () => {
     expect(info).toEqual({ restricted: true, books: [{ id: PHB, label: "XPHB", name: "Manual del Jugador (2024)" }], homebrew: true, imageUrl: null });
     const [[filter]] = db.callsOf("HomebrewEntry", "countDocuments") as [Record<string, unknown>][];
     expect(JSON.parse(JSON.stringify(filter.$or))).toEqual([{ visibility: "players" }, { visibility: "selected", visibleTo: USER }]);
+  });
+
+  it("los libros del director salen aunque no haya límite", async () => {
+    db.results["Campaign.findOne"] = { restrictBooks: false, owner: DM, systemId: "dnd-2024", sharedBooks: [PHB] };
+    db.results["HomebrewEntry.countDocuments"] = 0;
+    expect(await campaignPanelInfo(USER, CAMPAIGN)).toMatchObject({ restricted: false, books: [{ id: PHB, label: "Del director" }] });
   });
 
   it("el DM cuenta todo el homebrew", async () => {

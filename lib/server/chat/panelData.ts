@@ -5,7 +5,7 @@ import { Campaign } from "@/lib/models/Campaign";
 import { Character } from "@/lib/models/Character";
 import { HomebrewEntry } from "@/lib/models/HomebrewEntry";
 import { homebrewVisibleTo } from "@/lib/server/campaigns/campaignContext";
-import { booksByIds } from "@/lib/server/catalog/books";
+import { booksByIds, sharedBooksOf } from "@/lib/server/catalog/books";
 import { NotFoundError, getEntries, usableBooks } from "@/lib/server/catalog/catalog";
 import { classesOf } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
@@ -83,17 +83,18 @@ export async function campaignPanelInfo(userId: string, campaignId: string): Pro
   if (!mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(campaignId)) return null;
   await connectDB();
   const c = await Campaign.findOne({ _id: oid(campaignId), members: oid(userId) })
-    .select("restrictBooks allowedBooks owner imageId")
-    .lean<{ restrictBooks?: boolean; allowedBooks?: unknown[]; owner: unknown; imageId?: unknown }>();
+    .select("restrictBooks allowedBooks sharedBooks systemId owner imageId")
+    .lean<{ restrictBooks?: boolean; allowedBooks?: unknown[]; sharedBooks?: unknown[]; systemId: string; owner: unknown; imageId?: unknown }>();
   if (!c) return null;
   const isDm = String(c.owner) === userId;
-  const [books, homebrew] = await Promise.all([
+  const [allowed, shared, homebrew] = await Promise.all([
     c.restrictBooks ? booksByIds((c.allowedBooks ?? []).map(String)) : Promise.resolve([]),
+    c.sharedBooks?.length ? sharedBooksOf(c) : Promise.resolve([]),
     HomebrewEntry.countDocuments({ campaign: oid(campaignId), ...(isDm ? {} : homebrewVisibleTo(oid(userId))) }),
   ]);
   return {
     restricted: !!c.restrictBooks,
-    books: books.map((b) => ({ id: b.id, label: b.key || b.name, name: b.name })),
+    books: [...new Map([...allowed, ...shared].map((b) => [b.id, b])).values()].map((b) => ({ id: b.id, label: b.key || b.name, name: b.name })),
     homebrew: homebrew > 0,
     imageUrl: c.imageId ? `/api/images/${c.imageId}` : null,
   };

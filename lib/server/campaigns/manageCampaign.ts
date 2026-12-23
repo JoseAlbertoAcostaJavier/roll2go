@@ -18,9 +18,8 @@ export async function createCampaign(userId: string, form: FormData): Promise<Re
   const me = await User.findById(userId).select("_id");
   if (!me) return fail(401, "Inicia sesión para crear una campaña.");
 
-  const parsed = await parseCampaignForm(form, {
-    visibleBooks: await visibleBooksOf(userId),
-  });
+  const visibleBooks = await visibleBooksOf(userId);
+  const parsed = await parseCampaignForm(form, { visibleBooks, ownBooks: visibleBooks.filter((b) => b.license === "own") });
   if (Object.keys(parsed.errors).length > 0) return invalid(parsed.errors);
 
   // Todo es válido: se guardan las imágenes y la campaña. Si algo falla, se borran las imágenes huérfanas.
@@ -61,12 +60,14 @@ export async function updateCampaign(userId: string, id: string, form: FormData)
   if (!campaign) return notFound();
 
   // Los libros que ya estaban aprobados se pueden conservar aunque ya no sean visibles para el DM
+  const visible = await visibleBooksOf(userId);
   const visibleBooks = [
-    ...(await visibleBooksOf(userId)),
+    ...visible,
     ...(await booksByIds((campaign.allowedBooks ?? []) as string[])),
   ];
   const parsed = await parseCampaignForm(form, {
     visibleBooks,
+    ownBooks: visible.filter((b) => b.license === "own"),
     lockedSystemId: campaign.systemId, // el sistema no se puede cambiar
   });
   if (Object.keys(parsed.errors).length > 0) return invalid(parsed.errors);

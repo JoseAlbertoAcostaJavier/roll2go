@@ -20,6 +20,7 @@ export type JoinCampaign = {
   characters?: { allowed?: boolean; external?: boolean };
   restrictBooks?: boolean;
   allowedBooks?: string[];
+  sharedBooks?: string[];
 };
 
 /** Campos del personaje que hacen falta; `sheet` es la hoja guardada (v1 o v2). */
@@ -63,7 +64,8 @@ export async function joinReasons(
           status: campaign.status,
           characters: { allowed: !!campaign.characters?.allowed, external: !!campaign.characters?.external },
           restrictBooks: !!campaign.restrictBooks,
-          allowedBooks: campaign.allowedBooks ?? [],
+          // Los que comparte el director se pueden usar siempre
+          allowedBooks: [...(campaign.allowedBooks ?? []), ...(campaign.sharedBooks ?? [])],
         },
         character: {
           systemId: character.systemId,

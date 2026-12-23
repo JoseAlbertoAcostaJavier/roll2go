@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { booksForEdition2024, type BookInfo } from "@/lib/rules/catalog/editionBooks";
+import { activatedBookIds, booksForEdition2024, type BookInfo } from "@/lib/rules/catalog/editionBooks";
 
 const info: BookInfo[] = [
   { id: "xphb", key: "XPHB", license: "official" },
@@ -9,6 +9,14 @@ const info: BookInfo[] = [
   { id: "mio", key: "MIO", license: "own" },
 ];
 const usable = ["xphb", "efa", "phb", "xge", "mio"];
+
+describe("activatedBookIds", () => {
+  it("los permitidos (si hay límite), los que comparte el director y los de los personajes", () => {
+    expect(activatedBookIds({ restrictBooks: true, allowedBooks: ["a"], sharedBooks: ["dm"] }, [{ books: ["p"] }, {}])).toEqual(["a", "dm", "p"]);
+    expect(activatedBookIds({ restrictBooks: false, allowedBooks: ["a"], sharedBooks: ["dm"] }, [])).toEqual(["dm"]);
+    expect(activatedBookIds(null, [])).toEqual([]);
+  });
+});
 
 describe("booksForEdition2024", () => {
   it("sin nada activado: solo los de 2024 y los propios", () => {

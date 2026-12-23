@@ -107,6 +107,12 @@ describe("joinReasons", () => {
     expect(db.bookQueries).toBe(1);
   });
 
+  it("los libros que comparte el director están permitidos aunque haya límite", async () => {
+    expect(await joinReasons(USER, [
+      { campaign: campaign({ restrictBooks: true, allowedBooks: [B], sharedBooks: [BOOK_X] }), character: character(v2(BOOK_X)) },
+    ])).toEqual([null]);
+  });
+
   it("una v1 que no se puede convertir → el aviso de hoja antigua (si la regla no falla antes)", async () => {
     db.missing.add("class:barbarian|xphb");
     expect(await joinReasons(USER, [

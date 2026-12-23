@@ -29,7 +29,7 @@ export async function requestJoinCampaign(
 
   await connectDB();
   const campaign = await Campaign.findById(campaignId)
-    .select("name owner members systemId status characters restrictBooks allowedBooks")
+    .select("name owner members systemId status characters restrictBooks allowedBooks sharedBooks")
     .lean();
   if (!campaign) return campaignNotFound();
 
