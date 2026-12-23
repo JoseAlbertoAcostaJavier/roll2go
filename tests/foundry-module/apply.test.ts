@@ -197,6 +197,19 @@ describe("applyPlan", () => {
     expect((items.get("old")!.system as Rec).uses).toMatchObject({ spent: 1 });
   });
 
+  it("si al máximo le falta la escala que pone CAT, lo gastado espera: 0 no es su máximo", async () => {
+    const { actor, items } = fakeActor("4c");
+    const { get } = actor.items;
+    // dnd5e calcula como 0 la fórmula a la que le falta la escala
+    actor.items.get = (id: string) => {
+      const item = get(id) as FoundryItem | undefined;
+      return item && id === "old" ? { ...item, system: { uses: { ...((items.get("old")!.system as Rec).uses as Rec), max: 0 } } } as never : item as never;
+    };
+    const update = [{ ...feat("old", "Viejo"), system: { uses: { max: "@scale.zealot.dice", spent: 3 } } } as unknown as ItemSource];
+    await applyPlan(actor, plan({ update, create: [], remove: [] }), origin, null);
+    expect((items.get("old")!.system as Rec).uses).toMatchObject({ spent: 3 });
+  });
+
   it("FoundryVTT descarta un objeto sin decir nada: también se deshace", async () => {
     const { actor, items } = fakeActor("4", { dropOnCreate: true });
     expect(await applyPlan(actor, plan(), origin, null)).toMatchObject({ ok: false, restored: true });

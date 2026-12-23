@@ -154,7 +154,8 @@ Ocurre **después** de una importación correcta, como un paso aparte: si falla,
 2. **Preguntar a CAT** qué fuente preferida tiene cada uno. Se respeta el orden de fuentes de sus ajustes. Se descarta la que es de otra
    clase o subclase (`config.subclassIdentifier`, `scales[].classIdentifier`): «Psionic Power» lo tienen el Guerrero psiónico y el Puñal
    del alma, y CAT solo conoce el segundo. Se compara con la clase **del rasgo**, que Roll2Go apunta en su marca (`owners`), no con las del
-   personaje: puede tener las dos. Los identificadores que CPR escribe de otra forma se ponen ya al convertir, para que clases, escalas y
+   personaje: puede tener las dos. También se descarta la homónima de otra clase o especie (`sourceType`: «Awakened Mind» es del Gran
+   Primigenio y de un elfo) y, como CAT vuelve a buscarla por su cuenta, se le presta en memoria el origen del rasgo. Los identificadores que CPR escribe de otra forma se ponen ya al convertir, para que clases, escalas y
    fórmulas coincidan:
    `combat-superiority` es `superiority-dice`, sin el que las maniobras no gastan dados, y la subclase del zelote es `path-zealot`.
 3. **Guardar una copia** del objeto y aplicar, de uno en uno.
@@ -168,7 +169,7 @@ Ocurre **después** de una importación correcta, como un paso aparte: si falla,
 siguiente importación las repone y no duplica nada.
 
 **Si otro módulo sustituye el objeto** (actualizar a mano su automatización desde CAT), el módulo le devuelve la marca de Roll2Go antes de
-que se guarde.
+que se guarde y recalcula su huella, para que no cuente como editado. Lo que el jugador configure en CAT se conserva siempre.
 
 **Al reimportar:** lo que no cambió en Roll2Go no se toca y sigue automatizado. Lo que cambió se sustituye, sin las marcas de la
 automatización anterior, y se vuelve a automatizar. Si se sustituye una clase, vuelven las escalas de CAT aunque la opción esté quitada.

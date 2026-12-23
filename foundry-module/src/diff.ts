@@ -1,6 +1,6 @@
 // Lo que quiere Roll2Go frente a lo que hay en la ficha: qué se crea, se actualiza, se quita o se conserva. Pura.
 // Las reglas son las del §7.1 del diseño; solo tocan las secciones marcadas y nunca lo que no puso el módulo.
-import { cleanFlags, type AutomationMark } from "./automate/plan";
+import { cleanFlags, liveSource, type AutomationMark } from "./automate/plan";
 import { isRec, MODULE_ID } from "./convert/context";
 import { isGenericIcon } from "./convert/icons";
 import type { ActorSnapshot, ImportedItem } from "./snapshot";
@@ -73,6 +73,8 @@ function keepForeign(item: ItemSource, had: ImportedItem): void {
   const own = item.flags ?? {};
   const mark = had.flags[MODULE_ID] as Rec;
   item.flags = { ...cleanFlags(had.flags, isRec(mark?.automation) ? (mark.automation as AutomationMark) : null), ...own, dnd5e: { ...(isRec(had.flags.dnd5e) ? had.flags.dnd5e : {}), ...(isRec(own.dnd5e) ? own.dnd5e : {}) } };
+  // Alguien quitó la automatización en CAT: se recuerda, para no volver a ponerla
+  if (isRec(mark?.automation) && !liveSource(had.flags)) item.flags[MODULE_ID] = { ...markOf(item), automation: mark.automation };
   if (!isGenericIcon(had.img)) item.img = had.img!;
 }
 

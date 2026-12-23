@@ -81,7 +81,7 @@ describe("reimportar", () => {
     const sheet = applied(await planFor(data()));
     const item = sheet.find((i) => i.type === "feat")!;
     const mark = item.flags[MODULE_ID] as Rec;
-    mark.automation = { source: "cpr", version: "1", flags: ["cat", "midi-qol"] };
+    mark.automation = { source: "cpr", version: "1", flags: ["cat.automation", "midi-qol.b"] };
     Object.assign(item.flags, { cat: { automation: { source: "cpr" }, config: { a: 1 } }, "midi-qol": { b: 1 }, otro: { c: 1 } });
     item.system.activities = { cpr: { type: "utility" } };
     mark.hash = fingerprint(item);
@@ -94,6 +94,14 @@ describe("reimportar", () => {
     expect(update[0].flags!.cat).not.toHaveProperty("automation");
     expect(update[0].flags).not.toHaveProperty("midi-qol");
     expect(update[0].flags![MODULE_ID]).not.toHaveProperty("automation");
+  });
+
+  it("lo que el jugador quitó en CAT no se vuelve a automatizar aunque el objeto cambie", async () => {
+    const sheet = applied(await planFor(data()));
+    const mark = sheet.find((i) => i.type === "feat")!.flags[MODULE_ID] as Rec;
+    Object.assign(mark, { automation: { source: "cpr", version: "1", flags: [] }, sent: "otra cosa" });
+    const { update } = await planFor(data(), snapshotOf(sheet.actor));
+    expect(update[0].flags![MODULE_ID]).toMatchObject({ automation: { source: "cpr" } });
   });
 
   it("si se cerró la página mientras se automatizaba, el objeto se reconoce y no se duplica", async () => {

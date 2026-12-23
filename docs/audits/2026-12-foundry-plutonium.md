@@ -127,13 +127,15 @@ Comprobado en «Roll2Go Pruebas» con CAT 0.1.11, CPR 2.1.11, Midi-QoL 14.7.1 y 
 | Prueba | Resultado |
 | --- | --- |
 | 48 personajes sin CAT, `main` contra la rama (2054 objetos) | Solo cambian los dos identificadores buscados: `path-zealot` y `superiority-dice` |
-| Zelote 6, Maestro de batalla 5, Guerrero psiónico 5 con Puñal del alma 3 y Mago 5 | 10, 9, 10 y 8 automatizados, sin fallos; alrededor de 1 s por personaje |
+| Zelote 6, Maestro de batalla 5, Guerrero psiónico 5 con Puñal del alma 3 y Mago 5 | 10, 9, 10 y 7 automatizados, sin fallos; alrededor de 1 s por personaje |
 | «Poder psiónico» con las dos subclases | Se automatiza el del Puñal del alma; el del Guerrero psiónico conserva sus 6 dados |
+| Brujo elfo del Gran Primigenio 5 y Druida 7 | 9 y 7 automatizados; «Mente despierta» recibe la suya, no la del elfo del mismo nombre |
+| «Keen Senses» del elfo | Se descarta: Midi-QoL solo tiene la de los monstruos |
 | Reimportar sin cambios | 0 cambios y nada parece editado |
 | Zelote de nivel 6 a 10 | 4 rasgos nuevos automatizados y todas las fórmulas de usos con valor |
 | Página cerrada a mitad | 21 objetos antes y después; los 9 afectados se reponen y se automatizan otra vez |
 | Fallo provocado en un rasgo | Queda idéntico a su copia y los otros 8 se automatizan |
-| Automatización actualizada a mano desde CAT | Conserva la marca de Roll2Go |
+| Automatización actualizada a mano desde CAT | Conserva la marca de Roll2Go y no cuenta como editado |
 | Ataque de derribo al acertar con la espada | Gasta 1 de 4 dados y derriba al blanco |
 | «Inmovilizar persona» (CPR) y «Risa horrible» (Gambit's) | Paralizado; derribado e incapacitado |
 | «Actualizar Roll2Go» con un uso gastado de «Tomar aliento» | Lo propone: de 0 a 1 |

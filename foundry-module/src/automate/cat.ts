@@ -49,7 +49,14 @@ export function automator(): Automator | Unavailable {
     return "version";
   }
   return {
-    list: (item) => cat.sortByPriority(cat.getMassApplyAutomations(item)),
+    list: (item) => {
+      try {
+        const list: unknown = cat.sortByPriority(cat.getMassApplyAutomations(item));
+        return Array.isArray(list) ? (list as Automation[]) : [];
+      } catch {
+        return [];
+      }
+    },
     apply: async (item, { source, rules }) => void (await cat.updateItem(item, { source, rules, massApply: true })),
     ...scaler()!,
   };

@@ -8,9 +8,11 @@ import type { Rec } from "../types";
 /** Una automatización de las que ofrece CAT para un objeto. */
 export type Automation = {
   source: string; rules?: string; version?: string; uuid?: string;
+  /** De quién es, para distinguir las que se llaman igual: «class:druid», «race:elf»… */
+  sourceType?: string;
   config?: Rec; scales?: { classIdentifier?: string }[];
 };
-/** Lo que se apunta en la marca de Roll2Go. `flags`: módulos cuyas marcas no tenía el objeto y trajo la automatización. */
+/** Lo que se apunta en la marca de Roll2Go. `flags`: marcas («módulo.clave») que no tenía el objeto y trajo la automatización. */
 export type AutomationMark = { source: string; version: string; flags: string[] };
 
 const rec = (v: unknown): Rec => (isRec(v) ? v : {});
@@ -43,11 +45,38 @@ const identifier = (v: unknown): string | null => {
   return typeof value === "string" && value ? value : null;
 };
 
-/** La primera de la lista que sea de la clase del rasgo o, si no lo da una clase, de alguna del personaje. */
-export function pickAutomation(list: Automation[], owners: string[] | null, classes: string[]): Automation | null {
-  const valid = owners ?? classes;
-  return list.find((a) => [a.config?.classIdentifier, a.config?.subclassIdentifier, ...(a.scales ?? []).map((s) => s.classIdentifier)]
-    .map(identifier).every((id) => id === null || valid.includes(id))) ?? null;
+export type Picked = {
+  automation: Automation;
+  /** Quién da el rasgo («subclass:soulknife»): CAT lo necesita para encontrar esta y no otra que se llame igual. */
+  origin: string | null;
+};
+
+/**
+ * La primera de la lista que sea de quien da el rasgo o, si no lo da una clase, de algo del personaje. `origins`: sus clases,
+ * subclases, especie y trasfondo, como «class:druid». CAT vuelve a buscarla por su cuenta: si encontraría otra, no vale.
+ */
+export function pickAutomation(list: Automation[], owners: string[] | null, origins: string[]): Picked | null {
+  const id = (origin: string) => origin.slice(origin.indexOf(":") + 1);
+  const valid = owners ?? origins.map(id);
+  const own = owners ? owners.flatMap((o) => origins.filter((x) => id(x) === o)) : origins;
+  for (const automation of list) {
+    const { source, rules, sourceType, config, scales } = automation;
+    if (sourceType && !own.includes(sourceType)) continue;
+    const ids = [config?.classIdentifier, config?.subclassIdentifier, ...(scales ?? []).map((s) => s.classIdentifier)].map(identifier);
+    if (!ids.every((i) => i === null || valid.includes(i))) continue;
+    const origin = sourceType ?? (owners ? (own[0] ?? null) : null);
+    const found = list.find((a) => a.source === source && a.rules === rules && (!origin || !a.sourceType || a.sourceType === origin));
+    if (found === automation) return { automation, origin };
+  }
+  return null;
+}
+
+/** Marcas de `flags` que no estaban en `had`. Lo que configura el jugador en CAT no cuenta: no lo trae la automatización. */
+export function broughtFlags(flags: Rec, had: Rec): string[] {
+  return Object.entries(flags).filter(([k]) => k !== MODULE_ID).flatMap(([k, v]) => {
+    if (!isRec(v)) return k in had ? [] : [k];
+    return Object.keys(v).filter((key) => !(key in rec(had[k]))).map((key) => `${k}.${key}`);
+  }).filter((path) => path !== "cat.config" && path !== "cat.genericConfig");
 }
 
 const KEEP = ["requirements", "prerequisites", "ability", "prepared", "equipped", "attuned", "quantity", "container"];
@@ -63,7 +92,9 @@ export function giveBack(before: Rec, after: Rec, maxUses: number | null): Rec {
     system.type = { ...rec(system.type), ...("value" in had.type ? { value: had.type.value } : {}), ...(had.type.subtype ? { subtype: had.type.subtype } : {}) };
   }
   const spent = Number(rec(had.uses).spent ?? 0);
-  if (isRec(system.uses) && system.uses.max) system.uses = { ...system.uses, spent: maxUses === null ? spent : Math.min(spent, maxUses) };
+  // Si la automatización no lleva usos, se queda el contador que había: lo gastado se sigue viendo
+  if (rec(had.uses).max && !rec(system.uses).max) system.uses = had.uses;
+  else if (isRec(system.uses) && system.uses.max) system.uses = { ...system.uses, spent: maxUses === null ? spent : Math.min(spent, maxUses) };
   const text = rec(had.description).value;
   // CAT puede añadir debajo sus notas; si cambia el texto, vuelve el de Roll2Go
   if (typeof text === "string" && !String(rec(system.description).value ?? "").includes(text)) system.description = { ...rec(system.description), value: text };
@@ -72,8 +103,12 @@ export function giveBack(before: Rec, after: Rec, maxUses: number | null): Rec {
   const brought = Object.fromEntries(Object.entries(rec(after.flags)).filter(([k]) => k !== MODULE_ID));
   const flags: Rec = { ...hadFlags };
   for (const [k, v] of Object.entries(brought)) flags[k] = isRec(v) && isRec(hadFlags[k]) ? { ...hadFlags[k], ...v } : v;
+  // El origen que se le prestó para que CAT encontrara su automatización
+  if (isRec(flags.dnd5e) && !("advancementOrigin" in rec(hadFlags.dnd5e))) {
+    flags.dnd5e = Object.fromEntries(Object.entries(flags.dnd5e).filter(([k]) => k !== "advancementOrigin"));
+  }
   const { source, version } = rec(rec(brought.cat).automation);
-  const automation: AutomationMark = { source: String(source ?? ""), version: String(version ?? ""), flags: Object.keys(brought).filter((k) => !(k in hadFlags)) };
+  const automation: AutomationMark = { source: String(source ?? ""), version: String(version ?? ""), flags: broughtFlags(flags, hadFlags) };
   flags[MODULE_ID] = { ...markOf(hadFlags), automation };
 
   const icon = typeof before.img === "string" ? before.img : null;
@@ -82,9 +117,18 @@ export function giveBack(before: Rec, after: Rec, maxUses: number | null): Rec {
 
 /** Marcas que se conservan al sustituir un objeto: sin las que trajo su automatización, para que CAT no lo crea automatizado. */
 export function cleanFlags(flags: Rec, mark: AutomationMark | null): Rec {
-  const { cat, ...rest } = Object.fromEntries(Object.entries(flags).filter(([k]) => k === "cat" || !mark?.flags?.includes(k)));
-  const config = Object.fromEntries(Object.entries(rec(cat)).filter(([k]) => k === "config" || k === "genericConfig"));
-  return Object.keys(config).length ? { ...rest, cat: config } : rest;
+  const out = { ...flags };
+  for (const path of ["cat.automation", ...(mark?.flags ?? [])]) {
+    const [module, ...key] = path.split(".");
+    const value = out[module];
+    if (!key.length) delete out[module];
+    else if (isRec(value) && key.join(".") in value) {
+      const rest = Object.fromEntries(Object.entries(value).filter(([k]) => k !== key.join(".")));
+      if (Object.keys(rest).length) out[module] = rest;
+      else delete out[module];
+    }
+  }
+  return out;
 }
 
 /** El informe con lo automatizado: `by`, quién automatiza cada `instanceId`; `failed`, los que no se han podido. */

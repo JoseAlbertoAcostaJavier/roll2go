@@ -1,5 +1,5 @@
 // Entrada del módulo: ajustes y el icono de Roll2Go en la ficha de los personajes.
-import { keepMark } from "./automate/run";
+import { keepMark, rehash } from "./automate/run";
 import { MODULE_ID } from "./convert/context";
 import { Importer } from "./ui/importer";
 
@@ -15,6 +15,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.on("preUpdateItem", keepMark);
+Hooks.on("updateItem", (item: FoundryItem, _changes: unknown, options: Record<string, unknown>, userId: string) => void rehash(item, options, userId === game.user.id));
 
 // dnd5e 6 guarda los botones de los módulos en el menú «⋮»: además de ahí, el icono va en la cabecera, a la vista
 Hooks.on("renderActorSheetV2", (sheet: { actor?: FoundryActor; element: HTMLElement }) => {

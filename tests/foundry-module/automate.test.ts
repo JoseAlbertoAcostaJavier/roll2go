@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { running } from "@/foundry-module/src/apply";
 import { automator, scaler, sourceLabel, type Automator } from "@/foundry-module/src/automate/cat";
 import { candidates, cleanFlags, giveBack, liveSource, ownersOf, pickAutomation, withAutomation, type Automation } from "@/foundry-module/src/automate/plan";
-import { automate, keepMark, refreshScales } from "@/foundry-module/src/automate/run";
+import { automate, keepMark, refreshScales, rehash } from "@/foundry-module/src/automate/run";
 import { isRec, MODULE_ID } from "@/foundry-module/src/convert/context";
 import { fingerprint } from "@/foundry-module/src/fingerprint";
 import type { ReportLine } from "@/foundry-module/src/plan";
@@ -39,20 +40,33 @@ describe("qué se automatiza", () => {
 describe("elegir la automatización", () => {
   const soulknife: Automation = { source: "cpr", config: { subclassIdentifier: "soulknife" }, scales: [{ classIdentifier: "soulknife" }] };
   const plain: Automation = { source: "gps" };
-  const all = ["fighter", "psi-warrior", "rogue", "soulknife"];
+  const all = ["class:fighter", "subclass:psi-warrior", "class:rogue", "subclass:soulknife"];
   it("la de otra subclase no vale, aunque el personaje también la tenga", () => {
     expect(pickAutomation([soulknife], ["psi-warrior", "fighter"], all)).toBeNull();
-    expect(pickAutomation([soulknife], ["soulknife", "rogue"], all)).toBe(soulknife);
-    expect(pickAutomation([soulknife, plain], ["psi-warrior", "fighter"], all)).toBe(plain);
+    expect(pickAutomation([soulknife], ["soulknife", "rogue"], all)?.automation).toBe(soulknife);
+    expect(pickAutomation([soulknife, plain], ["psi-warrior", "fighter"], all)).toEqual({ automation: plain, origin: "subclass:psi-warrior" });
   });
   it("sin dueño, basta con que el personaje tenga la clase", () => {
-    expect(pickAutomation([soulknife], null, all)).toBe(soulknife);
-    expect(pickAutomation([soulknife], null, ["wizard"])).toBeNull();
+    expect(pickAutomation([soulknife], null, all)?.automation).toBe(soulknife);
+    expect(pickAutomation([soulknife], null, ["class:wizard"])).toBeNull();
+  });
+  it("las que se llaman igual se distinguen por quién las da, y CAT tiene que encontrar la misma", () => {
+    const of = (sourceType: string): Automation => ({ source: "cpr", rules: "2024", sourceType });
+    const [elf, old] = [of("race:elf"), of("subclass:great-old-one")];
+    const warlock = ["race:elf", "class:warlock", "subclass:great-old-one"];
+    expect(pickAutomation([elf, old], ["great-old-one", "warlock"], warlock)).toEqual({ automation: old, origin: "subclass:great-old-one" });
+    expect(pickAutomation([of("class:cleric"), of("class:druid")], ["druid"], ["class:druid"])).toEqual({ automation: of("class:druid"), origin: "class:druid" });
+    expect(pickAutomation([elf], ["great-old-one", "warlock"], warlock)).toBeNull();
+    // Un rasgo de especie
+    expect(pickAutomation([old, elf], null, ["race:elf"])).toEqual({ automation: elf, origin: "race:elf" });
+    // Sin saber quién lo da, CAT se quedaría con la primera: mejor no automatizar
+    const plain2: Automation = { source: "cpr", rules: "2024" };
+    expect(pickAutomation([elf, plain2], null, ["class:warlock"])).toBeNull();
   });
   it("el identificador puede venir como valor por defecto; lo que no se entiende no descarta", () => {
     expect(pickAutomation([{ source: "cpr", config: { classIdentifier: { default: "rogue" } } }], ["wizard"], all)).toBeNull();
     const odd: Automation = { source: "cpr", config: { classIdentifier: { default: 3 } } };
-    expect(pickAutomation([odd], ["wizard"], all)).toBe(odd);
+    expect(pickAutomation([odd], ["wizard"], all)?.automation).toBe(odd);
   });
 });
 
@@ -88,7 +102,7 @@ describe("devolver lo que quita la automatización", () => {
   });
   it("conserva las marcas de otros módulos y apunta las que trajo la automatización", () => {
     expect(out.flags).toEqual({
-      [MODULE_ID]: { instanceId: "i", hash: "h", automation: { source: "cpr", version: "2", flags: ["cat", "midi-qol"] } },
+      [MODULE_ID]: { instanceId: "i", hash: "h", automation: { source: "cpr", version: "2", flags: ["dnd5e.y", "cat.automation", "midi-qol.z"] } },
       "mi-modulo": { a: 1 }, dnd5e: { x: 1, y: 2 }, cat: { automation: { source: "cpr", version: "2" } }, "midi-qol": { z: 1 },
     });
   });
@@ -98,18 +112,26 @@ describe("devolver lo que quita la automatización", () => {
     expect(o.system.description).toEqual({ value: "<p>Texto</p><p>Nota</p>" });
     expect(o.system.uses).toEqual({ max: "@prof", spent: 5 });
   });
-  it("sin usos después, no los inventa; y no toca lo que recibe", () => {
+  it("no deja en el objeto el origen que se le presta para que CAT lo reconozca", () => {
+    const o = giveBack(before, { ...after, flags: { ...after.flags, dnd5e: { advancementOrigin: "x.y" } } }, null) as { flags: Rec };
+    expect(o.flags.dnd5e).toEqual({ x: 1 });
+  });
+  it("si la automatización no lleva usos, se queda el contador que había; y no toca lo que recibe", () => {
     const o = giveBack(before, { ...after, system: { ...after.system, uses: { max: "", spent: 0 } } }, null) as { system: Rec };
-    expect(o.system.uses).toEqual({ max: "", spent: 0 });
+    expect(o.system.uses).toEqual({ max: "5", spent: 5 });
     expect([before, after]).toEqual(copies);
   });
 });
 
 describe("marcas e informe", () => {
   it("al sustituir el objeto se van las marcas de la automatización, menos lo que configuró el jugador", () => {
-    const flags = { cat: { automation: { source: "cpr" }, config: { a: 1 } }, "midi-qol": {}, otro: {} };
-    expect(cleanFlags(flags, { source: "cpr", version: "2", flags: ["cat", "midi-qol"] })).toEqual({ cat: { config: { a: 1 } }, otro: {} });
-    expect(cleanFlags({ cat: { automation: { source: "cpr" } }, "midi-qol": {} }, null)).toEqual({ "midi-qol": {} });
+    const cat = { automation: { source: "cpr" }, macros: 1, config: { a: 1 }, ignoreItem: true, embeddedMacros: [1] };
+    const flags = { cat, "midi-qol": { z: 1 }, otro: { suyo: 1, traido: 1 } };
+    expect(cleanFlags(flags, { source: "cpr", version: "2", flags: ["cat.automation", "cat.macros", "midi-qol.z", "otro.traido"] }))
+      .toEqual({ cat: { config: { a: 1 }, ignoreItem: true, embeddedMacros: [1] }, otro: { suyo: 1 } });
+    // Sin automatizar por Roll2Go, solo se va la marca de automatizado
+    expect(cleanFlags({ cat, "midi-qol": {} }, null)).toEqual({ cat: { macros: 1, config: { a: 1 }, ignoreItem: true, embeddedMacros: [1] }, "midi-qol": {} });
+    expect(cleanFlags({ cat: { automation: {} } }, null)).toEqual({});
   });
   it("se da por automatizado lo que lo está ahora, no lo que lo estuvo", () => {
     expect(liveSource({ cat: { automation: { source: "cpr" } } })).toBe("cpr");
@@ -144,7 +166,7 @@ function world(docs: Doc[]) {
     return [d._id, d];
   }));
   const flags: Rec = { [MODULE_ID]: { characterId: "c" } };
-  const view = (d: Doc) => ({ ...structuredClone(d), id: d._id, actor, toObject: () => structuredClone(d) }) as unknown as FoundryItem;
+  const view = (d: Doc) => ({ ...structuredClone(d), id: d._id, actor, toObject: () => structuredClone(d), updateSource: (c: Rec) => Object.entries(c).forEach(([k, v]) => set(d, k, v)) }) as unknown as FoundryItem;
   const actor = {
     id: "actor", system: {}, flags, items: { [Symbol.iterator]: () => [...items.values()].map(view)[Symbol.iterator](), get: (id: string) => (items.has(id) ? view(items.get(id)!) : undefined) },
     toObject: () => structuredClone({ flags, system: {}, items: [...items.values()] }),
@@ -188,7 +210,7 @@ describe("automatizar", () => {
     const { cat, seen } = fakeCat(w);
     expect(await automate(w.actor, cat)).toEqual({ applied: 3, failed: [] });
     expect(w.items.get("a")).toMatchObject({ system: { requirements: "Psi", uses: { max: "3", spent: 2 }, activities: { x: {} } } });
-    expect(w.mark("a")).toMatchObject({ instanceId: "i-a", sent: "s", automation: { source: "cpr", version: "2", flags: ["cat"] } });
+    expect(w.mark("a")).toMatchObject({ instanceId: "i-a", sent: "s", automation: { source: "cpr", version: "2", flags: ["cat.automation"] } });
     expect(edited(w)).toEqual([]);
     // Mientras tanto, el personaje guarda las marcas; al terminar, no
     expect(seen[0]).toMatchObject({ a: { instanceId: "i-a" }, b: { instanceId: "i-b" }, c: { instanceId: "i-c" } });
@@ -214,6 +236,28 @@ describe("automatizar", () => {
     expect(liveSource(w.items.get("c")!.flags)).toBe("cpr");
     expect(w.automating()).toBeNull();
     vi.restoreAllMocks();
+  });
+
+  it("CAT recibe de qué subclase es el rasgo, y no queda escrito", async () => {
+    const w = world(party());
+    const { cat } = fakeCat(w);
+    const origins: unknown[] = [];
+    const { apply } = cat;
+    cat.apply = async (i, a) => { origins.push(w.items.get(i.id)!.flags.dnd5e); await apply(i, a); };
+    await automate(w.actor, cat);
+    expect(origins[0]).toMatchObject({ advancementOrigin: expect.stringMatching(/^sub\./) });
+    expect(w.items.get("a")!.flags).not.toHaveProperty("dnd5e.advancementOrigin");
+  });
+
+  it("mientras se automatiza, no empieza otra importación del mismo personaje", async () => {
+    const w = world(party());
+    const { cat } = fakeCat(w);
+    const { apply } = cat;
+    const busy: boolean[] = [];
+    cat.apply = async (i, a) => { busy.push(running.has("actor")); await apply(i, a); };
+    await automate(w.actor, cat);
+    expect(busy[0]).toBe(true);
+    expect(running.has("actor")).toBe(false);
   });
 
   it("si tampoco se puede devolver el objeto, las marcas se quedan en el personaje para repararlo al reimportar", async () => {
@@ -247,15 +291,34 @@ describe("automatizar", () => {
     expect(edited(w)).toEqual([]);
   });
 
+  it("actualizar la automatización desde CAT no cuenta como editar; si ya estaba editado, lo sigue estando", async () => {
+    const w = world(party());
+    const update = async (id: string) => {
+      const old = w.items.get(id)!;
+      const changes: Rec = { ...structuredClone(old), system: { nuevo: 1 }, flags: { cat: { automation: { source: "cpr", version: "3" }, macros: 1 } } };
+      const options: Rec = { recursive: false };
+      const view = () => w.actor.items.get(id) as never;
+      keepMark(view(), changes, options);
+      w.items.set(id, changes as Doc);
+      await rehash(view(), options, true);
+    };
+    await update("a");
+    expect(edited(w)).toEqual([]);
+    expect(w.mark("a")).toMatchObject({ instanceId: "i-a", automation: { source: "cpr", version: "3", flags: ["cat.automation", "cat.macros"] } });
+    w.mark("b").hash = "otra";
+    await update("b");
+    expect(edited(w)).toEqual(["b"]);
+  });
+
   it("si otro módulo sustituye el objeto, conserva la marca de Roll2Go", () => {
     const flags = { [MODULE_ID]: { instanceId: "i" }, x: {} };
     const replaced: Rec = { flags: { cat: {} } };
-    keepMark({ flags }, replaced, { recursive: false });
+    keepMark({ flags, toObject: () => ({ name: "", system: {} }) } as never, replaced, { recursive: false });
     expect(replaced.flags).toEqual({ cat: {}, [MODULE_ID]: { instanceId: "i" } });
     const partial: Rec = { flags: { cat: {} } };
-    keepMark({ flags }, partial, {});
+    keepMark({ flags, toObject: () => ({ name: "", system: {} }) } as never, partial, {});
     const noFlags: Rec = { system: {} };
-    keepMark({ flags }, noFlags, { recursive: false });
+    keepMark({ flags, toObject: () => ({ name: "", system: {} }) } as never, noFlags, { recursive: false });
     expect([partial, noFlags]).toEqual([{ flags: { cat: {} } }, { system: {} }]);
   });
 });
@@ -268,6 +331,12 @@ describe("si se puede usar CAT", () => {
   };
   afterEach(() => vi.unstubAllGlobals());
 
+  it("si CAT falla al buscar, no hay automatizaciones, y la ventana sigue funcionando", () => {
+    for (const bad of [() => { throw new Error("CAT"); }, () => undefined]) {
+      stub({ utils: { ...api, getMassApplyAutomations: bad } });
+      expect((automator() as Automator).list({} as FoundryItem)).toEqual([]);
+    }
+  });
   it("cada motivo por el que no", () => {
     stub({ active: [] });
     expect(automator()).toBe("missing");

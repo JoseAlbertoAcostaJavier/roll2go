@@ -10,6 +10,9 @@ type FoundryPack = {
 type FoundryDocument = { toObject(): Record<string, unknown> };
 type FoundryItem = FoundryDocument & {
   id: string; name: string; type: string; flags: Record<string, unknown>; system: Record<string, unknown>;
+  actor: FoundryActor | null;
+  /** Cambia el documento solo en memoria, sin guardar. */
+  updateSource(changes: Record<string, unknown>): unknown;
 };
 type FoundryActor = FoundryDocument & {
   id: string; name: string; type: string; isOwner: boolean; img: string | null; system: Record<string, unknown>;
@@ -33,7 +36,7 @@ declare const game: {
     set(module: string, key: string, value: unknown): Promise<unknown>;
   };
   modules: { get(id: string): { active: boolean } | undefined };
-  user: { role: number; can(permission: string): boolean };
+  user: { id: string; role: number; can(permission: string): boolean };
   world: { id: string };
   system: { id: string; version: string };
 };

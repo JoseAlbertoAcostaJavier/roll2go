@@ -8,7 +8,8 @@ import type { ItemSource, Rec } from "./types";
 export type Origin = { characterId: string; url: string; updatedAt: string };
 export type ApplyResult = { ok: true; portraitFailed: boolean } | { ok: false; restored: boolean; error: string };
 
-const running = new Set<string>();
+/** Personajes que se están importando o automatizando ahora. */
+export const running = new Set<string>();
 const FLAG = `flags.${MODULE_ID}`;
 
 // El HTML ya viene limpio de Roll2Go, pero un archivo lo puede haber escrito cualquiera
@@ -111,6 +112,9 @@ export async function applyPlan(actor: FoundryActor, plan: ImportPlan, origin: O
     // Lo gastado no pasa del máximo, que con fórmulas (@prof…) solo sabe calcularlo dnd5e
     const over = [...plan.update.map((i) => String(i._id)), ...plan.play.map((p) => String(p._id))].flatMap((id) => {
       const uses = actor.items.get(id)?.system.uses;
+      // Una clase recién sustituida aún no tiene las escalas de CAT, y dnd5e cuenta como 0 la que falta
+      const { system } = (actor.items.get(id)?.toObject() ?? {}) as { system?: Rec };
+      if (isRec(system?.uses) && String(system.uses.max).includes("@scale") && isRec(uses) && Number(uses.max) === 0) return [];
       const max = isRec(uses) ? Number(uses.max) : NaN;
       return isRec(uses) && Number.isFinite(max) && Number(uses.spent) > max ? [{ _id: id, "system.uses.spent": max }] : [];
     });
