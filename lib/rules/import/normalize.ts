@@ -11,7 +11,7 @@ import type {
 import { baseLookup, IDENTITY } from "./bases";
 import { normalizeName, validateEntryData } from "../schemas";
 import { activationFor } from "./activation";
-import { entriesToBbcode, inlineTags } from "./toBbcode";
+import { entriesToBbcode, inlineTags, replaceTags } from "./toBbcode";
 import { ABILITY_NAMES, CHOICE_LABELS, FEAT_CATEGORIES, proficiencyName, SKILL_NAMES, skillName, toolName } from "../dnd2024/sheet/labels";
 import { spellComponents, spellDuration, spellRange, spellTags, spellTime } from "../dnd2024/spells/spellText";
 import { spellcastingMode } from "../dnd2024/spells/spellcastingModes";
@@ -107,17 +107,12 @@ const ref = (kind: EntryKind, bare: string): Ref => ({ book: BOOK_PLACEHOLDER, k
 
 /** Quita las etiquetas `{@tag texto|…}` dejando el texto visible. */
 function plainText(s: string): string {
-  let out = s;
-  const innermost = /\{@(\w+)\s+([^{}]*)\}/;
-  for (let guard = 0; guard < 1000; guard++) {
-    const m = innermost.exec(out);
-    if (!m) break;
-    const parts = m[2].split("|");
+  return replaceTags(s, (name, args) => {
+    if (args === undefined) return null;
+    const parts = args.split("|");
     // En `{@filter texto|página|filtros…}` el texto visible es siempre el primero
-    const shown = m[1] !== "filter" && parts.length >= 3 && parts[2] ? parts[2] : parts[0];
-    out = out.slice(0, m.index) + shown + out.slice(m.index + m[0].length);
-  }
-  return out;
+    return name !== "filter" && parts.length >= 3 && parts[2] ? parts[2] : parts[0];
+  });
 }
 
 // ---------- herencias: _mod, _copy, _versions ----------

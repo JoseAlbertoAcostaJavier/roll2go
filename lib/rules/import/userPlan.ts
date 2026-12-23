@@ -13,6 +13,8 @@ export type UserPlan = {
   /** Motivo de las bloqueadas. */
   reasons: Map<string, string>;
   write: BrewEntry[];
+  /** Marcadas y sin cambios: se vuelven a enlazar, por si lo que nombran ha llegado después. */
+  relink: BrewEntry[];
   /** Ya no vienen: se conservan, pero dejan de ofrecerse. */
   replace: string[];
   /** Vuelven a venir y se quedan con los datos que tenían. */
@@ -77,6 +79,7 @@ export function planUserImport({ converted, stored, available, selected, useNew 
 
   const isOn = (key: string) => states.get(key) !== "blocked" && (!selected || selected.has(key));
   const write: BrewEntry[] = [];
+  const relink: BrewEntry[] = [];
   const restore: string[] = [];
   const skipped: string[] = [];
   const untouched = new Set<string>();
@@ -92,7 +95,11 @@ export function planUserImport({ converted, stored, available, selected, useNew 
     for (const k of keysOf(u)) {
       const state = entryStates.get(k)!;
       if (state === "new" || state === "changed" || (state === "conflict" && useNew.has(u.key))) write.push(entries.get(k)!);
-      else if (had.get(k)?.origin?.replaced) restore.push(k);
+      else {
+        const origin = had.get(k)?.origin;
+        if (state === "same" && !origin?.edited) relink.push(entries.get(k)!);
+        if (origin?.replaced) restore.push(k);
+      }
     }
   }
 
@@ -100,5 +107,5 @@ export function planUserImport({ converted, stored, available, selected, useNew 
   const failed = new Set(converted.failed);
   const replace = stored.filter((s) => s.origin && sources.has(s.origin.source.toLowerCase()) && !s.origin.replaced
     && !entries.has(s.key) && !failed.has(s.key) && !(s.parent && untouched.has(s.parent))).map((s) => s.key);
-  return { states, reasons, write, replace, restore, skipped };
+  return { states, reasons, write, relink, replace, restore, skipped };
 }

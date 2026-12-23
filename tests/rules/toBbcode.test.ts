@@ -60,6 +60,11 @@ describe("entriesToBbcode", () => {
     expect(entriesToBbcode([{ type: "inset", entries: ["Dentro"] }])).toBe("Dentro");
     expect(entriesToBbcode([{ type: "quote", entries: ["Cita"], by: "Alguien" }])).toBe("[i]Cita[/i]\n— Alguien");
   });
+  it("etiquetas anidadas, seguidas y llaves sueltas", () => {
+    expect(inlineTags("{@b a {@i b} c}{@h}")).toBe("[b]a [i]b[/i] c[/b]Impacto: ");
+    expect(inlineTags("{ {@b x} } {@b y")).toBe("{ [b]x[/b] } {@b y");
+    expect(inlineTags("{@b a {z} b}")).toBe("{@b a {z} b}");
+  });
   it("referencias de rasgos no generan nada", () => {
     expect(entriesToBbcode(["A", { type: "refClassFeature", classFeature: "x|y|z" }, "B"])).toBe("A\n\nB");
   });

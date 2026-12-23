@@ -288,3 +288,30 @@ describe("desde la colección", () => {
     expect(r).toMatchObject({ ok: true, preview: { units: [{ name: "Copia" }], problems: [] } });
   });
 });
+
+describe("importar primero la clase y luego sus conjuros", () => {
+  type Op = { updateOne: { filter: Record<string, unknown>; update: { $set: Record<string, unknown> }; upsert?: boolean } };
+  const all = file({
+    spell: [spell("Uno")],
+    class: [{ name: "Vigía", source: "CASA", hd: { number: 1, faces: 10 }, proficiency: ["str", "con"], startingProficiencies: {}, classFeatures: [], subclassTitle: "Senda", classSpells: ["Uno|CASA"] }],
+  });
+  const CLASS = "class:vigía|casa";
+
+  it("la lista de la clase recibe los que llegan después", async () => {
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    const run = async (selected: string[]) => {
+      const r = await saveImport(USER, form(all, { bookId: DEST, edition: "2024", selected: JSON.stringify(selected) }));
+      return { r, ops: db.callsOf("BookEntry", "bulkWrite").flatMap(([o]) => o as Op[]) };
+    };
+    const first = (await run([CLASS])).ops[0].updateOne.update.$set;
+    expect(first.data).toMatchObject({ extraSpells: [] });
+    mine = [{ key: CLASS, origin: first.origin as Stored["origin"] }];
+    const { r, ops } = await run([CLASS, "spell:uno|casa"]);
+    expect(r).toMatchObject({ ok: true, written: 1 });
+    const again = ops.filter((o) => o.updateOne.filter.key === CLASS).at(-1)!.updateOne;
+    expect(again).toMatchObject({ filter: { book: DEST, "origin.edited": { $ne: true } }, update: { $set: { data: { extraSpells: [{ book: DEST, key: "spell:uno|casa" }] } } } });
+    // Solo los enlaces: ni crea nada ni toca el nombre o el texto
+    expect(again.upsert).toBeFalsy();
+    expect(Object.keys(again.update.$set)).toEqual(["data"]);
+  });
+});

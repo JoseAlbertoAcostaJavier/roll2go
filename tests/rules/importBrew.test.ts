@@ -176,3 +176,27 @@ describe("límites", () => {
     expect(() => convertBrew(loop, {})).not.toThrow();
   });
 });
+
+describe("archivos hechos para bloquear el servidor", () => {
+  const timed = (file: Homebrew) => {
+    const start = performance.now();
+    convertBrew(file, {});
+    return performance.now() - start;
+  };
+  const feat = (name: string, text: string) => ({ name, source: "CASA", entries: Array(20).fill(text) });
+
+  it("miles de etiquetas en un texto se convierten en un momento", () => {
+    for (const tag of ["{@b x}", "{@spell a|b}", "{@b x"]) {
+      const text = tag.repeat(Math.floor(19_000 / tag.length));
+      expect(timed({ feat: Array.from({ length: 15 }, (_, i) => feat(`F${i}`, text)) } as never), tag).toBeLessThan(2500);
+    }
+  });
+
+  it("no se admiten copias que generen decenas de megas ni etiquetas muy anidadas", () => {
+    const base = feat("A", "{@b x}".repeat(3000));
+    const copies = Array.from({ length: 60 }, (_, i) => ({ name: `C${i}`, source: "CASA", _copy: { name: "A", source: "CASA" } }));
+    expect(checkCopyBudget({ feat: [base, ...copies] } as never, {})).toMatch(/demasiado complejo/);
+    expect(checkBrewShape({ feat: [feat("A", "{@b ".repeat(30) + "x" + "}".repeat(30))] })).toMatch(/demasiado complejo/);
+    expect(checkBrewShape({ feat: [feat("A", "{@b {@i x} y} ".repeat(50))] })).toBeNull();
+  });
+});

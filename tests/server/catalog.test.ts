@@ -98,6 +98,12 @@ describe("listEntries", () => {
     expect(db.callsOf("Book", "find")).toHaveLength(1);
   });
 
+  it("lo que cuelga de una clase, solo del libro de esa clase si se pide", async () => {
+    db.results["BookEntry.find"] = [];
+    await catalog.listEntries({ books: [A, B], kind: "subclass", parent: "class:cleric|phb", parentBook: A });
+    expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ "parent.key": "class:cleric|phb", "parent.book": A });
+  });
+
   it("no ofrece lo sustituido por una versión más nueva", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [A], kind: "language" });
@@ -131,7 +137,7 @@ describe("listEntries", () => {
   it("la caché depende de los libros y de los filtros, y se invalida con cualquiera de sus libros", async () => {
     db.results["BookEntry.find"] = [];
     await catalog.listEntries({ books: [B, A, A], kind: "lineage", parent: "species:elf|a", q: "Dró" });
-    expect(cache.keys[0]).toEqual(["rules-entries-v15", `${A},${B}`, "lineage", "species:elf|a", "dro"]);
+    expect(cache.keys[0]).toEqual(["rules-entries-v16", `${A},${B}`, "lineage", "species:elf|a", "", "dro"]);
     expect(cache.options[0].tags).toEqual([`book:${A}`, `book:${B}`]);
     expect(db.callsOf("BookEntry", "find")[0][0]).toMatchObject({ book: { $in: [A, B] }, "parent.key": "species:elf|a", $and: [{ $or: expect.arrayContaining([{ nameLower: { $regex: "dro" } }]) }] });
   });

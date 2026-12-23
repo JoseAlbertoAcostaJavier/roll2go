@@ -9,13 +9,21 @@ export const IMPORT_LIMITS = {
   depth: 80,
   /** Caracteres de un solo texto (el más largo de los libros oficiales no llega a 6000). */
   text: 20_000,
-  /** Caracteres que se pueden generar al resolver copias y versiones. */
-  copied: 64_000_000,
+  /** Etiquetas `{@…}` una dentro de otra (en los libros oficiales, dos). */
+  tags: 20,
+  /** Caracteres que se pueden generar al resolver copias y versiones (el libro oficial que más, un millón y medio). */
+  copied: 16_000_000,
 };
 
 const TOO_COMPLEX = "El archivo es demasiado complejo.";
 type Rec = Record<string, unknown>;
 const isObj = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function tagDepth(s: string): number {
+  let [depth, most] = [0, 0];
+  for (const [brace] of s.matchAll(/[{}]/g)) most = Math.max(most, (depth = brace === "{" ? depth + 1 : Math.max(0, depth - 1)));
+  return most;
+}
 
 /** Mensaje si el archivo no se puede tratar; `null` si vale. Recorre sin recursión, para no desbordar la pila. */
 export function checkBrewShape(value: unknown): string | null {
@@ -29,6 +37,7 @@ export function checkBrewShape(value: unknown): string | null {
     if (typeof v === "string") {
       // Una tira larga de espacios no sale en ningún libro y hace muy lentas las búsquedas en el texto
       if (v.length > IMPORT_LIMITS.text || /\s{100}/.test(v)) return "El archivo tiene un texto demasiado largo.";
+      if (tagDepth(v) > IMPORT_LIMITS.tags) return TOO_COMPLEX;
     } else if (v && typeof v === "object") {
       if (depth > IMPORT_LIMITS.depth) return "El archivo tiene datos demasiado anidados.";
       for (const x of Object.values(v)) stack.push({ v: x, depth: depth + 1 });

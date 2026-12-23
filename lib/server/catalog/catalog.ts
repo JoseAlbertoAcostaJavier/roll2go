@@ -126,16 +126,20 @@ export async function listEntries(opts: {
   books: string[];
   kind: EntryKind;
   parent?: string;
+  /** El libro de `parent`, si dos libros pueden traer la misma clave. */
+  parentBook?: string;
   q?: string;
 }): Promise<EntryOption[]> {
   const { kind } = opts;
   const parent = opts.parent ?? "";
+  const parentBook = opts.parentBook ?? "";
   const q = normalizeName((opts.q ?? "").trim());
   const ids = validIds(opts.books);
-  return cachedList("rules-entries-v15", [kind, parent, q], ids, async (names) => {
+  return cachedList("rules-entries-v16", [kind, parent, parentBook, q], ids, async (names) => {
     const withData = KINDS_WITH_DATA.includes(kind);
     const filter: Record<string, unknown> = { book: { $in: ids }, kind, ...NOT_SUPERSEDED };
     if (parent) filter["parent.key"] = parent;
+    if (parentBook) filter["parent.book"] = parentBook;
     if (q) Object.assign(filter, catalogSearchFilter(q, kind));
     const docs = (await BookEntry.find(filter)
       .select("-description -descriptionEs -foundry")

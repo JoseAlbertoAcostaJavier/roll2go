@@ -10,7 +10,7 @@ import { withHomebrew, type Homebrew } from "@/lib/rules/import/homebrew";
 import { convertBrew, type BrewEntry, type ConvertedBrew } from "@/lib/rules/import/brew";
 import { BASE_PROPS, propItems } from "@/lib/rules/import/bases";
 import { checkCopyBudget } from "@/lib/rules/import/limits";
-import { foreignKeys, linkEntry } from "@/lib/rules/import/links";
+import { foreignKeys, hasLinks, linkEntry } from "@/lib/rules/import/links";
 import { normalizeName } from "@/lib/rules/schemas";
 import { entryHash, planUserImport, type StoredEntry } from "@/lib/rules/import/userPlan";
 import type { BookEdition } from "@/lib/rules/catalog/types";
@@ -213,7 +213,8 @@ export async function saveImport(userId: string, form: FormData): Promise<Result
   const added = plan.write.filter((e) => !inBook.has(e.key)).length;
   if (stored.length + added > MAX_ENTRIES_PER_BOOK) return fail(400, `Un libro admite como máximo ${MAX_ENTRIES_PER_BOOK} entradas.`);
   const own = new Set([...inBook, ...plan.write.map((e) => e.key)]);
-  const targets = await linkTargets(userId, bookId, plan.write, own);
+  const relink = plan.relink.filter(hasLinks);
+  const targets = await linkTargets(userId, bookId, [...plan.write, ...relink], own);
 
   const ours = new Set(converted.sources.map((s) => s.id.toLowerCase()));
   const others = (target?.imports ?? []).filter((i) => !ours.has(String(i.source).toLowerCase()));
@@ -249,6 +250,14 @@ export async function saveImport(userId: string, form: FormData): Promise<Result
           },
           upsert: true,
         } };
+      }));
+    }
+    for (let i = 0; i < relink.length; i += BATCH) {
+      await BookEntry.bulkWrite(relink.slice(i, i + BATCH).map((e) => {
+        const { data, parent } = linkEntry(e, { bookId: id, own, ...targets });
+        // Si ahora colgaría de otra clase o especie se deja como está: puede haber personajes que la usen con la suya
+        const same = parent ? { "parent.book": parent.book, "parent.key": parent.key } : {};
+        return { updateOne: { filter: { book: id, key: e.key, "origin.edited": { $ne: true }, ...same }, update: { $set: { data } } } };
       }));
     }
     if (plan.replace.length)

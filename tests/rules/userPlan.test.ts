@@ -130,3 +130,12 @@ describe("planUserImport", () => {
     expect(plan(one, [], { selected: ["feat:nada|casa"] })).toMatchObject({ write: [], skipped: [A.key] });
   });
 });
+
+describe("lo que no ha cambiado", () => {
+  it("se vuelve a enlazar si está marcado, salvo lo que el usuario editó", () => {
+    const converted = brew([A, B], [unit(A), unit(B)]);
+    expect(keys(plan(converted, [stored(A), stored(B, { origin: { edited: true } })]).relink)).toEqual([A.key]);
+    expect(plan(converted, [stored(A), stored(B)], { selected: [B.key] }).relink.map((e) => e.key)).toEqual([B.key]);
+    expect(plan(converted, []).relink).toEqual([]);
+  });
+});

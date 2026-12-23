@@ -31,8 +31,9 @@ describe("loadCreatorLists", () => {
   it("carga las subclases solo de las clases que la eligen en el nivel 1", async () => {
     catalog.listEntries.mockClear();
     const lists = await loadCreatorLists(["a", "b"]);
-    const asked = catalog.listEntries.mock.calls.map(([o]) => o as { kind: string; parent?: string }).filter((o) => o.kind === "subclass");
-    expect(asked.map((o) => o.parent)).toEqual(["class:apothecary|a"]);
+    const asked = catalog.listEntries.mock.calls.map(([o]) => o as { kind: string; parent?: string; parentBook?: string }).filter((o) => o.kind === "subclass");
+    // Del mismo libro que la clase: otro puede traer la misma
+    expect(asked.map((o) => [o.parentBook, o.parent])).toEqual([["a", "class:apothecary|a"]]);
     expect(Object.keys(lists.levelOneSubclasses)).toEqual(["a:class:apothecary|a"]);
   });
 

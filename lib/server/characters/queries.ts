@@ -142,7 +142,7 @@ export async function loadCreatorLists(books: string[]) {
     classes
       .filter((c) => (c.data as ClassData | null)?.subclassLevel === 1)
       .map(async (c) => {
-        levelOneSubclasses[`${c.ref.book}:${c.ref.key}`] = await listEntries({ books, kind: "subclass", parent: c.ref.key });
+        levelOneSubclasses[`${c.ref.book}:${c.ref.key}`] = await listEntries({ books, kind: "subclass", parent: c.ref.key, parentBook: c.ref.book });
       }),
   );
   return { species, lineages, levelOneSubclasses, classes, backgrounds, feats, optionalFeatures, weapons, languages, choiceItems };

@@ -28,6 +28,9 @@ export function linkEntry(e: BrewEntry, { bookId, own, refs, parents }: LinkTarg
   };
 }
 
+/** Si los datos de una entrada nombran otras. */
+export const hasLinks = (e: BrewEntry): boolean => JSON.stringify(e.data).includes(BOOK_PLACEHOLDER);
+
 /** Claves de otros libros que nombran los datos de unas entradas. */
 export function foreignKeys(entries: BrewEntry[], own: ReadonlySet<string>): string[] {
   const keys = new Set<string>();
