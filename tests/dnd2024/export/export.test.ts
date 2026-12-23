@@ -30,6 +30,13 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(f.from).toEqual({ instanceId: CLASS, level: 1 });
     expect(f.uses).toEqual([{ key: `${B}:classFeature:arcane recovery|wizard|xphb|1`, name: "Arcane recovery", max: 1, used: 0, short: "none" }]);
   });
+  it("qué se puede preparar y equipar en Roll2Go, para no devolver lo que no admite", () => {
+    const s = wizard();
+    s.inventory.items.push({ id: "p", ref: null, name: "Piedra", quantity: 1, equipped: false, notes: "" }, { id: "c", ref: null, name: "Capa", quantity: 1, equipped: false, notes: "", equipment: true });
+    const x = build(s);
+    expect(x.spells.filter((sp) => sp.canPrepare).map((sp) => sp.prepared).sort()).toEqual(["prepared", "unprepared"]);
+    expect(x.inventory.map((i) => [i.name, i.canEquip])).toEqual([["Piedra", false], ["Capa", true]]);
+  });
   it("usos que solo dice el texto del rasgo", () => {
     const k = refKey(ref("classFeature:scholar|wizard|xphb|2"));
     const cat = new Map(entries).set(k, {

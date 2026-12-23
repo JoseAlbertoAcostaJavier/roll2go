@@ -38,7 +38,7 @@ function blockSpells(b: CasterBlock): BlockSpell[] {
   for (const ref of b.prepared) add({ ref, name: names.get(refKey(ref)) ?? "", prepared: "prepared" });
   for (const s of b.spellbook) add({ ...s, prepared: "unprepared" });
   for (const l of b.limited) {
-    const uses = { max: l.max, used: l.used, ...(recoversOnShortRest(l.key) ? { short: true as const } : {}) };
+    const uses = { max: l.max, used: l.used, key: l.key, ...(recoversOnShortRest(l.key) ? { short: true as const } : {}) };
     const existing = out.get(refKey(l.spell.ref));
     // Los Conjuros distintivos también se lanzan con espacios; un arcano, solo con su uso
     if (existing) existing.uses = uses;
@@ -58,6 +58,7 @@ export function exportSpells(d: Derived, entries: Map<string, CatalogEntry>): Ex
       ...exportCatalog(s.ref, entries.get(refKey(s.ref)), s.name),
       instanceId: unique(instanceId(s.ref, `caster:${caster}`)), caster, giver: refKey(b.class), origin: s.origin ?? b.name, ability: b.ability,
       method: s.atWill ? "atwill" : s.onlyUses ? "innate" : method, prepared: s.prepared, ...(s.uses ? { uses: s.uses } : {}),
+      ...(s.prepared !== "always" && b.mode !== "levelUp" ? { canPrepare: true as const } : {}),
     }));
   });
 
@@ -76,7 +77,7 @@ export function exportSpells(d: Derived, entries: Map<string, CatalogEntry>): Ex
       origin: o.origin, ability: o.ability ?? null, prepared: "always",
       // Las reglas de 2024 dejan lanzar también con espacios los conjuros de especie y de dote
       method: cantrip ? "spell" : !o.innate ? (o.giver && AT_WILL.has(o.giver.key) ? "atwill" : "special") : hasSlots ? "spell" : "innate",
-      ...(o.innate && !cantrip ? { uses: { max, used: Math.min(limitedUsed[innateKey(o.spell.ref)] ?? 0, max) } } : {}),
+      ...(o.innate && !cantrip ? { uses: { max, used: Math.min(limitedUsed[innateKey(o.spell.ref)] ?? 0, max), key: innateKey(o.spell.ref) } } : {}),
     };
   });
   return [...own, ...rest];

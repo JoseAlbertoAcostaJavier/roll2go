@@ -234,7 +234,10 @@
       "tags": {
         "equipped": "equipped",
         "attuned": "attuned"
-      }
+      },
+      "limits": "The 14 rulebook conditions and exhaustion are sent; other FoundryVTT effects are not.",
+      "webChanged": "Roll2Go has changed since last time. What changed there is unticked: if you tick it, it is replaced with what is here.",
+      "webToo": "(changed in Roll2Go)"
     },
     "noChanges": "Features, spells and items already match Roll2Go."
   }

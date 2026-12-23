@@ -19,7 +19,7 @@ describe("buildFoundryExport: inventario, estado y valores esperados", () => {
     });
     expect(x.inventory[1]).toEqual({
       instanceId: "b", entry: null, name: "Llave", quantity: 2, equipped: false, attuned: false, container: "c",
-      notes: "De la torre", weight: 0.5, equippable: true,
+      notes: "De la torre", weight: 0.5, equippable: true, canEquip: true,
     });
     expect(x.coins.gp).toBe(30);
     expect(x.otherPossessions).toBe("Un barco");

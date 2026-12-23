@@ -10,11 +10,8 @@ const sheet = (extra: Partial<Dnd2024SheetV2> = {}): Dnd2024SheetV2 => {
   s.inventory.items.push({ id: "cuerda", ref: null, name: "Cuerda", quantity: 2, equipped: false, notes: "", weight: 5 });
   return s;
 };
-const ids = () => {
-  let n = 0;
-  return () => `nueva${++n}`;
-};
-const ctxFor = (s: Dnd2024SheetV2) => pushContext(s, wizardEntries, (r) => wizardEntries.get(refKey(r)) ?? null, ids());
+const lineId = (temp: string) => `linea-${temp}`;
+const ctxFor = (s: Dnd2024SheetV2) => pushContext(s, wizardEntries, (r) => wizardEntries.get(refKey(r)) ?? null, lineId);
 const push = (changes: unknown, s = sheet()) => applyPush(s, changes, ctxFor(s));
 const ok = (r: ReturnType<typeof push>) => {
   if (!r.ok) throw new Error(r.error);
@@ -51,12 +48,39 @@ describe("applyPush", () => {
       { kind: "itemAdd", temp: "foundry1", name: "Gema", quantity: 3, weight: 0.5, ref: null },
       { kind: "itemAdd", temp: "foundry2", name: "Cuerda", quantity: 1, weight: 5, ref: null },
     ]));
-    expect(r.sheet.inventory.items.find((i) => i.id === "cuerda")?.quantity).toBe(2);
-    expect(r.sheet.inventory.items.find((i) => i.name === "Gema")).toMatchObject({ id: "nueva1", quantity: 3, weight: 0.5 });
-    // Se sumó a la cuerda que ya había: su id es el de esa línea
-    expect(r.added).toEqual({ foundry1: "nueva1", foundry2: "cuerda" });
+    expect(r.sheet.inventory.items.find((i) => i.id === "cuerda")?.quantity).toBe(1);
+    expect(r.sheet.inventory.items.find((i) => i.name === "Gema")).toMatchObject({ id: "linea-foundry1", quantity: 3, weight: 0.5 });
+    // Cada objeto de Foundry, su línea: si se sumaran, dos objetos compartirían una y sus cantidades se pisarían
+    expect(r.added).toEqual({ foundry1: "linea-foundry1", foundry2: "linea-foundry2" });
     const removed = ok(push([{ kind: "itemRemove", line: "cuerda" }]));
     expect(removed.sheet.inventory.items.some((i) => i.id === "cuerda")).toBe(false);
+  });
+
+  it("si se repite el envío de un objeto ya añadido, no se duplica", () => {
+    const change = { kind: "itemAdd", temp: "f1", name: "Gema", quantity: 1, weight: 0, ref: null };
+    const first = ok(push([change])).sheet;
+    const again = ok(push([change], first));
+    expect(again.sheet.inventory.items.filter((i) => i.name === "Gema")).toHaveLength(1);
+    expect(again.added).toEqual({ f1: "linea-f1" });
+  });
+
+  it("un objeto añadido llega equipado y sintonizado si la ficha lo admite; si no, sin eso", () => {
+    const base = { kind: "itemAdd", quantity: 1, weight: 1, ref: null, equipped: true, attuned: true };
+    const r = ok(push([{ ...base, temp: "a", name: "Capa rara", equipment: true }, { ...base, temp: "b", name: "Piedra", equipment: false }]));
+    expect(r.sheet.inventory.items.find((i) => i.name === "Capa rara")).toMatchObject({ equipped: true, attuned: true });
+    expect(r.sheet.inventory.items.find((i) => i.name === "Piedra")).toMatchObject({ equipped: false, attuned: true });
+  });
+
+  it("primero se libera y después se ocupa: cambiar un objeto sintonizado con el cupo lleno", () => {
+    const s = sheet();
+    for (const id of ["a", "b", "c", "d"]) s.inventory.items.push({ id, ref: null, name: id, quantity: 1, equipped: false, notes: "", attuned: id !== "d" });
+    const r = ok(push([{ kind: "itemUpdate", line: "d", attuned: true }, { kind: "itemUpdate", line: "a", attuned: false }], s));
+    expect(r.sheet.inventory.items.filter((i) => i.attuned).map((i) => i.id)).toEqual(["b", "c", "d"]);
+  });
+
+  it("el error dice qué objeto falla", () => {
+    const r = push([{ kind: "itemUpdate", line: "cuerda", equipped: true }]);
+    expect(!r.ok && r.error).toMatch(/^Cuerda: /);
   });
 
   it.each([

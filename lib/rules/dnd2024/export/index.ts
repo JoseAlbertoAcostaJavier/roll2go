@@ -4,14 +4,14 @@ import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { derive, type Derived } from "@/lib/rules/dnd2024/derive";
 import { chosenLanguageRefs, FIXED_LANGUAGE_NAMES_ES, fixedLanguages, languageName } from "@/lib/rules/dnd2024/creation/languages";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
-import { itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
+import { canEquip, itemUses } from "@/lib/rules/dnd2024/sheet/itemUse";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { CustomItem, Dnd2024SheetV2, InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import { statusOf } from "@/lib/rules/dnd2024/sheet/status";
 import { summarizeClasses } from "@/lib/rules/dnd2024/sheet/upgrade";
 import { normalizeName } from "@/lib/rules/schemas";
-import { ABILITIES, type Ability, type SpeciesData } from "@/lib/rules/types";
+import { ABILITIES, type Ability, type ItemData, type SpeciesData } from "@/lib/rules/types";
 import {
   FOUNDRY_FORMAT, FOUNDRY_FORMAT_VERSION, type ExportBook, type ExportClass, type ExportCustom, type ExportItem, type FoundryExport,
 } from "@/lib/shared/foundryExport";
@@ -76,6 +76,7 @@ function exportItem(i: InventoryItem, entries: Map<string, CatalogEntry>): Expor
     equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, notes: i.notes,
     ...(uses ? { uses: { max: uses.max, used: Math.min(i.used ?? 0, uses.max), kind: uses.kind } } : {}),
     ...(i.weight === undefined ? {} : { weight: i.weight }), ...(i.equipment === undefined ? {} : { equippable: i.equipment }),
+    canEquip: i.ref ? canEquip(entry?.data as ItemData | undefined, i.ref.key) : !!i.equipment,
   };
 }
 

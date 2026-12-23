@@ -63,7 +63,9 @@ export type ExportSpell = ExportCatalog & {
   method: "spell" | "pact" | "innate" | "atwill" | "special";
   prepared: "always" | "prepared" | "unprepared";
   /** Lanzamientos sin espacio por descanso largo; con `short`, también vuelven con uno corto. */
-  uses?: { max: number; used: number; short?: true };
+  uses?: { max: number; used: number; short?: true; /** Clave del contador en Roll2Go, para devolver lo gastado. */ key?: string };
+  /** Roll2Go deja prepararlo y quitarlo fuera de la subida de nivel. */
+  canPrepare?: true;
 };
 
 export type ExportItem = {
@@ -78,6 +80,8 @@ export type ExportItem = {
   /** Solo en los personalizados: peso por unidad y si se puede equipar. */
   weight?: number;
   equippable?: boolean;
+  /** Si Roll2Go deja equiparlo. */
+  canEquip?: boolean;
 };
 
 export type ExportCustom =
@@ -167,8 +171,13 @@ export type FoundryPushChange =
   | { kind: "coins"; coins: { cp: number; sp: number; ep: number; gp: number; pp: number } }
   | { kind: "xp"; value: number }
   | { kind: "prepare"; caster: string; spell: { book: string; key: string }; prepared: boolean }
-  | { kind: "itemUpdate"; line: string; quantity?: number; equipped?: boolean; attuned?: boolean }
-  | { kind: "itemAdd"; temp: string; name: string; quantity: number; weight: number; ref: { book: string; key: string } | null }
+  | { kind: "spellUse"; key: string; used: number }
+  | { kind: "itemUpdate"; line: string; quantity?: number; equipped?: boolean; attuned?: boolean; used?: number }
+  | {
+    kind: "itemAdd"; temp: string; name: string; quantity: number; weight: number; ref: { book: string; key: string } | null;
+    /** Va en «Equipamiento» si queda como personalizado; equipado y sintonizado se ponen solo si la ficha lo admite. */
+    equipment?: boolean; equipped?: boolean; attuned?: boolean;
+  }
   | { kind: "itemRemove"; line: string };
 
 /** Lo que envía el módulo. `base`: `character.updatedAt` de la ficha que leyó; si ya no coincide, no se escribe nada. */

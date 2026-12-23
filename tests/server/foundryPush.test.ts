@@ -28,11 +28,15 @@ vi.mock("@/lib/server/catalog/catalog", () => ({
   listNameIndex: async () => state.items,
 }));
 
+const limit = vi.hoisted(() => ({ ok: true }));
+vi.mock("@/lib/server/rateLimit", () => ({ rateLimit: async () => ({ ok: limit.ok, retryAfter: 60 }) }));
+
 const { pushByKey } = await import("@/lib/server/characters/foundryPush");
 
 const body = (changes: unknown, base = BASE.toISOString()) => ({ characterId: CHAR, key: KEY, base, changes });
 
 beforeEach(() => {
+  limit.ok = true;
   db.reset();
   state.items = [];
   db.results["Character.findOneAndUpdate"] = (f: { updatedAt: Date }) => (f.updatedAt.getTime() === BASE.getTime() ? { _id: CHAR, updatedAt: new Date("2026-12-21T11:00:00.000Z") } : null);
@@ -63,6 +67,12 @@ describe("pushByKey", () => {
     // Y si cambia justo entre leer y guardar, tampoco se pisa
     db.results["Character.findOneAndUpdate"] = null;
     expect(await pushByKey(body([{ kind: "inspiration", value: true }]))).toMatchObject({ ok: false, status: 412 });
+  });
+
+  it("el límite se comprueba antes de escribir: nunca se rechaza algo ya guardado", async () => {
+    limit.ok = false;
+    expect(await pushByKey(body([{ kind: "inspiration", value: true }]))).toMatchObject({ ok: false, status: 429 });
+    expect(db.callsOf("Character", "findOneAndUpdate")).toEqual([]);
   });
 
   it("un cambio que no vale: 400 y nada escrito", async () => {

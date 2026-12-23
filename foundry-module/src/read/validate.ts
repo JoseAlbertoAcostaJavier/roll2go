@@ -57,11 +57,11 @@ const entry = shape({
 const spell = shape({
   ...catalog, instanceId: str, caster: or(null, str), giver: or(null, str), origin: str, ability: or(null, ability),
   method: oneOf("spell", "pact", "innate", "atwill", "special"), prepared: oneOf("always", "prepared", "unprepared"),
-  "uses?": shape({ max: count, used: count }),
+  "uses?": shape({ max: count, used: count, "key?": str }), "canPrepare?": bool,
 });
 const item = shape({
   instanceId: str, entry: or(null, shape(catalog)), name: str, quantity: count, equipped: bool, attuned: bool, container: or(null, str),
-  notes: str, "uses?": shape({ max: count, used: count, kind: oneOf("uses", "charges") }), "weight?": num, "equippable?": bool,
+  notes: str, "uses?": shape({ max: count, used: count, kind: oneOf("uses", "charges") }), "weight?": num, "equippable?": bool, "canEquip?": bool,
 });
 const custom: Check = (v, p, e) => shape({
   instanceId: str, name: str, kind: oneOf("attack", "action", "feature"),

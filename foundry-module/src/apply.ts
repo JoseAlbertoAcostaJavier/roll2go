@@ -42,7 +42,9 @@ type Saved = { name: unknown; img: unknown; system: unknown; flags?: unknown; it
 async function restore(actor: FoundryActor, before: Saved, plan: ImportPlan): Promise<boolean> {
   try {
     const old = new Map((before.items ?? []).map((i) => [String(i._id), i]));
-    const created = plan.create.map((i) => String(i._id)).filter((id) => !old.has(id) && actor.items.get(id));
+    // También los que cambiaron de tipo, creados con el id del que se quitó: vuelve el de antes
+    const swapped = new Set(plan.remove);
+    const created = plan.create.map((i) => String(i._id)).filter((id) => (!old.has(id) || swapped.has(id)) && actor.items.get(id));
     if (created.length) await actor.deleteEmbeddedDocuments("Item", created);
     const removed = plan.remove.filter((id) => old.has(id) && !actor.items.get(id)).map((id) => old.get(id)!);
     if (removed.length) await actor.createEmbeddedDocuments("Item", removed, { keepId: true });

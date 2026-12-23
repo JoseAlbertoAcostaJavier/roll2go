@@ -234,7 +234,10 @@
       "tags": {
         "equipped": "equipado",
         "attuned": "sintonizado"
-      }
+      },
+      "limits": "De los estados viajan los 14 del reglamento y el agotamiento; los demás efectos de FoundryVTT, no.",
+      "webChanged": "Roll2Go ha cambiado desde la última vez. Lo que cambió allí sale sin marcar: si lo marcas, se sustituye por lo de aquí.",
+      "webToo": "(cambió en Roll2Go)"
     },
     "noChanges": "Los rasgos, conjuros y objetos ya coinciden con Roll2Go."
   }

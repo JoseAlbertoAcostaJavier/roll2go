@@ -4,16 +4,14 @@ import { cleanText } from "@/lib/utils/utils";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { ItemData, Ref } from "@/lib/rules/types";
 import { canEquip, itemUses, stackTarget } from "./itemUse";
+import { MAX_ITEM_NAME, MAX_ITEM_WEIGHT, MAX_QUANTITY, MAX_TEMP_HP } from "./limits";
 import type { Coins, Dnd2024SheetV2, Inventory, InventoryItem } from "./sheet";
 
 export type EditResult = { ok: true; sheet: Dnd2024SheetV2 } | { ok: false; error: string };
 
-export const MAX_TEMP_HP = 9999;
-export const MAX_QUANTITY = 9999;
+export { MAX_ITEM_NAME, MAX_ITEM_WEIGHT, MAX_QUANTITY, MAX_TEMP_HP };
 export const MAX_COINS = 9_999_999;
-export const MAX_ITEM_NAME = 80;
 export const MAX_ITEM_NOTES = 500;
-export const MAX_ITEM_WEIGHT = 9999;
 /** Objetos distintos que se añaden de una vez. */
 export const MAX_ADD = 50;
 export const MAX_OTHER = 5000;

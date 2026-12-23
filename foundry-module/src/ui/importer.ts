@@ -11,7 +11,7 @@ import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type Impo
 import { hash } from "../fingerprint";
 import { snapshotOf, type ActorSnapshot } from "../snapshot";
 import type { Rec } from "../types";
-import { pushLines, PUSH_SECTIONS, type PushLine, type PushSection } from "../push";
+import { nextSynced, pushState, PUSH_SECTIONS, syncedOf, type PushLine, type PushSection, type PushState } from "../push";
 import { fetchCharacter, fetchPortrait, pushChanges } from "../read/client";
 import { linkText, parseLink, type Link } from "../read/link";
 import { parseFile } from "../read/validate";
@@ -240,31 +240,40 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #remember(): void {
+    // Lo que no se sabe ahora (el enlace, si no se ha leído) se queda como estaba
     remember(game.world.id, this.#actor.id, {
-      ...(this.#link ? { link: linkText(this.#link) } : {}), sections: [...this.#sections], ...(this.#updateKey ? { updateKey: this.#updateKey } : {}),
+      ...recall(game.world.id, this.#actor.id), ...(this.#link ? { link: linkText(this.#link) } : {}), sections: [...this.#sections], ...(this.#updateKey ? { updateKey: this.#updateKey } : {}),
     });
   }
 
   // ---------- actualizar Roll2Go ----------
 
   /** Lo que ha cambiado en esta ficha respecto a lo que exportó Roll2Go. */
-  #pushLines(): PushLine[] {
-    if (!this.#data || !this.#isSameCharacter()) return [];
+  #pushState(): PushState {
+    if (!this.#data || !this.#isSameCharacter()) return { lines: [], values: {} };
     const source = this.#actor.toObject() as { flags?: Rec; items?: Rec[] };
     const items = (source.items ?? []).map((i) => ({
       id: String(i._id), type: String(i.type), name: String(i.name), flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
     }));
-    return pushLines({ flags: source.flags ?? {}, system: this.#actor.system, statuses: [...this.#actor.statuses], items }, this.#data, this.#snapshot());
+    return pushState({ flags: source.flags ?? {}, system: this.#actor.system, statuses: [...this.#actor.statuses], items }, this.#data, this.#snapshot());
   }
 
-  #pickId = (l: PushLine) => `${l.section}|${l.what}|${l.name ?? ""}`;
-  #picked = (l: PushLine) => this.#pushSections.has(l.section) && (this.#pushPicks.get(this.#pickId(l)) ?? l.checked);
+  #picked = (l: PushLine) => this.#pushSections.has(l.section) && (this.#pushPicks.get(l.id) ?? l.checked);
+
+  /** Apunta en el personaje cómo quedan las dos fichas, para saber después qué cambió en la mesa y qué en la web. */
+  async #saveSynced(declined?: ReadonlySet<string>): Promise<void> {
+    const synced = nextSynced(this.#pushState(), syncedOf(this.#actor), declined);
+    // Como texto: las claves llevan puntos y FoundryVTT los tomaría como niveles
+    await this.#actor.update({ [`flags.${MODULE_ID}.synced`]: JSON.stringify(synced) });
+  }
 
   async #push(): Promise<void> {
     const data = this.#data;
     if (!data || !this.#link) return this.#fail(t("push.needLink"));
     if (!this.#updateKey) return this.#fail(t("push.noKey"));
-    const chosen = this.#pushLines().filter(this.#picked);
+    const shown = this.#pushState().lines.filter((l) => this.#pushSections.has(l.section));
+    const chosen = shown.filter(this.#picked);
+    const declined = new Set(shown.filter((l) => !this.#picked(l)).map((l) => l.id));
     if (!chosen.length) {
       this.#message = { kind: "info", text: t("push.nothing") };
       return;
@@ -273,8 +282,9 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!result.ok) {
       if (result.error === "changed") {
         // Roll2Go cambió entre medias: se vuelve a leer y se enseñan las diferencias otra vez, sin enviar nada
+        this.#pushPicks.clear();
         await this.#readLink();
-        this.#message = { kind: "info", text: t("push.changed") };
+        if (this.#data) this.#message = { kind: "info", text: t("push.changed") };
         return;
       }
       return this.#fail(tf(`push.errors.${result.error}`, { origin: this.#link.origin, detail: result.detail ?? "" }));
@@ -292,7 +302,14 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#actor.update({ [`flags.${MODULE_ID}.updatedAt`]: result.updatedAt, [`flags.${MODULE_ID}.lines`]: [...new Set([...known, ...lines])] });
     this.#pushPicks.clear();
     await this.#readLink();
-    this.#message = { kind: "success", text: tf("push.done", { count: chosen.length }) };
+    const done = tf("push.done", { count: chosen.length });
+    if (!this.#data) {
+      // Se guardó, pero no se ha podido volver a leer: se dicen las dos cosas
+      this.#message = { kind: "info", text: `${done} ${this.#message?.text ?? ""}` };
+      return;
+    }
+    await this.#saveSynced(declined);
+    this.#message = { kind: "success", text: done };
   }
 
   // ---------- importar ----------
@@ -313,6 +330,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const differences = compare(expectedValues(data.expected), readValues(this.#actor), this.#sections);
+    await this.#saveSynced();
     this.#done = { report: plan.report, differences, changes: plan.changes, keepDamage: plan.keepDamage };
     this.#message = { kind: "success", text: tf(again ? "updated" : "done", { name: data.character.name }) + (result.portraitFailed ? ` ${t("errors.portrait")}` : "") };
     this.#remember();
@@ -374,7 +392,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #pushContext(): Record<string, unknown> {
-    const lines = this.#pushLines();
+    const { lines } = this.#pushState();
     const label = (l: PushLine) => {
       if (l.what === "slot") return tf("push.what.slot", { level: l.name ?? "" });
       if (l.what.startsWith("condition.")) return `${t("push.what.condition")}: ${t(`push.conditions.${l.what.slice(10)}`)}`;
@@ -387,11 +405,11 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
         groups: PUSH_SECTIONS.filter((s) => this.#pushSections.has(s)).map((s) => ({
           label: t(`push.sections.${s}`),
           lines: lines.filter((l) => l.section === s).map((l, i) => ({
-            pick: this.#pickId(l), index: `${s}-${i}`, label: label(l), checked: this.#picked(l),
+            pick: l.id, web: l.web, index: `${s}-${i}`, label: label(l), checked: this.#picked(l),
             from: [l.from, ...(l.fromTags ?? []).map((k) => t(`push.tags.${k}`))].join(", "), to: [l.to, ...(l.toTags ?? []).map((k) => t(`push.tags.${k}`))].join(", "),
           })),
         })).filter((g) => g.lines.length),
-        empty: !lines.length,
+        empty: !lines.length, web: lines.some((l) => l.web),
         canPush: !!this.#link && !!this.#updateKey && lines.some(this.#picked) && !this.#busy,
       },
     };
@@ -489,7 +507,8 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#changeSources(sources);
   }
   static #onForget(this: Importer): void {
-    remember(game.world.id, this.#actor.id, {});
+    // La clave de actualización tiene su propio botón
+    remember(game.world.id, this.#actor.id, this.#updateKey ? { updateKey: this.#updateKey } : {});
     this.#linkText = "";
     this.#reset();
     this.#message = { kind: "info", text: t("forgotten") };

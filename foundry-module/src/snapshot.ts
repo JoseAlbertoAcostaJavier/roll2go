@@ -72,7 +72,10 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
   for (const i of actor.items) {
     allIds.push(i.id);
     const mark = isRec(i.flags[MODULE_ID]) ? i.flags[MODULE_ID] : null;
-    if (!mark || typeof mark.instanceId !== "string") {
+    // No son de esta importación: la copia de un objeto importado ni lo recibido de otro personaje importado
+    const foreign = !!mark && (items.has(String(mark.instanceId)) || (INVENTORY.has(i.type) && mark.pushed !== true && flags.pending !== true
+      && Array.isArray(flags.lines) && !flags.lines.includes(mark.instanceId)));
+    if (!mark || foreign || typeof mark.instanceId !== "string") {
       handMade = true;
       if (i.type === "class") handMadeClass.push(String(i.system.identifier ?? ""));
       continue;

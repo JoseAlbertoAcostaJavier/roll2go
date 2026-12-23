@@ -5,7 +5,7 @@ import type { Ref } from "@/lib/rules/types";
 import type { FoundryPushChange } from "@/lib/shared/foundryExport";
 import { derive } from "../derive";
 import { MAX_XP } from "../creation/validateSheet";
-import { applyHp, applyInventoryOp } from "../sheet/edits";
+import { applyHp, applyInventoryOp, MAX_ITEMS } from "../sheet/edits";
 import { hitDicePools } from "../sheet/rest";
 import type { Dnd2024SheetV2 } from "../sheet/sheet";
 import { applyStatus, type StatusCtx } from "../sheet/status";
@@ -19,7 +19,8 @@ export type PushCtx = {
   status: StatusCtx;
   spells: SpellOpCtx;
   resolveItem: (ref: Ref) => CatalogEntry | null;
-  newId: () => string;
+  /** Id de línea de un objeto añadido en FoundryVTT: siempre el mismo para el mismo objeto, así repetir un envío no lo duplica. */
+  lineId: (temp: string) => string;
 };
 export type PushResult = { ok: true; sheet: Dnd2024SheetV2; added: Record<string, string> } | { ok: false; error: string };
 
@@ -29,13 +30,13 @@ const fail = (error: string): { ok: false; error: string } => ({ ok: false, erro
 
 /** Lo que necesitan las operaciones de la ficha, calculado sobre la hoja guardada. */
 export function pushContext(
-  sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>, resolveItem: (ref: Ref) => CatalogEntry | null, newId: () => string,
+  sheet: Dnd2024SheetV2, entries: Map<string, CatalogEntry>, resolveItem: (ref: Ref) => CatalogEntry | null, lineId: (temp: string) => string,
 ): PushCtx {
   const d = derive(sheet, entries);
   const uses = new Map(d.featureUses.map((u) => [u.key, u.max]));
   const pools = new Map(hitDicePools(sheet, entries).map((p) => [p.classKey, p.total]));
   return {
-    maxHp: d.hp.max, resolveItem, newId,
+    maxHp: d.hp.max, resolveItem, lineId,
     status: { useMax: (key) => uses.get(key) ?? null, hitDiceTotal: (key) => pools.get(key) ?? null },
     spells: {
       blocks: d.spells.blocks, slots: d.spells.slots, other: d.spells.other, proficiencyBonus: d.proficiencyBonus,
@@ -53,9 +54,50 @@ function refOf(instanceId: unknown): Ref | null {
 
 type Step = { ok: true; sheet: Dnd2024SheetV2 } | { ok: false; error: string };
 
+function addItem(sheet: Dnd2024SheetV2, c: Obj, ctx: PushCtx, added: Record<string, string>): Step {
+  if (typeof c.temp !== "string" || !c.temp || c.temp.length > 64 || Object.hasOwn(added, c.temp)) return fail("Petición no válida.");
+  const id = ctx.lineId(c.temp);
+  const { items } = sheet.inventory;
+  added[c.temp] = id;
+  // Ya se añadió en un envío cuya respuesta no llegó
+  if (items.some((i) => i.id === id)) return { ok: true, sheet };
+  if (items.length >= MAX_ITEMS) return fail(`El inventario admite ${MAX_ITEMS} líneas como máximo.`);
+  // Sobre un inventario vacío para que no se sume a otra línea: dos objetos de FoundryVTT no pueden compartir una
+  const alone = applyInventoryOp(
+    { ...sheet, inventory: { ...sheet.inventory, items: [] } },
+    { op: "add", ...(c.ref ? { ref: c.ref } : { name: c.name, weight: c.weight, equipment: c.equipment === true }), quantity: c.quantity },
+    ctx.resolveItem, () => id,
+  );
+  if (!alone.ok) return alone;
+  let next: Dnd2024SheetV2 = { ...sheet, inventory: { ...sheet.inventory, items: [...items, ...alone.sheet.inventory.items] } };
+  // Lo que la ficha no admite (equipar una piedra, un cuarto objeto sintonizado) no impide añadirlo
+  for (const how of ["equipped", "attuned"] as const) {
+    if (c[how] !== true) continue;
+    const r = applyInventoryOp(next, { op: "update", id, [how]: true }, ctx.resolveItem, () => "");
+    if (r.ok) next = r.sheet;
+  }
+  return { ok: true, sheet: next };
+}
+
+// Lo que libera sitio (dejar de preparar, soltar, quitar) va antes: si no, un cambio dentro del límite se rechazaría
+const frees = (c: Obj) => (c.kind === "prepare" && c.prepared === false) || c.kind === "itemRemove"
+  || (c.kind === "itemUpdate" && (c.attuned === false || c.equipped === false));
+
+/** Nombre de lo que falla, para que el jugador sepa qué desmarcar. */
+function nameOf(sheet: Dnd2024SheetV2, c: Obj, ctx: PushCtx): string {
+  if (c.kind === "itemAdd") return typeof c.name === "string" ? c.name.slice(0, 80) : "";
+  if (c.kind === "itemUpdate" || c.kind === "itemRemove") return sheet.inventory.items.find((i) => i.id === c.line)?.name ?? "";
+  if (c.kind === "prepare" && isObj(c.spell) && typeof c.spell.book === "string" && typeof c.spell.key === "string") {
+    const e = ctx.spells.resolve({ book: c.spell.book, key: c.spell.key });
+    return e ? e.nameEs || e.name : "";
+  }
+  return "";
+}
+
 function applyOne(sheet: Dnd2024SheetV2, c: Obj, ctx: PushCtx, added: Record<string, string>): Step {
   const status = (op: Obj) => applyStatus(sheet, op, ctx.status);
-  const inventory = (op: Obj, makeId = ctx.newId) => applyInventoryOp(sheet, op, ctx.resolveItem, makeId);
+  // Solo se crean líneas en «itemAdd», con su propio id
+  const inventory = (op: Obj) => applyInventoryOp(sheet, op, ctx.resolveItem, () => "");
   switch (c.kind) {
     case "hp": return applyHp(sheet, { current: c.current, temp: c.temp }, ctx.maxHp);
     case "inspiration": return status({ op: "inspiration", value: c.value });
@@ -67,6 +109,7 @@ function applyOne(sheet: Dnd2024SheetV2, c: Obj, ctx: PushCtx, added: Record<str
       return cls ? status({ op: "hitDice", key: `${cls.book}:${cls.key}`, used: c.used }) : fail("Clase no válida.");
     }
     case "slot": return applySpellOp(sheet, { op: "slot", level: c.level, used: c.used }, ctx.spells);
+    case "spellUse": return applySpellOp(sheet, { op: "limited", key: c.key, used: c.used }, ctx.spells);
     case "prepare": {
       const cls = refOf(c.caster);
       if (!cls || typeof c.prepared !== "boolean") return fail("Petición no válida.");
@@ -81,27 +124,13 @@ function applyOne(sheet: Dnd2024SheetV2, c: Obj, ctx: PushCtx, added: Record<str
     }
     case "itemUpdate": {
       if (typeof c.line !== "string" || !sheet.inventory.items.some((i) => i.id === c.line)) return fail("Ese objeto no está en la ficha.");
-      return inventory({ op: "update", id: c.line, quantity: c.quantity, equipped: c.equipped, attuned: c.attuned });
+      return inventory({ op: "update", id: c.line, quantity: c.quantity, equipped: c.equipped, attuned: c.attuned, used: c.used });
     }
     case "itemRemove": {
       if (typeof c.line !== "string" || !sheet.inventory.items.some((i) => i.id === c.line)) return fail("Ese objeto no está en la ficha.");
       return inventory({ op: "remove", id: c.line });
     }
-    case "itemAdd": {
-      if (typeof c.temp !== "string" || !c.temp || Object.hasOwn(added, c.temp)) return fail("Petición no válida.");
-      let created: string | null = null;
-      const before = new Map(sheet.inventory.items.map((i) => [i.id, i.quantity]));
-      const r = inventory(
-        { op: "add", ...(c.ref ? { ref: c.ref } : { name: c.name, weight: c.weight }), quantity: c.quantity },
-        () => (created = ctx.newId()),
-      );
-      if (!r.ok) return r;
-      // Si se sumó a una línea que ya había, esa es la suya
-      const line = created ?? r.sheet.inventory.items.find((i) => before.has(i.id) && i.quantity !== before.get(i.id))?.id;
-      if (!line) return fail("Petición no válida.");
-      added[c.temp] = line;
-      return r;
-    }
+    case "itemAdd": return addItem(sheet, c, ctx, added);
     default: return fail("Cambio no permitido.");
   }
 }
@@ -110,10 +139,13 @@ export function applyPush(sheet: Dnd2024SheetV2, changes: unknown, ctx: PushCtx)
   if (!Array.isArray(changes) || changes.length === 0 || changes.length > MAX_PUSH_CHANGES) return fail("Petición no válida.");
   const added: Record<string, string> = {};
   let next = sheet;
-  for (const c of changes as unknown[]) {
-    if (!isObj(c)) return fail("Petición no válida.");
+  if (!changes.every(isObj)) return fail("Petición no válida.");
+  for (const c of [...changes.filter(frees), ...changes.filter((x) => !frees(x))]) {
     const r = applyOne(next, c, ctx, added);
-    if (!r.ok) return r;
+    if (!r.ok) {
+      const name = nameOf(next, c, ctx);
+      return fail(name && !r.error.startsWith(name) ? `${name}: ${r.error}` : r.error);
+    }
     next = r.sheet;
   }
   return { ok: true, sheet: next, added };

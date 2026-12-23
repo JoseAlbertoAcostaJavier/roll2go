@@ -183,6 +183,13 @@ describe("applyPlan", () => {
     expect(actor.name).toBe("Antes");
   });
 
+  it("si falla tras volver a crear un objeto que cambió de tipo, vuelve el de antes", async () => {
+    const { actor, items, snapshot } = fakeActor("4c", { at: "actor" });
+    const create = [{ ...feat("gone", "Cambiado"), type: "weapon" } as ItemSource];
+    expect(await applyPlan(actor, plan({ create, update: [], remove: ["gone"] }), origin, null)).toMatchObject({ ok: false, restored: true });
+    expect(items.get("gone")).toEqual(snapshot.items.find((i) => i._id === "gone"));
+  });
+
   it("lo gastado no pasa del máximo que calcula FoundryVTT, aunque sea una fórmula", async () => {
     const { actor, items } = fakeActor("4b");
     const update = [{ ...feat("old", "Viejo"), system: { uses: { max: "1", spent: 3 } } } as unknown as ItemSource];

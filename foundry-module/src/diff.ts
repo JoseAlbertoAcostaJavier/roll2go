@@ -85,18 +85,8 @@ export function diffItems(
       change("create", section, item.name);
       continue;
     }
-    // Se creó en FoundryVTT y se envió a Roll2Go: se queda como está; solo se apunta la huella de Roll2Go para la próxima vez
-    if (had.pushed) {
-      out.play.push({ _id: had.id, [`flags.${MODULE_ID}.sent`]: mark.sent, [`flags.${MODULE_ID}.pushed`]: false });
-      continue;
-    }
-    // Cambia de tipo (un objeto propio que ahora está en el compendio): no se puede sustituir en su sitio
-    if (had.type !== item.type) {
-      out.remove.push(had.id);
-      out.create.push(item);
-      change("update", section, item.name);
-      continue;
-    }
+    // Se creó en FoundryVTT y se envió a Roll2Go: es del jugador y se queda siempre como está
+    if (had.pushed) continue;
     const play = playChanges(item, had, sections, options);
     const playOnly = () => Object.keys(play).length && out.play.push({ _id: had.id, ...play });
     keepPlay(item, had, sections, options);
@@ -111,13 +101,17 @@ export function diffItems(
       continue;
     }
     keepForeign(item, had);
-    out.update.push(item);
     change("update", section, item.name);
+    // Si cambia de tipo (un objeto propio que ahora está en el compendio) no se puede sustituir en su sitio
+    if (had.type !== item.type) {
+      out.remove.push(had.id);
+      out.create.push(item);
+    } else out.update.push(item);
   }
 
   for (const had of snapshot.items.values()) {
     if (seen.has(had.instanceId) || !sections.has(had.section)) continue;
-    if (INVENTORY_SECTIONS.has(had.section) && !options.removeMissing) {
+    if (INVENTORY_SECTIONS.has(had.section) && (!options.removeMissing || had.pushed)) {
       change("keepMissing", had.section, had.name);
       continue;
     }

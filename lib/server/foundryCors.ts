@@ -25,13 +25,15 @@ const MAX_REQUESTS = 120;
 const WINDOW_SECONDS = 60 * 60;
 
 /**
- * Atiende `{ characterId, key, … }`: `load` recibe también el cuerpo entero. El límite por personaje se cuenta después de aceptar la clave: si contara los intentos
- * fallidos, cualquiera podría bloquear la importación de otro.
+ * Atiende `{ characterId, key, … }`: `load` recibe también el cuerpo entero. El límite por personaje se cuenta después de
+ * aceptar la clave: si contara los intentos fallidos, cualquiera podría bloquear la importación de otro. `ownLimit`: `load`
+ * escribe y cuenta él mismo ese límite antes de guardar.
  */
 export async function answerWithKey<T extends object>(
   req: NextRequest,
   load: (characterId: unknown, key: unknown, body: Record<string, unknown>) => Promise<Result<T>>,
   respond: (result: T) => Response,
+  { ownLimit = false } = {},
 ): Promise<Response> {
   try {
     const byIp = await rateLimit("foundry_ip", getClientIp(req), MAX_REQUESTS, WINDOW_SECONDS);
@@ -43,8 +45,10 @@ export async function answerWithKey<T extends object>(
     const result = await load(body.characterId, body.key, body);
     if (!result.ok) return withCors(failureResponse(result));
 
-    const byCharacter = await rateLimit("foundry_character", String(body.characterId), MAX_REQUESTS, WINDOW_SECONDS);
-    if (!byCharacter.ok) return withCors(tooManyRequests(byCharacter.retryAfter));
+    if (!ownLimit) {
+      const byCharacter = await rateLimit("foundry_character", String(body.characterId), MAX_REQUESTS, WINDOW_SECONDS);
+      if (!byCharacter.ok) return withCors(tooManyRequests(byCharacter.retryAfter));
+    }
 
     const res = respond(result);
     res.headers.set("Cache-Control", "private, no-store");

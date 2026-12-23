@@ -108,12 +108,14 @@
             {{/each}}
           </div>
         </fieldset>
+        <p class="hint">{{localize "ROLL2GO.push.limits"}}</p>
+        {{#if push.web}}<p class="r2g-message">{{localize "ROLL2GO.push.webChanged"}}</p>{{/if}}
         {{#if push.empty}}<p>{{localize "ROLL2GO.push.noChanges"}}</p>{{/if}}
         {{#each push.groups}}
           <h4>{{label}}</h4>
           <ul class="r2g-report">
             {{#each lines}}
-              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-l-{{index}}" data-pick="{{pick}}" {{checked checked}}> {{label}}: {{from}} → {{to}}</label></li>
+              <li><label class="checkbox"><input type="checkbox" id="{{@root.rootId}}-l-{{index}}" data-pick="{{pick}}" {{checked checked}}> {{label}}: {{from}} → {{to}}{{#if web}} <span class="r2g-manual">{{localize "ROLL2GO.push.webToo"}}</span>{{/if}}</label></li>
             {{/each}}
           </ul>
         {{/each}}

@@ -87,9 +87,16 @@ describe("reimportar", () => {
     const sheet = applied(await planFor(x));
     const axe = sheet.find((i) => i.name === "Hacha")!;
     axe.type = "weapon";
+    Object.assign(axe.system, { quantity: 4 });
+    (axe.flags[MODULE_ID] as Rec).sent = "00000000";
     const p = await planFor(x, snapshotOf(sheet.actor), AGAIN);
     expect(p.remove).toContain(axe.id);
-    expect(p.create.find((i) => i._id === axe.id)?.type).not.toBe("weapon");
+    const made = p.create.find((i) => i._id === axe.id)!;
+    expect(made.type).not.toBe("weapon");
+    expect(made.system.quantity).toBe(4);
+    // Editado a mano: se conserva, como cualquier otro
+    (axe.system as Rec).description = { value: "mía" };
+    expect((await planFor(x, snapshotOf(sheet.actor), AGAIN)).remove).not.toContain(axe.id);
   });
 
   it("el mismo archivo dos veces no cambia nada", async () => {
@@ -173,7 +180,28 @@ describe("reimportar", () => {
     const p = await planFor(x, snapshotOf(withGem.actor), AGAIN);
     expect(p.create.map((i) => i.name)).not.toContain("Gema");
     expect(p.update.map((i) => i._id)).not.toContain(gem.id);
-    expect(p.play).toContainEqual({ _id: gem.id, [`flags.${MODULE_ID}.sent`]: expect.stringMatching(/^[0-9a-f]{8}$/), [`flags.${MODULE_ID}.pushed`]: false });
+    expect(p.play.map((i) => i._id)).not.toContain(gem.id);
+    expect(p.remove).not.toContain(gem.id);
+    // Tampoco si desaparece de Roll2Go y se pide quitar lo que falta: es del jugador
+    expect((await planFor(data(), snapshotOf(withGem.actor), AGAIN, { removeMissing: true })).remove).not.toContain(gem.id);
+  });
+
+  it("con dos copias de un objeto importado, la primera es la importada y la otra no se toca", async () => {
+    const sheet = applied(await planFor(data()));
+    const copy = { ...structuredClone(sheet.find((i) => i.type === "feat")!), id: "copia00000000001" };
+    const both = [...sheet, copy] as typeof sheet;
+    both.actor = { ...sheet.actor, items: both };
+    const s = snapshotOf(both.actor);
+    expect([...s.items.values()].map((i) => i.id)).not.toContain(copy.id);
+    expect(s.handMade).toBe(true);
+  });
+
+  it("un objeto recibido de otro personaje no es de esta importación", async () => {
+    const sheet = applied(await planFor(data()));
+    const loot = { id: "ajeno00000000001", type: "loot", name: "Ajeno", system: {}, flags: { [MODULE_ID]: { instanceId: "de-otro", section: "gear", sent: "x" } } };
+    const withLoot = [...sheet, loot] as typeof sheet;
+    withLoot.actor = { ...sheet.actor, items: withLoot };
+    expect((await planFor(data(), snapshotOf(withLoot.actor), AGAIN, { removeMissing: true })).remove).not.toContain(loot.id);
   });
 
   it("en el inventario mandan la cantidad, el equipo y el contenedor de Foundry", async () => {

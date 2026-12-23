@@ -36,6 +36,8 @@ describe("POST /api/v1/foundry/state", () => {
     const res = await post(push);
     expect(res.status).toBe(200);
     expect(state.bodies).toEqual([push]);
+    // El del personaje lo cuenta el servicio, antes de guardar
+    expect(state.limits).toEqual(["foundry_ip:1.2.3.4"]);
     expect(await res.json()).toEqual({ updatedAt: "2026-12-21T11:00:00.000Z", added: { f1: "l1" } });
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
