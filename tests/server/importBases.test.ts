@@ -52,9 +52,9 @@ describe("loadOfficial", () => {
   it("reúne todo lo de un libro y nada de otro", async () => {
     docs = [doc("feat", "Alert", "XPHB"), doc("spell", "Light", "XPHB"), doc("feat", "Otra", "TCE")];
     db.results["ImportSource.findOne"] = { source: "XPHB", name: "Player's Handbook (2024)", edition: "2024" };
-    const brew = await loadOfficial("xphb");
+    const { brew } = (await loadOfficial("xphb"))!;
     expect(brew).toMatchObject({ _meta: { sources: [{ json: "XPHB", full: "Player's Handbook (2024)" }], edition: "one" } });
-    expect([brew!.feat!.length, brew!.spell!.length]).toEqual([1, 1]);
+    expect([brew.feat!.length, brew.spell!.length]).toEqual([1, 1]);
   });
 
   it("una sigla desconocida da null", async () => {

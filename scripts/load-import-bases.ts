@@ -14,7 +14,7 @@ try {
 import { connectDB } from "../lib/models/mongodb";
 import { ImportBase, ImportSource } from "../lib/models/ImportBase";
 import { BASE_PROPS, baseKey, baseLookup, type BaseProp } from "../lib/rules/import/bases";
-import { kindOfProp } from "../lib/rules/import/brew";
+import { kindOfProp } from "../lib/rules/import/kinds";
 import { isBook2024 } from "../lib/rules/dnd2024/optionFilters";
 
 type Rec = Record<string, unknown>;

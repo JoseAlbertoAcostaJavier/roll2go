@@ -6,7 +6,9 @@ import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
 import { ImportSource } from "@/lib/models/ImportBase";
+import { withHomebrew, type Homebrew } from "@/lib/rules/import/homebrew";
 import { convertBrew, type BrewEntry, type ConvertedBrew } from "@/lib/rules/import/brew";
+import { BASE_PROPS, propItems } from "@/lib/rules/import/bases";
 import { checkCopyBudget } from "@/lib/rules/import/limits";
 import { foreignKeys, linkEntry } from "@/lib/rules/import/links";
 import { normalizeName } from "@/lib/rules/schemas";
@@ -18,9 +20,10 @@ import { loadBases } from "@/lib/server/books/importBases";
 import { readBrewFile } from "@/lib/server/books/importInput";
 import { IMPORT_SYSTEM, linkTargets } from "@/lib/server/books/importLinks";
 import { isValidId } from "@/lib/server/ids";
+import { listCollection, loadDependencies, openBrew, type OpenedBrew } from "@/lib/server/books/collection";
 import { fail, invalid, type Result } from "@/lib/server/result";
 import { isBookAccess } from "@/lib/shared/bookAccess";
-import { ALREADY_HERE, type ImportPreview } from "@/lib/shared/bookImport";
+import { ALREADY_HERE, type ImportCollection, type ImportPreview } from "@/lib/shared/bookImport";
 import { cleanText } from "@/lib/utils/utils";
 
 /** De dónde sale lo importado: una por fuente, guardadas en `Book.imports`. */
@@ -30,6 +33,8 @@ export type BookImport = {
   skipped: string[];
   /** false = la importación se quedó a medias. */
   complete: boolean;
+  /** Si salió de la colección, cuál es y de qué fecha (en segundos). */
+  path?: string; updatedAt?: number | null;
 };
 type TargetDoc = { _id: unknown; name: string; edition?: BookEdition; visibility?: string; imports?: BookImport[]; importing?: Date };
 
@@ -38,12 +43,18 @@ const UNREADABLE = fail(400, "No se ha podido leer este archivo.");
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v : "");
 const targetFilter = (userId: string) => ({ owner: userId, systemId: IMPORT_SYSTEM, archived: { $ne: true } });
 
-type Prepared = { fileName: string; converted: ConvertedBrew; target: TargetDoc | null; stored: StoredEntry[] };
+type Prepared = { fileName: string; hash: string; from: { path?: string; updatedAt?: number | null }; converted: ConvertedBrew; target: TargetDoc | null; stored: StoredEntry[] };
+
+const joinBrews = (brews: Homebrew[]): Homebrew =>
+  Object.fromEntries(BASE_PROPS.map((prop) => [prop, brews.flatMap((b) => propItems(b, prop))]));
 
 // Lo común de analizar y guardar: el archivo convertido, el libro elegido y lo que ya tiene
 async function prepare(userId: string, form: FormData): Promise<Result<Prepared>> {
-  const input = await readBrewFile(form);
+  const path = text(form.get("path"));
+  const input: Result<{ brew: Homebrew; fileName: string } & Partial<OpenedBrew>> = path ? await openBrew(path) : await readBrewFile(form);
   if (!input.ok) return input;
+  const hash = input.hash ?? "";
+  const from = path ? { path, updatedAt: input.updatedAt ?? null } : {};
   const bookId = text(form.get("bookId"));
   await connectDB();
   const target = bookId && isValidId(bookId)
@@ -53,10 +64,13 @@ async function prepare(userId: string, form: FormData): Promise<Result<Prepared>
 
   let converted: ConvertedBrew;
   try {
-    const bases = await loadBases(input.brew);
-    const problem = checkCopyBudget(input.brew, bases);
+    // Los archivos de los que depende solo sirven de base para sus copias, como los oficiales
+    const others = await loadDependencies(input.brew);
+    const all = joinBrews([input.brew, ...others]);
+    const bases = await loadBases(all);
+    const problem = checkCopyBudget(all, bases);
     if (problem) return fail(400, problem);
-    converted = convertBrew(input.brew, bases);
+    converted = convertBrew(input.brew, others.reduce(withHomebrew, bases));
   } catch (err) {
     console.error("Error al convertir un archivo de 5etools:", err);
     return UNREADABLE;
@@ -68,17 +82,17 @@ async function prepare(userId: string, form: FormData): Promise<Result<Prepared>
     ? (await BookEntry.find({ book: String(target._id) }).select("key superseded parent.key origin").lean()) as unknown as { key: string; superseded?: boolean; parent?: { key: string }; origin?: StoredEntry["origin"] }[]
     : [];
   const stored = docs.map((d) => ({ key: d.key, superseded: !!d.superseded, parent: d.parent?.key ?? null, ...(d.origin ? { origin: d.origin } : {}) }));
-  return { ok: true, fileName: input.fileName, converted, target, stored };
+  return { ok: true, fileName: input.fileName, hash, from, converted, target, stored };
 }
 
 // La lista de conjuros de una clase nombra versiones que pueden no existir, y esas se descartan: no cuentan como que faltan
 const withoutLists = (e: BrewEntry): BrewEntry => (e.kind === "class" ? { ...e, data: { ...(e.data as ClassData), extraSpells: undefined } as ClassData } : e);
 
-/** Qué pasaría al importar el archivo (`file`) en un libro (`bookId`, vacío si es nuevo). No guarda nada. */
+/** Qué pasaría al importar un archivo (`file`) o un libro de la colección (`path`) en un libro (`bookId`, vacío si es nuevo). No guarda nada. */
 export async function analyzeImport(userId: string, form: FormData): Promise<Result<{ preview: ImportPreview }>> {
   const prepared = await prepare(userId, form);
   if (!prepared.ok) return prepared;
-  const { fileName, converted, target, stored } = prepared;
+  const { fileName, hash, converted, target, stored } = prepared;
   const entries = [...converted.entries.values()];
   const inBook = new Set(stored.map((s) => s.key));
   const unitKeys = converted.units.map((u) => u.key);
@@ -101,7 +115,7 @@ export async function analyzeImport(userId: string, form: FormData): Promise<Res
   return {
     ok: true,
     preview: {
-      fileName, sources: converted.sources, edition: converted.edition, problems: converted.problems, ignored: converted.ignored,
+      fileName, hash, sources: converted.sources, edition: converted.edition, problems: converted.problems, ignored: converted.ignored,
       books: books.map((b) => ({ id: String(b._id), name: b.name, edition: b.edition ?? null, visibility: isBookAccess(b.visibility) ? b.visibility : "private" })),
       officialSource: official?.name ?? null,
       units: converted.units.map((u) => {
@@ -116,6 +130,20 @@ export async function analyzeImport(userId: string, form: FormData): Promise<Res
       missing: foreignKeys(entries.map(withoutLists), known).filter((k) => !links.refs.has(k)).length,
     },
   };
+}
+
+/** La colección de 5etools, con lo que el usuario ya tiene en sus libros y lo que Roll2Go trae por defecto. */
+export async function importCollection(userId: string): Promise<ImportCollection> {
+  await connectDB();
+  const [collection, own, defaults] = await Promise.all([
+    listCollection(),
+    Book.find(targetFilter(userId)).select("imports").lean() as unknown as Promise<{ imports?: BookImport[] }[]>,
+    Book.find({ owner: null, systemId: IMPORT_SYSTEM }).select("key").lean() as unknown as Promise<{ key?: string }[]>,
+  ]);
+  const mine = new Set(own.flatMap((b) => (b.imports ?? []).map((i) => i.path)));
+  const here = new Set(defaults.map((b) => `official:${b.key ?? ""}`.toLowerCase()));
+  const paths = collection.items.map((i) => i.path);
+  return { ...collection, mine: paths.filter((p) => mine.has(p)), here: paths.filter((p) => here.has(p.toLowerCase())) };
 }
 
 const BATCH = 500;
@@ -144,7 +172,8 @@ const oneLine = (s: string, max: number) => cleanText(s).replace(/\s+/g, " ").tr
 export async function saveImport(userId: string, form: FormData): Promise<Result<{ id: string; written: number; replaced: number }>> {
   const prepared = await prepare(userId, form);
   if (!prepared.ok) return prepared;
-  const { fileName, converted, stored } = prepared;
+  const { fileName, hash, from, converted, stored } = prepared;
+  if (hash !== text(form.get("hash"))) return fail(409, "Este libro ha cambiado desde que lo revisaste: revísalo otra vez.");
   const units = new Set(converted.units.map((u) => u.key));
   const selected = new Set([...keyList(form.get("selected"))].filter((k) => units.has(k)));
   if (!selected.size) return fail(400, "Marca al menos una cosa para importar.");
@@ -152,7 +181,7 @@ export async function saveImport(userId: string, form: FormData): Promise<Result
   const now = new Date();
   const importsOf = (skipped: string[], complete: boolean): BookImport[] => converted.sources.map((s) => ({
     source: s.id, name: oneLine(s.name, MAX_BOOK_NAME), authors: s.authors.slice(0, MAX_AUTHORS).map((a) => oneLine(a, 100)), url: webUrl(s.url),
-    fileName, date: now, skipped: skipped.filter((k) => converted.entries.get(k)?.source === s.id), complete,
+    fileName, date: now, skipped: skipped.filter((k) => converted.entries.get(k)?.source === s.id), complete, ...from,
   }));
 
   let target = prepared.target;

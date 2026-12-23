@@ -2,8 +2,9 @@
 // con sus rasgos, una especie con sus legados, un conjuro… Lo usan la importación por consola y la web. Módulo puro.
 import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { EntryKind } from "@/lib/rules/types";
-import { BASE_PROPS, baseLookup, propItems, type BaseProp } from "./bases";
+import { BASE_PROPS, baseLookup, propItems } from "./bases";
 import { withHomebrew, type Homebrew } from "./homebrew";
+import { IMPORTED_PROPS, kindOfProp } from "./kinds";
 import { MOD_MODES, normalizeAll, type NormalizedEntry, type RawFiles } from "./normalize";
 
 export type BrewSourceInfo = { id: string; name: string; authors: string[]; url: string };
@@ -32,15 +33,6 @@ export type ConvertedBrew = {
   /** Claves que trae el archivo y no se han podido convertir. */
   failed: string[];
 };
-
-const KIND_OF_PROP: Partial<Record<BaseProp, EntryKind>> = {
-  race: "species", subrace: "lineage", background: "background", feat: "feat", item: "item", itemGroup: "item", baseitem: "item", spell: "spell",
-  class: "class", subclass: "subclass", classFeature: "classFeature", subclassFeature: "subclassFeature", optionalfeature: "optionalFeature",
-  monster: "monster", action: "action", condition: "condition", disease: "condition", language: "language",
-};
-export const IMPORTED_PROPS = Object.keys(KIND_OF_PROP) as BaseProp[];
-/** Tipo de entrada en el que se convierte cada lista de un archivo. */
-export const kindOfProp = (prop: string): EntryKind | undefined => KIND_OF_PROP[prop as BaseProp];
 
 const IGNORED_LABELS: Record<string, string> = {
   adventure: "Aventuras", book: "Capítulos de libro", table: "Tablas", deity: "Deidades", variantrule: "Reglas opcionales", vehicle: "Vehículos",
@@ -140,7 +132,7 @@ export function convertBrew(brew: Homebrew, bases: RawFiles): ConvertedBrew {
   const parentName = new Map<string, string>();
   for (const prop of IMPORTED_PROPS) {
     for (const raw of propItems(brew, prop)) {
-      const id = `${KIND_OF_PROP[prop]}:${baseLookup(raw)}`;
+      const id = `${kindOfProp(prop)}:${baseLookup(raw)}`;
       if (hasUnapplied(raw)) changed.add(id);
     }
   }

@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { loadBook } from "@/lib/server/books/bookAccess";
 import { IMPORT_SYSTEM } from "@/lib/server/books/importLinks";
 import type { BookImport } from "@/lib/server/books/bookImport";
+import { listCollection } from "@/lib/server/books/collection";
 import { isValidId } from "@/lib/server/ids";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { listBookContents, listBookSummaries, usableBooks } from "@/lib/server/catalog/catalog";
@@ -65,6 +66,19 @@ function hrefOf(system: string, e: Entry, keys: BookKeys): string | null {
   return null;
 }
 
+// «Hay una versión nueva» en un libro importado de la colección de 5etools, para su autor. Solo avisa: actualizar lo decide él.
+async function NewVersion({ imports, href }: { imports: BookImport[]; /** Dirección de la importación en este libro. */ href: string }) {
+  const { items } = await listCollection();
+  const found = imports.find((i) => i.updatedAt && (items.find((x) => x.path === i.path)?.updatedAt ?? 0) > i.updatedAt);
+  if (!found?.path) return null;
+  return (
+    <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm">
+      <span>Hay una versión nueva de «{found.name}».</span>
+      <Link href={`${href}&path=${encodeURIComponent(found.path)}`} className="font-semibold text-brand-soft hover:underline">Revisar cambios</Link>
+    </p>
+  );
+}
+
 // Un libro, como en Nivel20: su tipo y acceso, su presentación y un resumen de lo que trae (cada línea se despliega con la lista)
 export default async function BookPage(props: Props) {
   const { system, book: slug } = await props.params;
@@ -109,6 +123,10 @@ export default async function BookPage(props: Props) {
               ? <ConfirmAction url={`/api/books/${book.id}/restore`} method="POST" label="Recuperar" question="¿Volver a ofrecerlo?" confirmLabel="Sí, recuperar" />
               : <DeleteBook bookId={book.id} name={book.name} listHref={`${base}/books`} />}
           </div>
+        )}
+
+        {canEdit && !book.archived && imports.some((i) => i.path && i.updatedAt) && (
+          <Suspense><NewVersion imports={imports} href={`${base}/books/import?book=${book.id}`} /></Suspense>
         )}
 
         <div className="gap-10 [column-rule:1px_solid_var(--color-line)] lg:columns-2">

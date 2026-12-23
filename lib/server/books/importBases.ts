@@ -1,5 +1,6 @@
 import "server-only";
 // Lo oficial en formato de 5etools, para resolver las copias de un archivo o importar un libro oficial entero.
+import { createHash } from "node:crypto";
 import { connectDB } from "@/lib/models/mongodb";
 import { ImportBase, ImportSource } from "@/lib/models/ImportBase";
 import { ITEM_PROPS, neededBases, rawFilesFrom, type BaseProp } from "@/lib/rules/import/bases";
@@ -45,12 +46,15 @@ function brewOf(docs: BaseDoc[]): Homebrew {
 }
 
 /** Un libro oficial como si fuera un archivo de 5etools; `null` si no se conoce la sigla. */
-export async function loadOfficial(source: string): Promise<Homebrew | null> {
+export async function loadOfficial(source: string): Promise<{ brew: Homebrew; hash: string } | null> {
   await connectDB();
   const info = await ImportSource.findOne({ id: source.toLowerCase() }).lean<OfficialSource>();
   if (!info) return null;
-  const docs = (await ImportBase.find({ source: info.source }).select("prop data").lean()) as unknown as BaseDoc[];
-  return { ...brewOf(docs), _meta: { sources: [{ json: info.source, full: info.name }], edition: info.edition === "2024" ? "one" : "classic" } };
+  const docs = (await ImportBase.find({ source: info.source }).select("prop data hash").lean()) as unknown as (BaseDoc & { hash: string })[];
+  return {
+    brew: { ...brewOf(docs), _meta: { sources: [{ json: info.source, full: info.name }], edition: info.edition === "2024" ? "one" : "classic" } },
+    hash: createHash("sha256").update(docs.map((d) => d.hash).sort().join()).digest("base64url"),
+  };
 }
 
 /** Los libros oficiales que se pueden importar. */

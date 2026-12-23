@@ -1550,7 +1550,9 @@ export function normalizeAll(files: RawFiles, source: string, opts: {
       if (!classes.includes(id)) ctx.spellClasses.set(grant.ref.key, [...classes, id]);
     }
   }
-  for (const s of (files.spells ?? []).flatMap((f) => fromSource("spell", f.spell))) run("spell", s, () => normalizeSpell(s, ctx));
+  // De todos los archivos a la vez: un conjuro puede copiar uno de otro libro
+  const spellPool = (files.spells ?? []).flatMap((f) => f.spell ?? []);
+  for (const s of fromSource("spell", spellPool)) run("spell", s, () => normalizeSpell(s, ctx));
   // Los `itemGroup` (Símbolo sagrado, Canalizador druídico…) son entradas de equipo como las demás
   const itemPool = [...(files.itemsBase?.baseitem ?? []), ...(files.items?.item ?? []), ...(files.items?.itemGroup ?? [])];
   for (const i of fromSource("item", itemPool)) run("item", i, () => normalizeItem(i));

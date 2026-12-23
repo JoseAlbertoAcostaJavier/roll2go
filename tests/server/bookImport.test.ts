@@ -11,16 +11,24 @@ vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
 for (const name of ["Book", "BookEntry"]) vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 vi.doMock("@/lib/models/ImportBase", () => ({ ImportBase: db.model("ImportBase"), ImportSource: db.model("ImportSource") }));
 
-const { analyzeImport, saveImport } = await import("@/lib/server/books/bookImport");
+const collection = vi.hoisted(() => ({ hash: "h1", deps: [] as unknown[] }));
+vi.mock("@/lib/server/books/collection", () => ({
+  openBrew: async (path: string) => (path === "homebrew:spell/Ana; Casa.json"
+    ? { ok: true, brew: file(), fileName: "Ana; Casa.json", hash: collection.hash, updatedAt: 200 } : { ok: false, status: 404, error: "No está en la colección." }),
+  loadDependencies: async () => collection.deps,
+  listCollection: async () => ({ items: [{ path: "official:XPHB" }, { path: "homebrew:spell/Ana; Casa.json" }], communityDown: false }),
+}));
 
-const spell = (name: string, over: object = {}) => ({
+const { analyzeImport, importCollection, saveImport } = await import("@/lib/server/books/bookImport");
+
+function spell(name: string, over: object = {}) { return {
   name, source: "CASA", page: 1, level: 1, school: "V", time: [{ number: 1, unit: "action" }], range: { type: "point", distance: { type: "self" } },
   components: { v: true }, duration: [{ type: "instant" }], entries: ["Texto."], classes: { fromClassList: [{ name: "Wizard", source: "XPHB" }] }, ...over,
-});
-const file = (over: object = {}) => ({
+}; }
+function file(over: object = {}) { return {
   _meta: { sources: [{ json: "CASA", full: "Libro de la Casa", authors: ["Ana"], url: "https://ejemplo.org/casa" }], edition: "one" },
   spell: [spell("Uno"), spell("Dos")], ...over,
-});
+}; }
 const form = (brew: unknown, fields: Record<string, string> = {}) => {
   const fd = new FormData();
   fd.set("file", new File([JSON.stringify(brew)], "Ana; Casa.json"));
@@ -40,6 +48,8 @@ beforeEach(() => {
   mine = [];
   official = [];
   revalidated.length = 0;
+  collection.hash = "h1";
+  collection.deps = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
   db.results["Book.find"] = (f: { $or?: unknown; owner?: unknown }) => (f.owner === USER ? [dest()] : f.owner === null ? [{ _id: PHB }] : [{ _id: PHB, key: "XPHB" }, dest()]);
   db.results["Book.findOne"] = dest();
@@ -227,5 +237,54 @@ describe("saveImport", () => {
     db.results["Book.findOne"] = dest({ imports: [{ source: "OTRA", complete: true }, { source: "casa", complete: true }] });
     await intoMine(file());
     expect((bookUpdates().at(-1)![1].$set.imports as { source: string }[]).map((i) => i.source)).toEqual(["OTRA", "CASA"]);
+  });
+});
+
+describe("importCollection", () => {
+  it("dice cuáles ya tiene el usuario y cuáles vienen por defecto", async () => {
+    db.results["Book.find"] = (f: { owner: unknown }) => (f.owner === null ? [{ key: "XPHB" }, { key: "" }, { key: "XMM" }]
+      : [{ _id: DEST, imports: [{ source: "CASA", path: "homebrew:spell/Ana; Casa.json" }, { source: "OTRA" }] }]);
+    expect(await importCollection(USER)).toEqual({
+      items: [{ path: "official:XPHB" }, { path: "homebrew:spell/Ana; Casa.json" }], communityDown: false,
+      mine: ["homebrew:spell/Ana; Casa.json"], here: ["official:XPHB"],
+    });
+    expect(db.callsOf("Book", "find").map(([f]) => f)).toContainEqual({ owner: USER, systemId: "dnd-2024", archived: { $ne: true } });
+  });
+});
+
+describe("desde la colección", () => {
+  const PATH = "homebrew:spell/Ana; Casa.json";
+  const from = (fields: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ path: PATH, edition: "2024", selected: JSON.stringify(["spell:uno|casa"]), ...fields })) fd.set(k, v);
+    return fd;
+  };
+  beforeEach(() => {
+    db.results["Book.countDocuments"] = 0;
+    db.results["Book.create"] = { _id: DEST };
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    db.results["Book.findOne"] = null;
+  });
+
+  it("se analiza igual y dice qué versión se ha revisado", async () => {
+    expect(await analyzeImport(USER, from({}))).toMatchObject({ ok: true, preview: { fileName: "Ana; Casa.json", hash: "h1", units: [{ name: "Dos" }, { name: "Uno" }] } });
+    expect(await analyzeImport(USER, from({ path: "homebrew:otro.json" }))).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("al guardar apunta de dónde salió y su fecha", async () => {
+    expect(await saveImport(USER, from({ hash: "h1" }))).toMatchObject({ ok: true, written: 1 });
+    expect(db.callsOf("Book", "create")[0][0]).toMatchObject({ imports: [{ path: PATH, updatedAt: 200 }] });
+  });
+
+  it("si ha cambiado desde la revisión, no escribe nada", async () => {
+    for (const hash of ["h0", ""])
+      expect(await saveImport(USER, from({ hash }))).toEqual({ ok: false, status: 409, error: "Este libro ha cambiado desde que lo revisaste: revísalo otra vez." });
+    expect(writes()).toEqual([]);
+  });
+
+  it("lo de otro archivo de la colección sirve de base y no sale como contenido", async () => {
+    collection.deps = [{ spell: [spell("Base", { source: "OTRA", level: 3 })] }];
+    const r = await analyzeImport(USER, form(file({ spell: [{ name: "Copia", source: "CASA", _copy: { name: "Base", source: "OTRA" } }] })));
+    expect(r).toMatchObject({ ok: true, preview: { units: [{ name: "Copia" }], problems: [] } });
   });
 });
