@@ -29,6 +29,8 @@ export type ConvertedBrew = {
   entries: Map<string, BrewEntry>;
   problems: ImportProblem[];
   ignored: { label: string; count: number }[];
+  /** Claves que trae el archivo y no se han podido convertir. */
+  failed: string[];
 };
 
 const KIND_OF_PROP: Partial<Record<BaseProp, EntryKind>> = {
@@ -129,6 +131,7 @@ export function convertBrew(brew: Homebrew, bases: RawFiles): ConvertedBrew {
     if (entries.has(parent)) children.set(parent, [...(children.get(parent) ?? []), e.key]);
     else if (e.kind === "classFeature" || e.kind === "subclassFeature") {
       entries.delete(e.key);
+      if (failed.has(parent)) failed.add(e.key);
       if (!failed.has(parent)) problems.push({ name: e.name, kind: e.kind, reason: LOOSE_FEATURE });
     }
   }
@@ -163,7 +166,7 @@ export function convertBrew(brew: Homebrew, bases: RawFiles): ConvertedBrew {
     counts.set(label, (counts.get(label) ?? 0) + list.length);
   }
   const edition = brew._meta?.edition === "one" ? "2024" : brew._meta?.edition === "classic" ? "2014" : null;
-  return { sources, edition, units, entries, problems, ignored: [...counts].map(([label, count]) => ({ label, count })) };
+  return { sources, edition, units, entries, problems, ignored: [...counts].map(([label, count]) => ({ label, count })), failed: [...failed] };
 }
 
 // Todos los elementos sueltos de unos archivos
