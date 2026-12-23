@@ -17,11 +17,13 @@ import type { Converted, ItemSource, Rec, Section } from "./types";
 
 export type { ImportOptions } from "./diff";
 
-export type Status = "complete" | "manual";
+export type Status = "automated" | "complete" | "manual";
 /** `reasons`: claves de `lang`. En un rasgo completo, «included»: dnd5e ya lo trae dentro de otro. */
 export type ReportLine = {
   /** `instanceId` de su objeto, si lo tiene. */
   id?: string;
+  /** Módulo que lo automatiza. */
+  by?: string;
   section: Section; name: string; status: Status; reasons: string[]; source: "compendium" | "roll2go";
 };
 export type ImportPlan = {
