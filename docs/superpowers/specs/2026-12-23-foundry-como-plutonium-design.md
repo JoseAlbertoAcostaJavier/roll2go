@@ -34,7 +34,8 @@ FoundryVTT aparece esa entrada, con su automatización y su animación.
 
 **Plutonium 2.20.7** parte de la entrada de 5etools, toma las mecánicas del compendio de dnd5e si la entrada es del SRD, y
 encima pone el texto de 5etools y los datos `foundry-*.json`. El módulo de automatización tiene prioridad sobre todo lo demás,
-propiedad por propiedad. No trae iconos propios por rasgo: usa los del compendio y, si no hay, uno genérico.
+propiedad por propiedad. En objetos y especies pone la imagen de 5etools, enlazada desde su web; para conjuros y dotes tiene una tabla de
+iconos por nombre.
 
 **`plutonium-addon-automation` 0.9.2** (MIT) tiene 36 entradas propias, 2 de ellas del Manual de 2024. El resto lo pide a
 Chris's Premades (CPR) a través de CAT.
@@ -42,8 +43,8 @@ Chris's Premades (CPR) a través de CAT.
 **CAT 0.1.11** (Coven's Automation Toolkit) es donde se registran las automatizaciones: CPR y Gambit's Premades lo hacen. Busca
 por `system.identifier`, tipo y reglas (2014 o 2024). `cat.utils.automationUtils.updateItem(objeto)` sustituye el objeto por el
 automatizado y conserva solo una lista fija: nombre, descripción, cantidad, equipado, contenedor, avances, preparado y pocas más.
-**No conserva** las marcas de otros módulos (salvo DDB Importer y Tidy5e), ni la sintonización, ni los usos gastados fuera de
-los conjuros.
+**No conserva** las marcas de otros módulos (salvo DDB Importer y Tidy5e), la sintonización, los usos gastados fuera de los conjuros, la
+característica de lanzamiento, los requisitos ni la carpeta. Si falla no lanza ningún error.
 
 **Datos de 5etools para FoundryVTT, Manual de 2024**
 
@@ -57,8 +58,8 @@ los conjuros.
 | **Maniobras, invocaciones, metamagia…** | 58 | **51** | **No** |
 | **Rasgos de especie** | 38 | **11** | **No** |
 
-**CPR para 2024**, por nombre, con los 48 personajes de prueba: de 138 rasgos y conjuros que hoy quedan «a mano» cubre 65, y
-otros 275 de los 636 completos. Es una estimación: falta comprobarla con CAT.
+**Lo que CAT reconoce**, comprobado en FoundryVTT con los 48 personajes de prueba: 851 de 2088 objetos. Por tipos: 226 de 431 rasgos y
+opciones de clase, 139 de 243 conjuros y 24 de 77 dotes. Ningún arma. Detalle en `docs/audits/2026-12-foundry-plutonium.md`.
 
 **Animaciones:** Automated Animations busca por nombre en una tabla. La de D&D5e Animations tiene 2578 nombres en inglés
 (Longsword, Fireball, Rage…). Al atacar prueba primero el nombre de la actividad y después el del objeto; si el objeto lleva una
@@ -102,6 +103,9 @@ Cada objeto importado guarda en sus marcas `source5e: { name, source, kind }`: e
 «XPHB»). Se saca de lo que ya se exporta (`name`, `key` y la clave del libro). Con eso se buscan automatización y animación. Los
 objetos personalizados y los de libros propios no la llevan.
 
+Cada objeto lleva también su libro y sus reglas de verdad (`system.source`): 2014 para los libros de entonces. Hoy se escribe siempre 2024, y
+CAT no reconoce lo que es de Tasha o de Xanathar.
+
 ### 5.2. Orden de las capas
 
 1. Entrada de Roll2Go: nombre, texto y datos.
@@ -112,6 +116,9 @@ objetos personalizados y los de libros propios no la llevan.
 En 267 entradas del Manual de 2024, 5etools marca `ignoreSrdActivities` o `ignoreSrdEffects`: ahí **mandan sus acciones o sus
 efectos sobre los del compendio**. Hoy no se respeta y se corrige. Si esos datos no se pueden convertir, se dejan los del
 compendio: es mejor eso que un rasgo sin acciones.
+
+Una acción que no se entiende no se inventa: Booming Blade sale hoy como un ataque de conjuro a distancia, que no lo es. Se deja sin ataque
+y «a mano».
 
 ### 5.3. Lo que falta por cargar
 
@@ -143,11 +150,14 @@ Ocurre **después** de una importación correcta, como un paso aparte: si falla,
 1. **Candidatos:** lo que la importación acaba de crear o actualizar, de libros oficiales. Quedan fuera lo editado a mano, lo creado
    en FoundryVTT, lo personalizado y los libros propios, porque CAT busca por identificador y un «Monk» de la comunidad recibiría
    los rasgos del oficial.
-2. **Preguntar a CAT** qué fuente preferida tiene cada uno. Se respeta el orden de fuentes de sus ajustes.
+2. **Preguntar a CAT** qué fuente preferida tiene cada uno. Se respeta el orden de fuentes de sus ajustes. Se descarta la que es de otra
+   clase o subclase (`config.subclassIdentifier`, `scales[].classIdentifier`): «Psionic Power» lo tienen el Guerrero psiónico y el Puñal
+   del alma, y CAT solo conoce el segundo. Una tabla corta traduce los identificadores que CPR escribe de otra forma:
+   `combat-superiority` es `superiority-dice`, sin el que las maniobras no gastan dados, y la subclase del zelote es `path-zealot`.
 3. **Guardar una copia** del objeto y aplicar, de uno en uno.
-4. **Devolver lo que CAT quita:** marcas de Roll2Go y de otros módulos, sintonización, usos gastados (sin pasar del nuevo máximo) e
-   icono si el jugador lo cambió.
-5. **Comprobar:** el objeto sigue existiendo, con el mismo id, tipo y marca. Si no, se restaura la copia y se dice en el informe.
+4. **Devolver lo que CAT quita:** marcas de Roll2Go y de otros módulos, sintonización, usos gastados (sin pasar del nuevo máximo),
+   característica de lanzamiento, requisitos, tipo de rasgo, texto, carpeta e icono si el jugador lo cambió.
+5. **Comprobar:** el objeto sigue existiendo, con el mismo id, tipo y marca, y lleva la marca de CAT, que no avisa cuando no hace nada. Si no, se restaura la copia y se dice en el informe.
 6. **Recalcular la huella** de lo guardado. Sin esto, la siguiente importación creería que el jugador lo ha editado.
 
 **Al reimportar:** lo que no cambió en Roll2Go no se toca y sigue automatizado. Lo que cambió se sustituye y se vuelve a automatizar.
@@ -155,18 +165,19 @@ Si se desactiva la opción, lo ya automatizado se queda como está; quitarlo es 
 
 **«Actualizar Roll2Go»** no cambia: los usos se leen del objeto y su contador se reconoce por la marca.
 
-**Quién puede:** quien es dueño del personaje. Si CAT no deja a un jugador aplicar automatizaciones, se avisa y el resto se importa.
+**Quién puede:** quien es dueño del personaje y tiene permiso en CAT, que de fábrica solo lo da al director de juego. A un jugador se le
+avisa y el resto se importa.
 
 Una versión de CAT sin esta función, o con otra forma, cuenta como «no disponible»: se avisa una vez y no se automatiza.
 
 ## 7. Animaciones
 
-Hay que dar a Automated Animations el nombre en inglés sin cambiar el que se ve. Dos formas, por orden de preferencia, que se deciden
-con una prueba corta al empezar:
+Hay que dar a Automated Animations el nombre en inglés sin cambiar el que se ve. Se **copia en el objeto** la animación que su tabla da para
+el nombre en inglés, con las marcas propias de ese módulo. No se ve nada en inglés; si el jugador cambia la tabla, hay que reimportar. La
+otra forma probada, poner en inglés el nombre de la actividad, también funciona, pero ese nombre se ve en el chat y en los objetos con varias
+acciones se pierde cuál es cada una.
 
-1. **Copiar en el objeto** la animación que su tabla da para el nombre en inglés, con las marcas propias de ese módulo. No se ve nada en
-   inglés; si el jugador cambia la tabla, hay que reimportar.
-2. **Nombre de la actividad en inglés,** si lo anterior no es estable. Se ve solo en objetos con varias actividades.
+Se hace después de automatizar, porque CAT la borraría. Se guarda qué animación puso Roll2Go, para distinguirla de una puesta a mano.
 
 Solo se toca lo que no tenga ya una animación elegida por el jugador. Si CAT aplicó una automatización con animación propia, manda esa.
 Sin entrada en la tabla no se hace nada.
@@ -188,7 +199,7 @@ foundry-module/src/automate/animations.ts      nombre en inglés para las animac
 
 ## 9. Etapas
 
-1. **Comparar con Plutonium.** Importar la misma lista con los dos en «Roll2Go Pruebas» y apuntar las diferencias. Probar allí CAT y
+1. **Comparar con Plutonium. Hecha.** Importar la misma lista con los dos en «Roll2Go Pruebas» y apuntar las diferencias. Probar allí CAT y
    las animaciones con unos pocos objetos. Confirma o corrige las cifras del §2 antes de construir encima.
 2. **Todos los datos de 5etools.** Opciones, rasgos de especie, prioridad y iconos.
 3. **Automatización.**
@@ -228,5 +239,4 @@ rasgos y subclases del SRD y de fuera; maniobras e invocaciones; dotes; y tres e
 
 ## 12. A decisión de quien construya
 
-Nombres internos, textos exactos, qué icono va con cada cosa y cuál de las dos formas del §7, siempre que se cumplan las pruebas
-del §10.
+Nombres internos, textos exactos y qué icono va con cada cosa, siempre que se cumplan las pruebas del §10.
