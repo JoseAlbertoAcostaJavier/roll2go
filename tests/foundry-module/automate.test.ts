@@ -114,10 +114,10 @@ describe("devolver lo que quita la automatización", () => {
   });
   it("un arma mejorada sigue mejorada: la automatización no trae su bonificador", () => {
     const flags = (bonus?: number) => ({ [MODULE_ID]: { instanceId: "i", ...(bonus ? { bonus } : {}) } });
-    const auto = { ...after, type: "weapon", system: { ...after.system, magicalBonus: "", properties: ["ver"], rarity: "" } };
+    const auto = { ...after, type: "weapon", system: { ...after.system, magicalBonus: "", properties: ["ver"], rarities: [] } };
     const of = (bonus?: number) => (giveBack({ ...before, type: "weapon", flags: flags(bonus) }, auto, null) as { system: Rec }).system;
-    expect(of(2)).toMatchObject({ magicalBonus: "2", properties: ["ver", "mgc"], rarity: "rare" });
-    expect(of()).toMatchObject({ magicalBonus: "", properties: ["ver"], rarity: "" });
+    expect(of(2)).toMatchObject({ magicalBonus: "2", properties: ["ver", "mgc"], rarities: ["rare"] });
+    expect(of()).toMatchObject({ magicalBonus: "", properties: ["ver"], rarities: [] });
   });
   it("no deja en el objeto el origen que se le presta para que CAT lo reconozca", () => {
     const o = giveBack(before, { ...after, flags: { ...after.flags, dnd5e: { advancementOrigin: "x.y" } } }, null) as { flags: Rec };

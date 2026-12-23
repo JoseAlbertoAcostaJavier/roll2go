@@ -76,7 +76,7 @@ describe("reimportar", () => {
     const step = async (bonus?: 1 | 2 | 3) => {
       const p = await planFor(axe(bonus), snapshotOf(sheet.actor), AGAIN);
       sheet = applied(p, sheet);
-      return [p.create.length, p.remove.length, ...p.update.map((i) => `${i.name} ${i.system.rarity ?? ""} ${i.system.magicalBonus ?? ""}`.trim())];
+      return [p.create.length, p.remove.length, ...p.update.map((i) => `${i.name} ${(i.system.rarities as string[] | undefined)?.join() ?? ""} ${i.system.magicalBonus ?? ""}`.trim())];
     };
     expect(await step(1)).toEqual([0, 0, "Gran hacha +1 uncommon 1"]);
     expect(await step(1)).toEqual([0, 0]);

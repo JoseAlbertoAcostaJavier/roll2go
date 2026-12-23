@@ -354,7 +354,7 @@ describe("inventoryItem y customItem", () => {
   it("mejorado: el objeto del compendio con su bonificador, y la marca del objeto base", () => {
     const r = inventoryItem(item({ bonus: 1 }), doc("greataxe"), ctx()).value;
     expect(r).toMatchObject({
-      name: "Gran hacha +1", system: { magicalBonus: "1", rarity: "uncommon", activities: { a: { type: "attack" } } },
+      name: "Gran hacha +1", system: { magicalBonus: "1", rarities: ["uncommon"], activities: { a: { type: "attack" } } },
       flags: { "roll2go-importer": { bonus: 1, source5e: { name: "Greataxe" } } },
     });
     expect((r.system.properties as string[]).filter((p) => p === "mgc")).toHaveLength(1);
@@ -366,11 +366,11 @@ describe("inventoryItem y customItem", () => {
     const better = (data: object, bonus: 1 | 2 | 3) => inventoryItem(item({ bonus, entry: { ...GREATAXE, name: "X", data } }), undefined, ctx()).value;
     const armor = (category: string) => ({ type: "HA", weight: 1, value: 0, armor: { ac: 16, dexCap: 0, stealthDisadvantage: true, category } });
     const mail = better(armor("heavy"), 3);
-    expect(mail.system).toMatchObject({ armor: { value: 16, magicalBonus: "3" }, rarity: "legendary", properties: ["stealthDisadvantage", "mgc"] });
+    expect(mail.system).toMatchObject({ armor: { value: 16, magicalBonus: "3" }, rarities: ["legendary"], properties: ["stealthDisadvantage", "mgc"] });
     expect(mail.system).not.toHaveProperty("magicalBonus");
-    expect(better(armor("shield"), 3).system).toMatchObject({ armor: { magicalBonus: "3" }, rarity: "veryRare" });
-    expect(better({ type: "A", weight: 1, value: 0 }, 2)).toMatchObject({ type: "consumable", system: { type: { value: "ammo" }, magicalBonus: "2", rarity: "rare" } });
-    expect(better({ type: "M", weight: 1, value: 0, weapon: { damage: "1d8", damageType: "S", properties: [], category: "martial" } }, 1).system).toMatchObject({ magicalBonus: "1", rarity: "uncommon" });
+    expect(better(armor("shield"), 3).system).toMatchObject({ armor: { magicalBonus: "3" }, rarities: ["veryRare"] });
+    expect(better({ type: "A", weight: 1, value: 0 }, 2)).toMatchObject({ type: "consumable", system: { type: { value: "ammo" }, magicalBonus: "2", rarities: ["rare"] } });
+    expect(better({ type: "M", weight: 1, value: 0, weapon: { damage: "1d8", damageType: "S", properties: [], category: "martial" } }, 1).system).toMatchObject({ magicalBonus: "1", rarities: ["uncommon"] });
   });
   it("los lotes cuentan unidades", () => {
     const arrows = item({ name: "Flechas (20)", quantity: 1, entry: { ...GREATAXE, name: "Arrows (20)" } });
