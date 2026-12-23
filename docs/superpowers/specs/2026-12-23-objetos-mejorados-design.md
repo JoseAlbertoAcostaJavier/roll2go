@@ -1,5 +1,7 @@
 # Armas, armaduras, escudos y munición «+1», «+2» y «+3» — Diseño
 
+**Estado:** hecho el 23 de diciembre de 2026.
+
 ## 1. Qué se quiere y por qué
 
 Un personaje con una «Espada larga +1» no se puede representar hoy: el catálogo trae la espada normal, pero no sus versiones

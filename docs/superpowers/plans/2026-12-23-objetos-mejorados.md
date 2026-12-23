@@ -60,21 +60,21 @@ export function withBonus(data: ItemData, bonus: ItemBonus | undefined): ItemDat
 export function improvedName(name: string, from: ItemBonus | undefined, to: ItemBonus | undefined): string;
 ```
 
-- [ ] **Paso 1: pruebas que fallan** de `itemBonus`:
+- [x] **Paso 1: pruebas que fallan** de `itemBonus`:
   - `canImprove`: sí en Longsword, Chain Mail, Shield y Arrows (`type: "A"`); no con `rarity`, en una poción, en una mochila ni con `undefined`.
   - `withBonus(longsword, 1)` → `bonuses: { attack: 1, damage: 1 }`, `rarity: "uncommon"`; un arma sin daño (la red de 2014), solo `attack`.
   - `withBonus(chainMail, 3)` → `bonuses: { ac: 3 }`, `rarity: "legendary"`; `withBonus(shield, 3)` → `ac: 3`, `"very rare"`.
   - `withBonus(arrows, 2)` → `rarity: "rare"` y sin `bonuses`; `withBonus(ringMagico, 1)` devuelve el mismo objeto; no cambia el original.
   - `improvedName`: los tres casos de arriba; `("Espada +1", undefined, undefined)` no cambia; con `MAX_ITEM_NAME` caracteres termina en « +2» y no pasa del límite.
-- [ ] **Paso 2:** `npx vitest run tests/dnd2024/sheet/itemBonus.test.ts` → falla: no existe el módulo.
-- [ ] **Paso 3:** escribir `itemBonus.ts`.
-- [ ] **Paso 4: pruebas que fallan** de los cálculos, con `derive` y el catálogo de pruebas:
+- [x] **Paso 2:** `npx vitest run tests/dnd2024/sheet/itemBonus.test.ts` → falla: no existe el módulo.
+- [x] **Paso 3:** escribir `itemBonus.ts`.
+- [x] **Paso 4: pruebas que fallan** de los cálculos, con `derive` y el catálogo de pruebas:
   - un arma equipada con `bonus: 1` ataca y daña con 1 más que la misma sin él, y las dos a la vez en el inventario dan cada una lo suyo; `weaponCards` también, sin equipar;
   - armadura `bonus: 2` y escudo `bonus: 1` equipados: CA +3, con una parte del desglose por cada uno; sin equipar, nada;
   - `bonus: 1` con una `ref` que no está en el catálogo: `derive` no lanza y la da por perdida, como hoy;
   - `itemDetails`: fila «Mejora» con «+1 al ataque y al daño», «+1 a la CA» o, en munición, «+1 al ataque y al daño con ella», y subtítulo con la rareza nueva.
-- [ ] **Paso 5:** ejecutarlas → fallan. Aplicar `withBonus` en `derive`, `itemDetails` y `pdfValues`. Repetir → pasan.
-- [ ] **Paso 6:** commit `feat(ficha): reglas de las armas, armaduras y munición mejoradas`.
+- [x] **Paso 5:** ejecutarlas → fallan. Aplicar `withBonus` en `derive`, `itemDetails` (`pdfValues` no: solo mira si hay escudo). Repetir → pasan.
+- [x] **Paso 6:** commit `feat(ficha): reglas de las armas, armaduras y munición mejoradas`.
 
 ### Tarea 2: guardar la mejora
 
@@ -86,14 +86,14 @@ export function improvedName(name: string, from: ItemBonus | undefined, to: Item
 - Consume: `canImprove`, `isItemBonus`, `improvedName`.
 - Produce: `{ op: "update"; id; bonus?: 0 | ItemBonus }` (0 la quita) y `draftUpdate(inv, id, { bonus?: ItemBonus | undefined, … })`, que también cambia `name`.
 
-- [ ] **Paso 1: pruebas que fallan:**
+- [x] **Paso 1: pruebas que fallan:**
   - `update` con `bonus: 1` guarda `bonus` y el nombre « +1»; con 3 después, « +3»; con 0, ni campo ni sufijo;
   - rechaza 4, -1, 1.5 y "1" con «La mejora va de +1 a +3.»; y en una poción, un objeto con rareza, uno personalizado o uno que ya no está en el catálogo, con
     «Solo se pueden mejorar armas, armaduras, escudos y munición que no sean mágicos.»; quitarla (0) se admite siempre;
   - añadir una jabalina normal teniendo una línea +1 crea otra línea; teniendo una normal, se suma a la normal;
   - `inventoryDiff` manda `{ op: "update", id, bonus: 2 }`, junto con cantidad y notas si cambian; volver a la mejora que tenía no manda nada; quitarla manda `bonus: 0`.
-- [ ] **Paso 2:** ejecutarlas → fallan. Implementar. Repetir → pasan.
-- [ ] **Paso 3:** commit `feat(ficha): la mejora de un objeto se guarda en su línea del inventario`.
+- [x] **Paso 2:** ejecutarlas → fallan. Implementar. Repetir → pasan.
+- [x] **Paso 3:** commit `feat(ficha): la mejora de un objeto se guarda en su línea del inventario`.
 
 ### Tarea 3: elegirla en «Gestionar inventario»
 
@@ -103,12 +103,12 @@ export function improvedName(name: string, from: ItemBonus | undefined, to: Item
 
 Antes de editar la página, leer la guía que toque de `node_modules/next/dist/docs/` (lo pide `AGENTS.md`).
 
-- [ ] **Paso 1:** en la fila desplegada, entre «Cantidad» y «Notas», un `<select>` «Mejora» con «Ninguna», «+1», «+2» y «+3», con los estilos de `formStyles` y
+- [x] **Paso 1:** en la fila desplegada, entre «Cantidad» y «Notas», un `<select>` «Mejora» con «Ninguna», «+1», «+2» y «+3», con los estilos de `formStyles` y
   `aria-label` «Mejora de {nombre}». Sale si `improvable` o si la línea ya tiene `bonus`. Añadir `select` a los elementos que atrapa el foco de la ventana.
-- [ ] **Paso 2:** `npx tsc --noEmit` y `npx eslint .` → 0 errores.
-- [ ] **Paso 3: en el navegador,** con un personaje de prueba y **sin pulsar «Guardar»** salvo que el usuario lo permita: el nombre cambia al elegir; no sale en una poción;
+- [x] **Paso 2:** `npx tsc --noEmit` y `npx eslint .` → 0 errores.
+- [x] **Paso 3: en el navegador,** con datos inventados en una página temporal (falta la ficha real, que pide sesión) y **sin pulsar «Guardar»** salvo que el usuario lo permita: el nombre cambia al elegir; no sale en una poción;
   se maneja con el teclado; se ve bien a 375 px.
-- [ ] **Paso 4:** commit `feat(ficha): elegir la mejora en «Gestionar inventario»`.
+- [x] **Paso 4:** commit `feat(ficha): elegir la mejora en «Gestionar inventario»`.
 
 ### Tarea 4: FoundryVTT
 
@@ -119,30 +119,30 @@ Antes de editar la página, leer la guía que toque de `node_modules/next/dist/d
 - Pruebas: `tests/dnd2024/export/export.test.ts`, `tests/foundry-module/convert.test.ts`, `automate.test.ts`, `diff.test.ts`
 
 **Interfaces — produce:** `applyBonus(type: string, system: Rec, bonus: 1 | 2 | 3): Rec`, que devuelve `system` con el bonificador, `mgc` en `properties` (sin repetirlo) y
-`rarity` (`uncommon`, `rare`, `veryRare`, `legendary`). La marca del módulo gana `bonus`.
+`rarities` (`uncommon`, `rare`, `veryRare` o `legendary`; dnd5e 6 la guarda en una lista). La marca del módulo gana `bonus`.
 
 | `type` | Dónde va |
 | --- | --- |
 | `weapon`, `consumable` | `system.magicalBonus: "1"` |
 | `equipment` con `armor` | `system.armor.magicalBonus: "1"`; rareza de armadura si `system.type.value` no es `shield` |
 
-- [ ] **Paso 1: pruebas que fallan:**
+- [x] **Paso 1: pruebas que fallan:**
   - `buildFoundryExport`: la línea mejorada lleva `bonus`; las demás no tienen el campo;
   - `inventoryItem` con pareja y `bonus: 1`: nombre «Gran hacha +1» (en inglés, «Greataxe +1»), `magicalBonus`, `mgc`, `uncommon`, los ataques del compendio, y `source5e.name` igual a «Greataxe»;
   - sin pareja: arma, armadura, escudo y flechas, cada uno con su sitio y su rareza;
   - sin `bonus`, el resultado es idéntico al de hoy;
   - `giveBack` de un arma con `bonus` en la marca, tras una automatización que no trae `magicalBonus`: vuelve a tenerlo, con `mgc` y rareza;
   - `diff`: cambiar o quitar la mejora da un `update` de ese objeto; dejarla igual, ningún cambio.
-- [ ] **Paso 2:** ejecutarlas → fallan. Implementar. Repetir → pasan.
-- [ ] **Paso 3:** commit `feat(foundry): las mejoras +1, +2 y +3 llegan a FoundryVTT`.
+- [x] **Paso 2:** ejecutarlas → fallan. Implementar. Repetir → pasan.
+- [x] **Paso 3:** commit `feat(foundry): las mejoras +1, +2 y +3 llegan a FoundryVTT`.
 
 ### Tarea 5: comprobar y documentar
 
-- [ ] **Paso 1: a la vez,** `npx vitest run --shard=1/2`, `--shard=2/2`, `npx tsc --noEmit` y `npx eslint .` → todo pasa. Después, `npm run build:foundry` e instalar.
-- [ ] **Paso 2: en «Roll2Go Pruebas»,** como Gamemaster y con un archivo exportado al que se le pone la mejora (sin tocar la web):
+- [x] **Paso 1: a la vez,** `npx vitest run --shard=1/2`, `--shard=2/2`, `npx tsc --noEmit` y `npx eslint .` → todo pasa. Después, `npm run build:foundry` e instalar.
+- [x] **Paso 2: en «Roll2Go Pruebas»,** como Gamemaster y con un archivo exportado al que se le pone la mejora (sin tocar la web):
   - importar con espada +1, armadura +1 y flechas +1: la tirada suma 1 más que sin mejora, la CA sube 1 y la espada tiene su animación;
-  - con CAT, la espada automatizada conserva el +1; reimportar → 0 cambios; importar sin la mejora → vuelve a ser normal.
+  - con CAT, un arma automatizada conserva el +1 (solo en las pruebas automáticas: hoy nadie automatiza armas normales); reimportar → 0 cambios; importar sin la mejora → vuelve a ser normal.
   - Dejar el mundo como estaba.
-- [ ] **Paso 3:** revisión independiente de la rama con el modelo más capaz; arreglar lo crítico e importante, con prueba previa.
-- [ ] **Paso 4:** `docs/audits/2026-12-foundry-plutonium.md` (+1 Longsword ya funciona) y marcar este plan. Commit `docs: objetos «+1», «+2» y «+3» hechos`.
+- [x] **Paso 3:** revisión independiente de la rama con el modelo más capaz; arreglar lo crítico e importante, con prueba previa.
+- [x] **Paso 4:** `docs/audits/2026-12-foundry-plutonium.md` (+1 Longsword ya funciona) y marcar este plan. Commit `docs: objetos «+1», «+2» y «+3» hechos`.
 - [ ] **Paso 5:** preguntar antes de unir a `main` o subir.

@@ -57,7 +57,7 @@ Repetido el 23 de diciembre de 2026 en «Roll2Go Pruebas», con los datos de 5et
 | Astral Elf | Especie con sus seis rasgos por separado. 5etools no trae sus acciones: son texto. El libro ya estaba en el catálogo |
 | Aasimar, dracónido | Un objeto por rasgo. Manos sanadoras y el aliento gastan su uso; hay un solo aliento |
 | Summon Fey | Igual: acción sin invocación (etapa 3) |
-| +1 Longsword | Igual: sin decidir |
+| +1 Longsword | Funciona: ataque +1, daño +1, rareza y su animación |
 | Libro y reglas | Cada objeto lleva los de su libro |
 | Iconos | Todos cargan; el genérico solo sale donde el compendio no tiene uno, y es distinto según el tipo |
 
@@ -205,4 +205,7 @@ existe, su animación sigue hasta que se borra el efecto.
 6. No convertir en ataque lo que no se entiende: Booming Blade (§5.2).
 7. Animaciones sin pisar las del jugador (§7). La forma cambió en la etapa 4: ver §4.1.
 
-Las armas y armaduras «+1», «+2» y «+3» tienen diseño propio: `docs/superpowers/specs/2026-12-23-objetos-mejorados-design.md`.
+Las armas y armaduras «+1», «+2» y «+3» están hechas: `docs/superpowers/specs/2026-12-23-objetos-mejorados-design.md`. Comprobado en «Roll2Go
+Pruebas» con todo a +1: la espada larga pasa de +6 a +7 y su daño es `1d8 + 4 + 1`; la CA, de 18 a 20 con malla y escudo; al reimportar no hay
+cambios, y al quitar la mejora vuelve a ser normal. dnd5e 6 guarda la rareza en `rarities`, una lista: con `rarity`, lo que viene del compendio la pierde.
+Hoy nadie automatiza armas ni armaduras normales, así que devolver la mejora tras automatizar solo está en las pruebas automáticas.
