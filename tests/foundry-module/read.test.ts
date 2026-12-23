@@ -38,6 +38,8 @@ describe("validateExport", () => {
     ["PG nulos", (x) => (x.classes[0].hp = [null]), "classes[0].hp[0]"],
     ["una cantidad negativa", (x) => (x.inventory[0].quantity = -1), "inventory[0].quantity"],
     ["un método de conjuro desconocido", (x) => (x.spells[0].method = "gratis"), "spells[0].method"],
+    ["un rasgo de especie sin nombre", (x) => (x.entries[0].traits = [{ name: 1, nameEs: null, text: "" }]), "entries[0].traits[0].name"],
+    ["reglas desconocidas", (x) => (x.books[0].rules = "2030"), "books[0].rules"],
     ["dos elementos con el mismo id", (x) => (x.spells[1].instanceId = x.spells[0].instanceId), "spells[1].instanceId"],
   ])("%s", (_n, change, path) => {
     const x = full();
@@ -45,6 +47,12 @@ describe("validateExport", () => {
     const r = validateExport(x);
     expect(r).toMatchObject({ ok: false, error: "invalid" });
     expect(!r.ok && r.detail).toContain(path);
+  });
+  it("acepta un archivo de antes, sin rasgos de especie ni reglas", () => {
+    const x = full();
+    for (const e of x.entries) delete e.traits;
+    for (const b of x.books) delete b.rules;
+    expect(validateExport(x)).toMatchObject({ ok: true });
   });
   it("la dirección del personaje solo puede ser http o https; si no, se queda vacía", () => {
     const x = full();

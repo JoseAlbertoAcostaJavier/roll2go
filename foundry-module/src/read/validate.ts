@@ -53,6 +53,7 @@ const entry = shape({
   "from?": shape({ instanceId: or(null, str), level: count }),
   "uses?": list(shape({ key: str, name: str, max: count, used: count, short: (v, p, e) => (typeof v === "number" ? count : oneOf("all", "none"))(v, p, e), "formula?": str })),
   "chosen?": list(shape({ key: str, name: str, entry: or(null, shape(catalog)) })),
+  "traits?": list(shape({ name: str, nameEs: or(null, str), text: str, "foundry?": any })),
 });
 const spell = shape({
   ...catalog, instanceId: str, caster: or(null, str), giver: or(null, str), origin: str, ability: or(null, ability),
@@ -82,7 +83,7 @@ const exported = shape({
         "bonds", "flaws", "organizations", "allies", "enemies", "notes", "backstory"),
     }),
   }),
-  books: list(shape({ id: str, key: str, name: str, license: oneOf("own", "srd", "official"), attribution: str })),
+  books: list(shape({ id: str, key: str, name: str, license: oneOf("own", "srd", "official"), attribution: str, "rules?": oneOf("2014", "2024") })),
   abilities,
   proficiencies: shape({
     saves: list(ability), skills: map(oneOf(0.5, 1, 2)), armor: list(str), weapons: list(str), tools: list(str),

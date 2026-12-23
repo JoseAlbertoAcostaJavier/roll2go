@@ -22,6 +22,13 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
       { key: "language:common|xphb", bookId: null, name: "Común" }, { key: null, bookId: null, name: "Élfico" }, { key: null, bookId: null, name: "Orco" },
     ]);
   });
+  it("la especie lleva sus rasgos por separado, y cada libro sus reglas", () => {
+    const species = build().entries.find((e) => e.kind === "species")!;
+    expect(species.traits?.map((t) => t.name)).toEqual(["Darkvision", "Elven Lineage", "Fey Ancestry", "Keen Senses", "Trance"]);
+    expect(species.traits?.at(-1)).toMatchObject({ nameEs: null, text: expect.stringContaining("Long Rest") });
+    expect(build().entries.find((e) => e.kind === "background")).not.toHaveProperty("traits");
+    expect(build().books).toMatchObject([{ key: "XPHB", rules: "2024" }]);
+  });
   it("clase con los PG de cada nivel", () => {
     expect(build().classes).toEqual([{ instanceId: CLASS, subclass: null, level: 2, hp: ["max", 4] }]);
   });
