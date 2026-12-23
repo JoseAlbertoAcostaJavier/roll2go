@@ -60,6 +60,8 @@ describe("animaciones de los objetos", () => {
   it.each([
     ["con una animación puesta a mano", sword, { isCustomized: true, label: "X" }],
     ["cuyo nombre visible está en la tabla", imported("Mi arma", "Longsword"), { label: "mi  arma" }],
+    ["con la entrada que añadió alguien a la tabla", imported("Espada larga +1", "+1 Longsword"), { label: "Espada larga" }],
+    ["al que el jugador ha cambiado el nombre", imported("Frost Dagger", "Longsword"), { label: "Dagger" }],
     ["de un libro propio", imported("Espada larga", null), false],
     ["que no es de Roll2Go", new Doc("Item", "Espada larga"), false],
     ["que ya está en inglés", imported("Longsword", "Longsword"), false],
@@ -114,6 +116,14 @@ describe("animaciones de los efectos", () => {
       expect(data.item).toBe(item);
       expect(data.recheckAnimation).toBeUndefined();
     }
+  });
+  it("los de algo automatizado no se tocan si CAT anima o cede: se lanzarían las dos", () => {
+    const from = imported("Escudo", "Shield", { cat: { automation: { source: "chris-premades" } } });
+    const name = (priority: string) => {
+      setting(priority);
+      return start({ activeEffect: true, item: effect("Escudo", [], { parent: from }) }, false).item.name;
+    };
+    expect(["cat", "module", "both", "off"].map(name)).toEqual(["Escudo", "Escudo", "Shield", "Shield"]);
   });
   it("un fallo al buscar el origen se apunta y no rompe la animación", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

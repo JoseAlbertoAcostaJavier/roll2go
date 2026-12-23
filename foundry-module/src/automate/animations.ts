@@ -30,10 +30,7 @@ function itemOf(effect: EffectDoc): Doc | null {
   return asItem(from) ?? asItem(from?.item) ?? asItem(from?.parent);
 }
 
-function effectName(effect: EffectDoc): string | null {
-  const item = itemOf(effect);
-  const english = item && englishName(item);
-  if (!english) return null;
+function effectName(effect: EffectDoc, item: Doc, english: string): string {
   // Así llama la tabla a los efectos de concentración
   return effect.statuses?.has("concentrating") ? `Concentrating: ${english}` : effect.name.split(item.name).join(english);
 }
@@ -50,7 +47,7 @@ const renamed = (doc: Doc, name: string): Doc => new Proxy({} as Doc, {
   getPrototypeOf: () => Object.getPrototypeOf(doc) as object,
 });
 
-const plain = (name: string) => name.replace(/\s+/g, "").toLowerCase();
+const words = (name: string) => ` ${(name.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
 
 /** Escucha «AutomatedAnimations-WorkflowStart». `found`: la animación que ya ha encontrado, o `false`. */
 export function animateInEnglish(data: AnimationWorkflow, found: unknown): void {
@@ -58,10 +55,14 @@ export function animateInEnglish(data: AnimationWorkflow, found: unknown): void 
     const doc = data.item;
     const animation: Rec = isRec(found) ? found : {};
     if (!doc || animation.isCustomized) return;
-    const name = data.activeEffect ? effectName(doc) : englishName(doc);
-    if (!name || name === doc.name || (!data.activeEffect && defersAnimation(doc))) return;
-    // El nombre que se ve está en la tabla: lo ha elegido el jugador
-    if (typeof animation.label === "string" && plain(animation.label) === plain(doc.name)) return;
+    const effect = data.activeEffect === true;
+    const item = effect ? itemOf(doc) : doc;
+    const english = item && englishName(item);
+    if (!english || defersAnimation(item, effect)) return;
+    const name = effect ? effectName(doc, item, english) : english;
+    if (name === doc.name) return;
+    // El nombre que se ve contiene uno de la tabla, con palabras enteras: lo ha elegido el jugador. «Ray» en «Rayo» es casualidad
+    if (typeof animation.label === "string" && words(doc.name).includes(words(animation.label))) return;
     data.item = renamed(doc, name);
     data.recheckAnimation = true;
   } catch (err) {

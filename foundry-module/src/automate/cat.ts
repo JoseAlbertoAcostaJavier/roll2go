@@ -67,13 +67,15 @@ export function automator(): Automator | Unavailable {
 export const isWorking = (source: string): boolean => isActive("cat") && isActive(source);
 
 /**
- * CAT no lanza su animación si Automated Animations tiene una para el nombre que se ve en la ficha. Si se le diera otro nombre a
- * Automated Animations, CAT no lo sabría y se lanzarían las dos.
+ * De lo automatizado, cuándo no hay que darle a Automated Animations otro nombre, porque se lanzarían las dos animaciones:
+ * - si CAT cede («module»): solo lo hace si Automated Animations tiene una para el nombre que se ve en la ficha;
+ * - si manda CAT («cat»), en los efectos (`effect`): CAT solo frena la animación del objeto.
  */
-export function defersAnimation(item: { flags?: Rec }): boolean {
+export function defersAnimation(item: { flags?: Rec }, effect: boolean): boolean {
   if (!liveSource(item.flags ?? {})) return false;
   try {
-    return game.settings.get("cat", "animationPriority") === "module";
+    const priority = game.settings.get("cat", "animationPriority");
+    return priority === "module" || (effect && priority === "cat");
   } catch {
     return false;
   }
