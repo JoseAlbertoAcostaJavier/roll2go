@@ -960,3 +960,17 @@ describe("página de la entrada", () => {
     expect(normalizeFeat(resolveCopy(all[3], all) as Record<string, unknown>).page).toBeNull();
   });
 });
+
+describe("resolveCopy con nombres repetidos", () => {
+  const f = (className: string, level: number, text: string) => ({ name: "Spellcasting", source: "PHB", className, classSource: "PHB", level, entries: [text] });
+  const copy = (className: string, level: number) => ({ name: "Mine", source: "X", _copy: { name: "Spellcasting", source: "PHB", className, classSource: "PHB", level } });
+  const pool = [f("Bard", 1, "bardo"), f("Cleric", 1, "clérigo"), f("Cleric", 2, "clérigo 2")];
+
+  test("una copia toma el rasgo de su clase y nivel, no el primero con ese nombre", () => {
+    expect(resolveCopy(copy("Cleric", 1), pool)).toMatchObject({ entries: ["clérigo"] });
+    expect(resolveCopy(copy("Cleric", 2), pool)).toMatchObject({ entries: ["clérigo 2"] });
+  });
+  test("si ninguno encaja y hay varios, falla en vez de copiar otro", () => {
+    expect(() => resolveCopy(copy("Druid", 1), pool)).toThrow(/Spellcasting\|PHB/);
+  });
+});

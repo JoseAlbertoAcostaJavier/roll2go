@@ -148,6 +148,7 @@ const checks: { [K in EntryKind]: Check } = {
     table: classTable,
     multiclass,
     subclassTitle: str,
+    "extraSpells?": arrayOf(ref),
   }),
   subclass: shape({
     features: arrayOf(levelFeature),
