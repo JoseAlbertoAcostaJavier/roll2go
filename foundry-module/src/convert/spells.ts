@@ -3,7 +3,7 @@ import type { SpellData } from "@/lib/rules/types";
 import type { ExportSpell } from "@/lib/shared/foundryExport";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { baseItem, damagePart } from "./base";
-import { isRec, type Ctx } from "./context";
+import { asList, isRec, type Ctx } from "./context";
 import { SCHOOLS } from "./ids";
 import { convertMechanics } from "./mechanics";
 
@@ -80,7 +80,9 @@ export function spellItem(spell: ExportSpell, match: CompendiumDoc | undefined, 
     Object.assign(item.system, spellSystem(data));
     const { value, missing: lost } = convertMechanics(spell.foundry, ctx);
     const known = Object.keys(value.activities).length > 0;
-    item.system.activities = known ? value.activities : activityFromTags(data, ctx);
+    // Con datos del libro que no se entienden no se inventa otra tirada
+    const book = isRec(spell.foundry) && asList(spell.foundry.activities).length > 0;
+    item.system.activities = known || book ? value.activities : activityFromTags(data, ctx);
     item.effects = value.effects;
     missing.push(...lost);
     if (!missing.length && !Object.keys(item.system.activities as Rec).length) missing.push("textOnly");

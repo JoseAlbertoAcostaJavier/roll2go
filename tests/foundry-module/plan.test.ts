@@ -71,10 +71,108 @@ describe("buildPlan", () => {
     expect(p.items.map(instanceOf).filter((id) => others.items.some((i) => instanceOf(i) === id))).toEqual([]);
   });
 
+  it("una maniobra gasta los dados de Superioridad en combate", async () => {
+    const master = entry("subclass:battle master|fighter|xphb", "Battle Master", {
+      from: { instanceId: fighter.instanceId, level: 3 }, foundry: { advancement: [{
+        type: "ScaleValue", title: "Superiority", configuration: { identifier: "superiority", type: "dice", scale: { 3: { number: 4, faces: 8 } } },
+      }] },
+    });
+    const from = { instanceId: master.instanceId, level: 3 };
+    const trip = { activities: [{
+      type: "save", save: { ability: ["str"], dc: { formula: "8 + @prof" } },
+      consumption: { targets: [{ type: "itemUses", value: "1", target: { consumes: { name: "Superiority Die" } } }] },
+      damage: { parts: [{ custom: { enabled: true, formula: "@scale.battle-master.superiority.die" }, types: ["force"] }] },
+    }] };
+    const data = fighterData([
+      master, entry("subclassFeature:combat superiority|fighter|xphb|battle master|xphb|3", "Combat Superiority", { from }),
+      entry("optionalFeature:trip attack|xphb", "Trip Attack", { from, foundry: trip }),
+    ]);
+    const p = await plan({ ...data, classes: [{ ...data.classes[0], subclass: master.instanceId }] });
+    const [dice] = named(p, "Combat Superiority");
+    expect(Object.values(named(p, "Trip Attack")[0].system.activities as Rec)).toMatchObject([
+      { type: "save", save: { ability: ["str"] }, consumption: { targets: [{ type: "itemUses", target: dice._id }] } },
+    ]);
+  });
+
   it("enano: Dureza enana una sola vez, y los PG máximos no se escriben", async () => {
     const p = await plan(fighterData([entry("species:dwarf|xphb", "Dwarf")]));
     expect(named(p, "Dwarven Toughness")).toHaveLength(1);
     expect(Object.keys(p.actorUpdate).some((k) => k.includes("hp.max"))).toBe(false);
+  });
+  describe("rasgos de especie", () => {
+    const t = (name: string, nameEs: string | null, extra: object = {}) => ({ name, nameEs, text: `<p>${nameEs ?? name}</p>`, ...extra });
+    const heal = { activities: [{ type: "heal", healing: { types: ["healing"], custom: { enabled: true, formula: "(@prof)d4" } } }] };
+    const counter = (used: number) => [{ key: "b:species:aasimar|xphb#healing-hands", name: "Manos sanadoras", max: 1, used, short: "none" as const }];
+    const aasimar = (used = 0, extra: Partial<ExportEntry> = {}) => fighterData([entry("species:aasimar|xphb", "Aasimar", {
+      nameEs: "Aasimar", data: { speed: 30, darkvision: 60, size: ["M"] }, uses: counter(used),
+      traits: [t("Darkvision", "Visión en la oscuridad"), t("Healing Hands", "Manos sanadoras", { foundry: heal }), t("Light Bearer", "Portador de luz")], ...extra,
+    })]);
+    const origin = (p: ImportPlan) => p.items.filter((i) => (i.flags?.[MODULE_ID] as Rec).section === "origin");
+    const spent = (i: ItemSource) => (i.system.uses as Rec | undefined)?.spent;
+
+    it("sin pareja en el compendio, un objeto por rasgo con sus acciones y su contador", async () => {
+      const p = await plan(aasimar(1));
+      expect(origin(p).map((i) => i.name)).toEqual(["Aasimar", "Visión en la oscuridad", "Manos sanadoras", "Portador de luz"]);
+      const [hands] = named(p, "Manos sanadoras");
+      expect(hands).toMatchObject({ type: "feat", system: { identifier: "healing-hands", type: { value: "race" }, uses: { max: "1", spent: 1 }, description: { value: "<p>Manos sanadoras</p>" } } });
+      expect(Object.values(hands.system.activities as Rec)).toMatchObject([{ type: "heal" }]);
+      expect(hands.flags?.[MODULE_ID]).toMatchObject({ useKey: "b:species:aasimar|xphb#healing-hands" });
+      const status = (name: string) => p.report.find((r) => r.name === name)!.status;
+      expect([status("Visión en la oscuridad"), status("Manos sanadoras"), status("Portador de luz")]).toEqual(["complete", "complete", "manual"]);
+    });
+    it("un archivo de antes, sin rasgos: el contador suelto, como siempre", async () => {
+      expect(origin(await plan(aasimar(0, { traits: undefined }))).map((i) => i.name)).toEqual(["Aasimar", "Manos sanadoras"]);
+    });
+    it("los del compendio salen con el nombre y el texto en español, si se pide", async () => {
+      const data = fighterData([entry("species:dwarf|xphb", "Dwarf", { nameEs: "Enano", traits: [t("Dwarven Toughness", "Aguante enano"), t("Darkvision", "Visión en la oscuridad")] })]);
+      const p = await plan(data);
+      expect(origin(p).map((i) => i.name)).toEqual(["Enano", "Aguante enano", "Dwarven Resilience"]);
+      expect(named(p, "Aguante enano")[0].system).toMatchObject({ identifier: "dwarven-toughness", description: { value: "<p>Aguante enano</p>" } });
+      const english = buildPlan({ data, matched: await matchAll(data, library), sections: new Set(SECTIONS), options: { ...DEFAULT_OPTIONS, spanish: false }, actor: EMPTY, makeId: ids() });
+      expect("blocked" in english ? [] : origin(english).map((i) => i.name)).toContain("Dwarven Toughness");
+    });
+    const BREATH = { name: "Breath Weapon", nameEs: null, text: "", foundry: { ignoreSrdActivities: true, activities: [{ type: "save", save: { ability: ["dex"], dc: { formula: "8 + @prof" } } }] } };
+    const typesOf = (i: ItemSource) => Object.values((i.system.activities ?? {}) as Record<string, Rec>).map((a) => a.type);
+    it("los datos del legado van al rasgo que mejora; sin él, al propio legado", async () => {
+      const lineage = entry("lineage:dragonborn (black)|xphb", "Dragonborn (Black)", { traits: [BREATH], data: { traitName: "Breath Weapon", spells: [] } });
+      const p = await plan(fighterData([entry("species:dragonborn|xphb", "Dragonborn"), lineage]));
+      expect(typesOf(named(p, "Breath Weapon")[0])).toEqual(["save"]);
+      expect(typesOf(named(p, "Dragonborn (Black)")[0])).toEqual([]);
+      const own = await plan(fighterData([entry("species:draco|x", "Draco", { traits: [t("Breath Weapon", null)] }), { ...lineage, name: "Draco (Black)" }]));
+      expect(named(own, "Breath Weapon")).toHaveLength(0);
+      expect(typesOf(named(own, "Draco (Black)")[0])).toEqual(["save"]);
+    });
+    it("lo que cuenta el legado no se repite como rasgo", async () => {
+      const p = await plan(fighterData([
+        entry("species:elfo raro|x", "Elfo raro", { traits: [t("Elven Lineage", null), t("Trance", null)] }),
+        entry("lineage:raro|x", "Raro", { data: { traitName: "Elven Lineage (Raro)", spells: [] } }),
+      ]));
+      expect(origin(p).map((i) => i.name)).toEqual(["Elfo raro", "Trance", "Raro"]);
+    });
+    it("al reimportar una ficha anterior, el contador pasa a ser el rasgo, con su id y sus usos gastados", async () => {
+      const before = await plan(aasimar(0, { traits: undefined }));
+      const [loose] = named(before, "Manos sanadoras");
+      loose.system.uses = { ...(loose.system.uses as Rec), spent: 1 };
+      const actor = snapshotOf({
+        flags: { [MODULE_ID]: { characterId: aasimar().character.id, lines: [] } }, system: {},
+        items: before.items.map((i) => ({ id: i._id!, type: i.type, name: i.name, flags: i.flags ?? {}, system: i.system, effects: i.effects })),
+      });
+      const again = async (sections: readonly Section[]) => {
+        const p = await planOf(aasimar(0), sections, actor);
+        if ("blocked" in p) throw new Error("bloqueado");
+        return p;
+      };
+      const kept = await again(SECTIONS.filter((s) => s !== "uses"));
+      const updated = kept.update.find((i) => i.name === "Manos sanadoras")!;
+      expect([updated._id, spent(updated), kept.remove]).toEqual([loose._id, 1, []]);
+      expect(kept.create.map((i) => i.name)).toEqual(["Visión en la oscuridad", "Portador de luz"]);
+      expect(spent((await again(SECTIONS)).update.find((i) => i.name === "Manos sanadoras")!)).toBe(0);
+    });
+    it("avisa si a un rasgo de una especie traducida le falta la traducción", async () => {
+      expect((await plan(aasimar())).warnings).not.toContain("traitsNotTranslated");
+      expect((await plan(aasimar(0, { traits: [t("Darkvision", "Visión en la oscuridad"), t("Light Bearer", null)] }))).warnings).toContain("traitsNotTranslated");
+      expect((await plan(aasimar(0, { traits: [t("Light Bearer", null)] }))).warnings).not.toContain("traitsNotTranslated");
+    });
   });
   it("marcadores e introducciones no se crean ni se cuentan", async () => {
     const psi = entry("subclass:psi warrior|fighter|xphb", "Psi Warrior", { from: { instanceId: fighter.instanceId, level: 3 } });

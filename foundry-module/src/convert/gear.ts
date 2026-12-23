@@ -87,7 +87,7 @@ export function inventoryItem(line: ExportItem, match: CompendiumDoc | undefined
       description: { value: plainToHtml(line.notes) }, identifier: slug(line.name), weight: pounds(line.weight),
       type: { value: line.equippable ? "trinket" : "gear" },
     },
-    flags: importFlags(line.instanceId, null),
+    flags: importFlags(line.instanceId, null, ctx),
   };
   if (entry && !match && isRec(entry.data)) fromData(item, entry.data as unknown as ItemData, entry, ctx);
   if (entry && line.notes.trim()) {

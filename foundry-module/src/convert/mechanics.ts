@@ -1,6 +1,6 @@
 // Mecánicas en la forma abreviada de 5etools → acciones y efectos de dnd5e 6.1. Los campos se copian por lista de permitidos.
 // Una acción que no se puede convertir entera no se crea: parecería que funciona.
-import type { Converted, Rec } from "../types";
+import type { Converted, ItemSource, Rec } from "../types";
 import { asList, escapeHtml, isRec, type Ctx } from "./context";
 import { formulaProblem } from "./formula";
 
@@ -170,4 +170,29 @@ export function convertMechanics(source: unknown, ctx: Ctx): Converted<Mechanics
     activities[id] = { ...body, _id: id, type, ...(costs ? { consumption: costs } : {}), ...(linked.length ? { effects: linked } : {}) };
   }
   return { value: { activities, effects }, missing: [...missing] };
+}
+
+/**
+ * 5etools marca los documentos del compendio cuyas acciones corrige (`ignoreSrd…`): ahí mandan las suyas. Si algo no se puede
+ * convertir, no se toca nada: es mejor lo del compendio que medio rasgo.
+ */
+export function bookMechanics(item: ItemSource, foundry: unknown, ctx: Ctx): void {
+  if (!isRec(foundry) || (foundry.ignoreSrdActivities !== true && foundry.ignoreSrdEffects !== true)) return;
+  const { value, missing } = convertMechanics(foundry, ctx);
+  if (missing.length) return;
+  const added = Object.values(value.activities);
+  if (added.length) {
+    // El ataque de un arma es de la propia arma: 5etools solo escribe lo que añade
+    const own = item.type === "weapon" && !added.some((a) => a.type === "attack") && isRec(item.system.activities)
+      ? Object.entries(item.system.activities).filter(([, a]) => isRec(a) && a.type === "attack") : [];
+    item.system.activities = { ...Object.fromEntries(own), ...value.activities };
+  }
+  if (value.effects.length) item.effects = value.effects;
+  const system = isRec(foundry.system) ? foundry.system : {};
+  const problems: string[] = [];
+  const uses = copy({ max: system["uses.max"], recovery: system["uses.recovery"] }, COMMON.uses, ctx, problems) as Rec | undefined;
+  if (uses?.max && !problems.length) {
+    const had = isRec(item.system.uses) ? item.system.uses : {};
+    item.system.uses = { ...had, ...uses, spent: had.spent ?? 0 };
+  }
 }

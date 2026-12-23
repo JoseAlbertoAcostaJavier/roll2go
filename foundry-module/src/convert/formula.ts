@@ -1,6 +1,6 @@
 // Fórmulas que puede llevar un personaje importado: números, dados, datos del personaje y unas pocas funciones. Se comprueban
-// aunque FoundryVTT tenga su propio analizador: el archivo lo puede haber escrito cualquiera.
-const TOKEN = /\s+|\d*d\d+(?:(?:r|rr|min|max|kh|kl)\d*)*|\d+(?:\.\d+)?|@[A-Za-z][\w-]*(?:\.[\w-]+)*|(?:max|min|floor|ceil|round|clamp|pow|abs)(?=\()|d(?=[(@])|[-+*/(),]/y;
+// (y comentarios entre corchetes, como «[on hit]») aunque FoundryVTT tenga su propio analizador: el archivo lo puede haber escrito cualquiera.
+const TOKEN = /\s+|\d*d\d+(?:(?:r|rr|min|max|kh|kl)\d*)*|\d+(?:\.\d+)?|@[A-Za-z][\w-]*(?:\.[\w-]+)*|(?:max|min|floor|ceil|round|clamp|pow|abs)(?=\()|d(?=[(@])|[-+*/(),]|\[[\w ,'-]{1,40}\]/y;
 const MAX_LENGTH = 200;
 
 export type FormulaProblem = "formula" | "scale";

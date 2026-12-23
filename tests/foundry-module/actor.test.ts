@@ -71,7 +71,7 @@ describe("classItem", () => {
   let n = 0;
   const ctx: Ctx = {
     makeId: () => `a${String(++n).padStart(15, "0")}`, useSpanish: true, compendiumIcons: true, scales: new Set(), itemIds: new Map([["c", "CLASS"], ["s", "SUB"]]),
-    keyIds: new Map(), resources: new Map(), sources: new Map(),
+    keyIds: new Map(), resources: new Map(), sources: new Map(), books: new Map(),
   };
   const cls = (extra: Partial<ExportClass> = {}): ExportClass => ({ instanceId: "c", subclass: null, level: 2, hp: ["max", 4], ...extra });
   const entry = (data: Partial<ClassData> = {}): ExportEntry => ({
