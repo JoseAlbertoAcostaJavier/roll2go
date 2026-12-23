@@ -1,6 +1,7 @@
 // Lo único que sabe hablar con CAT (Coven's Automation Toolkit). Solo usa sus funciones públicas; si cambian, no se automatiza.
 import { isRec } from "../convert/context";
-import type { Automation } from "./plan";
+import type { Rec } from "../types";
+import { liveSource, type Automation } from "./plan";
 
 /** Por qué no se puede automatizar aquí. */
 export type Unavailable = "missing" | "noSources" | "permission" | "version";
@@ -64,5 +65,18 @@ export function automator(): Automator | Unavailable {
 
 /** El módulo que automatizó un objeto sigue activo: sin él, su marca no hace nada. */
 export const isWorking = (source: string): boolean => isActive("cat") && isActive(source);
+
+/**
+ * CAT no lanza su animación si Automated Animations tiene una para el nombre que se ve en la ficha. Si se le diera otro nombre a
+ * Automated Animations, CAT no lo sabría y se lanzarían las dos.
+ */
+export function defersAnimation(item: { flags?: Rec }): boolean {
+  if (!liveSource(item.flags ?? {})) return false;
+  try {
+    return game.settings.get("cat", "animationPriority") === "module";
+  } catch {
+    return false;
+  }
+}
 
 export const sourceLabel = (source: string): string => NAMES[source] ?? api()?.getSourceName?.(source) ?? source;

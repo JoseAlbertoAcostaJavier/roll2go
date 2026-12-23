@@ -46,6 +46,7 @@ declare const Hooks: {
   once(name: string, callback: (...args: never[]) => void): void;
 };
 declare function fromUuid(uuid: string): Promise<FoundryDocument | null>;
+declare function fromUuidSync(uuid: string, options: { strict: boolean }): unknown;
 
 declare class FoundryApplicationV2 {
   constructor(options?: Record<string, unknown>);
