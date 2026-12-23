@@ -4,7 +4,7 @@
 
 **Goal:** Elegir un libro de la colección de 5etools sin salir de Roll2Go (o subir un archivo JSON), revisar qué trae, guardarlo en un libro propio y volver a importarlo sin perder nada.
 
-**Architecture:** La conversión es un módulo puro que comparten la consola y la web. El servidor convierte dos veces el mismo archivo: al analizar, sin escribir, y al guardar, donde otro módulo puro decide qué cambia (`planUserImport`). Las copias de elementos oficiales se resuelven con una colección nueva, `ImportBase`, que no sirve ninguna ruta. La colección se lee de los índices públicos de 5etools en GitHub, y el servidor descarga el archivo elegido. Todo lo que se escribe va al libro de destino; las listas de conjuros viajan en la clase y se unen al leer.
+**Architecture:** La conversión es un módulo puro que comparten la consola y la web. El servidor convierte dos veces el mismo archivo: al analizar, sin escribir, y al guardar, donde otro módulo puro decide qué cambia (`planUserImport`). Las copias de elementos oficiales se resuelven con una colección nueva, `ImportBase`, que no sirve ninguna ruta. La colección une los libros oficiales, que salen de `ImportBase`, con los de la comunidad y Unearthed Arcana, que el servidor descarga de los índices públicos de 5etools en GitHub. Todo lo que se escribe va al libro de destino; las listas de conjuros viajan en la clase y se unen al leer.
 
 **Tech Stack:** Next.js 16.3, React 19, TypeScript, Mongoose 9, Vitest 4, `node:zlib` y `CompressionStream`. Sin dependencias nuevas.
 
@@ -37,6 +37,7 @@
 ## Ajustes respecto al diseño
 
 - **La etapa 3 (lista pública) se hace junto con la 2**, a petición del autor: explorar la colección pasa a ser la forma principal y subir un archivo queda como alternativa. Se añaden los Unearthed Arcana (107 archivos), que Plutonium también ofrece.
+- **Los libros oficiales también salen en la lista**, a petición del autor, porque los libros por defecto se retirarán más adelante y solo quedará el SRD 5.2. Ninguna pieza del importador depende de ellos: las copias y los libros oficiales salen de `ImportBase`.
 - **El origen se guarda antes que las entradas**, marcado como incompleto, y se completa al final. El diseño lo ponía después, pero entonces el libro podría hacerse público a mitad de una importación.
 - **Las copias se buscan también por clase, nivel y subclase.** Hoy se busca solo por nombre y fuente, y en los datos de 5etools 582 rasgos y subclases repiten los de otro: se podría copiar el equivocado.
 - **Los cambios de una copia que el conversor no aplica** (sustituir texto, plantillas de monstruo…) se avisan en la revisión; el elemento entra con el texto de su base.
@@ -151,17 +152,19 @@ it("un archivo desmedido se rechaza sin desbordar", () => {
 
 **Interfaces:**
 - Consumes: `neededBases`, `baseLookup`, `baseKey`, `rawFilesFrom` (tarea 2).
-- Produces: `ImportBase` `{ prop, lookup, key, data }`, con índice único `{ prop, key }` e índice `{ prop, lookup }`. `loadBases(brew: Homebrew): Promise<RawFiles>`.
+- Produces: `ImportBase` `{ prop, lookup, key, source, data }`, con índice único `{ prop, key }` e índices `{ prop, lookup }` y `{ source }`. Guarda también las presentaciones de clases y trasfondos y, en cada conjuro, sus clases (de `spells/sources.json`). `loadBases(brew: Homebrew): Promise<RawFiles>`.
+- Produces: `ImportSource` `{ source, name, published, edition, kinds }`, un documento por libro oficial con algo que importar (nombre y fecha de `books.json` y `adventures.json`; sin nombre, la sigla; edición con `isBook2024`), y `loadOfficial(source: string): Promise<Homebrew | null>`.
 - Produces: `linkTargets(userId: string, bookId: string | null, keys: string[]): Promise<Map<string, Ref>>`, que busca en el libro de destino, después en los oficiales de D&D 5.5 y después en los demás libros propios no archivados. `linkEntry(e: NormalizedEntry, opts: { bookId: string; own: Set<string>; targets: Map<string, Ref> }): { data: unknown; parent: Ref | null }`.
 
 - [ ] **Step 1: Pruebas que fallan**
+  - `loadOfficial`: reúne todo lo de esa fuente y nada de otra; una sigla desconocida da `null`. Convertir el resultado da las mismas claves que `normalizeAll` con los archivos de los que salió.
   - `loadBases`: pide solo lo que nombra el archivo; si la base es otra copia, pide también la suya; se detiene a las 10 vueltas y no repite consultas; un objeto se busca en `item`, `itemGroup` y `baseitem`.
   - `linkTargets`: el libro de destino gana al oficial y este a otro propio; nunca busca en libros ajenos (el filtro lleva `owner: null` o `owner: userId`).
   - Un conjuro sin fuente se enlaza por nombre y, a igual nombre, al de 2024; se pide con las siglas oficiales, sin leer todo el catálogo.
   - `linkEntry`: el padre de una subclase del Guerrero apunta al libro oficial; el de un rasgo, al de destino.
 - [ ] **Step 2:** `npx vitest run tests/server/importBases.test.ts tests/server/importLinks.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implementar.** El script lee `--data`, admite `--dry-run` y no escribe con él; informa de cuántos elementos hay de cada tipo, el tamaño y qué crea, cambia o quita. Escribe en lotes de 500 y se puede repetir.
-- [ ] **Step 4:** Repetir el paso 2. Expected: PASS. Después `npm run load:import-bases -- --data <carpeta> --dry-run`. Expected: unos 12 700 elementos y 16 MB, sin escribir nada.
+- [ ] **Step 4:** Repetir el paso 2. Expected: PASS. Después `npm run load:import-bases -- --data <carpeta> --dry-run`. Expected: unos 13 000 elementos de menos de 185 fuentes, por debajo de 25 MB, sin escribir nada.
 - [ ] **Step 5: Commit** `feat(importar): bases oficiales para las copias y enlaces entre libros`
 
 ### Task 4: Listas de conjuros que viajan con la clase
@@ -219,6 +222,7 @@ export function planUserImport(o: {
   - `userPlan.test.ts`, una por fila de la tabla «Volver a importar» del diseño: nueva → se escribe; cambia sin editar → se escribe; cambia y editada → `conflict`, y solo se escribe si está en `useNew`; igual → nada; ya no viene → `replace`, nunca se borra; vuelve a venir → se escribe y deja de estar sustituida.
   - Una clase se compara con sus rasgos: si solo cambia un rasgo, la unidad es `changed`.
   - Lo desmarcado va a `skipped`; si ya estaba en el libro, no se toca ni se marca como sustituido.
+  - Un elemento cuya clave ya está en un libro por defecto lleva la nota «Ya está en Roll2Go» y sale sin marcar, pero se puede marcar. Lo que depende de él se enlaza a ese libro y no queda bloqueado.
   - Una subclase cuya clase no está en el archivo ni disponible es `blocked`. Si su clase está en el archivo sin marcar, `planUserImport` no la escribe.
   - Las entradas de otra fuente o hechas a mano en el mismo libro no se tocan nunca. Una clave que ya usa otra fuente queda `blocked`.
   - `importInput.test.ts`: JSON normal y gzip; no es JSON; más de 8 MB; gzip pequeño que descomprime más de 8 MB; archivo vacío. Cada uno con su mensaje.
@@ -293,31 +297,32 @@ export function planUserImport(o: {
 - Produces, en `lib/rules/import/collection.ts` (puro):
 
 ```ts
-export type CollectionRepo = "homebrew" | "unearthed-arcana";
-/** `path`: `repo:carpeta/Autor; Título.json`, su identificador en toda la web. */
+export type CollectionRepo = "official" | "homebrew" | "unearthed-arcana";
+/** `path`: `official:XPHB` o `repo:carpeta/Autor; Título.json`, su identificador en toda la web. */
 export type CollectionItem = { path: string; name: string; authors: string; sources: string[]; edition: BookEdition; kinds: EntryKind[]; updatedAt: number | null };
-export function joinIndexes(repo: CollectionRepo, ix: { sources: unknown; props: unknown; meta: unknown; timestamps: unknown }): CollectionItem[];
+export function joinIndexes(repo: Exclude<CollectionRepo, "official">, ix: { sources: unknown; props: unknown; meta: unknown; timestamps: unknown }): CollectionItem[];
 export function filterCollection(items: CollectionItem[], f: { q: string; kind: EntryKind | ""; edition: BookEdition | ""; repo: CollectionRepo | "" }): CollectionItem[];
 ```
 
-- Produces, en `lib/server/books/collection.ts`: `listCollection(): Promise<CollectionItem[] | null>` (`null` si no responde) y `downloadBrew(path: string): Promise<Result<{ brew: Homebrew; fileName: string; hash: string }>>`.
+- Produces, en `lib/server/books/collection.ts`: `listCollection(): Promise<{ items: CollectionItem[]; communityDown: boolean }>` y `openBrew(path: string): Promise<Result<{ brew: Homebrew; fileName: string; hash: string }>>`.
 - El formulario de analizar y guardar admite `path` en lugar de `file`; `ImportPreview` gana `hash: string` y al guardar se devuelve. `Book.imports[]` gana `path` y `updatedAt`.
 
 - [ ] **Step 1: Pruebas que fallan**
   - `joinIndexes`: «Autor; Título.json» se separa en autor y nombre; sin «;», el autor queda vacío; `e: 1` es 2024 y lo demás, 2014. Solo salen los archivos con algún tipo que Roll2Go importa: uno que solo trae una aventura no sale. Un índice con otra forma no rompe la lista: esa parte se omite.
   - `filterCollection`: busca por nombre, autor o sigla, sin tildes ni mayúsculas, y combina los filtros.
-  - `downloadBrew`: rechaza sin descargar una ruta que no está en el índice, `../`, una dirección completa y otro repositorio; codifica espacios, `;`, `#` y `&`; no sigue redirecciones; corta a los 8 MB aunque la cabecera no diga el tamaño, y a los 15 segundos. Cada caso con su mensaje.
+  - `openBrew("official:XPHB")` lee `ImportBase` y no hace ninguna petición; una sigla que no existe da 404.
+  - `openBrew` de los otros dos repositorios: rechaza sin descargar una ruta que no está en el índice, `../`, una dirección completa y otro repositorio; codifica espacios, `;`, `#` y `&`; no sigue redirecciones; corta a los 8 MB aunque la cabecera no diga el tamaño, y a los 15 segundos. Cada caso con su mensaje.
   - La petición a GitHub no lleva cookies, ni usuario, ni ninguna cabecera con datos de Roll2Go.
   - `_meta.dependencies`: las fuentes que están en la colección se descargan como bases, con 5 como máximo y dentro de los mismos límites de tamaño en total; sus elementos no aparecen como unidades.
   - Guardar con un `hash` distinto responde 409 «Este libro ha cambiado desde que lo revisaste: revísalo otra vez.», sin escribir nada.
-  - Si la colección no responde, `listCollection` devuelve `null` y no se guarda en caché.
+  - Si GitHub no responde, `listCollection` devuelve los oficiales con `communityDown: true`, y ese fallo no se guarda en caché.
 - [ ] **Step 2:** `npx vitest run tests/rules/collection.test.ts tests/server/collection.test.ts tests/server/bookImport.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implementar.** Los índices de los dos repositorios se piden a la vez y la lista ya unida se guarda en caché un día. La ruta exige sesión y responde la lista entera sin lo que no se usa; el navegador filtra. Las descargas cuentan en los límites por hora de las tareas 5 y 6.
 - [ ] **Step 4: Pantalla.** Dos pestañas: «Explorar la colección», abierta por defecto, y «Subir un archivo».
-  - Buscador y filtros de tipo de contenido, edición y colección («Comunidad» o «Unearthed Arcana»); 30 por página con `Pagination`. Los filtros quedan en la dirección.
+  - Buscador y filtros de tipo de contenido, edición y colección («Oficiales», «Comunidad» o «Unearthed Arcana»); 30 por página con `Pagination`. Los filtros quedan en la dirección.
   - Cada fila: nombre, autor, tipos que trae, edición y fecha; «Ya lo tienes» si está en un libro propio. Al elegirla se analiza y sigue la misma revisión.
-  - Aviso fijo: «Son libros de la comunidad, casi todos en inglés. Los oficiales ya están en Roll2Go.».
-  - Si no responde: «No se puede abrir la colección ahora mismo. Puedes subir un archivo.».
+  - Aviso fijo: «El contenido se importa en su idioma, casi siempre inglés.». Un oficial que ya está por defecto lleva la etiqueta «Ya está en Roll2Go», pero se puede elegir.
+  - Con `communityDown`: «Ahora mismo solo se pueden ver los libros oficiales. Puedes subir un archivo.».
   - En la página de un libro importado de la colección, solo para su autor: «Hay una versión nueva» con «Revisar cambios», que lleva a la revisión con ese libro como destino. Nunca se actualiza solo.
 - [ ] **Step 5:** Repetir el paso 2. Expected: PASS. `npx tsc --noEmit`: sin errores.
 - [ ] **Step 6: Commit** `feat(importar): explorar la colección de 5etools sin descargar archivos`
@@ -330,7 +335,7 @@ export function filterCollection(items: CollectionItem[], f: { q: string; kind: 
 - [ ] **Step 4: En el navegador**, con la sesión que abra el autor y su permiso para crear un libro y un personaje de prueba:
   - Importar una clase con subclases y lista propia, y una subclase de una clase oficial.
   - Crear un personaje con esa clase, elegir sus conjuros, subirlo de nivel y exportarlo.
-  - Elegir un libro de la comunidad y un Unearthed Arcana en «Explorar la colección», con buscador y filtros.
+  - Elegir un libro oficial, uno de la comunidad y un Unearthed Arcana en «Explorar la colección», con buscador y filtros.
   - Reimportar el mismo archivo (todo «Igual») y uno modificado.
   - Compartir el libro en «prueba»; archivarlo y recuperarlo con el personaje usándolo.
   - Ordenador y móvil. Al final se borra todo lo creado.

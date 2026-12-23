@@ -174,7 +174,7 @@ El origen guarda también lo que se dejó sin marcar, y así vuelve a salir. Las
 
 ## Etapa 3. Lista pública
 
-> Cambio del 23-12-2026, a petición del autor: se hace junto con la etapa 2 y es la forma principal de importar. Incluye también los Unearthed Arcana (`TheGiddyLimit/unearthed-arcana`).
+> Cambio del 23-12-2026, a petición del autor: se hace junto con la etapa 2 y es la forma principal de importar. Incluye también los Unearthed Arcana (`TheGiddyLimit/unearthed-arcana`) y los libros oficiales, que se leen de `ImportBase`.
 
 La pestaña «Explorar la colección», abierta por defecto, junto a «Subir un archivo».
 
@@ -214,6 +214,19 @@ Reglas comunes:
 | Lista de conjuros | Clase y conjuros de cualquier libro que se pueda usar |
 
 **Modificadores** (etapa 5). Cada uno tiene tipo, valor, a qué se aplica, si es fijo o a elegir, y nivel mínimo. Los que ya entiende la ficha (competencias, aumentos, velocidad, visión, defensas, conjuros) se guardan en sus campos actuales. Los nuevos son bonificadores a CA, ataque, daño, salvaciones, pruebas, PG, velocidad y conjuros. El valor puede usar nivel, bonificador de competencia y modificadores de característica, con un lector propio de fórmulas: nunca se ejecuta texto del usuario como código. Aparecen en el desglose de cada número.
+
+---
+
+## Más adelante. Retirar los libros por defecto
+
+Pedido por el autor el 23-12-2026. No forma parte de la etapa 2, y nada se borra sin una copia de seguridad, una simulación y su permiso expreso en ese momento.
+
+- Por defecto queda solo el SRD 5.2: el libro `XPHB` reducido con `--srd-only`. Sus claves no cambian, así que las reglas de la ficha que las nombran siguen valiendo.
+- Los demás libros usados pasan a ser de un usuario y públicos. Propuesta: **cambiarles el dueño en vez de volver a importarlos**. Así conservan su id, las traducciones, los datos para Foundry y las imágenes, y los personajes que se decida guardar siguen funcionando.
+- Lo del Manual del Jugador que no está en el SRD pasa antes a un libro de ese usuario.
+- Los personajes y las campañas se limpian con una lista delante, para que el autor elija qué se queda.
+- Un importador debe poder enlazar entonces con los libros públicos de ese usuario (hoy solo con los oficiales y los propios).
+- Pendiente de decidir: ese material tiene derechos de autor. Si la web se despliega en internet, «público» lo deja a la vista de cualquiera; para la demostración basta con un despliegue cerrado o con el acceso de amigos.
 
 ---
 
