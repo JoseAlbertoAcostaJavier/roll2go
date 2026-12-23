@@ -8,7 +8,7 @@ const line = (id: string, name: string, extra: Partial<InventoryItem> = {}): Inv
   id, ref: null, name, quantity: 1, equipped: false, notes: "", ...extra,
 });
 const base: ItemInfo = {
-  weight: 0, equippable: false, nameEn: null, type: null, rarity: null, properties: [], value: 0, container: null,
+  weight: 0, equippable: false, improvable: false, nameEn: null, type: null, rarity: null, properties: [], value: 0, container: null,
 };
 
 const items = [

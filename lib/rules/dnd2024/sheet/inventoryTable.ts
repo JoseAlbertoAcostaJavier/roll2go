@@ -11,6 +11,8 @@ export type ContainerInfo = { weight: number | null; text: string | null; weight
 /** Datos del catálogo de cada línea (clave: id de la línea). Pesos en libras, `value` en pc; `type` y `properties` son códigos de 5etools. */
 export type ItemInfo = WeightInfo & {
   equippable: boolean;
+  /** Admite una mejora «+1» a «+3»: lo dice el catálogo, tenga ya una o no. */
+  improvable: boolean;
   nameEn: string | null;
   type: string | null;
   rarity: string | null;

@@ -31,6 +31,7 @@ import { hitDicePools } from "@/lib/rules/dnd2024/sheet/rest";
 import { statusOf } from "@/lib/rules/dnd2024/sheet/status";
 import { shortRestRestores } from "@/lib/rules/dnd2024/spells/spellOps";
 import { MASTERY_TEXTS, masteryName, sizeName, speciesLabel } from "@/lib/rules/dnd2024/sheet/labels";
+import { canImprove, withBonus } from "@/lib/rules/dnd2024/sheet/itemBonus";
 import { itemDetails, locationText, type ItemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
 import type { ActionData, BackgroundData, ItemData, Ref, SpeciesData } from "@/lib/rules/types";
 import type { JoinableCampaign } from "@/app/components/characters/sheet/JoinCampaignDialog";
@@ -139,9 +140,10 @@ export default async function CharacterPage({ params, searchParams }: Props) {
     itemInfo[line.id] = {
       weight: data?.weight ?? line.weight ?? 0,
       equippable: line.ref ? canEquip(data, line.ref.key) : !!line.equipment,
+      improvable: canImprove(data),
       nameEn: entry?.name ?? null,
       type: data?.type ?? null,
-      rarity: data?.rarity ?? null,
+      rarity: (data && withBonus(data, line.bonus).rarity) ?? null,
       attunement: !!data?.attunement,
       properties: data?.weapon?.properties ?? [],
       value: data?.value ?? 0,

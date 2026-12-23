@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { MAX_ITEM_NOTES, MAX_QUANTITY } from "@/lib/rules/dnd2024/sheet/edits";
+import { ITEM_BONUSES } from "@/lib/rules/dnd2024/sheet/itemBonus";
+import type { ItemBonus } from "@/lib/rules/dnd2024/sheet/sheet";
 
 export const smallInput =
   "h-8 rounded-md border border-line-strong bg-surface-inset px-2 text-sm text-fg focus:border-brand focus:outline-none disabled:opacity-60";
@@ -29,6 +31,18 @@ export function QuantityField({ label, value, onCommit }: { label: string; value
       className={`${smallInput} w-20`} value={draft}
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()}
     />
+  );
+}
+
+export function BonusField({ label, value, onCommit }: { label: string; value: ItemBonus | undefined; onCommit: (v: ItemBonus | undefined) => void }) {
+  return (
+    <select
+      aria-label={label} className={`${smallInput} w-24`} value={value ?? 0}
+      onChange={(e) => onCommit(ITEM_BONUSES.find((b) => b === Number(e.target.value)))}
+    >
+      <option value={0}>Ninguna</option>
+      {ITEM_BONUSES.map((b) => <option key={b} value={b}>+{b}</option>)}
+    </select>
   );
 }
 

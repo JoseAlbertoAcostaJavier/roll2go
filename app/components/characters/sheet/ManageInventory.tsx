@@ -9,7 +9,7 @@ import { effectiveContainer, inventoryWeights } from "@/lib/rules/dnd2024/sheet/
 import { draftEquip, draftMove, draftRemove, draftUpdate, inventoryDiff } from "@/lib/rules/dnd2024/sheet/inventoryDraft";
 import { inventoryGroups, loadLevel, splitInventory, type ItemInfo } from "@/lib/rules/dnd2024/sheet/inventoryTable";
 import { field, primaryButton, secondaryButton } from "@/app/components/ui/formStyles";
-import { clampInt, NotesField, QuantityField } from "./InventoryFields";
+import { BonusField, clampInt, NotesField, QuantityField } from "./InventoryFields";
 import { COINS, fmt, goldValue, LOAD_BAR, weightText } from "./InventoryTable";
 import { switchThumb, switchTrack } from "./statUi";
 import { setQuantitySteps, useQuantitySteps } from "./useQuantitySteps";
@@ -89,7 +89,7 @@ export default function ManageInventory({ inv, info, capacity, onSave, onClose, 
       e.preventDefault();
       if (!busy) onClose();
     } else if (e.key === "Tab" && box.current) {
-      const items = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), a[href]")];
+      const items = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]")];
       const [first, last] = [items[0], items[items.length - 1]];
       const at = document.activeElement;
       if (at === box.current || (e.shiftKey ? at === first : at === last)) {
@@ -193,7 +193,7 @@ function Row({ line: l, data, where, containers, onEquip, onMove, onUpdate, onRe
   containers: { id: string; name: string }[];
   onEquip: (on: boolean) => void;
   onMove: (to: string | null) => void;
-  onUpdate: (p: { quantity?: number; notes?: string }) => void;
+  onUpdate: (p: Parameters<typeof draftUpdate>[2]) => void;
   onRemove: () => void;
 }) {
   const uid = useId();
@@ -238,6 +238,9 @@ function Row({ line: l, data, where, containers, onEquip, onMove, onUpdate, onRe
       {open && (
         <div id={`${uid}-more`} className="flex flex-wrap items-end gap-3 border-t border-line px-3 py-3 text-xs font-semibold text-muted sm:px-4">
           <div><span className="mb-1 block">Cantidad</span><QuantityField label={`Cantidad de ${l.name}`} value={l.quantity} onCommit={(quantity) => onUpdate({ quantity })} /></div>
+          {(data?.improvable || l.bonus) && (
+            <div><span className="mb-1 block">Mejora</span><BonusField label={`Mejora de ${l.name}`} value={l.bonus} onCommit={(bonus) => onUpdate({ bonus })} /></div>
+          )}
           <div className="min-w-40 flex-1"><span className="mb-1 block">Notas</span><NotesField label={`Notas de ${l.name}`} value={l.notes} onCommit={(notes) => onUpdate({ notes })} /></div>
           {targets.length > 0 && <MoveMenu name={l.name} targets={targets} onMove={onMove} />}
         </div>
