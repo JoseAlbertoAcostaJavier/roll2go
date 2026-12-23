@@ -7,6 +7,7 @@ import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { AnySheet, Dnd2024SheetV2, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { currentMasteries } from "@/lib/rules/dnd2024/levels/masteries";
 import { summarizeClasses, upgradeSheet } from "@/lib/rules/dnd2024/sheet/upgrade";
+import { ABILITIES } from "@/lib/rules/types";
 import type {
   Ability, BackgroundData, ClassData, FeatData, ItemData, LineageData, Ref, SpeciesData,
 } from "@/lib/rules/types";
@@ -109,6 +110,14 @@ const EPIC_BOON: FeatData["category"] = "epicBoon";
 const ALERT_FEAT = "feat:alert|xphb";
 // Velocidad: la dote Veloz y la columna de la tabla del Monje con su Movimiento sin armadura
 const SPEEDY_FEAT = "feat:speedy|xphb";
+const BOON_OF_SPEED_FEAT = "feat:boon of speed|xphb";
+// Rasgos de clase y subclase que cambian salvaciones, PG o velocidad: Superviviente disciplinado (Monje 14), Aura de
+// protección (Paladín 6), Resistencia dracónica (Hechicería dracónica, desde Hechicero 3) y Aura de presteza
+// (Juramento de gloria, Paladín 7)
+const DISCIPLINED_SURVIVOR_LEVEL = 14;
+const AURA_OF_PROTECTION_LEVEL = 6;
+const DRACONIC_RESILIENCE_LEVEL = 3;
+const AURA_OF_ALACRITY_LEVEL = 7;
 const UNARMORED_MOVEMENT_COLUMN = /movimiento sin armadura|unarmored movement/i;
 const DEFAULT_SPEED = 30;
 const HEAVY = "heavy";
@@ -161,6 +170,10 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   const firstData = classData[0];
 
   const level = sheet.levels.length;
+  // Nivel en una clase y si tiene una subclase (por el nombre de las claves, en cualquier libro)
+  const classLevel = (cls: string) => summary.find((c) => bareName(c.class.ref.key) === cls)?.level ?? 0;
+  const hasSubclass = (cls: string, sub: string) => summary.some((c) =>
+    bareName(c.class.ref.key) === cls && !!c.subclass && bareName(c.subclass.ref.key) === sub);
   const proficiencyBonus = proficiencyOf(level);
   const isEpicBoon = (r: Ref) => (entries.get(refKey(r))?.data as FeatData | undefined)?.category === EPIC_BOON;
   const nameOf = (r: Ref, fallback: string) => {
@@ -211,9 +224,13 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   const classLevels = summary.map((c) => ({ name: bareName(c.class.ref.key), level: c.level }));
   const effects = activeEffects(custom, classLevels);
   const checkExtras = effects.parts("checks");
-  // Salvaciones: solo las de la primera clase
-  const saveProfs = firstData?.saves ?? [];
-  const saveExtras = [...bonusParts(active, "saves"), ...effects.parts("saves")];
+  // Salvaciones: las de la primera clase; con Superviviente disciplinado, todas
+  const saveProfs = classLevel("monk") >= DISCIPLINED_SURVIVOR_LEVEL ? [...ABILITIES] : firstData?.saves ?? [];
+  const saveExtras = [
+    ...(classLevel("paladin") >= AURA_OF_PROTECTION_LEVEL
+      ? [{ label: "Aura de protección", value: Math.max(1, mods.cha) }] : []),
+    ...bonusParts(active, "saves"), ...effects.parts("saves"),
+  ];
 
   // CA: la armadura de cuerpo equipada que más dé (solo debería haber una) y el escudo
   const unarmored = summary.map((c) => bareName(c.class.ref.key))
@@ -291,18 +308,25 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     baseLabel: speedSource ? `Velocidad de ${speedSource.nameEs ?? speedSource.name}` : "Velocidad base",
     barbarianLevel: barbarian?.level ?? 0,
     monkLevel: monk < 0 ? 0 : summary[monk].level,
+    rangerLevel: classLevel("ranger"),
+    auraOfAlacrity: classLevel("paladin") >= AURA_OF_ALACRITY_LEVEL && hasSubclass("paladin", "oath of glory"),
     monkColumn: monk < 0 ? null : classData[monk]?.table?.columns
       .find((c) => UNARMORED_MOVEMENT_COLUMN.test(c.label))?.values[summary[monk].level - 1] ?? null,
     heavyArmor: bodyArmor?.category === HEAVY,
     anyArmor: !!bodyArmor,
     shield,
     speedy: featKeys.includes(SPEEDY_FEAT),
+    boonOfSpeed: featKeys.includes(BOON_OF_SPEED_FEAT),
   }), active);
   const speedExtras = effects.parts("speed");
   const moved = ownSpeed.total + effects.total("speed");
   const speedParts = speedExtras.length || effects.has(HASTE)
     ? makeBreakdown([...ownSpeed.parts, ...speedExtras, ...(effects.has(HASTE) ? [{ label: "Acelerar (×2)", value: moved }] : [])], ownSpeed.notes)
     : ownSpeed;
+
+  // Resistencia dracónica: +1 PG por nivel de Hechicero
+  const draconicResilience = classLevel("sorcerer") >= DRACONIC_RESILIENCE_LEVEL && hasSubclass("sorcerer", "draconic sorcery")
+    ? classLevel("sorcerer") : 0;
 
   const ac = acBreakdown.total;
   const initiative = initiativeBreakdown.total;
@@ -345,7 +369,7 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
     classes: summary.map((c) => ({ name: c.class.name, level: c.level, subclass: c.subclass?.name ?? null, ref: c.class.ref })),
     abilities,
     proficiencyBonus,
-    hp: hitPoints(sheet, mods.con, featKeys),
+    hp: hitPoints(sheet, mods.con, featKeys, draconicResilience),
     ac,
     armorWarning,
     initiative,
