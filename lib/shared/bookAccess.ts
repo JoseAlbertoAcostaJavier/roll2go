@@ -5,11 +5,12 @@ export type BookAccess = (typeof BOOK_ACCESS)[number];
 
 export const isBookAccess = (v: unknown): v is BookAccess => (BOOK_ACCESS as readonly unknown[]).includes(v);
 
-export const ACCESS_LABEL: Record<BookAccess, { label: string; hint: string }> = {
-  private: { label: "Privado", hint: "Solo tú, y los jugadores de las campañas en las que lo compartas." },
-  link: { label: "Solo con enlace", hint: "Cualquiera que tenga la dirección. No sale en ninguna lista." },
-  friends: { label: "Amigos o enlace", hint: "Lo ve quien tenga la dirección y, cuando tenga contenido, sale en la lista de tus amigos." },
-  public: { label: "Público", hint: "Lo ve cualquiera y, cuando tenga contenido, sale en la lista de todo el mundo." },
+/** `hint` se lo explica a su autor al elegirlo; `seen`, a cualquiera que vea el libro. */
+export const ACCESS_LABEL: Record<BookAccess, { label: string; hint: string; seen: string }> = {
+  private: { label: "Privado", hint: "Solo tú, y los jugadores de las campañas en las que lo compartas.", seen: "Solo lo ven su autor y los jugadores de las campañas en las que lo comparte." },
+  link: { label: "Solo con enlace", hint: "Cualquiera que tenga la dirección. No sale en ninguna lista.", seen: "Lo ve cualquiera que tenga la dirección." },
+  friends: { label: "Amigos o enlace", hint: "Lo ve quien tenga la dirección y, cuando tenga contenido, sale en la lista de tus amigos.", seen: "Lo ven los amigos de su autor y quien tenga la dirección." },
+  public: { label: "Público", hint: "Lo ve cualquiera y, cuando tenga contenido, sale en la lista de todo el mundo.", seen: "Lo puede ver todo el mundo." },
 };
 
 /** Si se puede leer con la dirección. Que salga en una lista lo decide `listedBookIds`. */
