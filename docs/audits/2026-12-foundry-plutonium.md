@@ -120,6 +120,27 @@ El icono solo cambia cuando era el genérico: CPR pone uno propio.
 
 Midi-QoL venía sin configurar y no aplicaba el daño: se activó para la prueba y se dejó como estaba. Eso lo decide cada mesa.
 
+### 3.5. Después de la etapa 3
+
+Comprobado en «Roll2Go Pruebas» con CAT 0.1.11, CPR 2.1.11, Midi-QoL 14.7.1 y Gambit's 3.0.8.
+
+| Prueba | Resultado |
+| --- | --- |
+| 48 personajes sin CAT, `main` contra la rama (2054 objetos) | Solo cambian los dos identificadores buscados: `path-zealot` y `superiority-dice` |
+| Zelote 6, Maestro de batalla 5, Guerrero psiónico 5 con Puñal del alma 3 y Mago 5 | 10, 9, 10 y 8 automatizados, sin fallos; alrededor de 1 s por personaje |
+| «Poder psiónico» con las dos subclases | Se automatiza el del Puñal del alma; el del Guerrero psiónico conserva sus 6 dados |
+| Reimportar sin cambios | 0 cambios y nada parece editado |
+| Zelote de nivel 6 a 10 | 4 rasgos nuevos automatizados y todas las fórmulas de usos con valor |
+| Página cerrada a mitad | 21 objetos antes y después; los 9 afectados se reponen y se automatizan otra vez |
+| Fallo provocado en un rasgo | Queda idéntico a su copia y los otros 8 se automatizan |
+| Automatización actualizada a mano desde CAT | Conserva la marca de Roll2Go |
+| Ataque de derribo al acertar con la espada | Gasta 1 de 4 dados y derriba al blanco |
+| «Inmovilizar persona» (CPR) y «Risa horrible» (Gambit's) | Paralizado; derribado e incapacitado |
+| «Actualizar Roll2Go» con un uso gastado de «Tomar aliento» | Lo propone: de 0 a 1 |
+
+Para que el combate se resuelva solo hay que configurar Midi-QoL: tal como estaba en ese mundo, no comprueba impactos ni aplica daño. No se
+ha comprobado con la cuenta de un jugador, solo con pruebas automáticas. Los cuadros de diálogo de CPR salen en inglés.
+
 ## 4. Animaciones
 
 | Caso | Espada larga | Bola de fuego | Tomar aliento |

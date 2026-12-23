@@ -147,20 +147,31 @@ de los que trae FoundryVTT; no se copian los de otros módulos.
 
 Ocurre **después** de una importación correcta, como un paso aparte: si falla, el personaje ya está bien.
 
-1. **Candidatos:** lo que la importación acaba de crear o actualizar, de libros oficiales. Quedan fuera lo editado a mano, lo creado
+1. **Candidatos:** lo importado de libros oficiales que siga sin automatizar, también lo de importaciones anteriores: si no, una ficha
+   importada antes de instalar CAT no se automatizaría nunca. Quedan fuera lo editado a mano, lo creado
    en FoundryVTT, lo personalizado y los libros propios, porque CAT busca por identificador y un «Monk» de la comunidad recibiría
-   los rasgos del oficial.
+   los rasgos del oficial. Tampoco se repite lo que el jugador haya quitado en CAT.
 2. **Preguntar a CAT** qué fuente preferida tiene cada uno. Se respeta el orden de fuentes de sus ajustes. Se descarta la que es de otra
    clase o subclase (`config.subclassIdentifier`, `scales[].classIdentifier`): «Psionic Power» lo tienen el Guerrero psiónico y el Puñal
-   del alma, y CAT solo conoce el segundo. Una tabla corta traduce los identificadores que CPR escribe de otra forma:
+   del alma, y CAT solo conoce el segundo. Se compara con la clase **del rasgo**, que Roll2Go apunta en su marca (`owners`), no con las del
+   personaje: puede tener las dos. Los identificadores que CPR escribe de otra forma se ponen ya al convertir, para que clases, escalas y
+   fórmulas coincidan:
    `combat-superiority` es `superiority-dice`, sin el que las maniobras no gastan dados, y la subclase del zelote es `path-zealot`.
 3. **Guardar una copia** del objeto y aplicar, de uno en uno.
 4. **Devolver lo que CAT quita:** marcas de Roll2Go y de otros módulos, sintonización, usos gastados (sin pasar del nuevo máximo),
    característica de lanzamiento, requisitos, tipo de rasgo, texto, carpeta e icono si el jugador lo cambió.
 5. **Comprobar:** el objeto sigue existiendo, con el mismo id, tipo y marca, y lleva la marca de CAT, que no avisa cuando no hace nada. Si no, se restaura la copia y se dice en el informe.
-6. **Recalcular la huella** de lo guardado. Sin esto, la siguiente importación creería que el jugador lo ha editado.
+6. **Recalcular la huella** de lo guardado. Sin esto, la siguiente importación creería que el jugador lo ha editado. También la de las clases
+   y subclases, porque CAT les añade las escalas que necesitan sus rasgos.
 
-**Al reimportar:** lo que no cambió en Roll2Go no se toca y sigue automatizado. Lo que cambió se sustituye y se vuelve a automatizar.
+**Corte a mitad:** antes de empezar se apuntan en el personaje (`automating`) las marcas de lo que se va a tocar. Si se cierra la página, la
+siguiente importación las repone y no duplica nada.
+
+**Si otro módulo sustituye el objeto** (actualizar a mano su automatización desde CAT), el módulo le devuelve la marca de Roll2Go antes de
+que se guarde.
+
+**Al reimportar:** lo que no cambió en Roll2Go no se toca y sigue automatizado. Lo que cambió se sustituye, sin las marcas de la
+automatización anterior, y se vuelve a automatizar. Si se sustituye una clase, vuelven las escalas de CAT aunque la opción esté quitada.
 Si se desactiva la opción, lo ya automatizado se queda como está; quitarlo es cosa de CAT.
 
 **«Actualizar Roll2Go»** no cambia: los usos se leen del objeto y su contador se reconoce por la marca.
@@ -202,7 +213,7 @@ foundry-module/src/automate/animations.ts      nombre en inglés para las animac
 1. **Comparar con Plutonium. Hecha.** Importar la misma lista con los dos en «Roll2Go Pruebas» y apuntar las diferencias. Probar allí CAT y
    las animaciones con unos pocos objetos. Confirma o corrige las cifras del §2 antes de construir encima.
 2. **Todos los datos de 5etools. Hecha.** Opciones, rasgos de especie, prioridad y iconos.
-3. **Automatización.**
+3. **Automatización. Hecha.** Con CAT, sobre lo importado de libros oficiales.
 4. **Animaciones.**
 
 Cada etapa se entrega funcionando y con su revisión.

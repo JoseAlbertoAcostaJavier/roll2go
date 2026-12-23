@@ -80,15 +80,15 @@ tests/foundry-module/automate.test.ts    (nuevo) las tres piezas, con un CAT fal
 **Produce:** `ownIdentifier(source)` devuelve `superiority-dice` para `combat-superiority` y `path-zealot` para `path-of-the-zealot`. El orden
 sigue siendo: compendio, 5etools, tabla, Roll2Go. Todo lo que ya usa `ownIdentifier` (clases, escalas, `sources`) queda de acuerdo.
 
-- [ ] **Paso 1: pruebas que fallan:**
+- [x] **Paso 1: pruebas que fallan:**
   - `ownIdentifier({ name: "Combat Superiority", identifier: "combat-superiority", foundry: null })` → `"superiority-dice"`.
   - `buildPlan` con la subclase `Path of the Zealot`: `system.identifier` es `path-zealot` y una fórmula `@scale.path-zealot.x` con esa escala
     no sale como «a mano».
   - Un libro propio (`books[].own`) con «Combat Superiority» conserva `combat-superiority`. Para eso `ownIdentifier` recibe también `ctx`.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/convert.test.ts tests/foundry-module/plan.test.ts`. Esperado: fallan las nuevas.
-- [ ] **Paso 3: escribirlo.** Una tabla `CANONICAL: Record<string, string>` en `base.ts`, con un comentario que diga de dónde sale cada nombre.
-- [ ] **Paso 4:** repetir. Esperado: pasan todas.
-- [ ] **Paso 5: commit** `feat(foundry): identificadores de dnd5e para el zelote y la superioridad en combate`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/convert.test.ts tests/foundry-module/plan.test.ts`. Esperado: fallan las nuevas.
+- [x] **Paso 3: escribirlo.** Una tabla `CANONICAL: Record<string, string>` en `base.ts`, con un comentario que diga de dónde sale cada nombre.
+- [x] **Paso 4:** repetir. Esperado: pasan todas.
+- [x] **Paso 5: commit** `feat(foundry): identificadores de dnd5e para el zelote y la superioridad en combate`.
 
 ### Tarea 2: Decidir qué se automatiza y qué se devuelve (puro)
 
@@ -130,7 +130,7 @@ export function withAutomation(report: ReportLine[], marks: Map<string, Automati
 - **`withAutomation`:** las líneas de objetos automatizados pasan a `status: "automated"`, `by: source` y sin motivos; las de `failed` ganan el
   motivo `automationFailed` y conservan su estado.
 
-- [ ] **Paso 1: pruebas que fallan**, una por cada frase de arriba. Imprescindibles:
+- [x] **Paso 1: pruebas que fallan**, una por cada frase de arriba. Imprescindibles:
   - `candidates` deja fuera, uno a uno: sin `source5e`, `pushed`, `edited`, clase, ya automatizado. Prueba con nombre «un libro propio con un rasgo
     llamado como uno oficial no se automatiza».
   - `pickAutomation` con `subclassIdentifier: "soulknife"`: `null` para `owners: ["psi-warrior", "fighter"]` aunque `classes` incluya `soulknife`; la
@@ -138,10 +138,10 @@ export function withAutomation(report: ReportLine[], marks: Map<string, Automati
   - `giveBack` con `before.system.prepared = 0` y `after.system.prepared = 1` → `0`; `equipped: false` → `false`; gastado 5 con máximo 3 → 3.
   - `giveBack` conserva una marca de otro módulo (`"mi-modulo": { a: 1 }`) y apunta en `automation.flags` solo las que `before` no tenía.
   - `giveBack` no cambia sus argumentos.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/automate.test.ts`. Esperado: falla porque el archivo no existe.
-- [ ] **Paso 3: escribirlo.** `ReportLine` gana `status: "automated"`, `by?: string` e `id?: string` (el `instanceId`), que rellena `push` en `plan.ts`.
-- [ ] **Paso 4:** repetir, y `npx tsc --noEmit`. Esperado: todo pasa.
-- [ ] **Paso 5: commit** `feat(foundry): qué se automatiza y qué se le devuelve a cada objeto`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/automate.test.ts`. Esperado: falla porque el archivo no existe.
+- [x] **Paso 3: escribirlo.** `ReportLine` gana `status: "automated"`, `by?: string` e `id?: string` (el `instanceId`), que rellena `push` en `plan.ts`.
+- [x] **Paso 4:** repetir, y `npx tsc --noEmit`. Esperado: todo pasa.
+- [x] **Paso 5: commit** `feat(foundry): qué se automatiza y qué se le devuelve a cada objeto`.
 
 ### Tarea 3: Reimportar sobre lo automatizado y cortes a mitad (puro)
 
@@ -153,15 +153,15 @@ export function withAutomation(report: ReportLine[], marks: Map<string, Automati
 - `snapshotOf` lee `flags["roll2go-importer"].automating: Record<string, Rec>` del personaje (id del objeto → su marca) y la usa en los objetos que
   no tengan la suya. Esos objetos cuentan como `edited: false` y `sent: null`: la siguiente importación los sustituye por limpios.
 
-- [ ] **Paso 1: pruebas que fallan:**
+- [x] **Paso 1: pruebas que fallan:**
   - Un objeto automatizado que cambia en Roll2Go sale en `update` sin `flags.cat.automation` ni `midi-qol` (traído por la automatización), pero con
     `flags.cat.config` y con la marca de otro módulo que ya estaba.
   - Un objeto automatizado que no cambia no sale en `create`, `update`, `remove` ni `play`.
   - Una ficha con `automating: { id: marca }` y ese objeto sin marca: el plan lo actualiza con su mismo id y no crea otro.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/diff.test.ts tests/foundry-module/snapshot.test.ts`. Esperado: fallan las nuevas.
-- [ ] **Paso 3: escribirlo.** El nombre `cat` no aparece aquí: `automate/plan.ts` exporta `cleanFlags(flags: Rec, mark: AutomationMark): Rec`.
-- [ ] **Paso 4:** repetir. Esperado: pasan todas.
-- [ ] **Paso 5: commit** `feat(foundry): reimportar sobre objetos automatizados`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/diff.test.ts tests/foundry-module/snapshot.test.ts`. Esperado: fallan las nuevas.
+- [x] **Paso 3: escribirlo.** El nombre `cat` no aparece aquí: `automate/plan.ts` exporta `cleanFlags(flags: Rec, mark: AutomationMark): Rec`.
+- [x] **Paso 4:** repetir. Esperado: pasan todas.
+- [x] **Paso 5: commit** `feat(foundry): reimportar sobre objetos automatizados`.
 
 ### Tarea 4: Hablar con CAT y aplicar
 
@@ -202,7 +202,7 @@ export async function automate(actor: FoundryActor, cat: Automator): Promise<Aut
 5. Recalcula `hash` en los automatizados y en las clases y subclases cuya huella era correcta antes de empezar. Las editadas a mano siguen editadas.
 6. Quita `automating`, también si algo falló (`finally`).
 
-- [ ] **Paso 1: pruebas que fallan** con un personaje en memoria y un CAT falso que hace lo que hace el de verdad: sustituye el objeto, borra marcas,
+- [x] **Paso 1: pruebas que fallan** con un personaje en memoria y un CAT falso que hace lo que hace el de verdad: sustituye el objeto, borra marcas,
   `ability`, `requirements` y gastado, pone `prepared: 1`, escribe `flags.cat.automation` y añade una escala a la subclase.
   - Tras `automate`, `snapshotOf(actor)` no da ningún objeto `edited`, y `diffItems` con los mismos datos no da cambios.
   - Con tres objetos y un CAT que en el segundo lanza un error, no hace nada o lo borra (tres pruebas): los otros dos quedan automatizados y el segundo,
@@ -211,11 +211,11 @@ export async function automate(actor: FoundryActor, cat: Automator): Promise<Aut
   - Una clase sustituida (sin la escala) y un rasgo automatizado de antes: después, la escala vuelve a estar.
   - `automating` no queda en el personaje al terminar, ni bien ni con fallos; mientras CAT trabaja, sí está.
   - `automator()` devuelve cada uno de los cuatro motivos.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/automate.test.ts`. Esperado: fallan las nuevas.
-- [ ] **Paso 3: escribirlo.** `apply` llama a `updateItem(item, { source, rules, massApply: true })`. En `globals.d.ts`: `game.modules.get(id)`,
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/automate.test.ts`. Esperado: fallan las nuevas.
+- [x] **Paso 3: escribirlo.** `apply` llama a `updateItem(item, { source, rules, massApply: true })`. En `globals.d.ts`: `game.modules.get(id)`,
   `game.user.role` y `var cat: unknown`.
-- [ ] **Paso 4:** repetir, y `npx tsc --noEmit`. Esperado: todo pasa.
-- [ ] **Paso 5: commit** `feat(foundry): automatizar con CAT lo importado`.
+- [x] **Paso 4:** repetir, y `npx tsc --noEmit`. Esperado: todo pasa.
+- [x] **Paso 5: commit** `feat(foundry): automatizar con CAT lo importado`.
 
 ### Tarea 5: La opción, el informe y los avisos
 
@@ -244,19 +244,19 @@ export async function automate(actor: FoundryActor, cat: Automator): Promise<Aut
 - **Manifiesto:** `relationships.recommends` con `cat` y `chris-premades`.
 - **Ayuda:** una frase en «Qué significa "a mano"» sobre lo automatizado, y que Midi-QoL se configura en su propio menú.
 
-- [ ] **Paso 1: pruebas que fallan:** claves nuevas en los dos idiomas (se añaden a la lista `dynamic` de `lang.test.ts`: `automation.missing`, `automation.noSources`,
+- [x] **Paso 1: pruebas que fallan:** claves nuevas en los dos idiomas (se añaden a la lista `dynamic` de `lang.test.ts`: `automation.missing`, `automation.noSources`,
   `automation.permission`, `automation.version`, `options.automate`, `reasons.automationFailed`) y la casilla desactivada con su `id` en la plantilla.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/lang.test.ts tests/foundry-module/template.test.ts`. Esperado: fallan las nuevas.
-- [ ] **Paso 3: escribirlo.**
-- [ ] **Paso 4:** `npx vitest run tests/foundry-module`, `npx tsc --noEmit` y `npx eslint foundry-module tests/foundry-module`, a la vez. Esperado: sin fallos.
-- [ ] **Paso 5: commit** `feat(foundry): opción de automatizar y su informe`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/lang.test.ts tests/foundry-module/template.test.ts`. Esperado: fallan las nuevas.
+- [x] **Paso 3: escribirlo.**
+- [x] **Paso 4:** `npx vitest run tests/foundry-module`, `npx tsc --noEmit` y `npx eslint foundry-module tests/foundry-module`, a la vez. Esperado: sin fallos.
+- [x] **Paso 5: commit** `feat(foundry): opción de automatizar y su informe`.
 
 ### Tarea 6: Comprobar y entregar
 
-- [ ] **Paso 1: sin CAT.** Los 48 personajes, `main` contra la rama. Esperado: 0 objetos no válidos y ninguna diferencia, salvo los dos identificadores.
-- [ ] **Paso 2: todo a la vez,** en una sola llamada: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npx tsc --noEmit` y `npx eslint .`. Esperado: sin fallos.
-- [ ] **Paso 3: instalar** (`npm run build:foundry` y copiar `foundry-module/dist/` al módulo) y recargar «Roll2Go Pruebas».
-- [ ] **Paso 4: en FoundryVTT,** con personajes de prueba propios, que se borran al terminar:
+- [x] **Paso 1: sin CAT.** Los 48 personajes, `main` contra la rama. Esperado: 0 objetos no válidos y ninguna diferencia, salvo los dos identificadores.
+- [x] **Paso 2: todo a la vez,** en una sola llamada: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npx tsc --noEmit` y `npx eslint .`. Esperado: sin fallos.
+- [x] **Paso 3: instalar** (`npm run build:foundry` y copiar `foundry-module/dist/` al módulo) y recargar «Roll2Go Pruebas».
+- [x] **Paso 4: en FoundryVTT,** con personajes de prueba propios, que se borran al terminar:
   - Maestro de batalla, Mago, Zelote y Guerrero psiónico con Puñal del alma llegan automatizados. «Poder psiónico» del Guerrero psiónico se queda como lo envía Roll2Go.
   - Todas las fórmulas de usos tienen valor: ningún `uses.max` con `@scale` da 0 si la clase tiene ese nivel.
   - Reimportar: 0 cambios. Gastar usos y dejar un conjuro sin preparar, subir de nivel y reimportar: se conservan y las escalas de CPR siguen.
@@ -267,7 +267,7 @@ export async function automate(actor: FoundryActor, cat: Automator): Promise<Aut
   - La ventana, a 720 px y estrecha, en español y en inglés. Sin errores del módulo en la consola.
 - [ ] **Paso 5: como jugador.** Lo tiene que hacer el usuario, porque pide entrar con otra cuenta: la casilla sale desactivada con el motivo. Si no quiere, se dice que no
   se ha comprobado.
-- [ ] **Paso 6: escribir** los resultados en `docs/audits/2026-12-foundry-plutonium.md` y los cuatro cambios de arriba en el §6 del diseño.
+- [x] **Paso 6: escribir** los resultados en `docs/audits/2026-12-foundry-plutonium.md` y los cuatro cambios de arriba en el §6 del diseño.
 - [ ] **Paso 7: revisión final** de la rama por un revisor nuevo, con los puntos de revisión de arriba; corregir lo importante con su prueba.
 - [ ] **Paso 8:** marcar la etapa 3 como hecha en el diseño, commit `docs: etapa 3 de FoundryVTT como Plutonium hecha` y preguntar antes de unir a `main` o subir.
 
