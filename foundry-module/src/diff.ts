@@ -24,6 +24,8 @@ export type Diff = { create: ItemSource[]; update: ItemSource[]; play: Rec[]; re
 const STRUCTURE = new Set(["class", "subclass"]);
 const INVENTORY_SECTIONS = new Set<Section>(["gear", "weapons"]);
 const markOf = (i: ItemSource): Rec => (i.flags?.[MODULE_ID] ?? {}) as Rec;
+/** Lo gastado lo dice Roll2Go: se importan los usos y es un contador que lleva él. */
+const usesFromSheet = (i: ItemSource, sections: ReadonlySet<Section>) => sections.has("uses") && markOf(i).foundryUses !== true;
 
 /**
  * Pone en lo que se va a enviar lo que manda FoundryVTT: cantidad, equipo y contenedor del inventario, lo gastado si no se
@@ -35,7 +37,7 @@ export function keepPlay(item: ItemSource, had: ImportedItem, sections: Readonly
   if (INVENTORY_SECTIONS.has(had.section)) {
     Object.assign(s, { quantity: state.quantity, equipped: state.equipped, attuned: state.attuned, container: state.container });
   }
-  if (!sections.has("uses") && isRec(s.uses) && state.spent !== null) {
+  if (!usesFromSheet(item, sections) && isRec(s.uses) && state.spent !== null) {
     const max = Number(s.uses.max);
     s.uses = { ...s.uses, spent: Number.isFinite(max) && s.uses.max !== "" ? Math.min(state.spent, max) : state.spent };
   }
@@ -49,7 +51,7 @@ function playChanges(item: ItemSource, had: ImportedItem, sections: ReadonlySet<
   const { state } = had;
   const out: Rec = {};
   if (options.usePrepared && item.type === "spell" && state.prepared !== null && s.prepared !== state.prepared) out["system.prepared"] = s.prepared;
-  if (sections.has("uses") && isRec(s.uses) && state.spent !== null && s.uses.spent !== state.spent) out["system.uses.spent"] = s.uses.spent;
+  if (usesFromSheet(item, sections) && isRec(s.uses) && state.spent !== null && s.uses.spent !== state.spent) out["system.uses.spent"] = s.uses.spent;
   if (sections.has("hitDice") && item.type === "class" && isRec(s.hd) && state.hdSpent !== null && s.hd.spent !== state.hdSpent) {
     out["system.hd.spent"] = s.hd.spent;
   }

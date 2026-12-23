@@ -62,7 +62,8 @@ Repetido el 23 de diciembre de 2026 en «Roll2Go Pruebas», con los datos de 5et
 | Iconos | Todos cargan; el genérico solo sale donde el compendio no tiene uno, y es distinto según el tipo |
 
 **48 personajes, uno por subclase del Manual:** ningún objeto no válido. 27 rasgos y conjuros dejan de estar «a mano» y uno pasa a estarlo:
-Misty Wanderer, que ahora lanza un conjuro. Reimportar no cambia nada, y sobre una ficha hecha con la versión anterior conserva lo gastado.
+Misty Wanderer, que ahora lanza un conjuro. Los
+efectos llevan el nombre y el icono de su rasgo. Reimportar no cambia nada, y sobre una ficha hecha con la versión anterior conserva lo gastado.
 
 ## 3. Automatización con CAT
 

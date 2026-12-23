@@ -3,6 +3,7 @@
 import type { Converted, ItemSource, Rec } from "../types";
 import { asList, escapeHtml, isRec, type Ctx } from "./context";
 import { formulaProblem } from "./formula";
+import { isGenericIcon } from "./icons";
 
 type Leaf = "word" | "text" | "bool" | "num" | "formula";
 type Spec = Leaf | [Spec] | { [key: string]: Spec };
@@ -138,19 +139,23 @@ function change(v: unknown, ctx: Ctx): Rec | null {
 
 function effectDuration(v: unknown): Rec | undefined {
   if (!isRec(v)) return undefined;
+  // 5etools escribe a veces las dos y no cuadran: Rage dura 10 minutos, no 10 asaltos
+  if (typeof v.rounds === "number" && typeof v.seconds === "number" && v.rounds * 6 !== v.seconds) return { value: v.seconds, units: "seconds" };
   for (const units of ["rounds", "turns", "seconds"]) if (typeof v[units] === "number") return { value: v[units], units };
   return typeof v.value === "number" && WORD.test(String(v.units)) ? { value: v.value, units: v.units } : undefined;
 }
 
 const DEFAULT_ICON = "icons/svg/aura.svg";
-const icon = (v: unknown) =>
-  (typeof v === "string" && /^(?:icons|systems\/dnd5e)\/[\w/.-]+$/.test(v) && !v.includes("..") ? v : DEFAULT_ICON);
+const icon = (v: unknown, fallback = DEFAULT_ICON) =>
+  (typeof v === "string" && /^(?:icons|systems\/dnd5e)\/[\w/.-]+$/.test(v) && !v.includes("..") ? v : fallback);
 
 export const makeEffect = (ctx: Ctx, name: string, changes: Rec[], extra: Rec = {}): Rec => ({
   _id: ctx.makeId(), name, img: DEFAULT_ICON, type: "base", transfer: true, disabled: false, statuses: [], description: "", system: { changes }, ...extra,
 });
 
-export function convertMechanics(source: unknown, ctx: Ctx): Converted<Mechanics> {
+/** `owner`: el objeto que los lleva. Un efecto sin nombre o sin icono toma los suyos, como en 5etools. */
+export function convertMechanics(source: unknown, ctx: Ctx, owner?: Pick<ItemSource, "name" | "img">): Converted<Mechanics> {
+  const ownIcon = isGenericIcon(owner?.img) ? DEFAULT_ICON : icon(owner?.img);
   const missing = new Set<string>();
   const effects: Rec[] = [];
   const effectIds = new Map<string, string>();
@@ -166,8 +171,8 @@ export function convertMechanics(source: unknown, ctx: Ctx): Converted<Mechanics
     const statuses = asList(e.statuses).filter((s): s is string => typeof s === "string" && WORD.test(s));
     if (!changes.length && !statuses.length) continue;
     const duration = effectDuration(e.duration);
-    const effect = makeEffect(ctx, typeof e.name === "string" && e.name ? e.name.slice(0, MAX_TEXT) : "Roll2Go", changes, {
-      img: icon(e.img), transfer: e.transfer === true, disabled: e.disabled === true, statuses,
+    const effect = makeEffect(ctx, typeof e.name === "string" && e.name ? e.name.slice(0, MAX_TEXT) : owner?.name ?? "Roll2Go", changes, {
+      img: icon(e.img, ownIcon), transfer: e.transfer === true, disabled: e.disabled === true, statuses,
       description: typeof e.description === "string" ? `<p>${escapeHtml(e.description)}</p>` : "", ...(duration ? { duration } : {}),
     });
     effects.push(effect);
@@ -201,13 +206,22 @@ export function convertMechanics(source: unknown, ctx: Ctx): Converted<Mechanics
   return { value: { activities, effects }, missing: [...missing] };
 }
 
+/** Los usos que da 5etools, si se pueden calcular en la ficha. */
+export function bookUses(foundry: unknown, ctx: Ctx): Rec | null {
+  const system = isRec(foundry) && isRec(foundry.system) ? foundry.system : {};
+  const problems: string[] = [];
+  const uses = copy({ max: system["uses.max"], recovery: system["uses.recovery"] }, COMMON.uses, ctx, problems) as Rec | undefined;
+  return uses?.max && !problems.length ? uses : null;
+}
+
 /**
  * 5etools marca los documentos del compendio cuyas acciones corrige (`ignoreSrd…`): ahí mandan las suyas. Si algo no se puede
  * convertir, no se toca nada: es mejor lo del compendio que medio rasgo.
  */
 export function bookMechanics(item: ItemSource, foundry: unknown, ctx: Ctx): void {
   if (!isRec(foundry) || (foundry.ignoreSrdActivities !== true && foundry.ignoreSrdEffects !== true)) return;
-  const { value, missing } = convertMechanics(foundry, ctx);
+  const old = asList(item.effects).filter(isRec);
+  const { value, missing } = convertMechanics(foundry, ctx, { name: item.name, img: typeof old[0]?.img === "string" ? old[0].img : item.img });
   if (missing.length) return;
   const added = Object.values(value.activities);
   if (added.length) {
@@ -216,11 +230,12 @@ export function bookMechanics(item: ItemSource, foundry: unknown, ctx: Ctx): voi
       ? Object.entries(item.system.activities).filter(([, a]) => isRec(a) && a.type === "attack") : [];
     item.system.activities = { ...Object.fromEntries(own), ...value.activities };
   }
-  if (value.effects.length) item.effects = value.effects;
-  const system = isRec(foundry.system) ? foundry.system : {};
-  const problems: string[] = [];
-  const uses = copy({ max: system["uses.max"], recovery: system["uses.recovery"] }, COMMON.uses, ctx, problems) as Rec | undefined;
-  if (uses?.max && !problems.length) {
+  if (value.effects.length) {
+    // Si se quedan las acciones del compendio, apuntan a los efectos por su id
+    item.effects = added.length ? value.effects : value.effects.map((e, i) => (old[i]?._id ? { ...e, _id: old[i]._id } : e));
+  }
+  const uses = bookUses(foundry, ctx);
+  if (uses) {
     const had = isRec(item.system.uses) ? item.system.uses : {};
     item.system.uses = { ...had, ...uses, spent: had.spent ?? 0 };
   }

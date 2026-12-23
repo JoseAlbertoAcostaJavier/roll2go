@@ -78,7 +78,7 @@ export function spellItem(spell: ExportSpell, match: CompendiumDoc | undefined, 
   if (!match && isRec(spell.data)) {
     const data = spell.data as unknown as SpellData;
     Object.assign(item.system, spellSystem(data));
-    const { value, missing: lost } = convertMechanics(spell.foundry, ctx);
+    const { value, missing: lost } = convertMechanics(spell.foundry, ctx, item);
     const known = Object.keys(value.activities).length > 0;
     // Con datos del libro que no se entienden no se inventa otra tirada
     const book = isRec(spell.foundry) && asList(spell.foundry.activities).length > 0;

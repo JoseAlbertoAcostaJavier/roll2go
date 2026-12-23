@@ -236,6 +236,39 @@ describe("origen y prioridad de los datos de 5etools", () => {
     expect(activities({ ignoreSrdActivities: true, activities: [HEAL, { type: "summon" }] })).toEqual({ a: { type: "utility" } });
     expect(activities({ ignoreSrdActivities: true })).toEqual({ a: { type: "utility" } });
   });
+  it("un efecto sin nombre toma el del rasgo, y el icono del que sustituye", () => {
+    const rage = doc("wizArcane");
+    rage.source.img = "icons/rage.webp";
+    rage.source.effects = [{ _id: "old", name: "Rage", img: "icons/fire.webp", system: { changes: [] } }];
+    const effect = { changes: [{ key: "system.traits.dr.value", mode: "ADD", value: "fire" }] };
+    const foundry = { ignoreSrdActivities: true, effects: [effect] };
+    const of = (match: typeof rage | undefined, more: Rec = {}) => entryItem(entry({ name: "Rage", nameEs: "Furia", foundry: { ...foundry, ...more } }), match, ctx()).value.effects;
+    expect(of(rage)).toMatchObject([{ _id: "old", name: "Furia", img: "icons/fire.webp" }]);
+    expect(of(rage, { effects: [{ ...effect, name: "Propio", img: "icons/otro.webp" }] })).toMatchObject([{ name: "Propio", img: "icons/otro.webp" }]);
+    // Con acciones nuevas, los efectos también son nuevos
+    expect((of(rage, { activities: [HEAL] })![0] as Rec)._id).not.toBe("old");
+    expect(of(undefined)).toMatchObject([{ name: "Furia", img: "icons/svg/aura.svg" }]);
+  });
+  it("si asaltos y segundos no cuadran, valen los segundos (Rage: 10 minutos)", () => {
+    const duration = (d: Rec) => convertMechanics({ effects: [{ name: "x", duration: d, statuses: ["prone"] }] }, ctx()).value.effects[0].duration;
+    expect(duration({ rounds: 10, seconds: 600 })).toEqual({ value: 600, units: "seconds" });
+    expect(duration({ rounds: 10, seconds: 60 })).toEqual({ value: 10, units: "rounds" });
+    expect(duration({ rounds: 1 })).toEqual({ value: 1, units: "rounds" });
+  });
+  it("los usos que solo trae 5etools se ponen, sin apuntarlos como contador de Roll2Go", () => {
+    const own = (sys: Rec) => entryItem(entry({ kind: "lineage", foundry: { activities: [HEAL], system: sys } }), undefined, ctx()).value;
+    const lr = [{ period: "lr", type: "recoverAll" }];
+    const item = own({ "uses.max": "@prof", "uses.recovery": lr });
+    expect(item.system.uses).toEqual({ max: "@prof", spent: 0, recovery: lr });
+    expect(item.flags?.["roll2go-importer"]).toMatchObject({ foundryUses: true });
+    expect(item.flags?.["roll2go-importer"]).not.toHaveProperty("useKey");
+    expect(own({ "uses.max": "20", "uses.spent": 20, "uses.recovery": [{ period: "lr", type: "loseAll" }] }).system.uses).toMatchObject({ max: "20", spent: 20 });
+    // La reserva de dados de la subclase es una sola: sus rasgos gastan de ella, no llevan la suya
+    const psi = { ...ctx(), scales: new Set(["psi-warrior.die"]) };
+    const field = entry({ name: "Protective Field", foundry: { activities: [HEAL], system: { "uses.max": "@scale.psi-warrior.die.number", "uses.recovery": lr } } });
+    expect(entryItem(field, undefined, psi).value.system.uses).toBeUndefined();
+    expect(own({ "uses.max": "@scale.nadie.nada" }).system.uses).toBeUndefined();
+  });
   it("un arma conserva su ataque si 5etools solo añade otra acción", () => {
     const line: ExportItem = {
       instanceId: "i", name: "x", quantity: 1, equipped: false, attuned: false, container: null, notes: "",

@@ -6,7 +6,7 @@ import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { applyUses, baseItem, damagePart, LONG, sourceOf, usesData } from "./base";
 import { asList, importFlags, isRec, MODULE_ID, plainToHtml, slug, type Ctx } from "./context";
 import { PLACEHOLDER } from "./icons";
-import { bookMechanics, convertMechanics, makeEffect } from "./mechanics";
+import { bookMechanics, bookUses, convertMechanics, makeEffect } from "./mechanics";
 
 // Reservas de dados de subclase: el libro las da en una tabla, que aquí llega como escala
 const ONE_BACK = { period: "sr", type: "formula", formula: "1" };
@@ -59,7 +59,17 @@ export function entryItem(entry: ExportEntry, match: CompendiumDoc | undefined, 
   item.system.type = { value: SUBTYPES[entry.kind] ?? "class" };
   const pool = POOLS.find((p) => p.feature === normalize(entry.name) && ctx.scales.has(p.scale));
   if (pool) item.system.uses = { max: `@scale.${pool.scale}.number`, spent: entry.uses?.[0]?.used ?? 0, recovery: [LONG, pool.short] };
-  const { value, missing } = convertMechanics(entry.foundry, ctx);
+  else if (!entry.uses?.length) {
+    // Roll2Go no los cuenta: lo gastado solo se sabe en FoundryVTT
+    const uses = bookUses(entry.foundry, ctx);
+    // Los que copian la reserva de la subclase gastan de ella
+    if (uses && !POOLS.some((p) => String(uses.max).includes(`@scale.${p.scale}.`))) {
+      const { "uses.spent": spent } = (entry.foundry as { system: Rec }).system;
+      item.system.uses = { ...uses, spent: typeof spent === "number" ? spent : 0 };
+      item.flags = { ...item.flags, [MODULE_ID]: { ...(item.flags?.[MODULE_ID] as Rec), foundryUses: true } };
+    }
+  }
+  const { value, missing } = convertMechanics(entry.foundry, ctx, item);
   item.system.activities = value.activities;
   item.effects = value.effects;
   // Sin datos en el libro no se sabe si al rasgo le falta algo: se dice, salvo que solo conceda conjuros o describa el legado

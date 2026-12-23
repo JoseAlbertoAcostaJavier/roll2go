@@ -168,6 +168,22 @@ describe("buildPlan", () => {
       expect(kept.create.map((i) => i.name)).toEqual(["Visión en la oscuridad", "Portador de luz"]);
       expect(spent((await again(SECTIONS)).update.find((i) => i.name === "Manos sanadoras")!)).toBe(0);
     });
+    it("lo gastado de unos usos que Roll2Go no cuenta se queda como está en FoundryVTT", async () => {
+      const foundry = (text: string) => ({ activities: [{ type: "utility", activation: { type: "bonus", condition: text } }], system: { "uses.max": "2", "uses.recovery": [{ period: "lr", type: "recoverAll" }] } });
+      const lupin = (text: string) => ({ ...fighterData([entry("species:lupin|x", "Lupin", { traits: [{ ...t("Howl", null), foundry: foundry(text) }] })]) });
+      const before = await plan(lupin("a"));
+      const [howl] = named(before, "Howl");
+      howl.system.uses = { ...(howl.system.uses as Rec), spent: 1 };
+      const actor = snapshotOf({
+        flags: { [MODULE_ID]: { characterId: lupin("a").character.id, lines: [] } }, system: {},
+        items: before.items.map((i) => ({ id: i._id!, type: i.type, name: i.name, flags: i.flags ?? {}, system: i.system, effects: i.effects })),
+      });
+      const same = await planOf(lupin("a"), SECTIONS, actor);
+      const changed = await planOf(lupin("b"), SECTIONS, actor);
+      if ("blocked" in same || "blocked" in changed) throw new Error("bloqueado");
+      expect(same.play).toEqual([]);
+      expect(spent(changed.update.find((i) => i.name === "Howl")!)).toBe(1);
+    });
     it("avisa si a un rasgo de una especie traducida le falta la traducción", async () => {
       expect((await plan(aasimar())).warnings).not.toContain("traitsNotTranslated");
       expect((await plan(aasimar(0, { traits: [t("Darkvision", "Visión en la oscuridad"), t("Light Bearer", null)] }))).warnings).toContain("traitsNotTranslated");
