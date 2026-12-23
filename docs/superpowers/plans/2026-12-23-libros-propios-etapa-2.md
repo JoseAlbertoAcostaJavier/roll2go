@@ -1,14 +1,14 @@
-# Libros propios, etapa 2 (importar un archivo de 5etools): plan
+# Libros propios, etapas 2 y 3 (importar de 5etools): plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Subir un archivo JSON de 5etools, revisar qué trae y guardarlo en un libro propio, y volver a importarlo sin perder nada.
+**Goal:** Elegir un libro de la colección de 5etools sin salir de Roll2Go (o subir un archivo JSON), revisar qué trae, guardarlo en un libro propio y volver a importarlo sin perder nada.
 
-**Architecture:** La conversión es un módulo puro que comparten la consola y la web. El servidor convierte dos veces el mismo archivo: al analizar, sin escribir, y al guardar, donde otro módulo puro decide qué cambia (`planUserImport`). Las copias de elementos oficiales se resuelven con una colección nueva, `ImportBase`, que no sirve ninguna ruta. Todo lo que se escribe va al libro de destino; las listas de conjuros viajan en la clase y se unen al leer.
+**Architecture:** La conversión es un módulo puro que comparten la consola y la web. El servidor convierte dos veces el mismo archivo: al analizar, sin escribir, y al guardar, donde otro módulo puro decide qué cambia (`planUserImport`). Las copias de elementos oficiales se resuelven con una colección nueva, `ImportBase`, que no sirve ninguna ruta. La colección se lee de los índices públicos de 5etools en GitHub, y el servidor descarga el archivo elegido. Todo lo que se escribe va al libro de destino; las listas de conjuros viajan en la clase y se unen al leer.
 
 **Tech Stack:** Next.js 16.3, React 19, TypeScript, Mongoose 9, Vitest 4, `node:zlib` y `CompressionStream`. Sin dependencias nuevas.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-libros-propios-design.md` (secciones «Etapa 2» y «Pendientes de la etapa 1»)
+**Spec:** `docs/superpowers/specs/2026-12-23-libros-propios-design.md` (secciones «Etapa 2», «Etapa 3» y «Pendientes de la etapa 1»)
 
 ## Global Constraints
 
@@ -16,7 +16,8 @@
 - Rama `feat/importar-5etools`. Commits en español, solo con los archivos de la tarea, terminados en `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - Nunca se añaden al commit `public/assets/icons/sheet/UI/level-up.svg`, `.impeccable/review/`, `.playwright-mcp/`, datos de 5etools ni archivos de la comunidad. Las pruebas usan muestras pequeñas inventadas.
 - **Ninguna importación web escribe fuera del libro de destino** (`Book` y `BookEntry` de ese id), que es siempre de quien importa.
-- El servidor nunca acepta datos ya convertidos: recibe el archivo al analizar y otra vez al guardar.
+- El servidor nunca acepta datos ya convertidos: al analizar y al guardar recibe el archivo, o la ruta de la colección, y convierte él.
+- Solo se descarga de `https://raw.githubusercontent.com/TheGiddyLimit/{homebrew,unearthed-arcana}/master/`, y solo rutas que estén en sus índices. No se envía ningún dato del usuario.
 - Límites: 8 MB de JSON, también descomprimido; 6000 elementos; 80 niveles de anidamiento; 64 millones de caracteres copiados al resolver `_copy` y `_versions`; 50 libros; 3000 entradas por libro. Nombre de 120 caracteres, clave de 200, descripción de 50 000.
 - Un libro con algo importado es siempre `private`; lo impone el servidor.
 - `_meta.edition`: `one` → 2024, `classic` → 2014; si falta, se propone 2014.
@@ -35,6 +36,7 @@
 
 ## Ajustes respecto al diseño
 
+- **La etapa 3 (lista pública) se hace junto con la 2**, a petición del autor: explorar la colección pasa a ser la forma principal y subir un archivo queda como alternativa. Se añaden los Unearthed Arcana (107 archivos), que Plutonium también ofrece.
 - **El origen se guarda antes que las entradas**, marcado como incompleto, y se completa al final. El diseño lo ponía después, pero entonces el libro podría hacerse público a mitad de una importación.
 - **Las copias se buscan también por clase, nivel y subclase.** Hoy se busca solo por nombre y fuente, y en los datos de 5etools 582 rasgos y subclases repiten los de otro: se podría copiar el equivocado.
 - **Los cambios de una copia que el conversor no aplica** (sustituir texto, plantillas de monstruo…) se avisan en la revisión; el elemento entra con el texto de su base.
@@ -279,7 +281,48 @@ export function planUserImport(o: {
 - [ ] **Step 5:** Repetir el paso 2. Expected: PASS. `npx tsc --noEmit` y `npx eslint app/components/systems "app/(main)/systems" lib/shared`: sin errores.
 - [ ] **Step 6: Commit** `feat(importar): pantalla para subir, revisar e importar un archivo de 5etools`
 
-### Task 8: Comprobación completa
+### Task 8: Explorar la colección de 5etools
+
+**Files:**
+- Create: `lib/rules/import/collection.ts`, `lib/server/books/collection.ts`, `app/api/books/import/collection/route.ts`, `app/components/systems/import/CollectionBrowser.tsx`
+- Modify: `lib/server/books/{importInput,bookImport}.ts`, `lib/models/Book.ts` (comentario de `imports[]`), `lib/shared/bookImport.ts`, `app/components/systems/import/ImportWizard.tsx`, `app/(main)/systems/[system]/books/[book]/page.tsx`, `content/help/importar-5etools.md`
+- Test: `tests/rules/collection.test.ts`, `tests/server/collection.test.ts`, `tests/server/bookImport.test.ts`
+
+**Interfaces:**
+- Consumes: `analyzeImport`, `saveImport`, `ImportWizard`.
+- Produces, en `lib/rules/import/collection.ts` (puro):
+
+```ts
+export type CollectionRepo = "homebrew" | "unearthed-arcana";
+/** `path`: `repo:carpeta/Autor; Título.json`, su identificador en toda la web. */
+export type CollectionItem = { path: string; name: string; authors: string; sources: string[]; edition: BookEdition; kinds: EntryKind[]; updatedAt: number | null };
+export function joinIndexes(repo: CollectionRepo, ix: { sources: unknown; props: unknown; meta: unknown; timestamps: unknown }): CollectionItem[];
+export function filterCollection(items: CollectionItem[], f: { q: string; kind: EntryKind | ""; edition: BookEdition | ""; repo: CollectionRepo | "" }): CollectionItem[];
+```
+
+- Produces, en `lib/server/books/collection.ts`: `listCollection(): Promise<CollectionItem[] | null>` (`null` si no responde) y `downloadBrew(path: string): Promise<Result<{ brew: Homebrew; fileName: string; hash: string }>>`.
+- El formulario de analizar y guardar admite `path` en lugar de `file`; `ImportPreview` gana `hash: string` y al guardar se devuelve. `Book.imports[]` gana `path` y `updatedAt`.
+
+- [ ] **Step 1: Pruebas que fallan**
+  - `joinIndexes`: «Autor; Título.json» se separa en autor y nombre; sin «;», el autor queda vacío; `e: 1` es 2024 y lo demás, 2014. Solo salen los archivos con algún tipo que Roll2Go importa: uno que solo trae una aventura no sale. Un índice con otra forma no rompe la lista: esa parte se omite.
+  - `filterCollection`: busca por nombre, autor o sigla, sin tildes ni mayúsculas, y combina los filtros.
+  - `downloadBrew`: rechaza sin descargar una ruta que no está en el índice, `../`, una dirección completa y otro repositorio; codifica espacios, `;`, `#` y `&`; no sigue redirecciones; corta a los 8 MB aunque la cabecera no diga el tamaño, y a los 15 segundos. Cada caso con su mensaje.
+  - La petición a GitHub no lleva cookies, ni usuario, ni ninguna cabecera con datos de Roll2Go.
+  - `_meta.dependencies`: las fuentes que están en la colección se descargan como bases, con 5 como máximo y dentro de los mismos límites de tamaño en total; sus elementos no aparecen como unidades.
+  - Guardar con un `hash` distinto responde 409 «Este libro ha cambiado desde que lo revisaste: revísalo otra vez.», sin escribir nada.
+  - Si la colección no responde, `listCollection` devuelve `null` y no se guarda en caché.
+- [ ] **Step 2:** `npx vitest run tests/rules/collection.test.ts tests/server/collection.test.ts tests/server/bookImport.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implementar.** Los índices de los dos repositorios se piden a la vez y la lista ya unida se guarda en caché un día. La ruta exige sesión y responde la lista entera sin lo que no se usa; el navegador filtra. Las descargas cuentan en los límites por hora de las tareas 5 y 6.
+- [ ] **Step 4: Pantalla.** Dos pestañas: «Explorar la colección», abierta por defecto, y «Subir un archivo».
+  - Buscador y filtros de tipo de contenido, edición y colección («Comunidad» o «Unearthed Arcana»); 30 por página con `Pagination`. Los filtros quedan en la dirección.
+  - Cada fila: nombre, autor, tipos que trae, edición y fecha; «Ya lo tienes» si está en un libro propio. Al elegirla se analiza y sigue la misma revisión.
+  - Aviso fijo: «Son libros de la comunidad, casi todos en inglés. Los oficiales ya están en Roll2Go.».
+  - Si no responde: «No se puede abrir la colección ahora mismo. Puedes subir un archivo.».
+  - En la página de un libro importado de la colección, solo para su autor: «Hay una versión nueva» con «Revisar cambios», que lleva a la revisión con ese libro como destino. Nunca se actualiza solo.
+- [ ] **Step 5:** Repetir el paso 2. Expected: PASS. `npx tsc --noEmit`: sin errores.
+- [ ] **Step 6: Commit** `feat(importar): explorar la colección de 5etools sin descargar archivos`
+
+### Task 9: Comprobación completa
 
 - [ ] **Step 1:** Las cuatro comprobaciones de «Global Constraints», a la vez. Expected: todo en verde.
 - [ ] **Step 2: Muestra real en local.** Convertir unos 60 archivos públicos descargados fuera del repositorio, con las bases leídas de la carpeta de 5etools. Expected: no más de 53 errores entre unos 6800 elementos, ninguno sin motivo legible y ningún archivo por encima de 1 segundo. Borrar la muestra.
@@ -287,6 +330,7 @@ export function planUserImport(o: {
 - [ ] **Step 4: En el navegador**, con la sesión que abra el autor y su permiso para crear un libro y un personaje de prueba:
   - Importar una clase con subclases y lista propia, y una subclase de una clase oficial.
   - Crear un personaje con esa clase, elegir sus conjuros, subirlo de nivel y exportarlo.
+  - Elegir un libro de la comunidad y un Unearthed Arcana en «Explorar la colección», con buscador y filtros.
   - Reimportar el mismo archivo (todo «Igual») y uno modificado.
   - Compartir el libro en «prueba»; archivarlo y recuperarlo con el personaje usándolo.
   - Ordenador y móvil. Al final se borra todo lo creado.

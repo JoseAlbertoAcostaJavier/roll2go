@@ -174,10 +174,12 @@ El origen guarda también lo que se dejó sin marcar, y así vuelve a salir. Las
 
 ## Etapa 3. Lista pública
 
-Una segunda pestaña, «Buscar en la comunidad», junto a «Subir archivo».
+> Cambio del 23-12-2026, a petición del autor: se hace junto con la etapa 2 y es la forma principal de importar. Incluye también los Unearthed Arcana (`TheGiddyLimit/unearthed-arcana`).
+
+La pestaña «Explorar la colección», abierta por defecto, junto a «Subir un archivo».
 
 - Busca por nombre, sigla o autor si consta, y filtra por tipo de contenido y edición. Muestra también la fecha de actualización.
-- Los datos salen de los índices del repositorio público `TheGiddyLimit/homebrew` (unas 1585 fuentes). El servidor los une y los guarda en caché un día.
+- Los datos salen de los índices del repositorio público `TheGiddyLimit/homebrew` (1345 archivos con unas 1585 fuentes). El servidor los une y los guarda en caché un día.
 - Al elegir uno, el servidor descarga el archivo y sigue el mismo recorrido desde «Analizar».
 - Solo se descarga de esa dirección fija y de rutas que estén en el índice; nunca de una dirección que envíe el navegador. Mismo límite de 8 MB y tiempo máximo de espera. Solo unos pocos archivos lo superan, y se avisa.
 - Si el archivo depende de otro de la lista, se descarga para usarlo de base. Se avisa de que ese otro no se añade.
