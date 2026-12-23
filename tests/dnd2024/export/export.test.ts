@@ -44,6 +44,14 @@ describe("buildFoundryExport: identidad, competencias y rasgos", () => {
     expect(x.spells.filter((sp) => sp.canPrepare).map((sp) => sp.prepared).sort()).toEqual(["prepared", "unprepared"]);
     expect(x.inventory.map((i) => [i.name, i.canEquip])).toEqual([["Piedra", false], ["Capa", true]]);
   });
+  it("la mejora de un objeto viaja en su línea; sin ella no hay campo", () => {
+    const s = wizard();
+    const line = { ref: ref("item:greataxe|xphb"), quantity: 1, equipped: false, notes: "" };
+    s.inventory.items.push({ ...line, id: "a", name: "Hacha +2", bonus: 2 }, { ...line, id: "b", name: "Hacha" });
+    const [a, b] = build(s).inventory;
+    expect(a).toMatchObject({ name: "Hacha +2", bonus: 2 });
+    expect(b).not.toHaveProperty("bonus");
+  });
   it("usos que solo dice el texto del rasgo", () => {
     const k = refKey(ref("classFeature:scholar|wizard|xphb|2"));
     const cat = new Map(entries).set(k, {

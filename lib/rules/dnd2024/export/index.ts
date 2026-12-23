@@ -75,6 +75,7 @@ function exportItem(i: InventoryItem, entries: Map<string, CatalogEntry>): Expor
   return {
     instanceId: i.id, entry: i.ref ? exportCatalog(i.ref, entry, i.name) : null, name: i.name, quantity: i.quantity,
     equipped: i.equipped, attuned: !!i.attuned, container: i.container ?? null, notes: i.notes,
+    ...(i.bonus ? { bonus: i.bonus } : {}),
     ...(uses ? { uses: { max: uses.max, used: Math.min(i.used ?? 0, uses.max), kind: uses.kind } } : {}),
     ...(i.weight === undefined ? {} : { weight: i.weight }), ...(i.equipment === undefined ? {} : { equippable: i.equipment }),
     canEquip: i.ref ? canEquip(entry?.data as ItemData | undefined, i.ref.key) : !!i.equipment,

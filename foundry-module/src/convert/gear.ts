@@ -4,7 +4,8 @@ import type { ExportCatalog, ExportItem } from "@/lib/shared/foundryExport";
 import { bundleSize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { baseItem, damagePart } from "./base";
-import { asList, importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
+import { applyBonus } from "./bonus";
+import { asList, importFlags, isRec, MODULE_ID, plainToHtml, slug, type Ctx } from "./context";
 import { PLACEHOLDER } from "./icons";
 import { DAMAGE_CODES, toolId, WEAPON_PROPERTIES, weaponId } from "./ids";
 import { makeEffect } from "./mechanics";
@@ -91,6 +92,16 @@ export function inventoryItem(line: ExportItem, match: CompendiumDoc | undefined
     flags: importFlags(line.instanceId, null, ctx),
   };
   if (entry && !match && isRec(entry.data)) fromData(item, entry.data as unknown as ItemData, entry, ctx);
+  if (entry && line.bonus) {
+    // La munición que no está en los compendios llega como un objeto cualquiera, que no admite bonificador
+    if (item.type === "loot" && isRec(entry.data) && ["A", "AF"].includes(String(entry.data.type))) {
+      item.type = "consumable";
+      item.system.type = { value: "ammo" };
+    }
+    item.name = `${item.name} +${line.bonus}`;
+    item.system = applyBonus(item.type, item.system, line.bonus);
+    item.flags = { ...item.flags, [MODULE_ID]: { ...(item.flags?.[MODULE_ID] as Rec), bonus: line.bonus } };
+  }
   if (entry && line.notes.trim()) {
     const description = isRec(item.system.description) ? item.system.description : {};
     item.system.description = { ...description, value: `${String(description.value ?? "")}${plainToHtml(line.notes)}` };

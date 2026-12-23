@@ -1,4 +1,5 @@
 // Qué se automatiza de lo importado y qué se le devuelve a cada objeto después: CAT lo sustituye casi entero. Puro.
+import { applyBonus, isBonus } from "../convert/bonus";
 import { isRec, MODULE_ID } from "../convert/context";
 import { isGenericIcon } from "../convert/icons";
 import type { ReportLine } from "../plan";
@@ -86,7 +87,7 @@ const KEEP = ["requirements", "prerequisites", "ability", "prepared", "equipped"
  */
 export function giveBack(before: Rec, after: Rec, maxUses: number | null): Rec {
   const had = rec(before.system);
-  const system: Rec = { ...rec(after.system) };
+  let system: Rec = { ...rec(after.system) };
   for (const k of KEEP) if (k in had) system[k] = had[k];
   if (isRec(had.type)) {
     system.type = { ...rec(system.type), ...("value" in had.type ? { value: had.type.value } : {}), ...(had.type.subtype ? { subtype: had.type.subtype } : {}) };
@@ -100,6 +101,9 @@ export function giveBack(before: Rec, after: Rec, maxUses: number | null): Rec {
   if (typeof text === "string" && !String(rec(system.description).value ?? "").includes(text)) system.description = { ...rec(system.description), value: text };
 
   const hadFlags = rec(before.flags);
+  // La automatización trae el objeto normal: vuelve su mejora
+  const { bonus } = markOf(hadFlags);
+  if (isBonus(bonus)) system = applyBonus(String(before.type), system, bonus);
   const brought = Object.fromEntries(Object.entries(rec(after.flags)).filter(([k]) => k !== MODULE_ID));
   const flags: Rec = { ...hadFlags };
   for (const [k, v] of Object.entries(brought)) flags[k] = isRec(v) && isRec(hadFlags[k]) ? { ...hadFlags[k], ...v } : v;

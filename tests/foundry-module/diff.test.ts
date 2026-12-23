@@ -67,6 +67,23 @@ describe("reimportar", () => {
     expect({ create: again.create, update: again.update, remove: again.remove, play: again.play }).toEqual({ create: [], update: [], remove: [], play: [] });
   });
 
+  it("poner, cambiar y quitar la mejora de un arma la actualiza; dejarla igual, no", async () => {
+    const axe = (bonus?: 1 | 2 | 3): FoundryExport => ({ ...data(), inventory: [{
+      instanceId: "hacha", name: "Gran hacha", quantity: 1, equipped: false, attuned: false, container: null, notes: "", ...(bonus ? { bonus } : {}),
+      entry: { kind: "item", key: "item:greataxe|xphb", bookId: "b", identifier: "greataxe", name: "Greataxe", nameEs: "Gran hacha", srd: true, data: { type: "M", weight: 7, value: 3000 } },
+    }] });
+    let sheet = applied(await planFor(axe()));
+    const step = async (bonus?: 1 | 2 | 3) => {
+      const p = await planFor(axe(bonus), snapshotOf(sheet.actor), AGAIN);
+      sheet = applied(p, sheet);
+      return [p.create.length, p.remove.length, ...p.update.map((i) => `${i.name} ${i.system.rarity ?? ""} ${i.system.magicalBonus ?? ""}`.trim())];
+    };
+    expect(await step(1)).toEqual([0, 0, "Gran hacha +1 uncommon 1"]);
+    expect(await step(1)).toEqual([0, 0]);
+    expect(await step(3)).toEqual([0, 0, "Gran hacha +3 veryRare 3"]);
+    expect(await step()).toEqual([0, 0, "Gran hacha"]);
+  });
+
   it("lo importado con una versión anterior recibe lo que falta en su marca, sin sustituirse, y solo una vez", async () => {
     const sheet = applied(await planFor(data()));
     const old = sheet.find((i) => i.type === "feat" && Array.isArray((i.flags[MODULE_ID] as Rec).owners))!;

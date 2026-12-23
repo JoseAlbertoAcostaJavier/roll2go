@@ -80,6 +80,8 @@ export type ExportItem = {
   entry: ExportCatalog | null;
   name: string; quantity: number; equipped: boolean; attuned: boolean;
   container: string | null; notes: string;
+  /** Mejora «+1» a «+3» sobre `entry`, que es el objeto normal; `name` ya la lleva. */
+  bonus?: 1 | 2 | 3;
   /** Lo que declara su texto. `uses`: al agotarse se gasta la unidad; `charges`: se recargan. */
   uses?: { max: number; used: number; kind: "uses" | "charges" };
   /** Solo en los personalizados: peso por unidad y si se puede equipar. */
