@@ -20,3 +20,6 @@ export function canReadBook(
   if (book.access !== "private") return true;
   return (!!viewer.id && viewer.id === book.ownerId) || viewer.sharedWithMe;
 }
+
+/** Sistemas en los que un libro propio puede ser de una edición u otra: D&D 2024 admite también material de 2014. */
+export const hasBookEdition = (systemId: string) => systemId === "dnd-2024";

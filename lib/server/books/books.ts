@@ -4,9 +4,12 @@ import "server-only";
 import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
+import { CampaignImage } from "@/lib/models/CampaignImage";
+import { parseBookForm } from "@/lib/server/books/bookInput";
+import { storeImage } from "@/lib/server/campaigns/campaignInput";
 import { MAX_BOOKS_PER_USER, MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
 import { isValidId, newId } from "@/lib/server/ids";
-import { fail, type Result } from "@/lib/server/result";
+import { fail, invalid, type Result } from "@/lib/server/result";
 import { normalizeName } from "@/lib/rules/schemas";
 import { escapeRegex } from "@/lib/utils/utils";
 import type { EntryKind } from "@/lib/rules/types";
@@ -20,29 +23,78 @@ export async function listMyBooks(userId: string, systemId: string | null) {
     .lean();
 }
 
-// Libro propio nuevo, privado y con licencia propia (lo oficial/SRD nunca se crea por aquí)
-export async function createBook(
-  userId: string,
-  input: { name: string; systemId: string; description: string },
-): Promise<Result<{ id: string }>> {
+const dropImage = async (id: unknown) => {
+  try {
+    await CampaignImage.deleteOne({ _id: id });
+  } catch (err) {
+    console.error("No se pudo borrar la imagen del libro:", err); // solo queda huérfana
+  }
+};
+
+// Libro propio nuevo, con licencia propia (lo oficial/SRD nunca se crea por aquí)
+export async function createBook(userId: string, form: FormData): Promise<Result<{ id: string }>> {
   await connectDB();
   if ((await Book.countDocuments({ owner: userId })) >= MAX_BOOKS_PER_USER)
     return fail(400, `Has alcanzado el máximo de ${MAX_BOOKS_PER_USER} libros.`);
 
-  const book = await Book.create({
-    owner: userId,
-    systemId: input.systemId,
-    name: input.name,
-    description: input.description,
-    language: "es",
-    visibility: "private",
-    license: { type: "own" },
-  });
-  return { ok: true, id: String(book._id) };
+  const parsed = await parseBookForm(form, { imported: false, hasEntries: false });
+  if (Object.keys(parsed.errors).length > 0) return invalid(parsed.errors);
+
+  let imageId: unknown;
+  try {
+    if (parsed.image) imageId = await storeImage(parsed.image, userId);
+    const book = await Book.create({
+      ...parsed.value,
+      owner: userId,
+      language: "es",
+      license: { type: "own" },
+      ...(imageId ? { imageId } : {}),
+    });
+    return { ok: true, id: String(book._id) };
+  } catch (err) {
+    if (imageId) await dropImage(imageId);
+    console.error("Error al crear el libro:", err);
+    return fail(500, "No se pudo crear el libro. Inténtalo de nuevo.");
+  }
 }
 
-export async function updateBook(bookId: string, update: Record<string, unknown>) {
-  await Book.updateOne({ _id: bookId }, { $set: update });
+// Cambia los datos de un libro propio. El sistema no cambia.
+export async function updateBook(userId: string, bookId: string, form: FormData): Promise<Result> {
+  if (!isValidId(bookId)) return fail(404, "Libro no encontrado.");
+  await connectDB();
+  const book = await Book.findOne({ _id: bookId, owner: userId })
+    .select("systemId edition imageId imports")
+    .lean<{ systemId: string; edition?: string; imageId?: unknown; imports?: unknown[] }>();
+  if (!book) return fail(404, "Libro no encontrado.");
+
+  const parsed = await parseBookForm(form, {
+    systemId: book.systemId,
+    imported: !!book.imports?.length,
+    hasEntries: !!(await BookEntry.exists({ book: bookId })),
+    current: { edition: book.edition },
+  });
+  if (Object.keys(parsed.errors).length > 0) return invalid(parsed.errors);
+
+  let newImage: unknown;
+  try {
+    if (parsed.image) newImage = await storeImage(parsed.image, userId);
+    const remove = !newImage && parsed.removeImage;
+    const res = await Book.updateOne(
+      // Si se ha importado algo mientras tanto, no deja de ser privado
+      { _id: bookId, owner: userId, ...(parsed.value.visibility === "private" ? {} : { "imports.0": { $exists: false } }) },
+      { $set: { ...parsed.value, ...(newImage ? { imageId: newImage } : {}) }, ...(remove ? { $unset: { imageId: "" } } : {}) },
+    );
+    if (res.matchedCount === 0) {
+      if (newImage) await dropImage(newImage);
+      return fail(409, "El libro ha cambiado mientras lo editabas. Recarga la página.");
+    }
+    if (book.imageId && (newImage || remove)) await dropImage(book.imageId);
+    return { ok: true };
+  } catch (err) {
+    if (newImage) await dropImage(newImage);
+    console.error("Error al editar el libro:", err);
+    return fail(500, "No se pudo guardar el libro. Inténtalo de nuevo.");
+  }
 }
 
 // Borra el libro y todas sus entradas

@@ -49,7 +49,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ error: "No hay nada que guardar." }, { status: 400 });
 
   if (!(await updateBookEntry(id, entryId, update))) return notFound();
-  revalidateTag(`book:${id}`, "max");
+  revalidateTag(`book:${id}`, { expire: 0 });
   return NextResponse.json({ ok: true });
 }
 
@@ -62,6 +62,6 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const found = await loadBook(id, session.id);
   if (!found?.canEdit) return notFound();
   await deleteBookEntry(id, entryId);
-  revalidateTag(`book:${id}`, "max");
+  revalidateTag(`book:${id}`, { expire: 0 });
   return NextResponse.json({ ok: true });
 }

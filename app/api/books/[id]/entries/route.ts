@@ -52,6 +52,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     description: cleanText(String(body?.description ?? "")).slice(0, MAX_ENTRY_DESCRIPTION),
   });
   if (!result.ok) return failureResponse(result);
-  revalidateTag(`book:${id}`, "max");
+  revalidateTag(`book:${id}`, { expire: 0 });
   return NextResponse.json({ id: result.id }, { status: 201 });
 }

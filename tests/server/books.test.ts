@@ -7,7 +7,7 @@ const ENTRY = "e00000000000000000000001";
 const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb());
 
 vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
-for (const name of ["Book", "BookEntry", "Notification", "Campaign", "User"]) {
+for (const name of ["Book", "BookEntry", "Notification", "Campaign", "CampaignImage", "User"]) {
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 
@@ -20,18 +20,73 @@ beforeEach(() => {
 });
 
 describe("libros propios", () => {
+  const form = (over: Record<string, string | File> = {}) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ name: "Mío", systemId: "dnd-2024", description: "", visibility: "private", edition: "2024", ...over })) fd.set(k, v);
+    return fd;
+  };
+  const PNG = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0])], "x.png");
+  const stored = { _id: BOOK, owner: USER, systemId: "dnd-2024", edition: "2024", visibility: "private", imports: [] };
+
   it("no se pasa del máximo de libros por usuario", async () => {
     db.results["Book.countDocuments"] = 50;
-    expect(await books.createBook(USER, { name: "Mío", systemId: "dnd-2024", description: "" })).toEqual({
-      ok: false, status: 400, error: "Has alcanzado el máximo de 50 libros.",
-    });
+    expect(await books.createBook(USER, form())).toEqual({ ok: false, status: 400, error: "Has alcanzado el máximo de 50 libros." });
   });
 
-  it("un libro nuevo es privado y con licencia propia", async () => {
+  it("un libro nuevo guarda su acceso y su edición, con licencia propia", async () => {
     db.results["Book.countDocuments"] = 0;
     db.results["Book.create"] = { _id: BOOK };
-    expect(await books.createBook(USER, { name: "Mío", systemId: "dnd-2024", description: "" })).toEqual({ ok: true, id: BOOK });
-    expect(db.callsOf("Book", "create")[0][0]).toMatchObject({ owner: USER, visibility: "private", license: { type: "own" } });
+    expect(await books.createBook(USER, form({ visibility: "link", edition: "2014" }))).toEqual({ ok: true, id: BOOK });
+    expect(db.callsOf("Book", "create")[0][0]).toMatchObject({ owner: USER, visibility: "link", edition: "2014", license: { type: "own" } });
+  });
+
+  it("con errores no guarda nada", async () => {
+    db.results["Book.countDocuments"] = 0;
+    expect(await books.createBook(USER, form({ name: "", image: PNG }))).toMatchObject({ ok: false, status: 400, errors: { name: expect.any(String) } });
+    expect(db.callsOf("CampaignImage", "create")).toEqual([]);
+    expect(db.callsOf("Book", "create")).toEqual([]);
+  });
+
+  it("si falla el guardado, la imagen recién subida no se queda huérfana", async () => {
+    db.results["Book.countDocuments"] = 0;
+    db.results["CampaignImage.create"] = { _id: "img1" };
+    db.results["Book.create"] = () => { throw new Error("caída"); };
+    expect(await books.createBook(USER, form({ image: PNG }))).toMatchObject({ ok: false, status: 500 });
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: "img1" }]]);
+  });
+
+  it("al cambiar la imagen, la anterior se borra solo si se ha guardado", async () => {
+    db.results["Book.findOne"] = { ...stored, imageId: "vieja" };
+    db.results["CampaignImage.create"] = { _id: "nueva" };
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    expect(await books.updateBook(USER, BOOK, form({ image: PNG }))).toEqual({ ok: true });
+    expect(db.callsOf("Book", "updateOne")[0][1]).toMatchObject({ $set: { imageId: "nueva" } });
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: "vieja" }]]);
+
+    db.results["Book.updateOne"] = () => { throw new Error("caída"); };
+    await books.updateBook(USER, BOOK, form({ image: PNG }));
+    expect(db.callsOf("CampaignImage", "deleteOne").slice(1)).toEqual([[{ _id: "nueva" }]]);
+  });
+
+  it("quitar la imagen", async () => {
+    db.results["Book.findOne"] = { ...stored, imageId: "vieja" };
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    await books.updateBook(USER, BOOK, form({ removeImage: "true" }));
+    expect(db.callsOf("Book", "updateOne")[0][1]).toMatchObject({ $unset: { imageId: "" } });
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: "vieja" }]]);
+  });
+
+  it("solo edita su dueño, y uno importado no deja de ser privado", async () => {
+    db.results["Book.findOne"] = null;
+    expect(await books.updateBook(USER, BOOK, form())).toMatchObject({ ok: false, status: 404 });
+    expect(db.callsOf("Book", "findOne")[0][0]).toEqual({ _id: BOOK, owner: USER });
+    db.results["Book.findOne"] = { ...stored, imports: [{ source: "X" }] };
+    expect(await books.updateBook(USER, BOOK, form({ visibility: "public" }))).toMatchObject({ ok: false, errors: { visibility: expect.any(String) } });
+    // La condición viaja también en la escritura, por si se importa algo a la vez
+    db.results["Book.findOne"] = stored;
+    db.results["Book.updateOne"] = { matchedCount: 0 };
+    expect(await books.updateBook(USER, BOOK, form({ visibility: "public" }))).toMatchObject({ ok: false, status: 409 });
+    expect(db.callsOf("Book", "updateOne")[0][0]).toEqual({ _id: BOOK, owner: USER, "imports.0": { $exists: false } });
   });
 
   it("la clave de una entrada nueva lleva el tipo y el nombre normalizado", async () => {
