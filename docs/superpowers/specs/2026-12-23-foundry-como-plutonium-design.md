@@ -123,7 +123,7 @@ y «a mano».
 ### 5.3. Lo que falta por cargar
 
 - `matchFoundry` empareja también `foundry-optionalfeatures.json` con las opciones, y `raceFeature` con los rasgos de especie.
-- Hay que volver a importar los libros en la base de datos para que lleguen. El script ya es idempotente.
+- Los datos nuevos se llevan a la base de datos con el script, que solo actualiza esos campos: ni crea, ni borra, ni toca textos.
 - Las opciones elegidas (maniobras, invocaciones…) usan la misma conversión que los rasgos, con sus acciones y su coste.
 
 ### 5.4. Rasgos de especie
