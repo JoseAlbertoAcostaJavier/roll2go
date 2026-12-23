@@ -205,7 +205,7 @@ it("un aviso sin objeto no hace nada", () => expect(start({}, false)).toEqual({}
   - Una animación puesta a mano en la espada manda. Al quitarla, vuelve la de la tabla.
   - Un personaje importado antes de esta etapa se anima sin reimportarlo, y su ficha no cambia: mismas huellas y 0 cambios al importar.
   - Sin A-A activo: importar y atacar funcionan igual que hoy. Sin errores del módulo en la consola.
-- [ ] **Paso 4: con la versión gratuita de JB2A,** solo si el usuario quiere activarla en ese mundo en vez de la de Patreon: las mismas cuatro animaciones del
+- [x] **Paso 4: con la versión gratuita de JB2A,** solo si el usuario quiere activarla en ese mundo en vez de la de Patreon: las mismas cuatro animaciones del
   primer punto. Si no, se dice que no se ha comprobado.
 - [x] **Paso 5: documentar.** En el diseño: §4 (sin casilla de animaciones), §7 (la forma nueva y por qué), §8 y la etapa 4 hecha en el §9. Los resultados, en
   `docs/audits/2026-12-foundry-plutonium.md`, §4.

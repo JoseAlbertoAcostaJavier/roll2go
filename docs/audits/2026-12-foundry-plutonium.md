@@ -181,7 +181,13 @@ diseño). Comprobado en «Roll2Go Pruebas» con Automated Animations 8.0.7, D&D5
 
 La espada venía de una importación real; los conjuros se añadieron del compendio con la misma marca. Jugar no cambia ningún objeto importado.
 
-Sin comprobar: la versión gratuita de JB2A, y con Automated Animations desactivado (entonces nadie lanza el aviso).
+**JB2A gratuita:** los cinco casos de la tabla se animan igual. De las 1243 entradas de las tablas que nombran un vídeo, encuentra 980
+(con la de Patreon, 1216); no se ha mirado qué pasa al usar una de las que faltan.
+
+**Cuenta de jugador** (tipo «Jugador», sin permiso para crear objetos ni subir archivos): importa su personaje entero, ataca con su animación y al
+reimportar no hay cambios. No puede automatizar, y el módulo lo avisa: CAT solo deja al Gamemaster por defecto. Se probó con el archivo, no con el enlace.
+
+Sin comprobar: con Automated Animations desactivado (entonces nadie lanza el aviso).
 
 **Límite conocido:** Automated Animations busca trozos de palabra. Lo que en inglés no tiene animación conserva la que acierte mal el nombre español:
 las «Herramientas de…» dan «Ram».
@@ -199,4 +205,4 @@ existe, su animación sigue hasta que se borra el efecto.
 6. No convertir en ataque lo que no se entiende: Booming Blade (§5.2).
 7. Animaciones sin pisar las del jugador (§7). La forma cambió en la etapa 4: ver §4.1.
 
-Queda por decidir si Roll2Go tendrá armas y armaduras «+1», «+2» y «+3».
+Las armas y armaduras «+1», «+2» y «+3» tienen diseño propio: `docs/superpowers/specs/2026-12-23-objetos-mejorados-design.md`.
