@@ -1,7 +1,7 @@
 import "server-only";
 import { loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { applySpellOperation, saveInventory } from "@/lib/server/characters/sheetEdits";
-import { getEntries, listNameIndex, type CatalogEntry } from "@/lib/server/catalog/catalog";
+import { getEntriesIn, listNameIndex, type CatalogEntry } from "@/lib/server/catalog/catalog";
 import { newId } from "@/lib/server/ids";
 import { fail, type Result } from "@/lib/server/result";
 import { derive } from "@/lib/rules/dnd2024/derive";
@@ -43,7 +43,7 @@ export async function proposeAction(userId: string, characterId: string, questio
     // Sin un conjuro reconocible no es una petición de cambio («prepárame una build para nivel 5»): no hay acción
     if (!row) return null;
     const all = new Map(entries);
-    for (const e of await getEntries([row.ref])) all.set(refKey(e.ref), e);
+    for (const e of await getEntriesIn([row.ref], books)) all.set(refKey(e.ref), e);
     const spell = all.get(refKey(row.ref));
     const resolve = (r: Ref) => (books.includes(r.book) ? (all.get(refKey(r)) ?? null) : null);
     const ctx = { blocks: d.spells.blocks, slots: d.spells.slots, other: d.spells.other, resolve, proficiencyBonus: d.proficiencyBonus };

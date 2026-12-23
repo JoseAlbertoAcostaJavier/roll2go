@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import { Character } from "@/lib/models/Character";
 import { OUTDATED_SHEET_ERROR } from "@/lib/server/characters/characterAccess";
 import { loadForWrite } from "@/lib/server/characters/writeAccess";
-import { getEntries, resolveRef, type CatalogEntry } from "@/lib/server/catalog/catalog";
+import { getEntries, getEntriesIn, resolveRef, type CatalogEntry } from "@/lib/server/catalog/catalog";
 import { newId } from "@/lib/server/ids";
 import { fail, type Result } from "@/lib/server/result";
 import { unchangedFilter } from "@/lib/utils/unchangedFilter";
@@ -147,7 +147,7 @@ export async function applySpellOperation(
     // El conjuro de la operación, solo de los libros del personaje
     const entries = new Map(found.entries);
     if (isRef(op.ref) && found.books.includes(op.ref.book) && op.ref.key.startsWith("spell:")) {
-      for (const e of await getEntries([{ book: op.ref.book, key: op.ref.key }])) entries.set(refKey(e.ref), e);
+      for (const e of await getEntriesIn([{ book: op.ref.book, key: op.ref.key }], found.books)) entries.set(refKey(e.ref), e);
     }
     const derived = derive(found.sheet, entries);
     const { blocks, slots, other } = derived.spells;

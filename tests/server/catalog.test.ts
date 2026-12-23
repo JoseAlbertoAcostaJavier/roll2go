@@ -149,7 +149,8 @@ describe("listas especializadas", () => {
     ["acciones", () => catalog.listActions([A, B]), "action"],
   ])("%s: una consulta y sin lo sustituido", async (_name, list, kind) => {
     await list();
-    const calls = db.callsOf("BookEntry", "find");
+    // Los conjuros piden aparte las listas de las clases importadas
+    const calls = db.callsOf("BookEntry", "find").filter(([f]) => !("data.extraSpells.0" in (f as object)));
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toMatchObject({ book: { $in: [A, B] }, kind, superseded: { $ne: true } });
   });
@@ -219,5 +220,32 @@ describe("listLineages", () => {
     const out = await catalog.listLineages([A, B]);
     expect(out[`${A}:species:elfo|a`].map((o) => o.ref.key)).toEqual(["lineage:alto|a", "lineage:umbrio|b"]);
     expect(db.callsOf("BookEntry", "find")).toHaveLength(1);
+  });
+});
+
+describe("listas de conjuros de clases importadas", () => {
+  const light = { ...entry(A, "spell:light|xphb", { level: 0, school: "V", time: "1 acción", range: "Toque", components: "V", duration: "1 hora", concentration: false, ritual: false, classes: ["wizard"], tags: [] }) };
+  type Filter = { kind?: string; book?: unknown; key?: string; $or?: { key: string }[] };
+  beforeEach(() => {
+    db.results["BookEntry.find"] = (f: Filter & { book?: { $in: string[] } }) =>
+      f.kind === "class" ? (f.book!.$in.includes(B) ? [{ identifier: "vigia", data: { extraSpells: [{ book: A, key: light.key }] } }] : []) : [light];
+    db.results["BookEntry.findOne"] = light;
+  });
+  const classes = (e: unknown) => (e as { data: { classes: string[] } }).data.classes;
+
+  it("salen solo con el libro de la clase", async () => {
+    expect(classes((await catalog.listSpells([A, B]))[0])).toEqual(["wizard", "vigia"]);
+    expect(classes((await catalog.listSpells([A]))[0])).toEqual(["wizard"]);
+  });
+
+  it("también al resolver referencias, que es lo que valida una elección", async () => {
+    const ref = { book: A, key: light.key };
+    expect(classes(await catalog.resolveRef(ref, [A, B]))).toEqual(["wizard", "vigia"]);
+    expect(classes(await catalog.resolveRef(ref, [A]))).toEqual(["wizard"]);
+    expect(classes((await catalog.getEntriesIn([ref], [A, B]))[0])).toEqual(["wizard", "vigia"]);
+  });
+
+  it("un libro que no se puede usar no llega por getEntriesIn", async () => {
+    expect(await catalog.getEntriesIn([{ book: A, key: light.key }], [B])).toEqual([]);
   });
 });

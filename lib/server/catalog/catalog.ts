@@ -15,7 +15,8 @@ import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
 import { bbcodeToText } from "@/lib/utils/bbcode";
 import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
-import type { EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
+import { extraListsOf, withExtraLists } from "@/lib/rules/catalog/classSpellLists";
+import type { ClassData, EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
 import type { BookEdition, CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
 import type { NameRow } from "@/lib/rules/catalog/mentions";
 import { compareItemRows, itemRowOf, type ItemRow } from "@/lib/rules/catalog/itemRows";
@@ -211,6 +212,22 @@ export async function listItemRows(books: string[]): Promise<ItemRow[]> {
 /** Conjuros de los libros dados con datos y resumen, para la pestaña Conjuros (sin el límite del listado); ordenados por nombre. */
 export async function listSpells(books: string[]): Promise<SpellOption[]> {
   const ids = validIds(books);
+  const [spells, lists] = await Promise.all([ownSpells(ids), extraLists(ids)]);
+  return withExtraLists(spells, lists);
+}
+
+// Las listas de conjuros que traen las clases importadas de esos libros
+async function extraLists(ids: string[]): Promise<Map<string, string[]>> {
+  const classes = await cachedList("rules-extra-spells-v1", [], ids, async () => {
+    const docs = (await BookEntry.find({ book: { $in: ids }, kind: "class", "data.extraSpells.0": { $exists: true }, ...NOT_SUPERSEDED })
+      .select("identifier data.extraSpells")
+      .lean()) as unknown as { identifier?: string; data: Pick<ClassData, "extraSpells"> }[];
+    return docs.map((d) => ({ identifier: d.identifier ?? "", data: { extraSpells: d.data.extraSpells } }));
+  });
+  return extraListsOf(classes);
+}
+
+function ownSpells(ids: string[]): Promise<SpellOption[]> {
   return cachedList("rules-spells-v6", [], ids, async (names) => {
     const docs = (await BookEntry.find({ book: { $in: ids }, kind: "spell", ...NOT_SUPERSEDED })
       .select("-foundry")
@@ -398,6 +415,15 @@ export async function getEntries(refs: Ref[]): Promise<CatalogEntry[]> {
 
 // Como getEntry, pero solo si el libro de la referencia está entre los permitidos
 export async function resolveRef(ref: Ref, books: string[]): Promise<CatalogEntry | null> {
-  if (!books.includes(ref.book)) return null;
-  return getEntry(ref);
+  return (await getEntriesIn([ref], books))[0] ?? null;
+}
+
+/** Como getEntries, pero solo de los libros permitidos, y los conjuros con las listas de las clases importadas de esos libros. */
+export async function getEntriesIn(refs: Ref[], books: string[]): Promise<CatalogEntry[]> {
+  const allowed = refs.filter((r) => books.includes(r.book));
+  const [entries, lists] = await Promise.all([
+    getEntries(allowed),
+    allowed.some((r) => String(r.key).startsWith("spell:")) ? extraLists(validIds(books)) : new Map<string, string[]>(),
+  ]);
+  return withExtraLists(entries, lists);
 }

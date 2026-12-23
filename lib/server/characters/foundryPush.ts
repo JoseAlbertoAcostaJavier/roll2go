@@ -9,7 +9,7 @@ import { applyPush, MAX_PUSH_CHANGES, pushContext } from "@/lib/rules/dnd2024/ex
 import { refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { Ref } from "@/lib/rules/types";
-import { getEntries, listNameIndex, resolveRef } from "@/lib/server/catalog/catalog";
+import { getEntriesIn, listNameIndex, resolveRef } from "@/lib/server/catalog/catalog";
 import { findByUpdateKey } from "@/lib/server/characters/foundryUpdateKey";
 import { loadForWrite } from "@/lib/server/characters/writeAccess";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -67,7 +67,7 @@ export async function pushByKey(body: unknown): Promise<Result<FoundryPushResult
   // Entradas que pueden citar los cambios, solo de los libros del personaje: conjuros que se preparan y objetos que se añaden
   const entries = new Map<string, CatalogEntry>(found.entries);
   const wanted = changes.flatMap((c) => (isObj(c) ? [c.spell, c.ref] : [])).filter(isRef).filter((r) => found.books.includes(r.book));
-  for (const e of await getEntries(wanted)) entries.set(refKey(e.ref), e);
+  for (const e of await getEntriesIn(wanted, found.books)) entries.set(refKey(e.ref), e);
   const items = new Map([...entries].filter(([, e]) => e.ref.key.startsWith("item:")));
   for (const r of wanted.filter((w) => w.key.startsWith("item:") && !items.has(refKey(w)))) {
     const e = await resolveRef(r, found.books);

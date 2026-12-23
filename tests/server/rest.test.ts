@@ -20,7 +20,7 @@ vi.mock("@/lib/server/characters/characterAccess", () => ({
   loadCharacterFor: async (userId: string) => (userId === OWNER ? state.found : null),
 }));
 vi.mock("@/lib/server/catalog/catalog", () => ({
-  getEntries: async () => [], getEntry: async () => null, resolveRef: async () => null,
+  getEntries: async () => [], getEntriesIn: async () => [], getEntry: async () => null, resolveRef: async () => null,
 }));
 
 const { applyRestOperation } = await import("@/lib/server/characters/sheetEdits");

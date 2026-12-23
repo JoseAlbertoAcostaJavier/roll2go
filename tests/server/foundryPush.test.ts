@@ -23,7 +23,7 @@ vi.mock("@/lib/server/characters/writeAccess", () => ({
     : { failure: { ok: false, status: 404, error: "Personaje no encontrado." } }),
 }));
 vi.mock("@/lib/server/catalog/catalog", () => ({
-  getEntries: async (refs: Ref[]) => refs.flatMap((r) => wizardEntries.get(refKey(r)) ?? []),
+  getEntriesIn: async (refs: Ref[]) => refs.flatMap((r) => wizardEntries.get(refKey(r)) ?? []),
   resolveRef: async (r: Ref) => wizardEntries.get(refKey(r)) ?? null,
   listNameIndex: async () => state.items,
 }));

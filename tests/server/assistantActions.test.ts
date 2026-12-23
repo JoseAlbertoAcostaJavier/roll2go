@@ -30,7 +30,7 @@ vi.mock("@/lib/server/characters/sheetEdits", () => ({
 }));
 vi.mock("@/lib/server/catalog/catalog", () => ({
   listNameIndex: async () => [{ ref: FIREBALL, kind: "spell", name: "Fireball", nameEs: "Bola de fuego" }],
-  getEntries: async () => [{ ref: FIREBALL, name: "Fireball", nameEs: "Bola de fuego" }],
+  getEntriesIn: async () => [{ ref: FIREBALL, name: "Fireball", nameEs: "Bola de fuego" }],
 }));
 vi.mock("@/lib/server/ids", () => ({ newId: () => "nuevo" }));
 vi.mock("@/lib/rules/dnd2024/derive", () => ({

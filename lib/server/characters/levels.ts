@@ -4,7 +4,7 @@ import "server-only";
 import { Campaign } from "@/lib/models/Campaign";
 import { Character } from "@/lib/models/Character";
 import { loadForWrite } from "@/lib/server/characters/writeAccess";
-import { getEntries, getEntry, listEntries } from "@/lib/server/catalog/catalog";
+import { getEntries, listEntries, resolveRef } from "@/lib/server/catalog/catalog";
 import { languagePool } from "@/lib/rules/dnd2024/creation/languages";
 import { notify } from "@/lib/server/notifications/notify";
 import { fail, invalid, type Result } from "@/lib/server/result";
@@ -34,7 +34,7 @@ export async function levelUp(userId: string, id: string, body: unknown): Promis
     userId,
     characterId: id,
     books: found.books,
-    resolve: async (ref) => (found.books.includes(ref.book) ? getEntry(ref) : null),
+    resolve: (ref) => resolveRef(ref, found.books),
     entries: found.entries,
     languagePool: async () => languagePool(await listEntries({ books: found.books, kind: "language" })),
   });

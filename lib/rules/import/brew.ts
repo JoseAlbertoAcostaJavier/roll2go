@@ -114,8 +114,9 @@ export function convertBrew(brew: Homebrew, bases: RawFiles): ConvertedBrew {
         problems.push({ name: e.name.slice(0, LIMITS.name), kind: e.kind, reason });
       } else if (!entries.has(e.key)) {
         // Lo reimpreso en otro libro también se ofrece: lo ha elegido quien importa
-        const { superseded: _, ...entry } = e;
-        entries.set(e.key, { ...entry, source: id });
+        const entry: BrewEntry = { ...e, source: id };
+        delete entry.superseded;
+        entries.set(e.key, entry);
       }
     }
   }

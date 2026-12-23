@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const catalog = vi.hoisted(() => ({
-  listLineages: vi.fn(async (_books: string[]) => ({ "a:species:elf|a": [{ ref: { book: "b", key: "lineage:umbrio|b" } }] })),
+  listLineages: vi.fn(async (books: string[]) => ({ [`${books[0]}:species:elf|a`]: [{ ref: { book: "b", key: "lineage:umbrio|b" } }] })),
   listEntries: vi.fn(async ({ kind }: { kind: string }) => (kind === "species"
     ? [
       { ref: { book: "a", key: "species:elf|a" }, data: { hasLineages: true } },
