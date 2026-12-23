@@ -76,6 +76,9 @@ Lo que **ya existe** y se aprovecha:
   objetos…), con `parent` para dependencias (subclase → clase) y `superseded` para versiones: los personajes que usan
   una versión anterior la siguen leyendo.
 - `Campaign.allowedBooks`: las campañas ya eligen libros.
+- Libros propios desde la web: crear, editar, imagen, edición de reglas, archivar o borrar, y cuatro accesos (`private`,
+  `link`, `friends`, `public`; `lib/shared/bookAccess.ts`). Verlos no es usarlos.
+- `Campaign.sharedBooks`: libros propios que el director comparte con la mesa.
 
 Lo que falta:
 

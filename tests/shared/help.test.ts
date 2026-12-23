@@ -47,6 +47,7 @@ describe("pickHelp", () => {
     expect(pick("¿Dónde cambio mi contraseña?")[0]).toBe("cuenta");
     expect(pick("¿Cómo imprimo la ficha en PDF?")[0]).toBe("ficha");
     expect(pick("¿Cómo fijo la próxima sesión?")[0]).toBe("sesiones-diario-foro");
+    expect(pick("¿Cómo creo un libro de reglas propio?")[0]).toBe("libros-propios");
   });
 
   it("una pregunta de reglas no trae ayuda", () => {
