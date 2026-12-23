@@ -25,7 +25,9 @@ Desde la ficha del personaje se sube de nivel con un asistente que pide solo lo 
 
 Un personaje de D&D 2024 se lleva a FoundryVTT con el módulo gratuito Roll2Go Importer. En la ficha, Exportar a FoundryVTT
 crea un enlace que se pega en el módulo, o descarga un archivo. La misma ventana explica cómo instalar el módulo. El
-dueño puede anular el enlace cuando quiera. Los cambios hechos en FoundryVTT no vuelven a Roll2Go.
+dueño puede anular el enlace cuando quiera. Al volver a importar se actualiza el mismo personaje sin
+perder lo de la mesa. Si el dueño marca Permitir actualizar esta ficha desde Foundry y pega la clave en el módulo, también
+puede devolver a Roll2Go los PG, usos, espacios, estados, monedas, PX, conjuros preparados y equipo.
 
 ## Campañas
 

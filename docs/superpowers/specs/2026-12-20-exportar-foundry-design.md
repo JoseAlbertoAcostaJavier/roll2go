@@ -409,6 +409,8 @@ foundry-module/                          el módulo, con su package.json
    ids, daño, usos y espacios gastados, lo puesto o editado a mano y lo borrado; un fallo a mitad deja la ficha como estaba.
 4. **Actualizar Roll2Go.** Clave de actualización, comparación, ruta de escritura y pestaña. Va la última porque necesita las
    marcas de la etapa 3 para saber qué objeto es cada uno.
+   **Hecha el 2026-12-23.** Probada de ida y vuelta en FoundryVTT 14.371 con un personaje de la web. El módulo guarda los valores
+   de la última sincronización: lo que cambió en la web sale sin marcar y avisado.
 
 Cada etapa se entrega funcionando.
 
