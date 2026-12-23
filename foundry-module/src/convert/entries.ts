@@ -5,6 +5,7 @@ import { normalize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { applyUses, baseItem, damagePart, LONG, sourceOf, usesData } from "./base";
 import { asList, importFlags, isRec, MODULE_ID, plainToHtml, slug, type Ctx } from "./context";
+import { PLACEHOLDER } from "./icons";
 import { bookMechanics, convertMechanics, makeEffect } from "./mechanics";
 
 // Reservas de dados de subclase: el libro las da en una tabla, que aquí llega como escala
@@ -108,7 +109,7 @@ export function grantedItem(
 /** Contador de la especie sin rasgo propio en los compendios: uno con su nombre, para no perder los usos. */
 export function counterItem(instanceId: string, species: ExportEntry, use: NonNullable<ExportEntry["uses"]>[number], ctx: Ctx): Converted<ItemSource> {
   const value: ItemSource = {
-    _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: "icons/svg/item-bag.svg", effects: [],
+    _id: ctx.itemIds.get(instanceId) ?? ctx.makeId(), name: use.name, type: "feat", img: PLACEHOLDER, effects: [],
     system: { type: { value: "race" }, identifier: slug(use.name), source: sourceOf(species, ctx), uses: usesData(use, undefined, ctx) },
     flags: importFlags(instanceId, species, ctx),
   };
@@ -146,7 +147,7 @@ function handAttack(a: Extract<ExportCustom, { kind: "attack" }>, ctx: Ctx): Rec
 
 export function customItem(custom: ExportCustom, ctx: Ctx): Converted<ItemSource> {
   const item = (type: string, html: string, system: Rec = {}): ItemSource => ({
-    _id: ctx.itemIds.get(custom.instanceId) ?? ctx.makeId(), name: custom.name, type, img: type === "weapon" ? "icons/svg/sword.svg" : "icons/svg/item-bag.svg",
+    _id: ctx.itemIds.get(custom.instanceId) ?? ctx.makeId(), name: custom.name, type, img: PLACEHOLDER,
     effects: [], system: { description: { value: html }, identifier: slug(custom.name), ...system }, flags: importFlags(custom.instanceId, null, ctx),
   });
   if (custom.kind === "feature") return { value: item("feat", custom.text), missing: [] };
@@ -172,7 +173,7 @@ export function customEffectItem(e: CustomEffect, ctx: Ctx): Converted<ItemSourc
   const changes = e.affects.flatMap((a) => (EFFECT_KEYS[a] ?? []).map((key) => ({ key, type: "add", phase: "initial", value: e.mod })));
   return {
     value: {
-    _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: "icons/svg/aura.svg", system: { identifier: slug(e.name) },
+    _id: ctx.itemIds.get(e.instanceId) ?? ctx.makeId(), name: e.name, type: "feat", img: PLACEHOLDER, system: { identifier: slug(e.name) },
       effects: [makeEffect(ctx, e.name, changes, { disabled: !e.active })], flags: importFlags(e.instanceId, null, ctx),
     },
     missing: [],

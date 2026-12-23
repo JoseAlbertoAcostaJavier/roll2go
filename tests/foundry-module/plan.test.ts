@@ -242,6 +242,17 @@ describe("buildPlan", () => {
     expect(activity.consumption).toMatchObject({ targets: [{ target: named(p, "Psionic Power")[0]._id }] });
     expect(p.report.find((r) => r.name === "Psionic Strike")).toMatchObject({ status: "complete" });
   });
+  it("la subclase usa el identificador de 5etools, el que citan sus fórmulas", async () => {
+    const from = { instanceId: "subclass:stars|fighter|xphb@x", level: 3 };
+    const advancement = [{ type: "ScaleValue", configuration: { identifier: "die", type: "dice", scale: { 3: { number: 1, faces: 8 } } } }];
+    const heal = { activities: [{ type: "heal", healing: { types: ["healing"], custom: { enabled: true, formula: "@scale.circle-stars.die" } } }] };
+    const p = await plan(fighterData([
+      entry("subclass:stars|fighter|xphb", "Circle of the Stars", { identifier: "circle-of-the-stars", from: { instanceId: fighter.instanceId, level: 3 }, foundry: { identifier: "circle-stars", advancement } }),
+      entry("subclassFeature:chalice|fighter|xphb|stars|xphb|3", "Chalice", { from, foundry: heal }),
+    ], { classes: [{ instanceId: fighter.instanceId, subclass: from.instanceId, level: 5, hp: ["max", 6, 6, 6, 6] }] }));
+    expect(p.items.find((i) => i.type === "subclass")!.system.identifier).toBe("circle-stars");
+    expect(p.report.find((r) => r.name === "Chalice")).toMatchObject({ status: "complete" });
+  });
   it("la reserva de dados de la subclase, en el rasgo que la guarda", async () => {
     const from = { instanceId: "subclass:battle master|fighter|xphb@x", level: 3 };
     const advancement = [{ type: "ScaleValue", configuration: { identifier: "superiority", type: "dice", scale: { 3: { number: 4, faces: 8 } } } }];

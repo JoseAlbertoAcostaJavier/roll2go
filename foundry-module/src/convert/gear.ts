@@ -5,6 +5,7 @@ import { bundleSize } from "../match/aliases";
 import type { CompendiumDoc, Converted, ItemSource, Rec } from "../types";
 import { baseItem, damagePart } from "./base";
 import { asList, importFlags, isRec, plainToHtml, slug, type Ctx } from "./context";
+import { PLACEHOLDER } from "./icons";
 import { DAMAGE_CODES, toolId, WEAPON_PROPERTIES, weaponId } from "./ids";
 import { makeEffect } from "./mechanics";
 
@@ -82,7 +83,7 @@ function fromData(item: ItemSource, d: ItemData, source: ExportCatalog, ctx: Ctx
 export function inventoryItem(line: ExportItem, match: CompendiumDoc | undefined, ctx: Ctx): Converted<ItemSource> {
   const { entry } = line;
   const item: ItemSource = entry ? baseItem(line.instanceId, entry, match, "loot", ctx) : {
-    _id: ctx.itemIds.get(line.instanceId) ?? ctx.makeId(), name: line.name, type: line.equippable ? "equipment" : "loot", img: "icons/svg/item-bag.svg", effects: [],
+    _id: ctx.itemIds.get(line.instanceId) ?? ctx.makeId(), name: line.name, type: line.equippable ? "equipment" : "loot", img: PLACEHOLDER, effects: [],
     system: {
       description: { value: plainToHtml(line.notes) }, identifier: slug(line.name), weight: pounds(line.weight),
       type: { value: line.equippable ? "trinket" : "gear" },

@@ -5,6 +5,7 @@ import { classItem, classScales, identifierOf, linkSubclass, subclassItem, type 
 import { isRec, MODULE_ID, slug, type Ctx } from "./convert/context";
 import { choiceItem, customEffectItem, customItem, entryItem, grantedItem, speciesSystem, counterItem, traitId, traitItem } from "./convert/entries";
 import { inventoryItem } from "./convert/gear";
+import { iconFor, isGenericIcon } from "./convert/icons";
 import { spellItem } from "./convert/spells";
 import { normalize } from "./match/aliases";
 import { choiceId, type Granted, type Matches } from "./match/match";
@@ -168,6 +169,7 @@ export function buildPlan(input: PlanInput): ImportPlan | Blocked {
   const push = (section: Section, { value, missing }: Converted<ItemSource>, fromCompendium: boolean) => {
     const mark = isRec(value.flags?.[MODULE_ID]) ? value.flags[MODULE_ID] : {};
     value.flags = { ...value.flags, [MODULE_ID]: { ...mark, section } };
+    if (isGenericIcon(value.img)) value.img = iconFor(value);
     items.push(value);
     const line: ReportLine = {
       section, name: value.name, status: missing.length ? "manual" : "complete", reasons: missing, source: fromCompendium ? "compendium" : "roll2go",
