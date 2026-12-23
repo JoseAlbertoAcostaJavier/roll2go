@@ -3,7 +3,8 @@ import { revalidateTag } from "next/cache";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { loadBook } from "@/lib/server/books/bookAccess";
-import { deleteBook, updateBook } from "@/lib/server/books/books";
+import { updateBook } from "@/lib/server/books/books";
+import { removeBook } from "@/lib/server/books/bookUsage";
 import { failureResponse } from "@/lib/server/result";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -35,16 +36,19 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true });
 }
 
-// Borra el libro y todas sus entradas
+// Borra el libro con sus entradas o, si lo usa algún personaje, lo archiva
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const session = await sessionOf(req);
   if (!session)
     return NextResponse.json({ error: "No has iniciado sesión." }, { status: 401 });
+  // Recorre todas las fichas para ver si alguna lo usa
+  const limited = await rateLimit("book_delete", session.id, 30, 60 * 60);
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
   const found = await loadBook(id, session.id);
   if (!found?.canEdit) return notFound();
 
-  await deleteBook(id);
+  const result = await removeBook(id);
   revalidateTag(`book:${id}`, { expire: 0 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(result);
 }

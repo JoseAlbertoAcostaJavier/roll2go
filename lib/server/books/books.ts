@@ -97,12 +97,6 @@ export async function updateBook(userId: string, bookId: string, form: FormData)
   }
 }
 
-// Borra el libro y todas sus entradas
-export async function deleteBook(bookId: string) {
-  await BookEntry.deleteMany({ book: bookId });
-  await Book.deleteOne({ _id: bookId });
-}
-
 // Entradas de un libro, sin el texto completo; `q`, prefijo del nombre
 export async function listBookEntries(bookId: string, kind: EntryKind | null, q: string) {
   const filter: Record<string, unknown> = { book: bookId };
@@ -153,8 +147,4 @@ export async function updateBookEntry(bookId: string, entryId: string, update: {
   if (update.description !== undefined) set.description = update.description;
   const res = await BookEntry.updateOne({ _id: entryId, book: bookId }, { $set: set });
   return res.matchedCount > 0;
-}
-
-export async function deleteBookEntry(bookId: string, entryId: string) {
-  await BookEntry.deleteOne({ _id: entryId, book: bookId });
 }

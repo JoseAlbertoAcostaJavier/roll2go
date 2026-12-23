@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const USER = "a00000000000000000000001";
+const BOOK = "b00000000000000000000001";
+const CLASS = "e00000000000000000000001";
+
+const db = await vi.hoisted(async () => (await import("./fakeDb")).createFakeDb());
+vi.mock("@/lib/models/mongodb", () => ({ connectDB: async () => {} }));
+for (const name of ["Book", "BookEntry", "Campaign", "CampaignImage", "Character"]) {
+  vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
+}
+
+const { charactersUsing, removeBook, removeBookEntry, restoreBook } = await import("@/lib/server/books/bookUsage");
+
+const character = (...keys: string[]) => ({ sheet: { version: 2, levels: keys.map((key) => ({ class: { ref: { book: BOOK, key } } })) } });
+const other = { sheet: { version: 2, species: { ref: { book: "otro", key: "species:x" } } } };
+
+beforeEach(() => {
+  db.reset();
+  db.results["Character.find"] = [other, {}];
+});
+
+describe("charactersUsing", () => {
+  it("cuenta personajes, no usos; con `keys`, solo los que usan esas entradas", async () => {
+    db.results["Character.find"] = [character("class:a", "class:b"), character("class:b"), other, {}];
+    expect(await charactersUsing(BOOK)).toBe(2);
+    expect(await charactersUsing(BOOK, ["class:a"])).toBe(1);
+    expect(await charactersUsing(BOOK, ["class:c"])).toBe(0);
+  });
+});
+
+describe("removeBook", () => {
+  it("si nadie lo usa, se borra con sus entradas y su imagen, y sale de las campañas", async () => {
+    db.results["Book.findById"] = { _id: BOOK, imageId: "img" };
+    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: false, characters: 0 });
+    expect(db.callsOf("Campaign", "updateMany")).toEqual([[
+      { $or: [{ sharedBooks: BOOK }, { allowedBooks: BOOK }] }, { $pull: { sharedBooks: BOOK, allowedBooks: BOOK } },
+    ]]);
+    expect(db.callsOf("BookEntry", "deleteMany")).toEqual([[{ book: BOOK }]]);
+    expect(db.callsOf("Book", "deleteOne")).toEqual([[{ _id: BOOK }]]);
+    expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: "img" }]]);
+  });
+
+  it("si lo usa algún personaje, se archiva y no se borra nada", async () => {
+    db.results["Character.find"] = [character("class:a")];
+    expect(await removeBook(BOOK)).toEqual({ ok: true, archived: true, characters: 1 });
+    expect(db.callsOf("Book", "updateOne")).toEqual([[{ _id: BOOK }, { $set: { archived: true } }]]);
+    expect(db.callsOf("Campaign", "updateMany")).toHaveLength(1);
+    expect([...db.callsOf("BookEntry", "deleteMany"), ...db.callsOf("Book", "deleteOne"), ...db.callsOf("CampaignImage", "deleteOne")]).toEqual([]);
+  });
+
+  it("recuperarlo: solo su dueño y solo si está archivado", async () => {
+    db.results["Book.updateOne"] = { matchedCount: 1 };
+    expect(await restoreBook(USER, BOOK)).toBe(true);
+    expect(db.callsOf("Book", "updateOne")).toEqual([[{ _id: BOOK, owner: USER, archived: true }, { $set: { archived: false } }]]);
+    db.results["Book.updateOne"] = { matchedCount: 0 };
+    expect(await restoreBook(USER, BOOK)).toBe(false);
+    expect(await restoreBook(USER, "x")).toBe(false);
+  });
+});
+
+describe("removeBookEntry", () => {
+  // Clase → subclase → rasgo de la subclase; y un conjuro suelto
+  const entries = [
+    { _id: CLASS, key: "class:a" },
+    { _id: "e2", key: "subclass:b", parent: { book: BOOK, key: "class:a" } },
+    { _id: "e3", key: "subclassFeature:c", parent: { book: BOOK, key: "subclass:b" } },
+    { _id: "e4", key: "spell:d" },
+  ];
+  beforeEach(() => {
+    db.results["BookEntry.find"] = entries;
+  });
+
+  it("sin uso, se borran ella y todo lo que depende de ella", async () => {
+    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: false, characters: 0 });
+    expect(db.callsOf("BookEntry", "deleteMany")).toEqual([[{ book: BOOK, key: { $in: ["class:a", "subclass:b", "subclassFeature:c"] } }]]);
+  });
+
+  it("si se usa ella o algo que depende de ella, deja de ofrecerse sin borrarse", async () => {
+    db.results["Character.find"] = [character("subclassFeature:c")];
+    expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 1 });
+    expect(db.callsOf("BookEntry", "updateMany")).toEqual([[
+      { book: BOOK, key: { $in: ["class:a", "subclass:b", "subclassFeature:c"] } }, { $set: { superseded: true } },
+    ]]);
+    expect(db.callsOf("BookEntry", "deleteMany")).toEqual([]);
+  });
+
+  it("una entrada de otro libro no existe", async () => {
+    expect(await removeBookEntry(BOOK, "e99")).toBeNull();
+    expect(db.callsOf("BookEntry", "deleteMany")).toEqual([]);
+  });
+});

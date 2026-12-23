@@ -3,7 +3,8 @@ import { revalidateTag } from "next/cache";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { MAX_BOOK_NAME, MAX_ENTRY_DESCRIPTION, loadBook } from "@/lib/server/books/bookAccess";
-import { deleteBookEntry, getBookEntry, updateBookEntry } from "@/lib/server/books/books";
+import { getBookEntry, updateBookEntry } from "@/lib/server/books/books";
+import { removeBookEntry } from "@/lib/server/books/bookUsage";
 import { isValidId } from "@/lib/server/ids";
 import { cleanText } from "@/lib/utils/utils";
 
@@ -59,9 +60,12 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   if (!session)
     return NextResponse.json({ error: "No has iniciado sesión." }, { status: 401 });
   if (!isValidId(entryId)) return notFound();
+  const limited = await rateLimit("book_delete", session.id, 30, 60 * 60);
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
   const found = await loadBook(id, session.id);
   if (!found?.canEdit) return notFound();
-  await deleteBookEntry(id, entryId);
+  const result = await removeBookEntry(id, entryId);
+  if (!result) return notFound();
   revalidateTag(`book:${id}`, { expire: 0 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(result);
 }
