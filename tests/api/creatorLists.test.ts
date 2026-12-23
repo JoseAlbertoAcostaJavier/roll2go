@@ -37,6 +37,7 @@ describe("loadCreatorLists", () => {
   });
 
   it("los legados de todas las especies llegan en una sola lista", async () => {
+    catalog.listLineages.mockClear();
     catalog.listEntries.mockClear();
     const lists = await loadCreatorLists(["a", "b", "c"]);
     expect(catalog.listLineages.mock.calls).toEqual([[["a", "b", "c"]]]);
