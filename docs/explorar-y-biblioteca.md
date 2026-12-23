@@ -78,6 +78,7 @@ Lo que **ya existe** y se aprovecha:
 - `Campaign.allowedBooks`: las campañas ya eligen libros.
 - Libros propios desde la web: crear, editar, imagen, edición de reglas, archivar o borrar, y cuatro accesos (`private`,
   `link`, `friends`, `public`; `lib/shared/bookAccess.ts`). Verlos no es usarlos.
+- Importar contenido de 5etools en un libro propio (`lib/rules/import/`, `lib/server/books/bookImport.ts`), siempre privado.
 - `Campaign.sharedBooks`: libros propios que el director comparte con la mesa.
 
 Lo que falta:

@@ -94,6 +94,8 @@ export async function analyzeImport(userId: string, form: FormData): Promise<Res
   const { states, reasons } = planUserImport({ converted, stored, available: (k) => links.parents.has(k), selected: null, useNew: new Set() });
   const sources = new Set(converted.sources.map((s) => s.id.toLowerCase()));
   const skipped = new Set((target?.imports ?? []).filter((i) => sources.has(i.source.toLowerCase())).flatMap((i) => i.skipped ?? []));
+  const checkedAlone = (u: { key: string }) => states.get(u.key) !== "blocked" && !(already.has(u.key) && !inBook.has(u.key)) && !skipped.has(u.key);
+  const needsParent = (requires: string | null) => !!requires && converted.entries.has(requires) && !inBook.has(requires) && !links.parents.has(requires);
   const known = new Set([...inBook, ...converted.entries.keys()]);
 
   return {
@@ -107,7 +109,7 @@ export async function analyzeImport(userId: string, form: FormData): Promise<Res
         const here = already.has(u.key) && !inBook.has(u.key);
         const reason = reasons.get(u.key);
         return {
-          ...u, state, checked: state !== "blocked" && !here && !skipped.has(u.key),
+          ...u, state, needsParent: needsParent(u.requires), checked: checkedAlone(u) && (!needsParent(u.requires) || checkedAlone({ key: u.requires! })),
           notes: here ? [...u.notes, ALREADY_HERE] : u.notes, ...(reason ? { reason } : {}),
         };
       }).sort((a, b) => a.name.localeCompare(b.name, "es")),

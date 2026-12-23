@@ -10,7 +10,8 @@ reviewed: 2026-12-23
 ---
 En **Sistemas**, entra en tu juego, abre **Libros de reglas** y pulsa **Crear libro**. Se piden el nombre, las reglas para
 las que es (2024 o 2014), quién puede verlo, una imagen y una descripción. Desde la página del libro puedes usar **Editar**
-y **Borrar**. Por ahora el libro no admite contenido: solo su presentación.
+y **Borrar**. El contenido se trae con **Importar**; todavía no se puede
+escribir a mano.
 
 Quién puede verlo: **Privado** (solo tú), **Solo con enlace** (quien tenga la dirección), **Amigos o enlace** (además sale en
 la lista de tus amigos) o **Público** (sale en la lista de todos). En las listas de los demás

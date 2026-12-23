@@ -48,6 +48,7 @@ describe("pickHelp", () => {
     expect(pick("¿Cómo imprimo la ficha en PDF?")[0]).toBe("ficha");
     expect(pick("¿Cómo fijo la próxima sesión?")[0]).toBe("sesiones-diario-foro");
     expect(pick("¿Cómo creo un libro de reglas propio?")[0]).toBe("libros-propios");
+    expect(pick("¿Cómo importo un libro de 5etools?")[0]).toBe("importar-5etools");
   });
 
   it("una pregunta de reglas no trae ayuda", () => {

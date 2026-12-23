@@ -98,6 +98,19 @@ describe("analyzeImport", () => {
     expect((await analyze(file(), { bookId: DEST })).units.map((u) => [u.name, u.checked])).toEqual([["Dos", true], ["Uno", false]]);
   });
 
+  it("dice qué subclases necesitan la clase del archivo, y no las marca si ella no lo está", async () => {
+    const withClass = {
+      class: [{ name: "Vigía", source: "CASA", hd: { number: 1, faces: 10 }, proficiency: ["str", "con"], startingProficiencies: {}, classFeatures: [], subclassTitle: "Senda" }],
+      subclass: [{ name: "Escudo", shortName: "Escudo", source: "CASA", className: "Vigía", classSource: "CASA", subclassFeatures: [] }],
+    };
+    const sub = async () => (await analyze(withClass, { bookId: DEST })).units.find((u) => u.kind === "subclass")!;
+    expect(await sub()).toMatchObject({ needsParent: true, checked: true });
+    db.results["Book.findOne"] = dest({ imports: [{ source: "CASA", skipped: ["class:vigía|casa"] }] });
+    expect(await sub()).toMatchObject({ needsParent: true, checked: false });
+    mine = [{ key: "class:vigía|casa", origin: { source: "CASA", hash: "x" } }];
+    expect(await sub()).toMatchObject({ needsParent: false, checked: true });
+  });
+
   it("una subclase sin su clase sale bloqueada, con el motivo", async () => {
     const p = await analyze({ subclass: [{ name: "Escudo", shortName: "Escudo", source: "CASA", className: "Vigía", classSource: "CASA", subclassFeatures: [] }] });
     expect(p.units[0]).toMatchObject({ state: "blocked", checked: false, reason: expect.stringContaining("clase") });

@@ -10,6 +10,8 @@ export type PreviewUnit = ImportUnit & {
   state: UnitState;
   /** Marcada al abrir la revisión. */
   checked: boolean;
+  /** Su clase o especie viene en el archivo y no está en ningún otro sitio: van juntas. */
+  needsParent: boolean;
   /** Por qué no se puede importar (`blocked`). */
   reason?: string;
 };
