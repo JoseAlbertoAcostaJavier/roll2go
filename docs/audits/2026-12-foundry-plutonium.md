@@ -163,6 +163,32 @@ cada una. La 1 ocupa unos 4 KB por objeto y no se entera si la tabla cambia hast
 
 La prueba se hizo con la versión de JB2A de Patreon. Con la gratuita puede faltar alguna; no se ha comprobado.
 
+### 4.1. Después de la etapa 4
+
+Al final no se usa ninguna de las dos formas: Roll2Go da el nombre en inglés cuando Automated Animations avisa de que va a lanzar algo (§7 del
+diseño). Comprobado en «Roll2Go Pruebas» con Automated Animations 8.0.7, D&D5e Animations 3.3.0 y JB2A de Patreon, con la ficha en español:
+
+| Caso | Sin Roll2Go | Con Roll2Go |
+| --- | --- | --- |
+| Espada larga, al atacar | Nada | Espada |
+| Rayo de escarcha | Rayo genérico naranja | Rayo de escarcha azul |
+| Bola de fuego y Telaraña, al poner la plantilla | Nada | La suya |
+| Concentración de Detectar magia | Nada | La suya, y desaparece al terminar |
+| Espada con una animación puesta a mano | La puesta a mano | La puesta a mano; al quitarla, la de la tabla |
+| Automatizado con CPR, CAT en «On & Override» | — | CAT frena la de Automated Animations |
+| Automatizado con CPR, CAT en «On & Defer» | — | Se deja el nombre que se ve: no se duplica |
+| Concentración de algo automatizado con CPR | Nada | Nada: la animación la pone CAT, si tiene |
+
+La espada venía de una importación real; los conjuros se añadieron del compendio con la misma marca. Jugar no cambia ningún objeto importado.
+
+Sin comprobar: la versión gratuita de JB2A, y con Automated Animations desactivado (entonces nadie lanza el aviso).
+
+**Límite conocido:** Automated Animations busca trozos de palabra. Lo que en inglés no tiene animación conserva la que acierte mal el nombre español:
+las «Herramientas de…» dan «Ram».
+
+**Menores sin arreglar:** dos efectos del mismo nombre en un personaje animan los dos a la vez; y si se apaga un efecto cuando su objeto ya no
+existe, su animación sigue hasta que se borra el efecto.
+
 ## 5. Qué cambia en el diseño
 
 1. Escribir el libro y las reglas correctas en cada objeto (§5.1).
@@ -171,6 +197,6 @@ La prueba se hizo con la versión de JB2A de Patreon. Con la gratuita puede falt
 4. Devolver también característica de lanzamiento, requisitos, tipo de rasgo, texto y carpeta (§6).
 5. Comprobar la marca de CAT después de aplicar, porque no avisa si falla (§6).
 6. No convertir en ataque lo que no se entiende: Booming Blade (§5.2).
-7. Animaciones con la forma 1, después de automatizar y sin pisar las del jugador (§7).
+7. Animaciones sin pisar las del jugador (§7). La forma cambió en la etapa 4: ver §4.1.
 
 Queda por decidir si Roll2Go tendrá armas y armaduras «+1», «+2» y «+3».

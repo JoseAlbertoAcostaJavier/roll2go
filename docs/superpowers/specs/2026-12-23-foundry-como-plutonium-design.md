@@ -81,14 +81,14 @@ MIT y se puede reutilizar citándolo. CAT se usa por su API, sin copiarlo.
 
 ## 4. Cómo se usa
 
-**Al importar** no cambia nada: enlace, casillas y botón. En «Opciones» aparecen dos más:
+**Al importar** no cambia nada: enlace, casillas y botón. En «Opciones» aparece una más:
 
 | Opción | Por defecto | Cuándo se ve |
 | --- | --- | --- |
 | Automatizar rasgos, conjuros y objetos | Sí | CAT activo y con alguna fuente |
-| Preparar las animaciones | Sí | Automated Animations activo |
 
-Si falta el módulo, la opción sale desactivada y dice cuál hace falta, para que se sepa que existe.
+Si falta el módulo, la opción sale desactivada y dice cuál hace falta, para que se sepa que existe. Las animaciones no tienen opción (§7): la
+pestaña «Ayuda» dice qué módulos hacen falta.
 
 **El informe** distingue cuatro estados: *Automatizado* (y por quién: «CPR», «Gambit's»), *Completo*, *A mano* e *Incluido*. Un
 rasgo que estaba «a mano» y se automatiza pasa a *Automatizado*.
@@ -184,15 +184,19 @@ Una versión de CAT sin esta función, o con otra forma, cuenta como «no dispon
 
 ## 7. Animaciones
 
-Hay que dar a Automated Animations el nombre en inglés sin cambiar el que se ve. Se **copia en el objeto** la animación que su tabla da para
-el nombre en inglés, con las marcas propias de ese módulo. No se ve nada en inglés; si el jugador cambia la tabla, hay que reimportar. La
-otra forma probada, poner en inglés el nombre de la actividad, también funciona, pero ese nombre se ve en el chat y en los objetos con varias
-acciones se pierde cuál es cada una.
+Hay que dar a Automated Animations el nombre en inglés sin cambiar el que se ve. Antes de lanzar cada animación, ese módulo avisa a los demás
+(`AutomatedAnimations-WorkflowStart`) y deja cambiar el objeto y volver a buscar (`recheckAnimation`). Roll2Go responde con un sustituto del objeto que
+solo cambia el nombre, sacado de su marca (`source5e`). **No se escribe nada en la ficha.**
 
-Se hace después de automatizar, porque CAT la borraría. Se guarda qué animación puso Roll2Go, para distinguirla de una puesta a mano.
+La primera versión de este diseño copiaba la animación en cada objeto. Se descartó: ocupaba unos 4 KB, no se enteraba si cambiaba la tabla,
+había que reimportar y no cubría los efectos. A cambio, el módulo tiene que estar activo al jugar, no solo al importar.
 
-Solo se toca lo que no tenga ya una animación elegida por el jugador. Si CAT aplicó una automatización con animación propia, manda esa.
-Sin entrada en la tabla no se hace nada.
+- **Efectos:** se busca el objeto del que salen, aunque estén en otro personaje. Los de concentración se llaman en la tabla «Concentrating: …».
+- **Manda el jugador:** una animación puesta a mano, o un nombre visible que contenga con palabras enteras uno de la
+  tabla (también las entradas que añada la mesa: «Espada larga» en «Espada larga +1»), no se tocan.
+- **CAT:** en «On & Override» frena él la otra animación. En «On & Defer» solo cede si reconoce el nombre que se ve, así que a lo automatizado no se
+  le cambia: se lanzarían las dos. Tampoco a los efectos de lo automatizado en ninguno de esos dos ajustes: CAT solo frena la del objeto.
+- **Libros propios:** sin marca de 5etools, se buscan por el nombre que se ve.
 
 ## 8. Dónde va el código
 
@@ -202,7 +206,7 @@ lib/rules/dnd2024/export/, lib/shared/foundryExport.ts   rasgos de especie en lo
 foundry-module/src/convert/entries.ts          rasgos de especie, prioridad de los datos de 5etools
 foundry-module/src/convert/icons.ts            icono según qué es
 foundry-module/src/automate/{plan,cat}.ts      qué se automatiza (puro) y hablar con CAT
-foundry-module/src/automate/animations.ts      nombre en inglés para las animaciones
+foundry-module/src/automate/animations.ts      nombre en inglés para las animaciones, al jugar
 ```
 
 - Todo lo que conoce CAT o Automated Animations vive en `automate/`: si cambian, se toca un sitio.
@@ -215,7 +219,7 @@ foundry-module/src/automate/animations.ts      nombre en inglés para las animac
    las animaciones con unos pocos objetos. Confirma o corrige las cifras del §2 antes de construir encima.
 2. **Todos los datos de 5etools. Hecha.** Opciones, rasgos de especie, prioridad y iconos.
 3. **Automatización. Hecha.** Con CAT, sobre lo importado de libros oficiales.
-4. **Animaciones.**
+4. **Animaciones. Hecha.** Con el nombre en inglés, al lanzarlas.
 
 Cada etapa se entrega funcionando y con su revisión.
 

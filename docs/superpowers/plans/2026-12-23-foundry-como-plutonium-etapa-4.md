@@ -128,7 +128,7 @@ const renamed = (doc: Doc, name: string): Doc => new Proxy({} as Doc, {
 });
 ```
 
-- [ ] **Paso 1: escribir las pruebas que fallan** en `tests/foundry-module/animations.test.ts`. `game` y `fromUuidSync` se ponen con `vi.stubGlobal`. `Doc` es
+- [x] **Paso 1: escribir las pruebas que fallan** en `tests/foundry-module/animations.test.ts`. `game` y `fromUuidSync` se ponen con `vi.stubGlobal`. `Doc` es
   una clase con un campo privado y un método que lo lee. `start(data, found)` llama a `animateInEnglish` y devuelve `data`.
 
 ```ts
@@ -173,11 +173,11 @@ it("un fallo al buscar el origen se apunta y no rompe la animación", …); // `
 it("un aviso sin objeto no hace nada", () => expect(start({}, false)).toEqual({}));
 ```
 
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/animations.test.ts`. Esperado: falla porque no existe `automate/animations`.
-- [ ] **Paso 3: escribirlo,** con `defersAnimation`: `liveSource(item.flags)` y el ajuste `animationPriority` de CAT en `module`. Si el ajuste no existe, `false`.
-- [ ] **Paso 4: engancharlo** en `main.ts`: `Hooks.on("AutomatedAnimations-WorkflowStart", animateInEnglish);`
-- [ ] **Paso 5:** `npx vitest run tests/foundry-module`, `npx tsc --noEmit` y `npx eslint foundry-module tests/foundry-module`, a la vez. Esperado: sin fallos.
-- [ ] **Paso 6: commit** `feat(foundry): las animaciones se buscan por el nombre en inglés`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/animations.test.ts`. Esperado: falla porque no existe `automate/animations`.
+- [x] **Paso 3: escribirlo,** con `defersAnimation`: `liveSource(item.flags)` y el ajuste `animationPriority` de CAT en `module`. Si el ajuste no existe, `false`.
+- [x] **Paso 4: engancharlo** en `main.ts`: `Hooks.on("AutomatedAnimations-WorkflowStart", animateInEnglish);`
+- [x] **Paso 5:** `npx vitest run tests/foundry-module`, `npx tsc --noEmit` y `npx eslint foundry-module tests/foundry-module`, a la vez. Esperado: sin fallos.
+- [x] **Paso 6: commit** `feat(foundry): las animaciones se buscan por el nombre en inglés`.
 
 ### Tarea 2: Que se sepa que existe
 
@@ -188,17 +188,17 @@ it("un aviso sin objeto no hace nada", () => expect(start({}, false)).toEqual({}
   - en: “Animations” / “With the “Automated Animations” and “D&D5e Animations” modules, weapons, spells and features from official books are animated
     even if your sheet is in Spanish. There is nothing to turn on, but this module must stay active while you play.”
 
-- [ ] **Paso 1: pruebas que fallan:** en `template.test.ts`, la pestaña de ayuda enseña las dos claves; en `lang.test.ts`, que `module.json` recomienda
+- [x] **Paso 1: pruebas que fallan:** en `template.test.ts`, la pestaña de ayuda enseña las dos claves; en `lang.test.ts`, que `module.json` recomienda
   `["cat", "chris-premades", "autoanimations", "dnd5e-animations"]`.
-- [ ] **Paso 2:** `npx vitest run tests/foundry-module/lang.test.ts tests/foundry-module/template.test.ts`. Esperado: fallan las nuevas.
-- [ ] **Paso 3: escribirlo** y repetir el paso 2. Esperado: sin fallos.
-- [ ] **Paso 4: commit** `feat(foundry): ayuda sobre las animaciones`.
+- [x] **Paso 2:** `npx vitest run tests/foundry-module/lang.test.ts tests/foundry-module/template.test.ts`. Esperado: fallan las nuevas.
+- [x] **Paso 3: escribirlo** y repetir el paso 2. Esperado: sin fallos.
+- [x] **Paso 4: commit** `feat(foundry): ayuda sobre las animaciones`.
 
 ### Tarea 3: Comprobar y entregar
 
-- [ ] **Paso 1: todo a la vez,** en una sola llamada: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npx tsc --noEmit` y `npx eslint .`. Esperado: sin fallos.
-- [ ] **Paso 2: instalar** (`npm run build:foundry` y copiar `foundry-module/dist/` al módulo). El usuario abre FoundryVTT y entra en «Roll2Go Pruebas».
-- [ ] **Paso 3: en FoundryVTT,** con un personaje de prueba propio en español, que se borra al terminar. Se mira qué animación lanza Sequencer y se hace una captura:
+- [x] **Paso 1: todo a la vez,** en una sola llamada: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npx tsc --noEmit` y `npx eslint .`. Esperado: sin fallos.
+- [x] **Paso 2: instalar** (`npm run build:foundry` y copiar `foundry-module/dist/` al módulo). El usuario abre FoundryVTT y entra en «Roll2Go Pruebas».
+- [x] **Paso 3: en FoundryVTT,** con un personaje de prueba propio en español, que se borra al terminar. Se mira qué animación lanza Sequencer y se hace una captura:
   - «Espada larga» al atacar, «Bola de fuego» y «Telaraña» al colocar la plantilla, y «Rayo de escarcha» con su animación y no la genérica.
   - Lanzar «Detectar magia»: se anima la concentración y, al terminarla, desaparece.
   - Un rasgo y un conjuro automatizados con CAT en «On & Override» y en «On & Defer»: una sola animación en cada caso. El ajuste se deja como estaba.
@@ -207,10 +207,10 @@ it("un aviso sin objeto no hace nada", () => expect(start({}, false)).toEqual({}
   - Sin A-A activo: importar y atacar funcionan igual que hoy. Sin errores del módulo en la consola.
 - [ ] **Paso 4: con la versión gratuita de JB2A,** solo si el usuario quiere activarla en ese mundo en vez de la de Patreon: las mismas cuatro animaciones del
   primer punto. Si no, se dice que no se ha comprobado.
-- [ ] **Paso 5: documentar.** En el diseño: §4 (sin casilla de animaciones), §7 (la forma nueva y por qué), §8 y la etapa 4 hecha en el §9. Los resultados, en
+- [x] **Paso 5: documentar.** En el diseño: §4 (sin casilla de animaciones), §7 (la forma nueva y por qué), §8 y la etapa 4 hecha en el §9. Los resultados, en
   `docs/audits/2026-12-foundry-plutonium.md`, §4.
-- [ ] **Paso 6: revisión final** de la rama por un revisor nuevo, con los puntos de revisión de arriba; corregir lo importante con su prueba.
-- [ ] **Paso 7:** commit `docs: etapa 4 de FoundryVTT como Plutonium hecha` y preguntar antes de unir a `main` o subir.
+- [x] **Paso 6: revisión final** de la rama por un revisor nuevo, con los puntos de revisión de arriba; corregir lo importante con su prueba.
+- [x] **Paso 7:** commit `docs: etapa 4 de FoundryVTT como Plutonium hecha` y preguntar antes de unir a `main` o subir.
 
 ## Lo que queda fuera
 
