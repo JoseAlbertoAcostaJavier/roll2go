@@ -149,6 +149,45 @@ describe("applyInventoryOp", () => {
     expect(s.inventory.items).toHaveLength(1);
   });
 
+  describe("mejora", () => {
+    const axe = "item:greataxe|xphb";
+    const first = (r: ReturnType<typeof op>) => (r.ok ? r.sheet.inventory.items[0] : r.error);
+    it("se pone, se cambia y se quita, con su nombre", () => {
+      const s = sheetWith([line("Hacha", axe)]);
+      const one = op(s, { op: "update", id: "Hacha", bonus: 1 });
+      expect(first(one)).toMatchObject({ name: "Hacha +1", bonus: 1 });
+      const three = op(one.ok ? one.sheet : s, { op: "update", id: "Hacha", bonus: 3 });
+      expect(first(three)).toMatchObject({ name: "Hacha +3", bonus: 3 });
+      expect(first(op(three.ok ? three.sheet : s, { op: "update", id: "Hacha", bonus: 0 }))).toEqual(line("Hacha", axe));
+    });
+    it("solo de +1 a +3", () => {
+      for (const bonus of [4, -1, 1.5, "1", null])
+        expect(first(op(sheetWith([line("a", axe)]), { op: "update", id: "a", bonus }))).toBe("La mejora va de +1 a +3.");
+    });
+    it("solo en armas, armaduras, escudos y munición sin magia", () => {
+      const magic = { ...catalog.get(`${ref(axe).book}:${axe}`)!, data: { ...(catalog.get(`${ref(axe).book}:${axe}`)!.data as object), rarity: "rare" } };
+      const error = "Solo se pueden mejorar armas, armaduras, escudos y munición que no sean mágicos.";
+      for (const key of ["item:explorer's pack|xphb", "item:retirado|xphb", null])
+        expect(first(op(sheetWith([line("a", key)]), { op: "update", id: "a", bonus: 1 }))).toBe(error);
+      expect(first(applyInventoryOp(sheetWith([line("a", axe)]), { op: "update", id: "a", bonus: 1 }, () => magic as never, makeId))).toBe(error);
+    });
+    it("se puede quitar aunque el objeto ya no esté en el catálogo", () => {
+      const s = sheetWith([{ ...line("a", "item:retirado|xphb"), name: "Pica +2", bonus: 2 }]);
+      const item = first(op(s, { op: "update", id: "a", bonus: 0 }));
+      expect(item).toMatchObject({ name: "Pica" });
+      expect(item).not.toHaveProperty("bonus");
+    });
+    it("uno normal no se suma a uno mejorado, y sí a otro normal", () => {
+      const add = (...items: InventoryItem[]) => {
+        const r = op(sheetWith(items), { op: "add", ref: ref(axe), quantity: 1 });
+        return r.ok && r.sheet.inventory.items.map((i) => i.quantity);
+      };
+      const better: InventoryItem = { ...line("m", axe), bonus: 1 };
+      expect(add(better)).toEqual([1, 1]);
+      expect(add(better, line("n", axe))).toEqual([1, 2]);
+    });
+  });
+
   describe("contenedores", () => {
     const fixtureSheet = () => sheetWith([
       line("bag", "item:bag|xphb"), line("bag2", "item:holding|xphb"),

@@ -52,7 +52,7 @@ const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 
 /**
  * Línea del inventario a la que se suma un objeto añadido, en vez de crear otra. No se apilan los contenedores (cada uno
- * lleva lo suyo) ni lo que se sintoniza (va por unidad), ni las líneas con notas propias.
+ * lleva lo suyo) ni lo que se sintoniza (va por unidad), ni las líneas con notas propias o mejoradas.
  */
 export function stackTarget(
   items: InventoryItem[],
@@ -61,7 +61,7 @@ export function stackTarget(
 ): InventoryItem | undefined {
   if (added.notes || data?.container || data?.attunement) return undefined;
   return items.find((i) => {
-    if (i.notes || i.attuned) return false;
+    if (i.notes || i.attuned || i.bonus) return false;
     if (added.ref) return i.ref?.book === added.ref.book && i.ref.key === added.ref.key;
     return !i.ref && sameText(i.name, added.name) && (i.weight ?? 0) === (added.weight ?? 0) && !!i.equipment === !!added.equipment;
   });

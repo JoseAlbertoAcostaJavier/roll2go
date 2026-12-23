@@ -31,6 +31,13 @@ describe("inventoryDiff", () => {
       { op: "move", id: "daga", container: "mochila" }, { op: "update", id: "daga", quantity: 2, notes: "x" },
     ]);
   });
+  it("la mejora cambia el nombre y va con la cantidad", () => {
+    const next = draftUpdate(draftUpdate(inv, "daga", { bonus: 1 }), "daga", { bonus: 2, quantity: 3 });
+    expect(next.items.find((i) => i.id === "daga")).toMatchObject({ name: "daga +2", bonus: 2 });
+    expect(inventoryDiff(inv, next)).toEqual([{ op: "update", id: "daga", quantity: 3, bonus: 2 }]);
+    expect(inventoryDiff(inv, draftUpdate(next, "daga", { bonus: undefined, quantity: 1 }))).toEqual([]);
+    expect(inventoryDiff(next, draftUpdate(next, "daga", { bonus: undefined }))).toEqual([{ op: "update", id: "daga", bonus: 0 }]);
+  });
   it("las monedas van en una sola operación", () => {
     const coins = { ...inv.coins, gp: 9 };
     expect(inventoryDiff(inv, { ...inv, coins })).toEqual([{ op: "coins", coins }]);

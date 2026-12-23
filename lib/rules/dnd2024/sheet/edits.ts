@@ -3,9 +3,10 @@
 import { cleanText } from "@/lib/utils/utils";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import type { ItemData, Ref } from "@/lib/rules/types";
+import { canImprove, improvedName, isItemBonus } from "./itemBonus";
 import { canEquip, itemUses, stackTarget } from "./itemUse";
 import { MAX_ITEM_NAME, MAX_ITEM_WEIGHT, MAX_QUANTITY, MAX_TEMP_HP } from "./limits";
-import type { Coins, Dnd2024SheetV2, Inventory, InventoryItem } from "./sheet";
+import type { Coins, Dnd2024SheetV2, Inventory, InventoryItem, ItemBonus } from "./sheet";
 
 export type EditResult = { ok: true; sheet: Dnd2024SheetV2 } | { ok: false; error: string };
 
@@ -24,7 +25,8 @@ export type NewItem = { ref?: Ref; name?: string; quantity?: number; notes?: str
 export type InventoryOp =
   | ({ op: "add" } & NewItem)
   | { op: "addMany"; items: NewItem[] }
-  | { op: "update"; id: string; quantity?: number; notes?: string; equipped?: boolean; attuned?: boolean; used?: number }
+  | { op: "update"; id: string; quantity?: number; notes?: string; equipped?: boolean; attuned?: boolean; used?: number;
+    /** Mejora «+1» a «+3»; 0 la quita. */ bonus?: 0 | ItemBonus }
   | { op: "remove"; id: string }
   | { op: "move"; id: string; container: string | null }
   | { op: "coins"; coins: Coins }
@@ -156,6 +158,15 @@ export function applyInventoryOp(
         const notes = cleanNotes(op.notes);
         if (notes === null) return fail(NOTES_ERROR);
         next.notes = notes;
+      }
+      if (op.bonus !== undefined) {
+        const bonus = op.bonus === 0 ? undefined : op.bonus;
+        if (bonus !== undefined && !isItemBonus(bonus)) return fail("La mejora va de +1 a +3.");
+        if (bonus && !canImprove(itemData(line.ref ? resolveItem(line.ref) : null)))
+          return fail("Solo se pueden mejorar armas, armaduras, escudos y munición que no sean mágicos.");
+        next.name = improvedName(line.name, line.bonus, bonus);
+        if (bonus) next.bonus = bonus;
+        else delete next.bonus;
       }
       // Usos o cargas gastados entre todas las unidades; al agotar una unidad de usos, esa unidad se gasta
       if (op.used !== undefined) {

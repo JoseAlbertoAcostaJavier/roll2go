@@ -1,6 +1,7 @@
 // Borrador de «Gestionar inventario»: los cambios se preparan en la ventana y se envían juntos al guardar. Módulo puro.
 import type { InventoryOp } from "./edits";
 import { isArmorType, type ItemInfo } from "./inventoryTable";
+import { improvedName } from "./itemBonus";
 import type { Coins, Inventory, InventoryItem } from "./sheet";
 
 type Info = Record<string, ItemInfo | undefined>;
@@ -32,7 +33,11 @@ export const draftRemove = (inv: Inventory, id: string): Inventory => ({
   items: inv.items.filter((i) => i.id !== id).map((i) => (i.container === id ? { ...i, container: null } : i)),
 });
 
-export const draftUpdate = (inv: Inventory, id: string, p: Pick<Partial<InventoryItem>, "quantity" | "notes">): Inventory => patch(inv, id, p);
+/** Cantidad, notas y mejora; con la mejora cambia el nombre, como en el servidor. */
+export function draftUpdate(inv: Inventory, id: string, p: Pick<Partial<InventoryItem>, "quantity" | "notes" | "bonus">): Inventory {
+  const line = inv.items.find((i) => i.id === id);
+  return patch(inv, id, line && "bonus" in p ? { ...p, name: improvedName(line.name, line.bonus, p.bonus) } : p);
+}
 
 const COIN_KEYS: (keyof Coins)[] = ["cp", "sp", "ep", "gp", "pp"];
 
@@ -55,7 +60,10 @@ export function inventoryDiff(before: Inventory, after: Inventory): InventoryOp[
       moves.push({ op: "move", id: a.id, container: to });
       if (to) equipped = false;
     }
-    const change = { ...(a.quantity !== b.quantity ? { quantity: a.quantity } : {}), ...(a.notes !== b.notes ? { notes: a.notes } : {}) };
+    const change = {
+      ...(a.quantity !== b.quantity ? { quantity: a.quantity } : {}), ...(a.notes !== b.notes ? { notes: a.notes } : {}),
+      ...(a.bonus !== b.bonus ? { bonus: a.bonus ?? (0 as const) } : {}),
+    };
     if (Object.keys(change).length) updates.push({ op: "update", id: a.id, ...change });
     if (a.equipped !== equipped) (a.equipped ? equips : updates).push({ op: "update", id: a.id, equipped: a.equipped });
   }
