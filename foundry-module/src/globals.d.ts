@@ -32,7 +32,8 @@ declare const game: {
     get(module: string, key: string): unknown;
     set(module: string, key: string, value: unknown): Promise<unknown>;
   };
-  user: { can(permission: string): boolean };
+  modules: { get(id: string): { active: boolean } | undefined };
+  user: { role: number; can(permission: string): boolean };
   world: { id: string };
   system: { id: string; version: string };
 };

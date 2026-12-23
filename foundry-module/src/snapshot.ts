@@ -102,3 +102,15 @@ export function snapshotOf(actor: { flags: Rec; system: Rec; items: Iterable<Sna
       (isRec(v) && typeof v.max === "number" ? [[k, { value: num(v.value), max: v.max }]] : []))),
   };
 }
+
+/** La ficha guardada (la huella se calcula sobre lo guardado) con los PG que calcula dnd5e. */
+export function takeSnapshot(actor: FoundryActor): ActorSnapshot {
+  const source = actor.toObject() as { flags?: Rec; items?: Rec[] };
+  return snapshotOf({
+    flags: source.flags ?? {}, system: actor.system,
+    items: (source.items ?? []).map((i) => ({
+      id: String(i._id), type: String(i.type), name: String(i.name), img: typeof i.img === "string" ? i.img : null, flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
+      effects: Array.isArray(i.effects) ? i.effects : [],
+    })),
+  });
+}

@@ -9,7 +9,7 @@ import { matchAll } from "../match/match";
 import { initialSections, recall, remember } from "../memory";
 import { buildPlan, DEFAULT_OPTIONS, type Blocked, type ImportOptions, type ImportPlan, type ReportLine } from "../plan";
 import { hash } from "../fingerprint";
-import { snapshotOf, type ActorSnapshot } from "../snapshot";
+import { takeSnapshot } from "../snapshot";
 import type { Rec } from "../types";
 import { nextSynced, pushState, PUSH_SECTIONS, syncedOf, type PushLine, type PushSection, type PushState } from "../push";
 import { fetchCharacter, fetchPortrait, pushChanges } from "../read/client";
@@ -131,22 +131,10 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** La ficha guardada (la huella se calcula sobre lo guardado) con los PG que calcula dnd5e. */
-  #snapshot(): ActorSnapshot {
-    const source = this.#actor.toObject() as { flags?: Rec; items?: Rec[] };
-    return snapshotOf({
-      flags: source.flags ?? {}, system: this.#actor.system,
-      items: (source.items ?? []).map((i) => ({
-        id: String(i._id), type: String(i.type), name: String(i.name), img: typeof i.img === "string" ? i.img : null, flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
-        effects: Array.isArray(i.effects) ? i.effects : [],
-      })),
-    });
-  }
-
   #buildPlan(data: FoundryExport, matched: Awaited<ReturnType<typeof matchAll>>): ImportPlan | Blocked {
     return buildPlan({
       data, matched, sections: this.#sections, options: this.#options, makeId: () => foundry.utils.randomID(),
-      actor: this.#snapshot(),
+      actor: takeSnapshot(this.#actor),
     });
   }
 
@@ -255,7 +243,7 @@ export class Importer extends HandlebarsApplicationMixin(ApplicationV2) {
     const items = (source.items ?? []).map((i) => ({
       id: String(i._id), type: String(i.type), name: String(i.name), flags: (i.flags ?? {}) as Rec, system: (i.system ?? {}) as Rec,
     }));
-    return pushState({ flags: source.flags ?? {}, system: this.#actor.system, statuses: [...this.#actor.statuses], items }, this.#data, this.#snapshot());
+    return pushState({ flags: source.flags ?? {}, system: this.#actor.system, statuses: [...this.#actor.statuses], items }, this.#data, takeSnapshot(this.#actor));
   }
 
   #picked = (l: PushLine) => this.#pushSections.has(l.section) && (this.#pushPicks.get(l.id) ?? l.checked);

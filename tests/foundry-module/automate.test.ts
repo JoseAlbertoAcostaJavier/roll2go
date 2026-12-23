@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { automator, sourceLabel, type Automator } from "@/foundry-module/src/automate/cat";
 import { candidates, cleanFlags, giveBack, liveSource, ownersOf, pickAutomation, withAutomation, type Automation } from "@/foundry-module/src/automate/plan";
-import { MODULE_ID } from "@/foundry-module/src/convert/context";
+import { automate, keepMark } from "@/foundry-module/src/automate/run";
+import { isRec, MODULE_ID } from "@/foundry-module/src/convert/context";
+import { fingerprint } from "@/foundry-module/src/fingerprint";
 import type { ReportLine } from "@/foundry-module/src/plan";
-import { snapshotOf } from "@/foundry-module/src/snapshot";
+import { snapshotOf, takeSnapshot } from "@/foundry-module/src/snapshot";
 import type { Rec } from "@/foundry-module/src/types";
 
 const OFFICIAL = { name: "Second Wind", source: "XPHB", kind: "classFeature" };
@@ -117,5 +120,178 @@ describe("marcas e informe", () => {
     expect(withAutomation([line("a"), line("b"), line("c")], new Map([["a", "cpr"]]), new Set(["b"]))).toEqual([
       { ...line("a"), status: "automated", by: "cpr", reasons: [] }, { ...line("b"), reasons: ["effect", "automationFailed"] }, line("c"),
     ]);
+  });
+});
+
+// ---------- con un CAT falso que hace lo que hace el de verdad ----------
+
+type Doc = Rec & { _id: string; name: string; type: string; system: Rec; flags: Rec; effects: unknown[] };
+const doc = (_id: string, type: string, system: Rec, mark: Rec = {}): Doc => ({
+  _id, name: _id, type, img: "mio.webp", folder: null, system, effects: [], flags: { [MODULE_ID]: { instanceId: `i-${_id}`, sent: "s", ...(type === "feat" ? { source5e: OFFICIAL, owners: ["psi", "fighter"] } : {}), ...mark } },
+});
+const set = (target: Rec, path: string, v: unknown) => {
+  const keys = path.split(".");
+  let o = target;
+  for (const k of keys.slice(0, -1)) o = (o[k] = isRec(o[k]) ? o[k] : {}) as Rec;
+  o[keys.at(-1)!] = v;
+};
+
+/** Personaje en memoria. Cada objeto lleva la huella de lo que guarda, salvo los que ya la traigan. */
+function world(docs: Doc[]) {
+  const items = new Map(docs.map((d) => {
+    const mark = d.flags[MODULE_ID] as Rec;
+    if (!("hash" in mark)) mark.hash = fingerprint(d);
+    return [d._id, d];
+  }));
+  const flags: Rec = { [MODULE_ID]: { characterId: "c" } };
+  const view = (d: Doc) => ({ ...structuredClone(d), id: d._id, actor, toObject: () => structuredClone(d) }) as unknown as FoundryItem;
+  const actor = {
+    id: "actor", system: {}, flags, items: { [Symbol.iterator]: () => [...items.values()].map(view)[Symbol.iterator](), get: (id: string) => (items.has(id) ? view(items.get(id)!) : undefined) },
+    toObject: () => structuredClone({ flags, system: {}, items: [...items.values()] }),
+    update: async (data: Rec) => Object.entries(data).forEach(([k, v]) => set(actor as unknown as Rec, k, structuredClone(v))),
+    updateEmbeddedDocuments: async (_: string, data: Rec[], options?: Rec) => data.forEach((d) => {
+      if (options?.recursive === false) return void items.set(String(d._id), structuredClone(d) as Doc);
+      for (const [k, v] of Object.entries(d)) if (k !== "_id") set(items.get(String(d._id))!, k, structuredClone(v));
+    }),
+    createEmbeddedDocuments: async (_: string, data: Doc[]) => data.forEach((d) => items.set(d._id, structuredClone(d))),
+    deleteEmbeddedDocuments: async (_: string, ids: string[]) => ids.forEach((id) => items.delete(id)),
+  } as unknown as FoundryActor;
+  const mark = (id: string) => items.get(id)!.flags[MODULE_ID] as Rec;
+  return { actor, items, mark, automating: () => (actor.flags[MODULE_ID] as Rec).automating };
+}
+
+const addScale = (d: Doc) => ((d.system.advancement ??= {}) as Rec).cpr = { type: "ScaleValue" };
+function fakeCat(w: ReturnType<typeof world>, fail: Record<string, () => void> = {}) {
+  const seen: unknown[] = [];
+  const cat: Automator = {
+    list: () => [{ source: "cpr", version: "2" }],
+    apply: async (i) => {
+      seen.push(structuredClone(w.automating()));
+      if (fail[i.id]) return fail[i.id]();
+      const old = w.items.get(i.id)!;
+      w.items.set(i.id, { ...old, folder: null, system: { ...old.system, ability: "", requirements: "", prepared: 1, uses: { max: "3", spent: 0 }, activities: { x: {} } }, flags: { cat: { automation: { source: "cpr", version: "2" } } } });
+      addScale(w.items.get("sub")!);
+    },
+    addScales: async () => void addScale(w.items.get("sub")!),
+  };
+  return { cat, seen };
+}
+const party = (mark: Rec = {}) => [
+  doc("cls", "class", { identifier: "fighter" }), doc("sub", "subclass", { identifier: "psi", classIdentifier: "fighter" }, mark),
+  ...["a", "b", "c"].map((id) => doc(id, "feat", { requirements: "Psi", uses: { max: "5", spent: 2 } })),
+];
+const edited = (w: ReturnType<typeof world>) => [...takeSnapshot(w.actor).items.values()].filter((i) => i.edited).map((i) => i.id);
+
+describe("automatizar", () => {
+  it("queda automatizado, con lo del jugador y sin parecer editado, tampoco la subclase que recibe la escala", async () => {
+    const w = world(party());
+    const { cat, seen } = fakeCat(w);
+    expect(await automate(w.actor, cat)).toEqual({ applied: 3, failed: [] });
+    expect(w.items.get("a")).toMatchObject({ system: { requirements: "Psi", uses: { max: "3", spent: 2 }, activities: { x: {} } } });
+    expect(w.mark("a")).toMatchObject({ instanceId: "i-a", sent: "s", automation: { source: "cpr", version: "2", flags: ["cat"] } });
+    expect(edited(w)).toEqual([]);
+    // Mientras tanto, el personaje guarda las marcas; al terminar, no
+    expect(seen[0]).toMatchObject({ a: { instanceId: "i-a" }, b: { instanceId: "i-b" }, c: { instanceId: "i-c" } });
+    expect(w.automating()).toBeNull();
+    // La segunda vez no hay nada que hacer
+    expect(await automate(w.actor, cat)).toEqual({ applied: 0, failed: [] });
+    expect(seen).toHaveLength(3);
+  });
+
+  it.each<[string, (w: ReturnType<typeof world>) => void]>([
+    ["da un error", () => { throw new Error("no"); }],
+    ["no hace nada", () => {}],
+    ["borra el objeto", (w) => void w.items.delete("b")],
+    ["lo cambia y no termina", (w) => { w.items.get("b")!.flags = {}; throw new Error("no"); }],
+    ["cambia su tipo", (w) => { Object.assign(w.items.get("b")!, { type: "loot", flags: { cat: { automation: { source: "cpr" } } } }); }],
+  ])("si CAT %s, ese objeto queda como estaba y los demás se automatizan", async (_, broken) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = world(party());
+    const copy = structuredClone(w.items.get("b"));
+    const { cat } = fakeCat(w, { b: () => broken(w) });
+    expect(await automate(w.actor, cat)).toEqual({ applied: 2, failed: ["i-b"] });
+    expect(w.items.get("b")).toEqual(copy);
+    expect(liveSource(w.items.get("c")!.flags)).toBe("cpr");
+    expect(w.automating()).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it("si tampoco se puede devolver el objeto, las marcas se quedan en el personaje para repararlo al reimportar", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = world(party());
+    const { cat } = fakeCat(w, { b: () => {
+      w.items.delete("b");
+      (w.actor as unknown as Rec).createEmbeddedDocuments = async () => { throw new Error("tampoco"); };
+    } });
+    await expect(automate(w.actor, cat)).rejects.toThrow("tampoco");
+    expect(w.automating()).toMatchObject({ b: { instanceId: "i-b" } });
+    vi.restoreAllMocks();
+  });
+
+  it("una subclase editada a mano sigue editada", async () => {
+    const w = world(party({ hash: "otra" }));
+    await automate(w.actor, fakeCat(w).cat);
+    expect(edited(w)).toEqual(["sub"]);
+  });
+
+  it("al sustituir la subclase, la escala vuelve por los rasgos automatizados de antes", async () => {
+    const w = world(party());
+    const { cat } = fakeCat(w);
+    await automate(w.actor, cat);
+    const clean = doc("sub", "subclass", { identifier: "psi", classIdentifier: "fighter" });
+    (clean.flags[MODULE_ID] as Rec).hash = fingerprint(clean);
+    w.items.set("sub", clean);
+    expect(await automate(w.actor, cat)).toEqual({ applied: 0, failed: [] });
+    expect(w.items.get("sub")!.system.advancement).toHaveProperty("cpr");
+    expect(edited(w)).toEqual([]);
+  });
+
+  it("si otro módulo sustituye el objeto, conserva la marca de Roll2Go", () => {
+    const flags = { [MODULE_ID]: { instanceId: "i" }, x: {} };
+    const replaced: Rec = { flags: { cat: {} } };
+    keepMark({ flags }, replaced, { recursive: false });
+    expect(replaced.flags).toEqual({ cat: {}, [MODULE_ID]: { instanceId: "i" } });
+    const partial: Rec = { flags: { cat: {} } };
+    keepMark({ flags }, partial, {});
+    const noFlags: Rec = { system: {} };
+    keepMark({ flags }, noFlags, { recursive: false });
+    expect([partial, noFlags]).toEqual([{ flags: { cat: {} } }, { system: {} }]);
+  });
+});
+
+describe("si se puede usar CAT", () => {
+  const api = { updateItem: vi.fn(), updateScales: vi.fn(), getMassApplyAutomations: () => [], sortByPriority: (l: unknown) => l, getAutomationSources: () => ["chris-premades", "ddb-importer"], getSourceName: (s: string) => `Título de ${s}` };
+  const stub = ({ active = ["cat", "chris-premades"], utils = api as Rec, role = 4, need = 4 as unknown } = {}) => {
+    vi.stubGlobal("game", { modules: { get: (id: string) => ({ active: active.includes(id) }) }, user: { role }, settings: { get: () => { if (need instanceof Error) throw need; return need; } } });
+    vi.stubGlobal("cat", { utils: { automationUtils: utils } });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("cada motivo por el que no", () => {
+    stub({ active: [] });
+    expect(automator()).toBe("missing");
+    stub({ utils: { ...api, updateItem: undefined } });
+    expect(automator()).toBe("version");
+    stub({ need: new Error("no existe") });
+    expect(automator()).toBe("version");
+    // Una fuente apuntada en los ajustes de CAT pero sin instalar no cuenta
+    stub({ active: ["cat"] });
+    expect(automator()).toBe("noSources");
+    stub({ role: 1 });
+    expect(automator()).toBe("permission");
+    stub({ role: 1, need: 1 });
+    expect(automator()).toMatchObject({ apply: expect.any(Function) });
+    vi.stubGlobal("cat", undefined);
+    expect(automator()).toBe("version");
+  });
+  it("aplica la elegida como parte de varias", async () => {
+    stub();
+    const i = { id: "a" } as FoundryItem;
+    await (automator() as Automator).apply(i, { source: "gps", rules: "2024" });
+    expect(api.updateItem).toHaveBeenCalledWith(i, { source: "gps", rules: "2024", massApply: true });
+  });
+  it("nombres cortos de las fuentes; los de otras, su título", () => {
+    stub();
+    expect(["chris-premades", "gambits-premades", "midi-qol", "otra"].map(sourceLabel)).toEqual(["CPR", "Gambit's", "Midi-QoL", "Título de otra"]);
   });
 });
