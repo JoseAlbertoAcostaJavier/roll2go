@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
+import BackgroundSuggestions from "@/app/components/systems/BackgroundSuggestions";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { Dist } from "@/app/components/ui/DistanceUnit";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { spellClassNames, spellLevelLabel, spellSchoolName } from "@/lib/rules/dnd2024/spells/spellText";
 import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
+import { equipmentOptionText } from "@/lib/rules/catalog/catalogPages";
 import type { FormKind } from "@/lib/rules/entries/form";
 import { itemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
-import { ABILITY_NAMES, defenseTypeName, fmtMod, MASTERY_TEXTS, masteryName, weaponCategoryName } from "@/lib/rules/dnd2024/sheet/labels";
-import { ABILITIES, type ItemData, type SpellData } from "@/lib/rules/types";
+import { ABILITY_NAMES, defenseTypeName, fmtMod, MASTERY_TEXTS, masteryName, skillName, toolName, weaponCategoryName } from "@/lib/rules/dnd2024/sheet/labels";
+import { ABILITIES, type BackgroundData, type ItemData, type Ref, type SpellData } from "@/lib/rules/types";
 
 /** Las criaturas se ven en el Bestiario. */
 type ViewKind = Exclude<FormKind, "monster">;
 
 /** Lo que se enseña de un elemento: su icono, la línea bajo el nombre y sus datos (los vacíos se omiten). */
-type View = { icon?: ReactNode; subtitle: string; facts: [string, string][]; after?: [title: string, text: string] };
+type View = { icon?: ReactNode; subtitle: string; facts: [string, string][]; after?: [title: string, content: ReactNode] };
 
 function spellView(d: SpellData, name: string): View {
   const roll = d.tags.filter((t) => t === "Ataque de conjuro" || t.startsWith("Salvación de"));
@@ -53,14 +55,26 @@ function itemView(d: ItemData, name: string, entry: CatalogEntry): View {
         label, (d.defenses?.[kind] ?? []).map((x) => (typeof x === "string" ? defenseTypeName(kind, x) : `${x.choose.count} a elegir entre ${x.choose.from.map((t) => defenseTypeName(kind, t)).join(", ")}`)).join(", "),
       ] as [string, string]),
     ],
-    ...(masteryText ? { after: [`Maestría: ${masteryName(mastery)}`, masteryText] as [string, string] } : {}),
+    ...(masteryText ? { after: [`Maestría: ${masteryName(mastery)}`, <Dist key="mastery">{masteryText}</Dist>] as [string, ReactNode] } : {}),
+  };
+}
+
+function backgroundView(d: BackgroundData, _name: string, _entry: CatalogEntry, nameOf: (ref: Ref) => string): View {
+  return {
+    subtitle: "Trasfondo",
+    facts: [
+      ["Características que mejora", d.abilities.length < 6 ? d.abilities.map((a) => ABILITY_NAMES[a]).join(", ") : ""], ["Dote de origen", d.feat ? nameOf(d.feat) : ""],
+      ["Habilidades", d.skills.map(skillName).join(", ")], ["Herramientas", d.tools.map(toolName).join(", ")],
+      ...Object.entries(d.equipment).map(([letter, packs]) => [`Equipo, opción ${letter}`, equipmentOptionText(packs, nameOf)] as [string, string]),
+    ],
+    ...(d.suggestions ? { after: ["Sugerencias", <BackgroundSuggestions key="suggestions" suggestions={d.suggestions} />] as [string, ReactNode] } : {}),
   };
 }
 
 /* Página de un elemento de un libro propio: los mismos datos que su ficha en el resto de la web. */
-export default function EntryView({ kind, entry, actions }: { kind: ViewKind; entry: CatalogEntry; actions?: ReactNode }) {
+export default function EntryView({ kind, entry, nameOf, actions }: { kind: ViewKind; entry: CatalogEntry; /** Nombre de lo que cita (dote, equipo). */ nameOf: (ref: Ref) => string; actions?: ReactNode }) {
   const name = entry.nameEs ?? entry.name;
-  const view = VIEWS[kind](entry.data as never, name, entry);
+  const view = VIEWS[kind](entry.data as never, name, entry, nameOf);
   const facts = view.facts.filter(([, value]) => value);
   const description = entry.descriptionEs || entry.description;
   return (
@@ -81,11 +95,11 @@ export default function EntryView({ kind, entry, actions }: { kind: ViewKind; en
       {view.after && (
         <section className="mt-6 border-t border-line pt-5">
           <h2 className="mb-1 font-bold">{view.after[0]}</h2>
-          <p className="text-muted"><Dist>{view.after[1]}</Dist></p>
+          <div className="text-muted">{view.after[1]}</div>
         </section>
       )}
     </>
   );
 }
 
-const VIEWS: Record<ViewKind, (data: never, name: string, entry: CatalogEntry) => View> = { spell: spellView, item: itemView };
+const VIEWS: Record<ViewKind, (data: never, name: string, entry: CatalogEntry, nameOf: (ref: Ref) => string) => View> = { spell: spellView, item: itemView, background: backgroundView };

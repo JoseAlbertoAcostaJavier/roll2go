@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import CatalogHeader from "@/app/components/systems/CatalogHeader";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
-import { getEntries, listFullEntries, usableBooks } from "@/lib/server/catalog/catalog";
-import { backgroundRow, sortBackgroundRows } from "@/lib/rules/catalog/backgroundRows";
-import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
-import type { BackgroundData, Ref } from "@/lib/rules/types";
+import { listFullEntries, namesOf, usableBooks } from "@/lib/server/catalog/catalog";
+import { backgroundRefs, backgroundRow, sortBackgroundRows } from "@/lib/rules/catalog/backgroundRows";
+import type { BackgroundData } from "@/lib/rules/types";
 import { systemById } from "@/lib/utils/systems";
 import BackgroundBrowser from "@/app/components/systems/BackgroundBrowser";
 
@@ -18,15 +17,7 @@ export default async function BackgroundsPage({ params }: { params: Promise<{ sy
   const entries = await listFullEntries(books, "background");
 
   // Nombres (en español si los hay) de las dotes y los objetos del equipo, en una sola consulta
-  const refs: Ref[] = entries.flatMap((e) => {
-    const d = e.data as BackgroundData;
-    return [...(d.feat ? [d.feat] : []), ...Object.values(d.equipment ?? {}).flat().flatMap((p) => (p.ref ? [p.ref] : []))];
-  });
-  const byKey = new Map((await getEntries(refs)).map((e) => [refKey(e.ref), e]));
-  const nameOf = (r: Ref) => {
-    const e = byKey.get(refKey(r));
-    return e ? (e.nameEs ?? e.name) : bareName(r.key);
-  };
+  const nameOf = await namesOf(entries.flatMap((e) => backgroundRefs(e.data as BackgroundData)));
   const rows = sortBackgroundRows(entries.map((e) => backgroundRow(e, nameOf)));
 
   return (

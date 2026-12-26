@@ -8,6 +8,7 @@ import { Campaign } from "@/lib/models/Campaign";
 import { CampaignImage } from "@/lib/models/CampaignImage";
 import { Character } from "@/lib/models/Character";
 import { isValidId } from "@/lib/server/ids";
+import type { Equipment, Ref } from "@/lib/rules/types";
 import { sheetRefs } from "@/lib/rules/dnd2024/creation/booksUsed";
 
 /** Cuántos personajes (de cualquier usuario) usan el libro o, con `keys`, alguna de esas entradas. */
@@ -69,12 +70,15 @@ export async function restoreBook(userId: string, bookId: string): Promise<boole
   return res.matchedCount > 0;
 }
 
+type Citing = { feat?: Ref | null; equipment?: Equipment } | null;
+const citedBy = (d: Citing | undefined): Ref[] => [...(d?.feat ? [d.feat] : []), ...Object.values(d?.equipment ?? {}).flat().flatMap((p) => (p?.ref ? [p.ref] : []))];
+
 /* Claves de una entrada y de todo lo que depende de ella (subclases, legados, rasgos), cuántos personajes la usan y cuántas
-   entradas de otros libros cuelgan de ella. null si no es de este libro. */
+   entradas dependen de ella (las de otros libros que cuelgan de ella y las de este que la citan). null si no es de este libro. */
 async function usageOf(bookId: string, entryId: string) {
   await connectDB();
-  const all = await BookEntry.find({ book: bookId }).select("key parent portraitId imageId")
-    .lean<({ _id: unknown; key: string; parent?: { book: unknown; key: string } } & WithImages)[]>();
+  const all = await BookEntry.find({ book: bookId }).select("key parent portraitId imageId data.feat data.equipment")
+    .lean<({ _id: unknown; key: string; parent?: { book: unknown; key: string }; data?: Citing } & WithImages)[]>();
   const entry = all.find((e) => String(e._id) === entryId);
   if (!entry) return null;
 
@@ -87,8 +91,10 @@ async function usageOf(bookId: string, entryId: string) {
   const used = [...keys];
   const parentOf = (key: string) => all.find((e) => e.key === key && String(e.parent?.book) === bookId)?.parent?.key;
   for (let up = parentOf(entry.key); up && !used.includes(up); up = parentOf(up)) used.push(up);
+  // Un trasfondo o una clase del libro que la cita se quedaría sin su dote o sin su equipo
+  const citing = all.filter((e) => !keys.includes(e.key) && citedBy(e.data).some((r) => String(r.book) === bookId && keys.includes(r.key))).length;
   const [characters, dependents] = await Promise.all([charactersUsing(bookId, used), dependentsOf(bookId, keys)]);
-  return { keys, images: imageIds(all.filter((e) => keys.includes(e.key))), characters, dependents };
+  return { keys, images: imageIds(all.filter((e) => keys.includes(e.key))), characters, dependents: dependents + citing };
 }
 
 /** Lo que pasaría al quitar una entrada, para avisar antes. null si no es de este libro. */

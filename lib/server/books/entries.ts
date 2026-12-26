@@ -8,6 +8,7 @@ import { BookEntry } from "@/lib/models/BookEntry";
 import { CampaignImage } from "@/lib/models/CampaignImage";
 import { MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
 import { entryTextErrors, IMAGE_FIELDS, readEntryImages, readEntryInput, type EntryImages, type ImageField } from "@/lib/server/books/entryInput";
+import { unknownRefs } from "@/lib/server/books/entryRefs";
 import { storeImage } from "@/lib/server/campaigns/campaignInput";
 import { isValidId, newId } from "@/lib/server/ids";
 import { fail, invalid, type Result } from "@/lib/server/result";
@@ -72,6 +73,16 @@ async function storeImages({ files }: EntryImages, userId: string, ids: ImageIds
   for (const [field, image] of Object.entries(files) as [ImageField, NonNullable<EntryImages["files"][ImageField]>][]) ids[IMAGE_FIELDS[field]] = await storeImage(image, userId);
 }
 
+// Error de cada campo que cita algo que no es de este libro ni de los oficiales. Lo que ya citaba (`prev`) se respeta
+async function refErrors(kind: FormKind, fields: unknown, prev: unknown, bookId: string, edition: BookEdition): Promise<Record<string, string>> {
+  const refsOf = (f: unknown) => (f ? (formOf(kind).refs?.(f, { edition }) ?? []) : []);
+  const id = (r: Ref) => `${r.book}:${r.key}`;
+  const before = new Set(refsOf(prev).map(([, r]) => id(r)));
+  const added = refsOf(fields).filter(([, r]) => !before.has(id(r)));
+  const unknown = new Set((await unknownRefs(added.map(([, r]) => r), bookId)).map(id));
+  return Object.fromEntries(added.filter(([, r]) => unknown.has(id(r))).map(([field]) => [field, "No es de este libro ni de los oficiales."]));
+}
+
 export async function createEntry(userId: string, bookId: string, form: FormData): Promise<Result<{ id: string; key: string }>> {
   const book = await ownBook(userId, bookId);
   if (!book) return fail(404, "Libro no encontrado.");
@@ -85,7 +96,9 @@ export async function createEntry(userId: string, bookId: string, form: FormData
   const { kind, name } = input;
   const built = formOf(kind).data(input.fields, null, { edition: editionOf(book) });
   const images = await readEntryImages(form, kind);
-  const errors = { ...entryTextErrors(input), ...images.errors, ...(built.ok ? {} : built.errors) };
+  const errors = {
+    ...entryTextErrors(input), ...images.errors, ...(built.ok ? await refErrors(kind, input.fields, null, bookId, editionOf(book)) : built.errors),
+  };
   if (!built.ok || Object.keys(errors).length) return invalid(errors);
 
   const identifier = slug(name) || kind;
@@ -150,9 +163,14 @@ export async function updateEntry(userId: string, bookId: string, entryId: strin
   if (!input || input.kind !== doc.kind) return BAD_REQUEST;
   if (input.version !== doc.updatedAt.getTime()) return CONFLICT;
 
-  const built = formOf(doc.kind).data(input.fields, dataOf(doc), { edition: editionOf(book) });
+  const edition = editionOf(book);
+  const prev = dataOf(doc);
+  const built = formOf(doc.kind).data(input.fields, prev, { edition });
   const images = await readEntryImages(form, doc.kind);
-  const errors = { ...entryTextErrors(input), ...images.errors, ...(built.ok ? {} : built.errors) };
+  const errors = {
+    ...entryTextErrors(input), ...images.errors,
+    ...(built.ok ? await refErrors(doc.kind, input.fields, prev && formOf(doc.kind).fields(prev, { edition }), bookId, edition) : built.errors),
+  };
   if (!built.ok || Object.keys(errors).length) return invalid(errors);
 
   const set: Record<string, unknown> = { ...textChange("description", doc, input.description), ...textChange("lore", doc, input.lore) };

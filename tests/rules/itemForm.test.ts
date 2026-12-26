@@ -51,7 +51,7 @@ describe("equipo escrito a mano", () => {
     expect([value("2", "pp"), value("0,5", "po"), value("1", "ppt"), value("3", "pe"), value("", "po")]).toEqual([20, 50, 1000, 150, 0]);
     const price = (v: number) => itemForm.fields({ type: "G", weight: 0, value: v }, ctx).price;
     expect([price(1500), price(20), price(1000), price(7), price(0)]).toEqual([
-      { amount: "15", coin: "po" }, { amount: "2", coin: "pp" }, { amount: "1", coin: "ppt" }, { amount: "7", coin: "pc" }, { amount: "", coin: "po" },
+      { amount: "15", coin: "po" }, { amount: "2", coin: "pp" }, { amount: "10", coin: "po" }, { amount: "7", coin: "pc" }, { amount: "", coin: "po" },
     ]);
     expect(ok({ weight: "0,25" }).weight).toBe(0.25);
     expect(itemForm.fields({ type: "G", weight: 0.25, value: 0 }, ctx).weight).toBe("0,25");

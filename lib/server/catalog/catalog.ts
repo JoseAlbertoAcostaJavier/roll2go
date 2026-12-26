@@ -16,7 +16,9 @@ import { bbcodeToText } from "@/lib/utils/bbcode";
 import { spellSummary, withHigherLevels } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
 import { extraListsOf, withExtraLists } from "@/lib/rules/catalog/classSpellLists";
-import type { ClassData, EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
+import { withFeature } from "@/lib/rules/dnd2024/sheet/backgroundText";
+import { bareName, refKey } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
+import type { BackgroundData, ClassData, EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
 import type { BookEdition, CatalogEntry, EntryOption, SpellOption } from "@/lib/rules/catalog/types";
 import type { NameRow } from "@/lib/rules/catalog/mentions";
 import { compareItemRows, itemRowOf, type ItemRow } from "@/lib/rules/catalog/itemRows";
@@ -392,10 +394,17 @@ function spanishText(d: FullEntryDoc): string {
   return d.key.startsWith("spell:") && !d.origin && !d.description && spell?.higherLevels ? withHigherLevels(text, spell.higherLevels, spell.level ?? 1) : text;
 }
 
+// El rasgo de un trasfondo va detrás del texto que se vaya a enseñar: el español o, sin traducir, el original
+function textsOf(d: FullEntryDoc): Pick<CatalogEntry, "description" | "descriptionEs"> {
+  const texts = { description: d.description ?? "", descriptionEs: spanishText(d) };
+  const feature = d.key.startsWith("background:") ? (d.data as Partial<BackgroundData> | null | undefined)?.feature : undefined;
+  const field = texts.descriptionEs || !texts.description ? "descriptionEs" : "description";
+  return { ...texts, [field]: withFeature(texts[field], feature) };
+}
+
 const toEntry = (d: FullEntryDoc, book: BookInfo): CatalogEntry => ({
   ...toOption(d, book, true),
-  description: d.description ?? "",
-  descriptionEs: spanishText(d),
+  ...textsOf(d),
   lore: d.lore ?? "",
   loreEs: d.loreEs ?? "",
   identifier: d.identifier ?? "",
@@ -432,6 +441,12 @@ export async function getEntries(refs: Ref[]): Promise<CatalogEntry[]> {
   ))).flat() as unknown as FullEntryDoc[];
   const books = await bookInfos([...new Set(docs.map((d) => String(d.book)))]);
   return docs.map((d) => toEntry(d, books.get(String(d.book)) ?? NO_BOOK));
+}
+
+/** Cómo se llama cada una de estas entradas, en español si está traducida. */
+export async function namesOf(refs: Ref[]): Promise<(ref: Ref) => string> {
+  const names = new Map((await getEntries(refs)).map((e) => [refKey(e.ref), e.nameEs ?? e.name]));
+  return (ref) => names.get(refKey(ref)) ?? bareName(ref.key);
 }
 
 // Como getEntry, pero solo si el libro de la referencia está entre los permitidos

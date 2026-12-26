@@ -8,6 +8,7 @@ import type { BackgroundRow } from "@/lib/rules/catalog/backgroundRows";
 import { filterGroups, matchesFilters, type FilterState } from "@/lib/rules/dnd2024/optionFilters";
 import Bbcode from "@/app/components/ui/Bbcode";
 import UntranslatedTag from "@/app/components/ui/UntranslatedTag";
+import BackgroundSuggestions from "@/app/components/systems/BackgroundSuggestions";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import OnlySpanish from "@/app/components/systems/OnlySpanish";
 import OptionFilterBar from "@/app/components/characters/creator/OptionFilterBar";
@@ -164,6 +165,13 @@ function BackgroundDialog({ row: r, opener, onClose }: { row: BackgroundRow; ope
         <section aria-label="Rasgos y detalles" className="border-t border-line pt-4">
           <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-muted">Rasgos y detalles {!r.translated && <UntranslatedTag />}</p>
           <div className="text-sm leading-relaxed text-fg"><Bbcode source={r.description} /></div>
+        </section>
+      )}
+
+      {r.suggestions && (
+        <section aria-label="Sugerencias" className="mt-5 border-t border-line pt-4">
+          <p className="mb-1.5 text-xs font-semibold text-muted">Sugerencias</p>
+          <BackgroundSuggestions suggestions={r.suggestions} />
         </section>
       )}
     </StatDialog>

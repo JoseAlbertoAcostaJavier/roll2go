@@ -9,7 +9,7 @@ type Usage = { characters: number; dependents: number };
 
 /* Botón de borrar algo que otros pueden estar usando. Al abrir la ventana se cuenta quién lo usa, para decir qué va a pasar:
    si hay alguien, se conserva sin ofrecerse en vez de borrarse. */
-export default function DeleteWithUsage<Done>({ url, name, titles, unused, kept, keepLabel, keepQuery = "", onDone }: {
+export default function DeleteWithUsage<Done>({ url, name, titles, unused, kept, keepLabel, keepQuery = "", usedBy, onDone }: {
   /** Dirección del DELETE; el uso se pide en `<url>/usage`. */
   url: string;
   name: string;
@@ -20,6 +20,8 @@ export default function DeleteWithUsage<Done>({ url, name, titles, unused, kept,
   kept: string;
   keepLabel: string;
   keepQuery?: string;
+  /** Quién depende de él si no lo usa ningún personaje. */
+  usedBy?: string;
   onDone: (result: Done) => void;
 }) {
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -75,7 +77,7 @@ export default function DeleteWithUsage<Done>({ url, name, titles, unused, kept,
             {usage && !keeps && <p>No lo usa ningún personaje. {unused}</p>}
             {usage && keeps && (
               <p>
-                {usage.characters === 0 ? "Otro de tus libros depende de él" : usage.characters === 1 ? "Lo usa 1 personaje" : `Lo usan ${usage.characters} personajes`}, así
+                {usage.characters === 0 ? (usedBy ?? "Otro de tus libros depende de él") : usage.characters === 1 ? "Lo usa 1 personaje" : `Lo usan ${usage.characters} personajes`}, así
                 que {kept}
               </p>
             )}

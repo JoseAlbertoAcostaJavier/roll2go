@@ -288,3 +288,14 @@ describe("imágenes de una criatura", () => {
     expect(await catalog.getEntry({ book: A, key: "monster:orco|1" })).toMatchObject({ portraitUrl: "/api/images/p1", imageUrl: "/api/images/i1" });
   });
 });
+
+describe("rasgo de un trasfondo de 2014", () => {
+  it("va al final de su descripción, para que lo enseñen la ficha y el catálogo", async () => {
+    const data = { abilities: ["str", "dex", "con", "int", "wis", "cha"], feat: null, skills: [], tools: [], equipment: {}, feature: { name: "Refugio", text: "Te dan cobijo." } };
+    db.results["BookEntry.findOne"] = { ...entry(A, "background:acolito|1", data), descriptionEs: "Texto." };
+    expect((await catalog.getEntry({ book: A, key: "background:acolito|1" }))?.descriptionEs).toBe("Texto.\n\n[b]Refugio.[/b] Te dan cobijo.");
+    // En uno importado sin traducir, detrás del original: si no, taparía el resto del texto
+    db.results["BookEntry.findOne"] = { ...entry(A, "background:acolito|1", data), description: "Text.", descriptionEs: "" };
+    expect(await catalog.getEntry({ book: A, key: "background:acolito|1" })).toMatchObject({ description: "Text.\n\n[b]Refugio.[/b] Te dan cobijo.", descriptionEs: "" });
+  });
+});

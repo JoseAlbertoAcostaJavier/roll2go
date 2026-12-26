@@ -26,8 +26,14 @@ export type BackgroundRow = {
   /** Presentación narrativa, preferentemente en español; vacía si no hay. */
   lore: string;
   loreTranslated: boolean;
+  /** Ideas para la ficha; `null` si no trae. */
+  suggestions: BackgroundData["suggestions"] | null;
   facets: Facets;
 };
+
+/** Lo que cita un trasfondo: su dote y los objetos de su equipo. */
+export const backgroundRefs = (d: BackgroundData): Ref[] =>
+  [...(d.feat ? [d.feat] : []), ...Object.values(d.equipment ?? {}).flat().flatMap((p) => (p.ref ? [p.ref] : []))];
 
 export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): BackgroundRow {
   const data = e.data as BackgroundData;
@@ -53,6 +59,7 @@ export function backgroundRow(e: CatalogEntry, nameOf: (ref: Ref) => string): Ba
     translated: !!e.descriptionEs || !e.description,
     lore: e.loreEs || e.lore || "",
     loreTranslated: !!e.loreEs || !e.lore,
+    suggestions: data.suggestions ?? null,
     facets: backgroundFacets(e),
   };
 }

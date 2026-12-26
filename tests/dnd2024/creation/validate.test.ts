@@ -1,3 +1,4 @@
+import { backgroundForm } from "@/lib/rules/entries/backgroundForm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { checkChoices } from "@/lib/rules/dnd2024/creation/checkChoices";
@@ -328,6 +329,30 @@ describe("validateSheet: trasfondo de antes de 2024", () => {
     sheet.background.feat = featRef("feat:alert|xphb");
     const r = await validateSheet(sheet, ctx);
     expect(r.ok && r.sheet.background).not.toHaveProperty("feat");
+  });
+});
+
+describe("validateSheet: trasfondo escrito a mano", () => {
+  const featRef = { book: B, key: "feat:alert|xphb" };
+  const pack = { kind: "item", ref: { book: B, key: "item:longsword|xphb" }, quantity: 1, price: { amount: "", coin: "po" }, text: "", choose: [] };
+  const own = async (edition: "2024" | "2014", extra: Sheet) => {
+    const built = backgroundForm.data({
+      ...backgroundForm.fields(null, { edition }), abilities: ["str", "dex", "con"], feat: featRef, skills: ["arcana"],
+      equipment: [{ packs: [pack, { ...pack, kind: "coins", ref: null, price: { amount: "8", coin: "po" } }, { ...pack, kind: "choose", ref: null, choose: ["gaming"] }] }],
+    }, null, { edition });
+    if (!built.ok) throw new Error(JSON.stringify(built.errors));
+    const ref = { book: B, key: "background:mio|x" };
+    const mine = { ...catalog.get("background:acolyte|xphb")!, ref, data: built.data };
+    return validateSheet(
+      { ...valid(), background: { ref, name: "x", abilities: { str: 2, con: 1 }, equipment: "A", equipmentPicks: { "2": { book: B, key: "item:dice set|xphb" } }, ...extra } },
+      { ...ctx, resolve: async (r: Ref) => (r.key === ref.key ? mine : ctx.resolve(r)) },
+    );
+  };
+  it("uno de 2024 y uno de 2014 llegan hasta el final, con su equipo", async () => {
+    for (const r of [await own("2024", {}), await own("2014", { feat: featRef })]) {
+      if (!r.ok) throw new Error(JSON.stringify(r.errors));
+      expect(r.sheet.inventory.items.map((i) => i.ref?.key)).toEqual(expect.arrayContaining(["item:longsword|xphb", "item:dice set|xphb"]));
+    }
   });
 });
 

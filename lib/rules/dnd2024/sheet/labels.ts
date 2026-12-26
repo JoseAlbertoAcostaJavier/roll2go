@@ -124,7 +124,7 @@ export const CHOICE_LABELS: Record<string, string> = {
 };
 
 // Herramientas del Manual del Jugador 2024 (mismos nombres que los objetos de `i18n/es.json`)
-const TOOL_NAMES: Record<string, string> = {
+export const TOOL_NAMES: Record<string, string> = {
   "alchemist's supplies": "Suministros de alquimista",
   "brewer's supplies": "Suministros de cervecero",
   "calligrapher's supplies": "Suministros de calígrafo",

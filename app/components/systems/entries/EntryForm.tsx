@@ -8,12 +8,15 @@ import { ImagePicker } from "@/app/components/campaigns/CampaignForm";
 import BbcodeEditor from "@/app/components/ui/BbcodeEditor";
 import { card, cardTitle, ghostButton, labelClass, primaryButton } from "@/app/components/ui/formStyles";
 import type { SpellListOption } from "@/lib/rules/dnd2024/spells/spellFilters";
+import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { FormKind } from "@/lib/rules/entries/form";
 import type { FormErrors } from "@/lib/rules/entries/formKit";
 import { KIND_LABELS } from "@/lib/rules/entries/labels";
+import type { BackgroundFields as BackgroundValues } from "@/lib/rules/entries/backgroundForm";
 import type { ItemFields as ItemValues } from "@/lib/rules/entries/itemForm";
 import type { MonsterFields as MonsterValues } from "@/lib/rules/entries/monsterForm";
 import type { SpellFields as SpellValues } from "@/lib/rules/entries/spellForm";
+import BackgroundFields from "./BackgroundFields";
 import { FieldError, fieldId, FormErrorsContext, SelectField, TextField } from "./FormParts";
 import ItemFields from "./ItemFields";
 import MonsterFields from "./MonsterFields";
@@ -35,8 +38,8 @@ type ImageChange = { file?: File | null; removed?: boolean };
 export default function EntryForm({ kind, bookId, books, base, fields: first, options, initial }: {
   kind: FormKind;
   bookId: string;
-  /** Libros en los que se puede guardar (solo al crear). */
-  books: { id: string; name: string }[];
+  /** Libros en los que se puede guardar; al editar, solo el suyo. */
+  books: { id: string; name: string; edition: BookEdition }[];
   /** Dirección de la lista de libros. */
   base: string;
   fields: unknown;
@@ -141,6 +144,13 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
         {kind === "spell" && <SpellFields fields={fields as unknown as SpellValues} set={set as (p: Partial<SpellValues>) => void} classes={options.classes ?? []} imported={!!initial?.imported} />}
 
         {kind === "item" && <ItemFields fields={fields as unknown as ItemValues} set={set as (p: Partial<ItemValues>) => void} />}
+
+        {kind === "background" && (
+          <BackgroundFields
+            fields={fields as unknown as BackgroundValues} set={set as (p: Partial<BackgroundValues>) => void}
+            bookId={book} edition={books.find((b) => b.id === book)?.edition ?? "2024"}
+          />
+        )}
 
         {kind === "monster" && (
           <>

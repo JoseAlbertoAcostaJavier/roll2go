@@ -3,13 +3,15 @@ import { CONDITION_NAMES, DAMAGE_CODE_NAMES, DAMAGE_TYPE_NAMES, MASTERY_NAMES, R
 import { ABILITIES, type Ability, type Defenses, type ItemBonuses, type ItemData } from "@/lib/rules/types";
 import { defineForm, read, type Before, type Checker } from "./formKit";
 
+/** Un precio como se escribe: admite coma. */
+export type Price = { amount: string; coin: string };
 export type ItemShape = "weapon" | "armor" | "gear";
 export type ItemFields = {
   shape: ItemShape;
   /** Código de 5etools: `M`, `R`, `LA`, `MA`, `HA`, `S`, `G`, `T`… */
   type: string;
   /** `amount` y `weight` (libras), como se escriben: admiten coma. */
-  price: { amount: string; coin: string };
+  price: Price;
   weight: string;
   rarity: string;
   attunement: boolean;
@@ -58,8 +60,9 @@ const readItem = read.obj({
   defenses: read.obj(each(DEFENSE_IDS, read.list(read.text))),
 });
 
+export const NEW_PRICE: Price = { amount: "", coin: "po" };
 const NEW_ITEM: ItemFields = {
-  shape: "gear", type: "G", price: { amount: "", coin: "po" }, weight: "", rarity: "", attunement: false, wearable: false, weapon: null, armor: null,
+  shape: "gear", type: "G", price: NEW_PRICE, weight: "", rarity: "", attunement: false, wearable: false, weapon: null, armor: null,
   bonuses: each(ITEM_BONUS_IDS, 0), setScores: each(ABILITIES, null), addScores: each(ABILITIES, null), walk: null,
   defenses: { resist: [], immune: [], vulnerable: [], conditionImmune: [] },
 };
@@ -74,11 +77,15 @@ const parseDecimal = (v: string) => {
   return !t ? 0 : /^\d{1,7}(\.\d{1,4})?$/.test(t) ? Number(t) : NaN;
 };
 
-function priceOf(value: number): ItemFields["price"] {
-  if (!value) return NEW_ITEM.price;
-  const coin = Object.keys(COINS).find((c) => value % COINS[c] === 0) ?? "pc";
+/** Piezas de cobre → cómo se escriben, sin pasar de las de oro, que es como dan los precios los manuales. */
+export function priceOf(value: number): Price {
+  if (!value) return NEW_PRICE;
+  const coin = ["po", "pp"].find((c) => value % COINS[c] === 0) ?? "pc";
   return { amount: decimal(value / COINS[coin]), coin };
 }
+
+/** Lo que vale en piezas de cobre; `NaN` si no se entiende. */
+export const priceValue = (p: Price) => Math.round(parseDecimal(p.amount) * (COINS[p.coin] ?? NaN) * 1000) / 1000;
 
 const onlyNames = (list: Defenses[DefenseId]) => (list ?? []).filter((x) => typeof x === "string");
 
@@ -187,7 +194,7 @@ export const itemForm = defineForm<"item", ItemFields>("item", {
       return { type: f.type };
     } },
     { uses: ["price"], writes: ["value"], build: ({ price }, c) => {
-      const value = Math.round(parseDecimal(price.amount) * (COINS[price.coin] ?? NaN) * 1000) / 1000;
+      const value = priceValue(price);
       if (!Object.hasOwn(COINS, price.coin)) c.add("price.coin", "Elige una de las opciones.");
       else if (!Number.isInteger(value)) c.add("price.amount", "Escribe un precio válido, como 15 o 0,5.");
       return { value };

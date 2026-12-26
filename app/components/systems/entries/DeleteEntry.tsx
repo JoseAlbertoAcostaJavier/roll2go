@@ -13,6 +13,7 @@ export default function DeleteEntry({ bookId, entryId, name, bookHref }: { bookI
       unused="Se borrará del libro y no se puede deshacer."
       kept="se quitará del libro y dejará de ofrecerse, pero lo que lo usa seguirá funcionando. No podrás volver a editarlo."
       keepLabel="Quitar del libro"
+      usedBy="Lo usa otro elemento de este libro o de otro"
       onDone={() => {
         router.push(bookHref);
         router.refresh();

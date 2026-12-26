@@ -191,6 +191,13 @@ export type BackgroundData = {
   skills: string[];
   tools: string[];
   equipment: Equipment;
+  /** Rasgo de los trasfondos de 2014. */
+  feature?: { name: string; text: string };
+  /** Ideas para la ficha: se eligen o se tiran en la pestaña Trasfondo. */
+  suggestions?: {
+    text?: string; specialty?: { name: string; text: string; options: string[] };
+    personality?: string[]; ideals?: string[]; bonds?: string[]; flaws?: string[];
+  };
 };
 
 /** Filtro de un conjuro a elegir: su nivel y, si se dan, las listas de clase, las escuelas o que sea ritual. */

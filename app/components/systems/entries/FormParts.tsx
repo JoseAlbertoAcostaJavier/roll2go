@@ -204,8 +204,8 @@ export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange,
   const next = useRef(value.length);
 
   const focusRow = (key: number | undefined) => requestAnimationFrame(() => {
-    const row = key === undefined ? null : box.current?.querySelector<HTMLElement>(`[data-row="${key}"]`);
-    (row?.querySelector<HTMLElement>("input, select, textarea") ?? box.current?.querySelector<HTMLElement>("[data-add]"))?.focus();
+    const row = key === undefined ? null : box.current?.querySelector<HTMLElement>(`[data-row="${id}:${key}"]`);
+    (row?.querySelector<HTMLElement>("input, select, textarea") ?? box.current?.querySelector<HTMLElement>(`[data-add="${id}"]`))?.focus();
   });
   function add() {
     const key = next.current++;
@@ -229,7 +229,7 @@ export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange,
       <legend className={hideLabel ? "sr-only" : labelClass}>{label}</legend>
       <ul className="space-y-3">
         {value.map((row, i) => (
-          <li key={ids[i]} data-row={ids[i]} className="flex items-start gap-2 rounded-md border border-line p-3">
+          <li key={ids[i]} data-row={`${id}:${ids[i]}`} className="flex items-start gap-2 rounded-md border border-line p-3">
             <div className="min-w-0 flex-1">{children(row, (patch) => onChange(value.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}</div>
             <div className="flex shrink-0 flex-col sm:flex-row">
               {sortable && value.length > 1 && (
@@ -243,7 +243,7 @@ export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange,
           </li>
         ))}
       </ul>
-      <button type="button" data-add onClick={add} disabled={value.length >= max} className={`${secondaryButtonSm} ${value.length ? "mt-3" : ""}`}>
+      <button type="button" data-add={id} onClick={add} disabled={value.length >= max} className={`${secondaryButtonSm} ${value.length ? "mt-3" : ""}`}>
         <Plus size={14} aria-hidden="true" /> {addLabel}
       </button>
       <FieldError name={name} />

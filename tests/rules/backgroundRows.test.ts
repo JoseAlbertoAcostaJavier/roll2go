@@ -53,6 +53,14 @@ describe("descripción", () => {
   });
 });
 
+describe("sugerencias", () => {
+  it("van en la fila, y sin ellas es null", () => {
+    const suggestions = { ideals: ["Uno"] };
+    expect(backgroundRow(entry("background:a|x", { ...data2024, suggestions }), () => "").suggestions).toEqual(suggestions);
+    expect(backgroundRow(entry("background:a|x", data2024), () => "").suggestions).toBeNull();
+  });
+});
+
 describe("sortBackgroundRows", () => {
   it("ordena por nombre sin tildes y, a igual nombre, el de 2024 primero", () => {
     const rows = [

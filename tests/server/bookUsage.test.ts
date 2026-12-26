@@ -120,6 +120,18 @@ describe("removeBookEntry", () => {
     expect(db.callsOf("BookEntry", "updateMany")).toEqual([[{ book: BOOK, key: { $in: ["subclassFeature:c"] } }, { $set: { superseded: true } }]]);
   });
 
+  it("si la cita un trasfondo o una clase del mismo libro, deja de ofrecerse sin borrarse", async () => {
+    const cites = (over: object) => [{ _id: "e5", key: "feat:f" }, { _id: "e6", key: "item:i" }, { _id: "e7", key: "background:g", data: { feat: null, equipment: { A: [{ value: 0 }] }, ...over } }];
+    const ref = (key: string, book = BOOK) => ({ book, key });
+    db.results["BookEntry.find"] = cites({ feat: ref("feat:f") });
+    expect(await removeBookEntry(BOOK, "e5")).toEqual({ ok: true, superseded: true, characters: 0, dependents: 1 });
+    db.results["BookEntry.find"] = cites({ equipment: { A: [{ value: 0 }, { ref: ref("item:i") }] } });
+    expect(await entryUsage(BOOK, "e6")).toEqual({ characters: 0, dependents: 1 });
+    expect(await entryUsage(BOOK, "e5")).toEqual({ characters: 0, dependents: 0 });
+    db.results["BookEntry.find"] = cites({ feat: ref("feat:f", "otro") });
+    expect(await entryUsage(BOOK, "e5")).toEqual({ characters: 0, dependents: 0 });
+  });
+
   it("si otro libro depende de la entrada, no se borra", async () => {
     db.results["BookEntry.countDocuments"] = 1;
     expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 0, dependents: 1 });

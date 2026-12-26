@@ -175,6 +175,11 @@ const checks: { [K in EntryKind]: Check } = {
     skills: strings,
     tools: strings,
     equipment,
+    "feature?": shape({ name: str, text: str }),
+    "suggestions?": shape({
+      "text?": str, "specialty?": shape({ name: str, text: str, options: strings }),
+      "personality?": strings, "ideals?": strings, "bonds?": strings, "flaws?": strings,
+    }),
   }),
   feat: shape({
     category: oneOf("origin", "general", "fightingStyle", "epicBoon"),

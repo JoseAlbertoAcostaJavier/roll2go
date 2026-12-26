@@ -3,7 +3,7 @@
 // el formulario no sabe enseñar ni se pierde ni da error. Módulo puro.
 import { validateEntryData } from "@/lib/rules/schemas";
 import type { BookEdition } from "@/lib/rules/catalog/types";
-import type { EntryData, EntryKind } from "@/lib/rules/types";
+import type { EntryData, EntryKind, Ref } from "@/lib/rules/types";
 import { cleanText } from "@/lib/utils/utils";
 
 /** Mensaje de cada campo: su nombre o, en las listas, `actions.2.name`. */
@@ -13,6 +13,8 @@ export type EntryForm<K extends EntryKind, F> = {
   /** Campos con los que se abre el formulario; sin datos, los de un elemento nuevo. */
   fields(data: EntryData[K] | null, ctx: FormContext): F;
   data(fields: unknown, prev: EntryData[K] | null, ctx: FormContext): { ok: true; data: EntryData[K] } | { ok: false; errors: FormErrors };
+  /** Entradas de reglas que citan estos campos, con el nombre del campo de cada una. */
+  refs?(fields: unknown, ctx: FormContext): [field: string, ref: Ref][];
 };
 
 export const MAX_SHORT_TEXT = 300;
@@ -100,10 +102,12 @@ export function defineForm<K extends EntryKind, F extends object>(kind: K, def: 
   read: Reader<F>;
   fields(data: EntryData[K] | null, ctx: FormContext): F;
   groups: readonly FieldGroup<F, EntryData[K]>[];
+  refs?(fields: F, ctx: FormContext): [field: string, ref: Ref][];
 }): EntryForm<K, F> {
   const fields = (data: EntryData[K] | null, ctx: FormContext) => def.read(def.fields(data, ctx));
   return {
     fields,
+    ...(def.refs ? { refs: (raw: unknown, ctx: FormContext) => def.refs!(def.read(raw), ctx) } : {}),
     data(raw, prev, ctx) {
       const now = def.read(raw);
       const before = prev && { data: prev, fields: fields(prev, ctx) };

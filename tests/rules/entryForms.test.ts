@@ -16,6 +16,7 @@ const ODD: { [K in FormKind]: EntryData[K][] } = {
     damage: { dice: "1d8 + 1d6", scaling: [{ level: 5, dice: "raro" }] }, healing: { dice: "2d8" }, higherLevels: "x".repeat(9000),
   }],
   monster: [],
+  background: [],
   item: [
     { type: "G", weight: 10, value: 1200.5, contents: [{ ref: { book: "b", key: "item:rope|xphb" }, quantity: 1 }], container: { weight: 30, volume: null, items: [], weightless: false } },
     { type: "SCF", weight: 0.0125, value: 0, rarity: "unknown (magic)", weapon: { damage: "", damageType: "", properties: ["Vst|x"], category: "", range: "20 pies" } },
@@ -32,6 +33,18 @@ ODD.monster = [
     passive: 0, languages: ["", "Common"], cr: "", resist: ["bludgeoning from nonmagical attacks"], immune: [], vulnerable: [], conditionImmune: ["charmed|xphb"],
     traits: [], actions: Array.from({ length: 70 }, () => block), bonus: [{ name: "", text: "" }], reactions: [], legendary: [], environment: ["planar, feywild"],
   },
+];
+
+ODD.background = [
+  {
+    abilities: ["wis", "str", "dex"], feat: { book: "otro", key: "feat:x|y" }, skills: ["anyProficientSkill"], tools: ["", "anyTool", "x".repeat(400)],
+    equipment: {
+      C: [{ ref: { book: "b", key: "item:a|b" }, displayName: "un libro", value: 5, quantity: 0 }, { quantity: 2 }, { choose: { kinds: ["gaming", "artisan"], label: "Uno" } }],
+      A: Array.from({ length: 40 }, () => ({ value: 1.5 })), B: [],
+    },
+    feature: { name: "", text: "x".repeat(9000) }, suggestions: { ideals: [""], specialty: { name: "", text: "", options: [] } },
+  },
+  { abilities: ["str", "dex", "con", "int", "wis", "cha"], feat: null, skills: [], tools: [], equipment: { A: [{ value: 0 }] } },
 ];
 
 describe("formularios de elementos", () => {
