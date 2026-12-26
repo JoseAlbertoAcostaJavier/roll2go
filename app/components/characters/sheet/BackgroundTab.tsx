@@ -3,6 +3,7 @@ import { ALIGNMENTS } from "@/lib/rules/dnd2024/sheet/alignments";
 import { parsePronouns, pronounsText } from "@/lib/rules/dnd2024/creation/names";
 import { ABILITY_NAMES, skillName, toolName } from "@/lib/rules/dnd2024/sheet/labels";
 import type { Dnd2024SheetV2 } from "@/lib/rules/dnd2024/sheet/sheet";
+import { suggestionsFor } from "@/lib/rules/dnd2024/sheet/backgroundSuggestions";
 import { BACKGROUND_SECTION_CHIPS } from "@/lib/rules/dnd2024/sheet/sheetSections";
 import type { SheetTextField } from "@/lib/rules/dnd2024/sheet/textFields";
 import type { Ability, BackgroundData } from "@/lib/rules/types";
@@ -15,7 +16,7 @@ import { InlineSelect, InlineText } from "./InlineText";
 import PanelSearch from "./PanelSearch";
 import { ShownFor } from "./SheetTabContext";
 import ShowSelect from "./ShowSelect";
-
+import SuggestionsDialog from "./SuggestionsDialog";
 
 type Props = {
   characterId: string;
@@ -54,6 +55,17 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
       editable={isOwner}
     />
   );
+  // Un texto largo con las ideas del trasfondo, si las trae
+  const withIdeas = (name: SheetTextField, label: string, multiline = true) => {
+    const ideas = isOwner ? suggestionsFor(bg, name) : null;
+    return (
+      <div className="min-w-0">
+        {text(name, label, multiline)}
+        {ideas && <SuggestionsDialog characterId={characterId} field={name} value={sheet[name] ?? ""} suggestions={ideas} />}
+      </div>
+    );
+  };
+  const specialty = bg?.suggestions?.specialty?.name;
 
   return (
     <div>
@@ -90,7 +102,7 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
           </dl>
         </ShownFor>
 
-        <ShownFor aria-label="Características" data-search={`Características alineamiento género ojos tamaño altura fe pelo piel edad peso personalidad ideales vínculos defectos ${[sheet.alignment, sheet.eyes, sheet.height, sheet.faith, sheet.hair, sheet.skin, sheet.age, sheet.weight, sheet.personality, sheet.ideals, sheet.bonds, sheet.flaws].filter(Boolean).join(" ")}`} param="seccion" values={["todo", "caracteristicas"]} known={sectionIds} className="animate-fade-up space-y-3" style={{ animationDelay: "50ms" }}>
+        <ShownFor aria-label="Características" data-search={`Características alineamiento género ojos tamaño altura fe pelo piel edad peso personalidad ideales vínculos defectos ${[sheet.alignment, sheet.eyes, sheet.height, sheet.faith, sheet.hair, sheet.skin, sheet.age, sheet.weight, sheet.personality, sheet.ideals, sheet.bonds, sheet.flaws, sheet.specialty].filter(Boolean).join(" ")}`} param="seccion" values={["todo", "caracteristicas"]} known={sectionIds} className="animate-fade-up space-y-3" style={{ animationDelay: "50ms" }}>
           <SectionBar title="Características" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-md bg-surface/40 p-3 sm:grid-cols-5">
             <InlineSelect
@@ -118,10 +130,11 @@ export default function BackgroundTab({ characterId, isOwner, sheet, backstory, 
             {text("weight", "Peso", false, true)}
           </div>
           <div className="grid gap-4 px-1 md:grid-cols-2">
-            {text("personality", "Rasgos de personalidad", true)}
-            {text("ideals", "Ideales", true)}
-            {text("bonds", "Vínculos", true)}
-            {text("flaws", "Defectos", true)}
+            {(specialty || sheet.specialty) && <div className="md:col-span-2">{withIdeas("specialty", specialty || "Especialidad", false)}</div>}
+            {withIdeas("personality", "Rasgos de personalidad")}
+            {withIdeas("ideals", "Ideales")}
+            {withIdeas("bonds", "Vínculos")}
+            {withIdeas("flaws", "Defectos")}
           </div>
         </ShownFor>
 

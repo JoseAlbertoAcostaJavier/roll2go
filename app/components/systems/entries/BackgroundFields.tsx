@@ -6,11 +6,11 @@ import { labelClass } from "@/app/components/ui/formStyles";
 import BbcodeEditor from "@/app/components/ui/BbcodeEditor";
 import type { ItemRow } from "@/lib/rules/catalog/itemRows";
 import type { BookEdition, EntryOption } from "@/lib/rules/catalog/types";
+import { SUGGESTION_TITLES } from "@/lib/rules/dnd2024/sheet/backgroundSuggestions";
 import { bareName } from "@/lib/rules/dnd2024/sheet/equipmentRefs";
 import { ABILITY_NAMES, CHOICE_LABELS, SKILL_NAMES, TOOL_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
 import { SUGGESTION_LISTS, type BackgroundFields as Fields } from "@/lib/rules/entries/backgroundForm";
 import type { Ref } from "@/lib/rules/types";
-import { SUGGESTION_TITLES } from "../BackgroundSuggestions";
 import EquipmentField from "./EquipmentField";
 import { ChipsField, FieldError, fieldId, LinesField, Row, Section, TextField, type Option } from "./FormParts";
 

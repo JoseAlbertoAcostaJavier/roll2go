@@ -50,6 +50,8 @@ export type Dnd2024Sheet = {
   ideals?: string;
   bonds?: string;
   flaws?: string;
+  /** La que propone su trasfondo («Tipo de acólito»). */
+  specialty?: string;
   organizations?: string;
   allies?: string;
   enemies?: string;

@@ -284,7 +284,7 @@ export function sheetPdfValues(input: PdfInput): PdfValues {
   const titled = (title: string, value: string | undefined) => (value?.trim() ? `${title}: ${value.trim()}` : "");
   set(97, [
     input.backstory.trim(),
-    titled("Personalidad", sheet.personality), titled("Ideales", sheet.ideals), titled("Vínculos", sheet.bonds), titled("Defectos", sheet.flaws),
+    titled("Especialidad", sheet.specialty), titled("Personalidad", sheet.personality), titled("Ideales", sheet.ideals), titled("Vínculos", sheet.bonds), titled("Defectos", sheet.flaws),
     titled("Organizaciones", sheet.organizations), titled("Aliados", sheet.allies), titled("Enemigos", sheet.enemies),
     titled("Notas", sheet.notes), ...custom.notes.map((n) => titled(n.title, n.text)),
   ].filter(Boolean).join("\n\n"));

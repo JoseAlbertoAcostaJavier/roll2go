@@ -8,7 +8,7 @@ import { errorClass, field as fieldClass } from "@/app/components/ui/formStyles"
 type Common = { characterId: string; field: SheetTextField; label: string; editable: boolean };
 
 // Guarda un campo de la hoja (`PATCH /api/characters/[id]`); devuelve el mensaje de error o null si salió bien
-async function saveField(characterId: string, name: SheetTextField, value: string): Promise<string | null> {
+export async function saveField(characterId: string, name: SheetTextField, value: string): Promise<string | null> {
   const fd = new FormData();
   fd.set(name, value);
   try {

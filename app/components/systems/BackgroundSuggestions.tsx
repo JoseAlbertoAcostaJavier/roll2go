@@ -1,7 +1,6 @@
 import Bbcode from "@/app/components/ui/Bbcode";
+import { SUGGESTION_TITLES } from "@/lib/rules/dnd2024/sheet/backgroundSuggestions";
 import type { BackgroundData } from "@/lib/rules/types";
-
-export const SUGGESTION_TITLES = { personality: "Rasgos de personalidad", ideals: "Ideales", bonds: "Vínculos", flaws: "Defectos" } as const;
 
 /* Sugerencias de un trasfondo para la ficha: su texto, la especialidad y las listas de personalidad, ideales, vínculos y
    defectos, cada una plegada porque pueden ser largas. */

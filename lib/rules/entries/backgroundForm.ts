@@ -1,6 +1,7 @@
 // Formulario de un trasfondo ⇄ `BackgroundData`. La edición del libro decide los campos: los de 2024 dan tres
 // características y una dote de origen; los de 2014, ninguna de las dos cosas y un rasgo propio. Módulo puro.
 import { SKILL_NAMES } from "@/lib/rules/dnd2024/sheet/labels";
+import { SHEET_TEXT_LIMITS } from "@/lib/rules/dnd2024/sheet/textFields";
 import { ABILITIES, type BackgroundData, type ChoiceKind, type Equipment, type Pack, type Ref } from "@/lib/rules/types";
 import { defineForm, read, type Before, type Checker } from "./formKit";
 import { COINS, NEW_PRICE, priceOf, priceValue, type Price } from "./itemForm";
@@ -115,8 +116,8 @@ function equipmentOf(f: BackgroundFields, c: Checker, before: BackgroundBefore):
 function suggestionsOf({ suggestions: s }: BackgroundFields, c: Checker, before: BackgroundBefore): Partial<BackgroundData> {
   const was = before?.fields.suggestions;
   const text = c.text("suggestions.text", s.text, MAX_LONG_TEXT);
-  const lines = (field: string, values: string[], kept: string[] | undefined) => c.texts(`suggestions.${field}`, values, MAX_SUGGESTIONS, 500, kept?.filter(Boolean));
-  const options = lines("specialty.options", s.specialty.options, was?.specialty.options);
+  const lines = (field: string, values: string[], kept: string[] | undefined, length = 500) => c.texts(`suggestions.${field}`, values, MAX_SUGGESTIONS, length, kept?.filter(Boolean));
+  const options = lines("specialty.options", s.specialty.options, was?.specialty.options, SHEET_TEXT_LIMITS.specialty);
   const specialty = {
     name: c.text("suggestions.specialty.name", s.specialty.name, 120, options.length > 0 || !!s.specialty.text.trim()),
     text: c.text("suggestions.specialty.text", s.specialty.text, MAX_LONG_TEXT), options,
