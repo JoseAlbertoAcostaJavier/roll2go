@@ -6,7 +6,7 @@ slug: importar-5etools
 status: published
 keywords: importar, importo, importar libro, 5etools, json, homebrew, plutonium, archivo, volver a importar
 links: systems
-reviewed: 2026-12-23
+reviewed: 2026-12-26
 ---
 En **Sistemas**, entra en D&D 5.5, abre **Libros de reglas** y pulsa **Importar**. En **Explorar la colección**
 buscas entre los libros oficiales, los de la comunidad de 5etools y los Unearthed Arcana, sin descargar nada. En **Subir un
@@ -21,6 +21,6 @@ texto queda en el idioma del archivo, casi siempre inglés, y los rasgos con mec
 texto.
 
 Si salió de la colección, su página avisa cuando **Hay una versión nueva**. También puedes abrir el libro, pulsar
-**Importar** y elegir el archivo nuevo. Lo que hayas editado tú se conserva, salvo que
-marques **Usar la nueva**. Lo que ya no venga deja de ofrecerse, pero los personajes que lo usan siguen igual. Si una
+**Importar** y elegir el archivo nuevo. Los conjuros, objetos, criaturas y trasfondos importados se cambian con **Editar**, en su
+página. Lo que hayas editado tú se conserva, salvo que marques **Usar la nueva**. Lo que ya no venga deja de ofrecerse, pero los personajes que lo usan siguen igual. Si una
 importación se corta, repítela con el mismo archivo y se completa.
