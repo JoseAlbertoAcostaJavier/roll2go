@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { derive } from "@/lib/rules/dnd2024/derive";
-import { casterBlocks, otherSpells, spellSlots } from "@/lib/rules/dnd2024/derive/spells";
+import { casterBlocks, otherSpells, spellRefs, spellSlots } from "@/lib/rules/dnd2024/derive/spells";
 import type { Choice, Dnd2024SheetV2, LevelEntry, Named } from "@/lib/rules/dnd2024/sheet/sheet";
 import { casterLevel, maxSpellLevel, spellbookSize, spellListOf } from "@/lib/rules/dnd2024/spells/spellcasting";
 import type { ClassData, SubclassData } from "@/lib/rules/types";
@@ -121,6 +121,9 @@ describe("bloques de lanzador", () => {
     });
     expect(b.cantrips.map((c) => c.name)).toEqual(["light"]);
     expect(b.spellbook).toHaveLength(7);
+    // Y entre los que tiene el personaje salen los trucos, el libro y los preparados
+    const own = spellRefs(derive(s, entries).spells).map((r) => r.key);
+    expect(new Set(own)).toEqual(new Set(["light", ...["magic missile", "shield", "sleep", "mage armor", "detect magic", "burning hands", "fireball"]].map((n) => spell(n).ref.key)));
   });
   it("Paladín 1 y 2: preparados de su progresión (XPHB: lanza desde el nivel 1)", () => {
     const p = classData("class:paladin|xphb").progressions;

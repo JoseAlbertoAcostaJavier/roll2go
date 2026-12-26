@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
 import { loadCharacterFor } from "@/lib/server/characters/characterAccess";
-import { listSpells } from "@/lib/server/catalog/catalog";
+import { listSheetSpells } from "@/lib/server/catalog/catalog";
 import { loadBasicActions } from "@/lib/server/characters/basicActions";
 import { shownActions } from "@/lib/rules/dnd2024/sheet/basicActions";
 import { customOf } from "@/lib/rules/dnd2024/sheet/custom";
 import { fillSheetPdf } from "@/lib/server/characters/sheetPdf";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { deriveActions, withSpellEntries } from "@/lib/rules/dnd2024/derive/actions";
+import { spellRefs } from "@/lib/rules/dnd2024/derive/spells";
 import { itemActions } from "@/lib/rules/dnd2024/sheet/itemActions";
 import { sheetPdfValues } from "@/lib/rules/dnd2024/sheet/pdfValues";
 import { hitDicePools } from "@/lib/rules/dnd2024/sheet/rest";
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const { character, sheet, entries, books } = found;
 
   const derived = derive(sheet, entries);
-  const [spellOptions, actionData] = await Promise.all([derived.hasSpells ? listSpells(books) : Promise.resolve([]), loadBasicActions(found)]);
+  const [spellOptions, actionData] = await Promise.all([derived.hasSpells ? listSheetSpells(books, spellRefs(derived.spells)) : Promise.resolve([]), loadBasicActions(found)]);
   const basics = shownActions(actionData.all, customOf(sheet).basics, actionData.rules);
   const full = withSpellEntries(entries, spellOptions);
   const actions = deriveActions({

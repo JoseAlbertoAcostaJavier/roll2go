@@ -256,6 +256,37 @@ describe("listas de conjuros de clases importadas", () => {
   });
 });
 
+describe("conjuros de una ficha", () => {
+  const spell = (key: string, name: string) => ({
+    ...entry(A, key, { level: 1, school: "V", time: "1 acción", range: "Toque", components: "V", duration: "1 hora", concentration: false, ritual: false, classes: ["wizard"], tags: [], damage: { dice: "2d8+4" } }), name,
+  });
+  const listed = spell("spell:light|xphb", "Luz");
+  const retired = { ...spell("spell:chispa|1", "Chispa"), superseded: true, descriptionEs: "Salta una chispa." };
+  type Filter = { kind?: string; $or?: { book: string; key: string }[] };
+  const ref = (d: { key: string }, book = A) => ({ book, key: d.key });
+  beforeEach(() => {
+    db.results["BookEntry.find"] = (f: Filter) =>
+      f.kind === "class" ? []
+        : f.$or ? [listed, retired].filter((d) => f.$or!.some((r) => r.key === d.key && r.book === d.book))
+          : [listed];
+  });
+  const names = async (refs: { book: string; key: string }[], books = [A]) => (await catalog.listSheetSpells(books, refs)).map((s) => s.name);
+
+  it("incluyen los retirados que ya tiene el personaje, con sus datos", async () => {
+    const spells = await catalog.listSheetSpells([A], [ref(listed), ref(retired)]);
+    expect(spells.map((s) => s.name)).toEqual(["Luz", "Chispa"]);
+    expect(spells[1]).toMatchObject({ ref: ref(retired), data: { damage: { dice: "2d8+4" } }, summary: expect.stringContaining("chispa") });
+  });
+
+  it("no ofrecen los retirados que no tiene", async () => {
+    expect(await names([ref(listed)])).toEqual(["Luz"]);
+  });
+
+  it("no traen los de un libro que no puede usar", async () => {
+    expect(await names([ref(retired, B)])).toEqual(["Luz"]);
+  });
+});
+
 describe("contenido escrito a mano", () => {
   const spell = { level: 1, school: "V", time: "1 acción", range: "Toque", components: "V", duration: "Instantáneo", concentration: false, ritual: false, classes: [], tags: [], higherLevels: "+1d6." };
   it("la mejora de un conjuro propio sale en su texto; la de los importados ya viene en el suyo", async () => {

@@ -241,18 +241,38 @@ function ownSpells(ids: string[]): Promise<SpellOption[]> {
       .select("-foundry")
       .sort({ nameLower: 1 })
       .lean()) as unknown as FullEntryDoc[];
-    return docs
-      .filter((d) => names.has(String(d.book)) && validateEntryData("spell", d.data).ok)
-      .map((d) => {
-        // La mejora va también al final de la descripción, que se pide al abrir la ficha del conjuro
-        const data = { ...(d.data as SpellData) };
-        delete data.higherLevels;
-        const area = spellAreaInText(d.description || "");
-        if (area) data.area = area;
-        const summary = spellSummary(d.descriptionEs || d.description || "");
-        return { ...toOption(d, names.get(String(d.book))!, false), data, summary };
-      });
+    return spellOptionsOf(docs, names);
   });
+}
+
+function spellOptionsOf(docs: FullEntryDoc[], names: Map<string, BookInfo>): SpellOption[] {
+  return docs
+    .filter((d) => names.has(String(d.book)) && validateEntryData("spell", d.data).ok)
+    .map((d) => {
+      // La mejora va también al final de la descripción, que se pide al abrir la ficha del conjuro
+      const data = { ...(d.data as SpellData) };
+      delete data.higherLevels;
+      const area = spellAreaInText(d.description || "");
+      if (area) data.area = area;
+      const summary = spellSummary(d.descriptionEs || d.description || "");
+      return { ...toOption(d, names.get(String(d.book))!, false), data, summary };
+    });
+}
+
+/** Como `listSpells`, para la ficha de un personaje: con los conjuros que ya tiene (`refs`) aunque se retiraran del libro. */
+export async function listSheetSpells(books: string[], refs: Ref[]): Promise<SpellOption[]> {
+  const listed = await listSpells(books);
+  const known = new Set(listed.map((s) => refKey(s.ref)));
+  const missing = refs.filter((r) => validRef(r) && books.includes(r.book) && !known.has(refKey(r)));
+  if (!missing.length) return listed;
+  await connectDB();
+  const ids = validIds(missing.map((r) => r.book));
+  const [docs, names, lists] = await Promise.all([
+    BookEntry.find({ $or: missing.map((r) => ({ book: r.book, key: r.key })) }).select("-foundry").lean() as unknown as Promise<FullEntryDoc[]>,
+    bookInfos(ids),
+    extraLists(validIds(books)),
+  ]);
+  return [...listed, ...withExtraLists(spellOptionsOf(docs, names), lists)];
 }
 
 /** Criaturas de los libros dados sin su perfil (son miles), para el Bestiario; ordenadas por nombre. El perfil se pide con `getEntry`. */

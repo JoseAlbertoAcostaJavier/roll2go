@@ -107,6 +107,18 @@ export type SpellsSummary = {
   casting?: CastingStats;
 };
 
+/** Todos los conjuros que tiene el personaje, de sus clases y de lo demás (pueden repetirse). */
+export function spellRefs({ blocks, other }: Pick<SpellsSummary, "blocks" | "other">): Ref[] {
+  return [
+    ...blocks.flatMap((b) => [
+      ...[...b.cantrips, ...b.known, ...b.spellbook].map((s) => s.ref),
+      ...b.prepared,
+      ...[...b.always, ...b.limited].map((s) => s.spell.ref),
+    ]),
+    ...other.map((o) => o.spell.ref),
+  ];
+}
+
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // "spell:detect magic|xphb" → "Detect magic"
 const nameFromKey = (key: string) => capitalize(key.replace(/^[^:]*:/, "").split("|")[0]);

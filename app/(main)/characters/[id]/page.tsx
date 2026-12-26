@@ -7,13 +7,14 @@ import { loadCharacterFor } from "@/lib/server/characters/characterAccess";
 import { loadSheetCampaign } from "@/lib/server/characters/queries";
 import { system as rpgSystems } from "@/lib/utils/systems";
 import { booksByIds } from "@/lib/server/catalog/books";
-import { getEntries, listMasteryWeapons, listSpells } from "@/lib/server/catalog/catalog";
+import { getEntries, listMasteryWeapons, listSheetSpells } from "@/lib/server/catalog/catalog";
 import { loadBasicActions } from "@/lib/server/characters/basicActions";
 import { isActionActive, isCoreAction, isEditableAction, shownActions, withActionEdit } from "@/lib/rules/dnd2024/sheet/basicActions";
 import { parseBbcode, plainText } from "@/lib/utils/bbcode";
 import type { BasicActionOption } from "@/app/components/characters/sheet/BasicActionsManager";
 import { derive } from "@/lib/rules/dnd2024/derive";
 import { BASIC_GROUPS, deriveActions, withSpellEntries } from "@/lib/rules/dnd2024/derive/actions";
+import { spellRefs } from "@/lib/rules/dnd2024/derive/spells";
 import { ACTION_TIME_LABELS } from "@/lib/rules/dnd2024/sheet/actionFilters";
 import { actionIcon } from "@/lib/rules/dnd2024/sheet/actionIcons";
 import { weaponProficient } from "@/lib/rules/dnd2024/derive/attacks";
@@ -169,7 +170,11 @@ export default async function CharacterPage({ params, searchParams }: Props) {
   // Bárbaro, solo cuerpo a cuerpo)
   const allowedMasteries = masteryCount(sheet, entries);
   const masteryRefs = currentMasteries(sheet);
-  const masteryWeapons = allowedMasteries > 0 || masteryRefs.length > 0 ? await listMasteryWeapons(found.books) : [];
+  const listedWeapons = allowedMasteries > 0 || masteryRefs.length > 0 ? await listMasteryWeapons(found.books) : [];
+  // (un arma retirada de su libro ya no está en el listado, pero el personaje conserva su maestría)
+  const retiredWeapons = masteryRefs.filter((r) => !listedWeapons.some((w) => refKey(w.ref) === refKey(r)))
+    .flatMap((r) => entries.get(refKey(r)) ?? []);
+  const masteryWeapons = [...listedWeapons, ...retiredWeapons];
   const masteryOption = (ref: Ref, w: (typeof masteryWeapons)[number] | undefined): MasteryOption => {
     const property = (w?.data as ItemData | null | undefined)?.weapon?.mastery;
     return {
@@ -193,19 +198,12 @@ export default async function CharacterPage({ params, searchParams }: Props) {
   }));
   // (con Secretos mágicos, también sus otras listas)
   const listIds = new Set([...Object.values(spellLists).map((l) => l.listId), ...d.spells.blocks.flatMap((b) => b.lists ?? [])]);
-  const ownSpells = new Set([
-    ...d.spells.blocks.flatMap((b) => [
-      ...[...b.cantrips, ...b.known, ...b.spellbook].map((s) => refKey(s.ref)),
-      ...b.prepared.map(refKey),
-      ...b.always.map((a) => refKey(a.spell.ref)),
-      ...b.limited.map((l) => refKey(l.spell.ref)),
-    ]),
-    ...d.spells.other.map((o) => refKey(o.spell.ref)),
-  ]);
+  const ownRefs = spellRefs(d.spells);
+  const ownSpells = new Set(ownRefs.map(refKey));
   // Con las listas siempre: la pestaña Conjuros se abre en el navegador, sin volver al servidor
   const withLists = true;
   const spellOptions = d.hasSpells
-    ? (await listSpells(found.books))
+    ? (await listSheetSpells(found.books, ownRefs))
       .filter((s) => ownSpells.has(refKey(s.ref)) || (withLists && s.data.classes.some((c) => listIds.has(c))))
     : [];
 
