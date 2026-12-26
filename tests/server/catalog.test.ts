@@ -255,3 +255,20 @@ describe("listas de conjuros de clases importadas", () => {
     expect(await catalog.getEntriesIn([{ book: A, key: light.key }], [B])).toEqual([]);
   });
 });
+
+describe("contenido escrito a mano", () => {
+  const spell = { level: 1, school: "V", time: "1 acción", range: "Toque", components: "V", duration: "Instantáneo", concentration: false, ritual: false, classes: [], tags: [], higherLevels: "+1d6." };
+  it("la mejora de un conjuro propio sale en su texto; la de los importados ya viene en el suyo", async () => {
+    db.results["BookEntry.findOne"] = { ...entry(A, "spell:x|1", spell), description: "", descriptionEs: "Texto." };
+    expect((await catalog.getEntry({ book: A, key: "spell:x|1" }))?.descriptionEs).toContain("Con un espacio de nivel superior");
+    for (const doc of [{ description: "English +1d6.", descriptionEs: "Texto." }, { description: "", descriptionEs: "Texto.", origin: { source: "X" } }]) {
+      db.results["BookEntry.findOne"] = { ...entry(A, "spell:x|1", spell), ...doc };
+      expect((await catalog.getEntry({ book: A, key: "spell:x|1" }))?.descriptionEs).toBe("Texto.");
+    }
+  });
+
+  it("el contenido de un libro lleva el id de cada elemento, para su página", async () => {
+    db.results["BookEntry.find"] = [{ ...entry(A, "spell:x|1", spell), _id: "e1", kind: "spell" }];
+    expect((await catalog.listBookContents(A))[0]).toMatchObject({ id: "e1", kind: "spell" });
+  });
+});

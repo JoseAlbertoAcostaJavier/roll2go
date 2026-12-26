@@ -86,6 +86,9 @@ export async function createEntry(userId: string, bookId: string, form: FormData
   }
 }
 
+/** Campos de un elemento nuevo. */
+export const blankFields = (kind: FormKind): unknown => formOf(kind).fields(null, { edition: "2024" });
+
 /** Un elemento propio para su formulario. `null` si no es suyo, ya no se ofrece o su tipo no tiene formulario. */
 export async function entryForEdit(userId: string, bookId: string, entryId: string): Promise<EntryForEdit | null> {
   const book = await ownBook(userId, bookId);

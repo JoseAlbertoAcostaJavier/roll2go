@@ -2,7 +2,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronDown, FileDown, Pencil } from "lucide-react";
+import { ChevronDown, FileDown, Pencil, Plus } from "lucide-react";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { loadBook } from "@/lib/server/books/bookAccess";
 import { IMPORT_SYSTEM } from "@/lib/server/books/importLinks";
@@ -10,12 +10,13 @@ import type { BookImport } from "@/lib/server/books/bookImport";
 import { listCollection } from "@/lib/server/books/collection";
 import { isValidId } from "@/lib/server/ids";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
-import { listBookContents, listBookSummaries, usableBooks } from "@/lib/server/catalog/catalog";
+import { listBookContents, listBookSummaries, usableBooks, type BookContent } from "@/lib/server/catalog/catalog";
 import { BOOK_CONTENTS, BOOK_TYPES, bookEdition, bookSlug, bookType, EDITION_LABEL, sampleNames } from "@/lib/rules/catalog/bookCatalog";
 import { entryIdOf } from "@/lib/rules/catalog/catalogPages";
-import { classHref, monsterHref, speciesHref, type BookKeys } from "@/lib/rules/catalog/slugs";
-import type { EntryOption } from "@/lib/rules/catalog/types";
-import type { EntryKind } from "@/lib/rules/types";
+import { classHref, entryHref, monsterHref, speciesHref, type BookKeys } from "@/lib/rules/catalog/slugs";
+import { FORM_KINDS, isFormKind, type FormKind } from "@/lib/rules/entries/form";
+import { KIND_LABELS } from "@/lib/rules/entries/labels";
+import { hasBookEdition } from "@/lib/shared/bookAccess";
 import { systemById } from "@/lib/utils/systems";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import BookBadges from "@/app/components/systems/BookBadges";
@@ -53,18 +54,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: book?.name ?? "Libro de reglas", ...(hidden ? { robots: { index: false } } : {}) };
 }
 
-type Entry = EntryOption & { kind: EntryKind; parent: string | null };
-
 // Dirección del detalle de una entrada, en los tipos que lo tienen; las subclases, por la dirección antigua (redirige)
-function hrefOf(system: string, e: Entry, keys: BookKeys): string | null {
+function hrefOf(system: string, e: BookContent, keys: BookKeys, own: boolean): string | null {
   if (e.kind === "species") return speciesHref(system, e, keys);
   if (e.kind === "class") return classHref(system, e, keys);
   if (e.kind === "monster") return monsterHref(system, e, keys);
   if (e.kind === "subclass" && e.parent) {
     return `/systems/${encodeURIComponent(system)}/classes/${encodeURIComponent(entryIdOf(e.parent))}/${encodeURIComponent(entryIdOf(e.ref.key))}?book=${e.ref.book}`;
   }
-  return null;
+  return own && isFormKind(e.kind) ? entryHref(system, e.ref.book, e.id) : null;
 }
+
+const addLink = "inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-soft hover:underline";
 
 // «Hay una versión nueva» en un libro importado de la colección de 5etools, para su autor. Solo avisa: actualizar lo decide él.
 async function NewVersion({ imports, href }: { imports: BookImport[]; /** Dirección de la importación en este libro. */ href: string }) {
@@ -95,6 +96,11 @@ export default async function BookPage(props: Props) {
     const label = list.length === 1 ? one : many;
     return list.length ? [{ kind, label: label[0].toUpperCase() + label.slice(1), list }] : [];
   });
+
+  // Lo que su autor puede escribir a mano: en la línea de cada tipo que ya trae y, para los demás, un botón
+  const canAdd = canEdit && !book.archived && hasBookEdition(system);
+  const addHref = (kind: FormKind) => `${base}/books/${book.id}/add/${kind}`;
+  const missing = canAdd ? FORM_KINDS.filter((k) => !sections.some((s) => s.kind === k)) : [];
 
   return (
     <div className="mx-auto max-w-app px-5 py-10">
@@ -150,13 +156,18 @@ export default async function BookPage(props: Props) {
           {type === "thirdParty" && book.attribution && <p className="mb-4 text-sm"><span className="font-semibold text-fg">Autoría: </span>{book.attribution}</p>}
 
           <h2 className="mb-1 break-after-avoid font-heading text-lg font-bold text-fg">Contenido</h2>
+          {missing.length > 0 && (
+            <div className="mb-3 flex break-inside-avoid flex-wrap gap-2">
+              {missing.map((k) => <Link key={k} href={addHref(k)} className={secondaryButtonSm}><Plus size={14} aria-hidden="true" /> {KIND_LABELS[k].add}</Link>)}
+            </div>
+          )}
           {sections.length === 0 ? <p className="text-sm text-muted">Este libro aún no tiene contenido.</p> : (
             <>
               <p className="mb-3 text-sm text-muted">{usable ? "Con este libro tienes acceso a lo siguiente." : "Esto es lo que trae el libro."} Despliega cada línea para verlo todo.</p>
               <ul className="space-y-1.5 text-sm">
                 {sections.map((s) => (
-                  <li key={s.kind} className="break-inside-avoid">
-                    <details className="group">
+                  <li key={s.kind} className="flex break-inside-avoid items-start gap-3">
+                    <details className="group min-w-0 flex-1">
                       <summary className="flex cursor-pointer list-none gap-1.5 rounded-md py-0.5 hover:bg-surface/60 [&::-webkit-details-marker]:hidden">
                         <ChevronDown size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-muted transition-transform group-open:rotate-180" />
                         <span>
@@ -166,7 +177,7 @@ export default async function BookPage(props: Props) {
                       </summary>
                       <ul className="mb-2 mt-1 gap-x-6 pl-6 sm:columns-2">
                         {s.list.map(({ e, name }) => {
-                          const href = usable ? hrefOf(system, e, keys) : null;
+                          const href = usable || canEdit ? hrefOf(system, e, keys, !!book.author) : null;
                           return (
                             <li key={e.ref.key} className="flex break-inside-avoid items-center gap-1.5 py-0.5">
                               {href ? <Link href={href} prefetch={false} className="text-brand-soft hover:underline">{name}</Link> : <span>{name}</span>}
@@ -176,6 +187,9 @@ export default async function BookPage(props: Props) {
                         })}
                       </ul>
                     </details>
+                    {canAdd && isFormKind(s.kind) && (
+                      <Link href={addHref(s.kind)} aria-label={KIND_LABELS[s.kind].add} className={`${addLink} py-0.5`}><Plus size={14} aria-hidden="true" /> Añadir</Link>
+                    )}
                   </li>
                 ))}
               </ul>

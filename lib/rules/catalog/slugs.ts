@@ -80,3 +80,6 @@ export const classHref = (system: string, e: Sluggable, keys: BookKeys) => `${ba
 /** Dirección del detalle de una subclase, dentro de la de su clase (`classSlug`, de `entrySlug`). */
 export const subclassHref = (system: string, classSlug: string, e: Sluggable, keys: BookKeys) =>
   `${base(system)}/classes/${classSlug}/${entrySlug(e, keys)}`;
+
+/** Página de un elemento de un libro propio. Va por ids: su nombre puede cambiar. */
+export const entryHref = (system: string, bookId: string, entryId: string) => `${base(system)}/books/${bookId}/entries/${entryId}`;

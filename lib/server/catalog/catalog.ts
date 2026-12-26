@@ -13,7 +13,7 @@ import { isMasteryWeapon } from "@/lib/rules/dnd2024/levels/masteries";
 import { CORE_BOOK_KEY, pickBooks } from "@/lib/rules/catalog/pickBooks";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
 import { bbcodeToText } from "@/lib/utils/bbcode";
-import { spellSummary } from "@/lib/rules/dnd2024/spells/spellText";
+import { spellSummary, withHigherLevels } from "@/lib/rules/dnd2024/spells/spellText";
 import { inSpellList, spellRowOf, type SpellRow } from "@/lib/rules/catalog/spellRows";
 import { extraListsOf, withExtraLists } from "@/lib/rules/catalog/classSpellLists";
 import type { ClassData, EntryKind, ItemData, Ref, SpellData } from "@/lib/rules/types";
@@ -305,14 +305,16 @@ function summariesOf(ids: string[]): Promise<BookSummary[]> {
   });
 }
 
+export type BookContent = EntryOption & { /** Id de la entrada, para su página en un libro propio. */ id: string; kind: EntryKind; parent: string | null };
+
 /** Entradas de un libro (nombre, tipo y referencia), para su página en Libros de reglas; ordenadas por nombre. */
-export async function listBookContents(bookId: string): Promise<(EntryOption & { kind: EntryKind; parent: string | null })[]> {
-  return cachedList("rules-book-contents-v1", [], validIds([bookId]), async (names) => {
+export async function listBookContents(bookId: string): Promise<BookContent[]> {
+  return cachedList("rules-book-contents-v2", [], validIds([bookId]), async (names) => {
     const docs = (await BookEntry.find({ book: bookId, ...NOT_SUPERSEDED })
       .select("book key kind name nameEs nameLower srd52 parent")
       .sort({ nameLower: 1 })
-      .lean()) as unknown as (EntryDoc & { kind: EntryKind; parent?: { key: string } })[];
-    return docs.map((d) => ({ ...toOption(d, names.get(bookId) ?? NO_BOOK, false), kind: d.kind, parent: d.parent?.key ?? null }));
+      .lean()) as unknown as (EntryDoc & { _id: unknown; kind: EntryKind; parent?: { key: string } })[];
+    return docs.map((d) => ({ id: String(d._id), ...toOption(d, names.get(bookId) ?? NO_BOOK, false), kind: d.kind, parent: d.parent?.key ?? null }));
   });
 }
 
@@ -369,6 +371,7 @@ export async function listSpellRows(books: string[], list: string): Promise<Spel
 
 type FullEntryDoc = EntryDoc & {
   description?: string;
+  origin?: unknown;
   lore?: string;
   loreEs?: string;
   descriptionEs?: string;
@@ -377,10 +380,17 @@ type FullEntryDoc = EntryDoc & {
   foundry?: unknown;
 };
 
+// La mejora de un conjuro importado ya va al final de su texto; la de uno escrito a mano, en su campo
+function spanishText(d: FullEntryDoc): string {
+  const text = d.descriptionEs ?? "";
+  const spell = d.data as Partial<SpellData> | null | undefined;
+  return d.key.startsWith("spell:") && !d.origin && !d.description && spell?.higherLevels ? withHigherLevels(text, spell.higherLevels, spell.level ?? 1) : text;
+}
+
 const toEntry = (d: FullEntryDoc, book: BookInfo): CatalogEntry => ({
   ...toOption(d, book, true),
   description: d.description ?? "",
-  descriptionEs: d.descriptionEs ?? "",
+  descriptionEs: spanishText(d),
   lore: d.lore ?? "",
   loreEs: d.loreEs ?? "",
   identifier: d.identifier ?? "",

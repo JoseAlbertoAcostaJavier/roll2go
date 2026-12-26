@@ -45,6 +45,12 @@ export function spellTags(raw: unknown): string[] {
 
 // ---------- ficha ----------
 
+/** Texto de un conjuro escrito a mano con su mejora al final, como la llevan los importados. */
+export function withHigherLevels(text: string, higherLevels: string | undefined, level: number): string {
+  if (!higherLevels) return text;
+  return [text, `[b]${level === 0 ? "Mejora del truco" : "Con un espacio de nivel superior"}.[/b] ${higherLevels}`].filter(Boolean).join("\n\n");
+}
+
 const SUMMARY_LENGTH = 200;
 
 /** Línea de resumen de un conjuro: el primer párrafo de la descripción (BBCode) en texto plano, recortado. */

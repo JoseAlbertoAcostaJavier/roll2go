@@ -35,7 +35,7 @@ describe("conjuro desde el formulario", () => {
   it("dice qué campo está mal", () => {
     expect(make({ level: 12, damage: "mucho" })).toEqual({ ok: false, errors: { level: msg, damage: msg } });
     expect(make({ school: "Z", classes: ["x".repeat(81)] })).toEqual({ ok: false, errors: { school: msg, classes: msg } });
-    expect(make({ range: { kind: "feet", amount: 0, text: "", area: { shape: "cone", feet: -5 } } })).toEqual({ ok: false, errors: { "range.amount": msg, "range.area": msg } });
+    expect(make({ range: { kind: "feet", amount: 0, text: "", area: { shape: "cone", feet: -5 } } })).toEqual({ ok: false, errors: { "range.amount": msg, "range.feet": msg } });
     expect(make({ time: { unit: "text", amount: 1, text: "" }, duration: { kind: "timed", amount: 0, unit: "hour", text: "" } }))
       .toEqual({ ok: false, errors: { "time.text": msg, "duration.amount": msg } });
   });

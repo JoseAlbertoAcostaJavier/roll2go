@@ -177,7 +177,7 @@ export const spellForm = defineForm<"spell", SpellFields>("spell", {
       if (range.kind === "text") c.text("range.text", range.text, undefined, true);
       if (range.area) {
         c.oneOf("range.area", range.area.shape, Object.keys(SPELL_AREA_NAMES));
-        c.int("range.area", range.area.feet, 1, 10_000);
+        c.int("range.feet", range.area.feet, 1, 10_000);
       }
       return { range: rangeText(range) };
     } },

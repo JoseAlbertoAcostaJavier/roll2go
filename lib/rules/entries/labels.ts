@@ -1,0 +1,6 @@
+// Textos de las páginas para crear y editar contenido a mano. Módulo puro.
+import type { FormKind } from "./form";
+
+export const KIND_LABELS: Record<FormKind, { one: string; add: string; edit: string }> = {
+  spell: { one: "Conjuro", add: "Añadir conjuro", edit: "Editar conjuro" },
+};
