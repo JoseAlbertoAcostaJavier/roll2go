@@ -15,7 +15,7 @@ export function monsterCategory(type: string): MonsterCategory {
 
 export const monsterTypeLabel = (type: string) => monsterTypes(type).map(creatureTypeName).join(" o ") || "Especial";
 
-const SIZES: Record<string, string> = { T: "Diminuto", S: "Pequeño", M: "Mediano", L: "Grande", H: "Enorme", G: "Gargantuesco" };
+export const SIZES: Record<string, string> = { T: "Diminuto", S: "Pequeño", M: "Mediano", L: "Grande", H: "Enorme", G: "Gargantuesco" };
 const FEMININE = new Set(["aberration", "beast", "monstrosity", "plant"]);
 
 /** Tamaño concordado con el tipo: «Mediano», «Pequeña o Mediana». */
@@ -100,7 +100,7 @@ export function conditionLabel(c: string): string {
   return (CONDITION_NAMES[id] ?? id).toLowerCase();
 }
 
-const HABITATS: Record<string, string> = {
+export const HABITATS: Record<string, string> = {
   any: "cualquiera", arctic: "ártico", coastal: "costa", desert: "desierto", forest: "bosque", grassland: "pradera", hill: "colinas",
   mountain: "montaña", swamp: "pantano", underdark: "Infraoscuridad", underwater: "bajo el agua", urban: "urbano",
 };

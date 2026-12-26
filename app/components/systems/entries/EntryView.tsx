@@ -10,6 +10,9 @@ import { itemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
 import { ABILITY_NAMES, defenseTypeName, fmtMod, MASTERY_TEXTS, masteryName, weaponCategoryName } from "@/lib/rules/dnd2024/sheet/labels";
 import { ABILITIES, type ItemData, type SpellData } from "@/lib/rules/types";
 
+/** Las criaturas se ven en el Bestiario. */
+type ViewKind = Exclude<FormKind, "monster">;
+
 /** Lo que se enseña de un elemento: su icono, la línea bajo el nombre y sus datos (los vacíos se omiten). */
 type View = { icon?: ReactNode; subtitle: string; facts: [string, string][]; after?: [title: string, text: string] };
 
@@ -55,7 +58,7 @@ function itemView(d: ItemData, name: string, entry: CatalogEntry): View {
 }
 
 /* Página de un elemento de un libro propio: los mismos datos que su ficha en el resto de la web. */
-export default function EntryView({ kind, entry, actions }: { kind: FormKind; entry: CatalogEntry; actions?: ReactNode }) {
+export default function EntryView({ kind, entry, actions }: { kind: ViewKind; entry: CatalogEntry; actions?: ReactNode }) {
   const name = entry.nameEs ?? entry.name;
   const view = VIEWS[kind](entry.data as never, name, entry);
   const facts = view.facts.filter(([, value]) => value);
@@ -85,4 +88,4 @@ export default function EntryView({ kind, entry, actions }: { kind: FormKind; en
   );
 }
 
-const VIEWS: Record<FormKind, (data: never, name: string, entry: CatalogEntry) => View> = { spell: spellView, item: itemView };
+const VIEWS: Record<ViewKind, (data: never, name: string, entry: CatalogEntry) => View> = { spell: spellView, item: itemView };

@@ -87,6 +87,8 @@ type EntryDoc = {
 type BookInfo = { name: string; edition?: BookEdition };
 const NO_BOOK: BookInfo = { name: "" };
 
+const imageUrl = (id: unknown) => (id ? `/api/images/${id}` : null);
+
 const toOption = (d: EntryDoc, book: BookInfo, withData: boolean): EntryOption => ({
   ref: { book: String(d.book), key: d.key },
   name: d.name,
@@ -254,14 +256,15 @@ function ownSpells(ids: string[]): Promise<SpellOption[]> {
 /** Criaturas de los libros dados sin su perfil (son miles), para el Bestiario; ordenadas por nombre. El perfil se pide con `getEntry`. */
 export async function listMonsters(books: string[]): Promise<MonsterOption[]> {
   const ids = validIds(books);
-  return cachedList("rules-monsters-v1", [], ids, async (names) => {
+  return cachedList("rules-monsters-v2", [], ids, async (names) => {
     const docs = (await BookEntry.find({ book: { $in: ids }, kind: "monster", ...NOT_SUPERSEDED, "data.type": { $type: "string" } })
-      .select("book key name nameEs nameLower srd52 data.type data.alignment data.cr")
+      .select("book key name nameEs nameLower srd52 portraitId data.type data.alignment data.cr")
       .sort({ nameLower: 1 })
-      .lean()) as unknown as (EntryDoc & { data: Partial<MonsterOption["data"]> })[];
+      .lean()) as unknown as (EntryDoc & { portraitId?: unknown; data: Partial<MonsterOption["data"]> })[];
     return docs.filter((d) => names.has(String(d.book))).map((d) => ({
       ...toOption(d, names.get(String(d.book))!, false),
       data: { type: d.data.type ?? "", alignment: d.data.alignment ?? [], cr: d.data.cr ?? "" },
+      portraitUrl: imageUrl(d.portraitId),
     }));
   });
 }
@@ -372,6 +375,8 @@ export async function listSpellRows(books: string[], list: string): Promise<Spel
 type FullEntryDoc = EntryDoc & {
   description?: string;
   origin?: unknown;
+  portraitId?: unknown;
+  imageId?: unknown;
   lore?: string;
   loreEs?: string;
   descriptionEs?: string;
@@ -397,6 +402,8 @@ const toEntry = (d: FullEntryDoc, book: BookInfo): CatalogEntry => ({
   page: d.page ?? null,
   parent: d.parent ? { book: String(d.parent.book), key: d.parent.key } : null,
   foundry: d.foundry ?? null,
+  ...(d.portraitId ? { portraitUrl: imageUrl(d.portraitId) } : {}),
+  ...(d.imageId ? { imageUrl: imageUrl(d.imageId) } : {}),
 });
 
 const validRef = (ref: Ref) => mongoose.isValidObjectId(ref.book) && typeof ref.key === "string";

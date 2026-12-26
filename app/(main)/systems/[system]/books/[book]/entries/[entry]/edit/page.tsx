@@ -19,7 +19,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ syst
   const user = await requireUser(`${base}/books/${encodeURIComponent(id)}/entries/${encodeURIComponent(entryId)}/edit`);
   const [found, entry] = await Promise.all([loadBook(id, user.id), entryForEdit(user.id, id, entryId)]);
   if (!found || !entry || found.book.systemId !== system) notFound();
-  const { kind, fields, name, description, lore, version, imported } = entry;
+  const { kind, fields, name, description, lore, version, imported, images } = entry;
   return (
     <PageShell width="form">
       <PageHeader
@@ -32,7 +32,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ syst
       {/* Con `key`, al volver a la página tras guardar no se queda lo escrito antes */}
       <EntryForm
         key={version} kind={kind} bookId={id} books={[]} base={`${base}/books`} fields={fields} options={await entryOptions(kind, user.id, system)}
-        initial={{ id: entryId, name, description, lore, version, imported }}
+        initial={{ id: entryId, name, description, lore, version, imported, images }}
       />
     </PageShell>
   );

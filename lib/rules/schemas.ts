@@ -38,6 +38,11 @@ const shape = (fields: Record<string, Check>): Check => (v, p, e) => {
   }
 };
 
+const recordOf = (item: Check): Check => (v, p, e) => {
+  if (!isObj(v)) { e.push(`${p}: debe ser un objeto`); return; }
+  for (const [k, x] of Object.entries(v)) item(x, `${p}.${k}`, e);
+};
+
 const ref = shape({ book: str, key: str });
 const choiceKind = oneOf("gaming", "instrument", "artisan", "simple", "simpleMelee", "martial", "martialMelee");
 const choose: Check = (v, p, e) => {
@@ -212,6 +217,7 @@ const checks: { [K in EntryKind]: Check } = {
   condition: shape({ type: oneOf("condition", "disease") }),
   monster: shape({
     size: strings, type: str, tags: strings, alignment: strings, ac: num, acNote: str, hp: num, hpFormula: str,
+    "speed?": recordOf(num), "saves?": recordOf(str), "skills?": recordOf(str),
     abilities: shape({ str: num, dex: num, con: num, int: num, wis: num, cha: num }),
     senses: strings, passive: num, languages: strings, cr: str, "initiative?": num, "gear?": strings, resist: strings, immune: strings, vulnerable: strings, conditionImmune: strings,
     traits: arrayOf(shape({ name: str, text: str })), actions: arrayOf(shape({ name: str, text: str })), bonus: arrayOf(shape({ name: str, text: str })),

@@ -4,7 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { bookKeysOf, coreBookIds } from "@/lib/server/catalog/books";
 import { getEntry, listMonsters, usableBooks } from "@/lib/server/catalog/catalog";
-import { findBySlug, keptQuery, monsterHref } from "@/lib/rules/catalog/slugs";
+import { editableEntryId } from "@/lib/server/books/entries";
+import { findBySlug, isWritten, keptQuery, monsterHref } from "@/lib/rules/catalog/slugs";
 import {
   alignmentLabel, conditionLabel, crLabel, damageLabel, habitatLabel, languageLabel, MONSTER_CATEGORIES, monsterCategory, monsterSizeLabel,
   monsterTagLabel, monsterTypeLabel, senseLabel, speedLabel, xpForCr,
@@ -18,6 +19,7 @@ import { bbcodeToText } from "@/lib/utils/bbcode";
 import { systemById } from "@/lib/utils/systems";
 import BasicRulesBadge from "@/app/components/systems/BasicRulesBadge";
 import { CompendiumCrumbs } from "@/app/components/systems/CatalogHeader";
+import OwnEntryActions from "@/app/components/systems/entries/OwnEntryActions";
 import ShareButton from "@/app/components/systems/ShareButton";
 import Bbcode from "@/app/components/ui/Bbcode";
 import { Dist } from "@/app/components/ui/DistanceUnit";
@@ -34,7 +36,7 @@ async function load({ params }: Props) {
   const books = await usableBooks({ userId: user?.id ?? null, systemId: system });
   const [all, core, keys] = await Promise.all([listMonsters(books), coreBookIds(), bookKeysOf(books)]);
   const match = findBySlug(all, decodeURIComponent(monster), keys, core);
-  return { system, match, canonical: match ? monsterHref(system, match.entry, keys) : "" };
+  return { system, userId: user?.id ?? null, match, canonical: match ? monsterHref(system, match.entry, keys) : "" };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -63,17 +65,18 @@ function Block({ block: b }: { block: MonsterBlockView }) {
 
 // Perfil de una criatura en dos columnas continuas, como en Nivel20
 export default async function MonsterPage(props: Props) {
-  const { system, match, canonical } = await load(props);
+  const { system, userId, match, canonical } = await load(props);
   if (!match) notFound();
   if (!match.canonical) permanentRedirect(`${canonical}${keptQuery(await props.searchParams)}`);
-  const entry = await getEntry(match.entry.ref);
+  const [entry, ownId] = await Promise.all([getEntry(match.entry.ref), editableEntryId(userId, match.entry.ref)]);
   if (!entry || !validateEntryData("monster", entry.data).ok) notFound();
 
   const d = entry.data as MonsterData;
   const name = entry.nameEs ?? entry.name;
   const base = `/systems/${encodeURIComponent(system)}`;
   const { traits, actions, bonus, reactions, legendary } = d;
-  const blocks = monsterBlocks({ traits, actions, bonus, reactions, legendary });
+  const blocks = monsterBlocks({ traits, actions, bonus, reactions, legendary }, { spanish: isWritten(entry.ref.key) });
+  const description = entry.descriptionEs || entry.description;
   const english = Object.values(blocks).flat().some((b) => !b.translated);
   const xp = xpForCr(d.cr);
   const tags = d.tags.length ? ` (${d.tags.map(monsterTagLabel).join(", ")})` : "";
@@ -103,8 +106,13 @@ export default async function MonsterPage(props: Props) {
             {monsterTypeLabel(d.type)}{tags} {monsterSizeLabel(d.size, d.type)}{d.alignment.length > 0 && `, ${alignmentLabel(d.alignment)}`}
           </p>
         </header>
+        {ownId && <OwnEntryActions system={system} bookId={entry.ref.book} entryId={ownId} name={name} />}
 
         <div className="gap-10 [column-rule:1px_solid_var(--color-line)] lg:columns-2">
+          {entry.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={entry.imageUrl} alt="" className="mb-4 max-h-96 w-full break-inside-avoid rounded-lg object-contain" />
+          )}
           <dl className="space-y-1 text-sm">
             <Fact label="Origen">
               {entry.srd52 ? <BasicRulesBadge label size={13} /> : <span className="text-brand-soft">{entry.bookName}{entry.page ? `, pág. ${entry.page}` : ""}</span>}
@@ -142,6 +150,12 @@ export default async function MonsterPage(props: Props) {
               {blocks[id].map((b, i) => <Block key={i} block={b} />)}
             </section>
           ))}
+          {description && (
+            <section aria-labelledby="monster-description" className="mt-5">
+              <h2 id="monster-description" className="mb-3 break-after-avoid border-b border-line-strong pb-1.5 font-heading text-lg font-bold text-fg">Descripción</h2>
+              <Bbcode source={description} className="text-sm" />
+            </section>
+          )}
         </div>
         <div className="mt-5 flex justify-center border-t border-line pt-4"><ShareButton /></div>
       </article>

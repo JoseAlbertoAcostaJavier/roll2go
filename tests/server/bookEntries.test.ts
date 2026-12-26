@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { monsterForm } from "@/lib/rules/entries/monsterForm";
 import { spellForm } from "@/lib/rules/entries/spellForm";
 import type { SpellData } from "@/lib/rules/types";
 
@@ -156,6 +157,61 @@ describe("editar", () => {
     db.results["Book.findOne"] = null;
     expect(await entryForEdit(USER, BOOK, ENTRY)).toBeNull();
     expect(await entryForEdit(USER, BOOK, "x")).toBeNull();
+  });
+});
+
+describe("imágenes de una criatura", () => {
+  const monsterFields = { ...monsterForm.fields(null, ctx), size: ["M"], type: "humanoid" };
+  const builtMonster = monsterForm.data(monsterFields, null, ctx);
+  if (!builtMonster.ok) throw new Error("datos no válidos");
+  const orc = { ...mine, kind: "monster", key: "monster:orco|x", name: "Orco", nameEs: "Orco", data: builtMonster.data, portraitId: "p1", imageId: "i1" };
+  const png = () => new File([Buffer.from("89504e470d0a1a0a0000000d49484452", "hex")], "a.png", { type: "image/png" });
+  const orcForm = (extra: Record<string, string | File> = {}, over: object = {}) => {
+    const fd = form({ kind: "monster", name: "Orco", description: "Texto", fields: monsterFields, version, ...over });
+    for (const [k, v] of Object.entries(extra)) fd.set(k, v);
+    return fd;
+  };
+  const dropped = () => db.callsOf("CampaignImage", "deleteOne").map((c) => (c[0] as { _id: unknown })._id);
+  beforeEach(() => {
+    db.results["BookEntry.findOne"] = orc;
+    let n = 0;
+    db.results["CampaignImage.create"] = () => ({ _id: `new${++n}` });
+  });
+
+  it("al crear se guardan las dos, y si falla no quedan sueltas", async () => {
+    await createEntry(USER, BOOK, orcForm({ portrait: png(), image: png() }));
+    expect(db.callsOf("BookEntry", "create")[0][0]).toMatchObject({ portraitId: "new1", imageId: "new2" });
+    expect(dropped()).toEqual([]);
+    db.results["BookEntry.create"] = () => { throw new Error("sin base de datos"); };
+    expect(await createEntry(USER, BOOK, orcForm({ portrait: png() }))).toMatchObject({ ok: false, status: 500 });
+    expect(dropped()).toEqual(["new3"]);
+  });
+
+  it("al cambiar una se borra la anterior, y quitarla la borra", async () => {
+    expect(await updateEntry(USER, BOOK, ENTRY, orcForm({ portrait: png(), removeImage: "true" }))).toEqual({ ok: true });
+    expect(db.callsOf("BookEntry", "updateOne")[0][1]).toEqual({ $set: { portraitId: "new1" }, $unset: { imageId: "" } });
+    expect(dropped()).toEqual(["p1", "i1"]);
+  });
+
+  it("con un conflicto se tira la nueva y se conserva la de antes", async () => {
+    db.results["BookEntry.updateOne"] = { matchedCount: 0 };
+    expect(await updateEntry(USER, BOOK, ENTRY, orcForm({ portrait: png() }))).toMatchObject({ ok: false, status: 409 });
+    expect(dropped()).toEqual(["new1"]);
+  });
+
+  it("un archivo que no es una imagen da error en su campo y no guarda nada", async () => {
+    const bad = new File(["hola"], "a.png", { type: "image/png" });
+    expect(await updateEntry(USER, BOOK, ENTRY, orcForm({ portrait: bad, image: png() }))).toMatchObject({ ok: false, status: 400, errors: { portrait: expect.any(String) } });
+    expect(await createEntry(USER, BOOK, orcForm({ image: bad }))).toMatchObject({ ok: false, status: 400, errors: { image: expect.any(String) } });
+    expect(db.callsOf("CampaignImage", "create")).toEqual([]);
+  });
+
+  it("un conjuro no lleva imágenes", async () => {
+    const fd = spell();
+    fd.set("portrait", png());
+    await createEntry(USER, BOOK, fd);
+    expect(db.callsOf("BookEntry", "create")[0][0]).not.toHaveProperty("portraitId");
+    expect(db.callsOf("CampaignImage", "create")).toEqual([]);
   });
 });
 

@@ -43,6 +43,14 @@ describe("textos de las criaturas", () => {
     expect(actions.map((a) => a.original)).toEqual(["Bite", null, null]);
   });
 
+  it("lo escrito a mano se enseña tal cual, sin marca de «sin traducir»", () => {
+    const text = "Si el objetivo has fallado, it recibe daño. Impacto: 5 (1d6 + 2).";
+    const { actions } = monsterBlocks({ actions: [{ name: "Charge", text }] }, { spanish: true });
+    expect(actions[0]).toMatchObject({ name: "Charge", original: null, translated: true });
+    expect(bbcodeToText(actions[0].text)).toBe(text);
+    expect(show("Charge", text)[1]).toBe(false);
+  });
+
   it("traduce los usos en el nombre", () => {
     expect(monsterBlockName("Fire Breath {@recharge 5}")).toBe("Aliento de fuego (recarga 5-6)");
     expect(monsterBlockName("Legendary Resistance (3/Day, or 4/Day in Lair)")).toBe("Resistencia legendaria (3/día, o 4/día en su guarida)");
@@ -61,7 +69,7 @@ describe("datos cortos", () => {
 });
 
 describe("filtros del Bestiario", () => {
-  const row = (name: string, type: string, cr: string): MonsterRow => ({ slug: name, name, original: "", type, alignment: "", cr, book: "", basic: false });
+  const row = (name: string, type: string, cr: string): MonsterRow => ({ slug: name, name, original: "", type, alignment: "", cr, book: "", basic: false, portraitUrl: null });
   const rows = [row("Espíritu", "celestial/fiend", ""), row("Guardia", "humanoid", "1/8"), row("Lich", "undead", "21"), row("Lobo", "beast", "1/4")];
   const names = (f: object) => filterMonsters(rows, { ...EMPTY_MONSTER_FILTER, ...f }).map((r) => r.name);
 

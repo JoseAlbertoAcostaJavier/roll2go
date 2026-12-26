@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOOK_CONTENTS } from "@/lib/rules/catalog/bookCatalog";
-import { entryHref } from "@/lib/rules/catalog/slugs";
+import { entryHref, entrySlug, findBySlug } from "@/lib/rules/catalog/slugs";
 import { casterOptions } from "@/lib/rules/catalog/spellCatalog";
 import { withHigherLevels } from "@/lib/rules/dnd2024/spells/spellText";
 import { fromFeet, toFeetInput } from "@/lib/rules/entries/distanceField";
@@ -36,5 +36,17 @@ describe("páginas para escribir contenido", () => {
     expect(withHigherLevels("Texto.", "+1d6.", 1)).toBe("Texto.\n\n[b]Con un espacio de nivel superior.[/b] +1d6.");
     expect(withHigherLevels("", "+1d6.", 0)).toBe("[b]Mejora del truco.[/b] +1d6.");
     expect(withHigherLevels("Texto.", undefined, 1)).toBe("Texto.");
+  });
+
+  it("dos criaturas escritas con el mismo nombre tienen cada una su dirección, y cambiar el nombre no rompe la de antes", () => {
+    const orc = (id: string, name = "Orco") => ({ ref: { book: "b1", key: `monster:orco|${id}` }, name, nameEs: name, srd52: false });
+    const [a, b] = [orc("6900000000000000000000aa"), orc("6900000000000000000000bb")];
+    const keys = new Map([["b1", ""]]);
+    expect(entrySlug(a, keys)).toBe("b1-orco-0000aa");
+    expect(findBySlug([a, b], entrySlug(b, keys), keys, [])).toEqual({ entry: b, canonical: true });
+    const renamed = orc("6900000000000000000000bb", "Orco viejo");
+    expect(findBySlug([a, renamed], entrySlug(b, keys), keys, [])).toEqual({ entry: renamed, canonical: false });
+    // Lo importado sigue igual
+    expect(entrySlug({ ...a, ref: { book: "b1", key: "monster:orco|mm" } }, keys)).toBe("b1-orco");
   });
 });

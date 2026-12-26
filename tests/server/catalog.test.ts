@@ -272,3 +272,19 @@ describe("contenido escrito a mano", () => {
     expect((await catalog.listBookContents(A))[0]).toMatchObject({ id: "e1", kind: "spell" });
   });
 });
+
+describe("imágenes de una criatura", () => {
+  const monster = { type: "humanoid", alignment: ["C", "E"], cr: "3", ac: 13 };
+  const doc = { ...entry(A, "monster:orco|1", monster), portraitId: "p1", imageId: "i1" };
+  it("la lista trae el retrato, y sigue sin el perfil", async () => {
+    db.results["BookEntry.find"] = [doc, entry(A, "monster:lobo|1", { type: "beast" })];
+    const [orc, wolf] = await catalog.listMonsters([A]);
+    expect(orc).toMatchObject({ portraitUrl: "/api/images/p1", data: { type: "humanoid", alignment: ["C", "E"], cr: "3" } });
+    expect(orc.data).not.toHaveProperty("ac");
+    expect(wolf.portraitUrl).toBeNull();
+  });
+  it("la entrada, las dos", async () => {
+    db.results["BookEntry.findOne"] = doc;
+    expect(await catalog.getEntry({ book: A, key: "monster:orco|1" })).toMatchObject({ portraitUrl: "/api/images/p1", imageUrl: "/api/images/i1" });
+  });
+});

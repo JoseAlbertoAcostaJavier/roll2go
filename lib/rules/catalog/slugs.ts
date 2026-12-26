@@ -25,10 +25,16 @@ export const bookPrefix = (bookId: string, keys: BookKeys) => keys.get(bookId) |
 // Del SRD: marcada `srd52` y de un libro oficial (con sigla); los libros de usuario siempre llevan prefijo
 const isSrd = (e: Sluggable, keys: BookKeys) => e.srd52 && !!keys.get(e.ref.book);
 
-/** El segmento de la dirección de una entrada: «draconido» si es del SRD, «xge-nombre» si no. */
+// Final del id de lo escrito a mano («monster:orco|69…a1b2c3» → «a1b2c3»): su autor puede repetir un nombre, o cambiarlo
+const writtenId = (key: string) => /\|[0-9a-f]{18}([0-9a-f]{6})$/.exec(key)?.[1] ?? null;
+/** Si la escribió a mano su autor (en español), en vez de venir de una importación. */
+export const isWritten = (key: string) => writtenId(key) !== null;
+
+/** El segmento de la dirección de una entrada: «draconido» si es del SRD, «xge-nombre» si no; lo escrito a mano acaba en su id. */
 export function entrySlug(e: Sluggable, keys: BookKeys): string {
   const base = slugify(e.nameEs || e.name) || slugify(entryIdOf(e.ref.key));
-  return isSrd(e, keys) ? base : `${bookPrefix(e.ref.book, keys)}-${base}`;
+  const id = writtenId(e.ref.key);
+  return isSrd(e, keys) ? base : `${bookPrefix(e.ref.book, keys)}-${base}${id ? `-${id}` : ""}`;
 }
 
 /* Otras formas que llevan a la misma entrada: su nombre en inglés o su id de 5etools (las direcciones de antes y las de
@@ -54,7 +60,11 @@ export function findBySlug<T extends Sluggable>(entries: T[], slug: string, keys
   const pick = (matches: T[]) => matches.find((e) => firstBooks.includes(e.ref.book)) ?? matches[0];
   const exact = entries.filter((e) => entrySlug(e, keys) === wanted);
   if (exact.length) return { entry: pick(exact), canonical: true };
-  const other = entries.filter((e) => aliases(e, keys).includes(wanted));
+  const other = entries.filter((e) => {
+    // Lo escrito a mano se reconoce por su libro y su id, aunque haya cambiado de nombre
+    const id = writtenId(e.ref.key);
+    return id ? wanted.startsWith(`${bookPrefix(e.ref.book, keys)}-`) && wanted.endsWith(`-${id}`) : aliases(e, keys).includes(wanted);
+  });
   return other.length ? { entry: pick(other), canonical: false } : null;
 }
 

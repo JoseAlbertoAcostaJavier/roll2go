@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
+import { ImagePicker } from "@/app/components/campaigns/CampaignForm";
 import BbcodeEditor from "@/app/components/ui/BbcodeEditor";
 import { card, cardTitle, ghostButton, labelClass, primaryButton } from "@/app/components/ui/formStyles";
 import type { SpellListOption } from "@/lib/rules/dnd2024/spells/spellFilters";
@@ -11,16 +12,23 @@ import type { FormKind } from "@/lib/rules/entries/form";
 import type { FormErrors } from "@/lib/rules/entries/formKit";
 import { KIND_LABELS } from "@/lib/rules/entries/labels";
 import type { ItemFields as ItemValues } from "@/lib/rules/entries/itemForm";
+import type { MonsterFields as MonsterValues } from "@/lib/rules/entries/monsterForm";
 import type { SpellFields as SpellValues } from "@/lib/rules/entries/spellForm";
 import { FieldError, fieldId, FormErrorsContext, SelectField, TextField } from "./FormParts";
 import ItemFields from "./ItemFields";
+import MonsterFields from "./MonsterFields";
 import SpellFields from "./SpellFields";
 
-export type EntryInitial = { id: string; name: string; description: string; lore: string; version: number; imported: boolean };
+export type EntryInitial = { id: string; name: string; description: string; lore: string; version: number; imported: boolean; images: { portrait: string | null; image: string | null } };
 /** Lo que cada formulario ofrece del catálogo. */
 export type EntryOptions = { classes?: SpellListOption[] };
 
 type Fields = Record<string, unknown>;
+const IMAGES = [
+  { field: "portrait", remove: "removePortrait", label: "Retrato", hint: "Cuadrado. Se ve en la lista del Bestiario.", preview: "size-28" },
+  { field: "image", remove: "removeImage", label: "Imagen", hint: "Se ve en la página de la criatura.", preview: "h-28 w-40" },
+] as const;
+type ImageChange = { file?: File | null; removed?: boolean };
 
 /* Escribir un elemento de un libro propio, o cambiarlo. Los campos de cada tipo van en su componente; el servidor los convierte
    en los datos de la ficha y contesta con el error de cada uno. */
@@ -42,6 +50,7 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [fields, setFields] = useState(first as Fields);
+  const [images, setImages] = useState<Partial<Record<(typeof IMAGES)[number]["field"], ImageChange>>>({});
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -65,6 +74,11 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
     touched(...Object.keys(patch));
   };
 
+  const setImage = (field: (typeof IMAGES)[number]["field"], change: ImageChange) => {
+    setImages((all) => ({ ...all, [field]: { ...all[field], ...change } }));
+    touched(field);
+  };
+
   function showErrors(found: FormErrors) {
     setErrors(found);
     // El primero en el orden de la página. Un error sin campo a la vista se dice al final
@@ -86,6 +100,11 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
     setErrors({});
     const fd = new FormData();
     fd.set("entry", JSON.stringify({ kind, name, description, lore: initial?.lore ?? "", fields, version: initial?.version }));
+    for (const { field, remove } of IMAGES) {
+      const change = images[field];
+      if (change?.file) fd.set(field, change.file);
+      else if (change?.removed) fd.set(remove, "true");
+    }
     setLoading(true);
     try {
       const url = `/api/books/${book}/entries`;
@@ -122,6 +141,25 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
         {kind === "spell" && <SpellFields fields={fields as unknown as SpellValues} set={set as (p: Partial<SpellValues>) => void} classes={options.classes ?? []} imported={!!initial?.imported} />}
 
         {kind === "item" && <ItemFields fields={fields as unknown as ItemValues} set={set as (p: Partial<ItemValues>) => void} />}
+
+        {kind === "monster" && (
+          <>
+            <MonsterFields fields={fields as unknown as MonsterValues} set={set as (p: Partial<MonsterValues>) => void} />
+            <section className={card} aria-labelledby="entry-images">
+              <h2 id="entry-images" className={cardTitle}>Imágenes</h2>
+              <div className="grid gap-6 sm:grid-cols-2">
+                {IMAGES.map(({ field, label, hint, preview }) => (
+                  <div key={field} id={fieldId(field)} tabIndex={-1} className="focus:outline-none">
+                    <ImagePicker
+                      id={`${fieldId(field)}-file`} label={label} hint={`${hint} PNG, JPG o WebP, máximo 2 MB.`} maxMB={2} previewClass={preview} cropSquare={field === "portrait"}
+                      currentUrl={initial?.images[field]} error={errors[field]} onFile={(file) => setImage(field, { file })} onRemove={(removed) => setImage(field, { removed })}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
 
         <section className={card} aria-labelledby="entry-text">
           <h2 id="entry-text" className={cardTitle}>Descripción</h2>

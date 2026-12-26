@@ -36,6 +36,9 @@ export type CatalogEntry = EntryOption & {
   /** Presentación narrativa (los trasfondos), aparte de las reglas; vacía si no hay. */
   lore?: string;
   loreEs?: string;
+  /** Imágenes que ha subido su autor (criaturas). */
+  portraitUrl?: string | null;
+  imageUrl?: string | null;
 };
 
 /** Conjuro del listado de la ficha: con sus datos (sin la mejora) y la línea de resumen, sin la descripción. */

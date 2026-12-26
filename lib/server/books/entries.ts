@@ -5,14 +5,16 @@ import { isDeepStrictEqual } from "node:util";
 import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
+import { CampaignImage } from "@/lib/models/CampaignImage";
 import { MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
-import { entryTextErrors, readEntryInput } from "@/lib/server/books/entryInput";
+import { entryTextErrors, IMAGE_FIELDS, readEntryImages, readEntryInput, type EntryImages, type ImageField } from "@/lib/server/books/entryInput";
+import { storeImage } from "@/lib/server/campaigns/campaignInput";
 import { isValidId, newId } from "@/lib/server/ids";
 import { fail, invalid, type Result } from "@/lib/server/result";
 import { ENTRY_FORMS, isFormKind, type EntryForm, type FormKind } from "@/lib/rules/entries/form";
 import { normalizeName, validateEntryData } from "@/lib/rules/schemas";
 import type { BookEdition } from "@/lib/rules/catalog/types";
-import type { EntryData } from "@/lib/rules/types";
+import type { EntryData, Ref } from "@/lib/rules/types";
 import { hasBookEdition } from "@/lib/shared/bookAccess";
 
 type OwnBook = { systemId: string; edition?: BookEdition; archived?: boolean };
@@ -55,6 +57,21 @@ const dataOf = (doc: EntryDoc & { kind: FormKind }): EntryData[FormKind] | null 
   return valid.ok ? valid.value : null;
 };
 
+type ImageIds = Partial<Record<(typeof IMAGE_FIELDS)[ImageField], unknown>>;
+async function dropImages(ids: unknown[]) {
+  for (const id of ids.filter(Boolean)) {
+    try {
+      await CampaignImage.deleteOne({ _id: id });
+    } catch (err) {
+      console.error("No se pudo borrar una imagen:", err); // solo queda huérfana
+    }
+  }
+}
+// Guarda las imágenes nuevas en `ids` una a una: si algo falla a medias, quien llama sabe cuáles quitar
+async function storeImages({ files }: EntryImages, userId: string, ids: ImageIds) {
+  for (const [field, image] of Object.entries(files) as [ImageField, NonNullable<EntryImages["files"][ImageField]>][]) ids[IMAGE_FIELDS[field]] = await storeImage(image, userId);
+}
+
 export async function createEntry(userId: string, bookId: string, form: FormData): Promise<Result<{ id: string; key: string }>> {
   const book = await ownBook(userId, bookId);
   if (!book) return fail(404, "Libro no encontrado.");
@@ -67,20 +84,24 @@ export async function createEntry(userId: string, bookId: string, form: FormData
 
   const { kind, name } = input;
   const built = formOf(kind).data(input.fields, null, { edition: editionOf(book) });
-  const errors = { ...entryTextErrors(input), ...(built.ok ? {} : built.errors) };
+  const images = await readEntryImages(form, kind);
+  const errors = { ...entryTextErrors(input), ...images.errors, ...(built.ok ? {} : built.errors) };
   if (!built.ok || Object.keys(errors).length) return invalid(errors);
 
   const identifier = slug(name) || kind;
   // Clave única dentro del libro, con el tipo delante como las importadas: `spell:bola-de-fuego|<id>`. No cambia nunca
   const key = `${kind}:${identifier}|${newId()}`;
+  const stored: ImageIds = {};
   try {
+    await storeImages(images, userId, stored);
     const entry = await BookEntry.create({
       book: bookId, kind, key, identifier, name,
       // Lo escribe su autor en español: sin esto saldría como «sin traducir»
-      nameEs: name, nameLower: normalizeName(name), description: "", descriptionEs: input.description, lore: "", loreEs: input.lore, srd52: false, data: built.data,
+      nameEs: name, nameLower: normalizeName(name), description: "", descriptionEs: input.description, lore: "", loreEs: input.lore, srd52: false, data: built.data, ...stored,
     });
     return { ok: true, id: String(entry._id), key };
   } catch (err) {
+    await dropImages(Object.values(stored));
     console.error("Error al crear un elemento:", err);
     return fail(500, "No se pudo guardar. Inténtalo de nuevo.");
   }
@@ -88,6 +109,14 @@ export async function createEntry(userId: string, bookId: string, form: FormData
 
 /** Campos de un elemento nuevo. */
 export const blankFields = (kind: FormKind): unknown => formOf(kind).fields(null, { edition: "2024" });
+
+/** Id de una entrada si su libro es de `userId` y la puede cambiar; si no, `null`. */
+export async function editableEntryId(userId: string | null, ref: Ref): Promise<string | null> {
+  const book = userId && (await ownBook(userId, ref.book));
+  if (!book || closed(book)) return null;
+  const doc = await BookEntry.findOne({ book: ref.book, key: ref.key, superseded: { $ne: true } }).select("_id").lean<{ _id: unknown }>();
+  return doc && String(doc._id);
+}
 
 /** Un elemento propio para su formulario. `null` si no es suyo, ya no se ofrece o su tipo no tiene formulario. */
 export async function entryForEdit(userId: string, bookId: string, entryId: string): Promise<EntryForEdit | null> {
@@ -122,7 +151,8 @@ export async function updateEntry(userId: string, bookId: string, entryId: strin
   if (input.version !== doc.updatedAt.getTime()) return CONFLICT;
 
   const built = formOf(doc.kind).data(input.fields, dataOf(doc), { edition: editionOf(book) });
-  const errors = { ...entryTextErrors(input), ...(built.ok ? {} : built.errors) };
+  const images = await readEntryImages(form, doc.kind);
+  const errors = { ...entryTextErrors(input), ...images.errors, ...(built.ok ? {} : built.errors) };
   if (!built.ok || Object.keys(errors).length) return invalid(errors);
 
   const set: Record<string, unknown> = { ...textChange("description", doc, input.description), ...textChange("lore", doc, input.lore) };
@@ -132,14 +162,25 @@ export async function updateEntry(userId: string, bookId: string, entryId: strin
     if (!doc.origin) set.name = input.name;
   }
   if (!isDeepStrictEqual(built.data, doc.data)) set.data = built.data;
-  if (!Object.keys(set).length) return { ok: true };
+  const removed = images.remove.map((f) => IMAGE_FIELDS[f]).filter((f) => doc[f]);
+  if (!Object.keys(set).length && !removed.length && !Object.keys(images.files).length) return { ok: true };
   // Una entrada importada queda marcada: al volver a importar no se pisa lo que ha cambiado su dueño
   if (doc.origin) set["origin.edited"] = true;
+  const stored: ImageIds = {};
   try {
+    await storeImages(images, userId, stored);
     // La fecha viaja en la escritura: otra pestaña u otra importación han podido guardar entre medias
-    const res = await BookEntry.updateOne({ _id: entryId, book: bookId, updatedAt: doc.updatedAt }, { $set: set });
-    return res.matchedCount ? { ok: true } : CONFLICT;
+    const res = await BookEntry.updateOne({ _id: entryId, book: bookId, updatedAt: doc.updatedAt }, {
+      $set: { ...set, ...stored }, ...(removed.length ? { $unset: Object.fromEntries(removed.map((f) => [f, ""])) } : {}),
+    });
+    if (!res.matchedCount) {
+      await dropImages(Object.values(stored));
+      return CONFLICT;
+    }
+    await dropImages([...(Object.keys(stored) as (keyof ImageIds)[]), ...removed].map((f) => doc[f]));
+    return { ok: true };
   } catch (err) {
+    await dropImages(Object.values(stored));
     console.error("Error al guardar un elemento:", err);
     return fail(500, "No se pudo guardar. Inténtalo de nuevo.");
   }

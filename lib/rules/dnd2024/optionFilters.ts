@@ -16,7 +16,7 @@ const YES_NO = ["yes", "no"];
 const yesNo = (value: string) => (value === "yes" ? "Sí" : "No");
 const yes = (v: boolean) => [v ? "yes" : "no"];
 
-const CREATURE_TYPES: Record<string, string> = {
+export const CREATURE_TYPES: Record<string, string> = {
   aberration: "Aberración", beast: "Bestia", celestial: "Celestial", construct: "Constructo", dragon: "Dragón",
   elemental: "Elemental", fey: "Feérico", fiend: "Infernal", giant: "Gigante", humanoid: "Humanoide",
   monstrosity: "Monstruosidad", ooze: "Cieno", plant: "Planta", undead: "No muerto",

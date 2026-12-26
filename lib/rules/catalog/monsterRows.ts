@@ -6,7 +6,7 @@ import { alignmentLabel, crRank, monsterCategory, monsterTypes, type MonsterCate
 import type { MonsterData } from "@/lib/rules/types";
 
 /** Criatura sin su perfil: lo justo para la lista y para encontrarla por su dirección. */
-export type MonsterOption = Omit<EntryOption, "data"> & { data: Pick<MonsterData, "type" | "alignment" | "cr"> };
+export type MonsterOption = Omit<EntryOption, "data"> & { data: Pick<MonsterData, "type" | "alignment" | "cr">; portraitUrl: string | null };
 
 export type MonsterRow = {
   slug: string;
@@ -18,13 +18,14 @@ export type MonsterRow = {
   cr: string;
   book: string;
   basic: boolean;
+  portraitUrl: string | null;
 };
 
 export function monsterRow(e: MonsterOption, keys: BookKeys): MonsterRow {
   const name = e.nameEs ?? e.name;
   return {
     slug: entrySlug(e, keys), name, original: name === e.name ? "" : e.name, type: e.data.type, alignment: alignmentLabel(e.data.alignment),
-    cr: e.data.cr, book: e.bookName, basic: e.srd52,
+    cr: e.data.cr, book: e.bookName, basic: e.srd52, portraitUrl: e.portraitUrl,
   };
 }
 

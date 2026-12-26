@@ -91,6 +91,10 @@ export default function MonsterBrowser({ rows, base }: { rows: MonsterRow[]; bas
                   <td className="px-4 py-3 align-top tabular-nums">{crLabel(r.cr)}</td>
                   <th scope="row" className="px-2 py-3 align-top font-semibold text-fg sm:px-4">
                     <Link href={`${base}/${r.slug}`} prefetch={false} className="after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-brand-soft">
+                      {r.portraitUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.portraitUrl} alt="" loading="lazy" width={32} height={32} className="mr-2.5 inline-block size-8 rounded-md object-cover" />
+                      )}
                       {r.name}
                     </Link>
                     <span className="mt-0.5 block text-xs font-normal text-muted sm:hidden">{monsterTypeLabel(r.type)} · {r.basic ? "Reglas básicas" : r.book}</span>

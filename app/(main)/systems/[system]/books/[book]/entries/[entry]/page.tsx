@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CompendiumCrumbs } from "@/app/components/systems/CatalogHeader";
 import EntryView from "@/app/components/systems/entries/EntryView";
 import OwnEntryActions from "@/app/components/systems/entries/OwnEntryActions";
@@ -8,7 +8,9 @@ import ShareButton from "@/app/components/systems/ShareButton";
 import { getCurrentUser } from "@/lib/server/auth/currentUser";
 import { loadBook } from "@/lib/server/books/bookAccess";
 import { getBookEntry } from "@/lib/server/books/books";
+import { bookKeysOf } from "@/lib/server/catalog/books";
 import { getEntry, usableBooks } from "@/lib/server/catalog/catalog";
+import { monsterHref } from "@/lib/rules/catalog/slugs";
 import { isFormKind } from "@/lib/rules/entries/form";
 import { validateEntryData } from "@/lib/rules/schemas";
 import { systemById } from "@/lib/utils/systems";
@@ -42,6 +44,8 @@ export default async function EntryPage({ params }: Props) {
   const found = await load(system, book, entryId);
   if (!found) notFound();
   const { kind, entry, bookName, canChange } = found;
+  // Las criaturas tienen su página en el Bestiario
+  if (kind === "monster") redirect(monsterHref(system, entry, await bookKeysOf([book])));
   const base = `/systems/${encodeURIComponent(system)}`;
   const name = entry.nameEs ?? entry.name;
   return (

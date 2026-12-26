@@ -192,9 +192,9 @@ export function LinesField({ value, onChange, rows = 4, ...common }: Common & { 
 const rowButton = "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg disabled:opacity-40";
 
 /** Lista de filas que se añaden, se quitan y se ordenan. Al añadir, el foco va a la fila nueva; al quitar, a la anterior o a «Añadir». */
-export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange, blank, max, children, sortable = true }: {
+export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange, blank, max, children, sortable = true, hideLabel = false }: {
   name: string; label: string; addLabel: string; /** «Rasgo 2», para los lectores de pantalla. */ rowLabel: (i: number) => string;
-  value: T[]; onChange: (v: T[]) => void; blank: () => T; max: number; sortable?: boolean;
+  value: T[]; onChange: (v: T[]) => void; blank: () => T; max: number; sortable?: boolean; /** Si ya lo dice el título de la sección. */ hideLabel?: boolean;
   children: (row: T, set: (patch: Partial<T>) => void, i: number) => ReactNode;
 }) {
   const { id } = useField(name);
@@ -226,7 +226,7 @@ export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange,
 
   return (
     <fieldset ref={box} id={id} tabIndex={-1} className="min-w-0 focus:outline-none">
-      <legend className={labelClass}>{label}</legend>
+      <legend className={hideLabel ? "sr-only" : labelClass}>{label}</legend>
       <ul className="space-y-3">
         {value.map((row, i) => (
           <li key={ids[i]} data-row={ids[i]} className="flex items-start gap-2 rounded-md border border-line p-3">

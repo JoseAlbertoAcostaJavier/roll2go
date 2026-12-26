@@ -156,8 +156,12 @@ function blockText(b: MonsterBlock): string {
   return (base === "Multiattack" && multiattack(plain)) || labels(spellRefs(spellcasting(attack(repair(b.text))))).trim();
 }
 
-/** Bloques de una criatura para mostrar, sección a sección. */
-export function monsterBlocks<K extends string>(sections: Record<K, MonsterBlock[]>): Record<K, MonsterBlockView[]> {
+/** Bloques de una criatura para mostrar, sección a sección. Con `spanish` (los escribió su autor) salen tal cual. */
+export function monsterBlocks<K extends string>(sections: Record<K, MonsterBlock[]>, { spanish = false }: { spanish?: boolean } = {}): Record<K, MonsterBlockView[]> {
+  if (spanish) {
+    return Object.fromEntries((Object.entries(sections) as [K, MonsterBlock[]][]).map(([id, blocks]) =>
+      [id, blocks.map((b) => ({ name: b.name, original: null, text: labels(b.text), translated: true }))])) as unknown as Record<K, MonsterBlockView[]>;
+  }
   const views = (Object.entries(sections) as [K, MonsterBlock[]][]).map(([id, blocks]) => [id, blocks.map((b) => {
     const text = blockText(b);
     return { base: baseName(b.name), name: monsterBlockName(b.name), text, translated: !ENGLISH.test(bbcodeToText(text)) };

@@ -1,5 +1,6 @@
 import "server-only";
 import { MAX_BOOK_NAME, MAX_ENTRY_DESCRIPTION } from "@/lib/server/books/bookAccess";
+import { MAX_IMAGE, readImage, type NewImage } from "@/lib/server/campaigns/campaignInput";
 import { cleanText } from "@/lib/utils/utils";
 
 export type EntryInput = {
@@ -36,4 +37,21 @@ export function entryTextErrors({ name, description, lore }: EntryInput): Record
   if (description.length > MAX_ENTRY_DESCRIPTION) errors.description = tooLong;
   if (lore.length > MAX_ENTRY_DESCRIPTION) errors.lore = tooLong;
   return errors;
+}
+
+export const IMAGE_FIELDS = { portrait: "portraitId", image: "imageId" } as const;
+export type ImageField = keyof typeof IMAGE_FIELDS;
+export type EntryImages = { files: Partial<Record<ImageField, NewImage>>; remove: ImageField[]; errors: Record<string, string> };
+
+/** Imágenes que llegan con el formulario. Solo las llevan las criaturas; en los demás tipos se ignoran. */
+export async function readEntryImages(form: FormData, kind: string): Promise<EntryImages> {
+  const out: EntryImages = { files: {}, remove: [], errors: {} };
+  if (kind !== "monster") return out;
+  for (const field of Object.keys(IMAGE_FIELDS) as ImageField[]) {
+    const { image, error } = await readImage(form.get(field), MAX_IMAGE);
+    if (error) out.errors[field] = error;
+    if (image) out.files[field] = image;
+    else if (form.get(field === "portrait" ? "removePortrait" : "removeImage") === "true") out.remove.push(field);
+  }
+  return out;
 }
