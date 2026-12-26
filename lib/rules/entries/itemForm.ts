@@ -19,6 +19,8 @@ export type ItemFields = {
   /** Alcance en pies. */
   weapon: { category: string; damage: string; damageType: string; properties: string[]; mastery: string; normal: number | null; long: number | null } | null;
   armor: { ac: number; dex: string; stealth: boolean } | null;
+  /** Lo que suma a la CA un arma que también protege. Va aparte de `armor`: pasar por la pestaña de armadura no la convierte en escudo. */
+  protects: { ac: number } | null;
   bonuses: Record<ItemBonusId, number>;
   setScores: Record<Ability, number | null>;
   addScores: Record<Ability, number | null>;
@@ -56,13 +58,14 @@ const readItem = read.obj({
     normal: read.nullable(read.num), long: read.nullable(read.num),
   })),
   armor: read.nullable(read.obj({ ac: read.num, dex: read.text, stealth: read.bool })),
+  protects: read.nullable(read.obj({ ac: read.num })),
   bonuses: read.obj(each(ITEM_BONUS_IDS, read.num)), setScores: readScores, addScores: readScores, walk: read.nullable(read.num),
   defenses: read.obj(each(DEFENSE_IDS, read.list(read.text))),
 });
 
 export const NEW_PRICE: Price = { amount: "", coin: "po" };
 const NEW_ITEM: ItemFields = {
-  shape: "gear", type: "G", price: NEW_PRICE, weight: "", rarity: "", attunement: false, wearable: false, weapon: null, armor: null,
+  shape: "gear", type: "G", price: NEW_PRICE, weight: "", rarity: "", attunement: false, wearable: false, weapon: null, armor: null, protects: null,
   bonuses: each(ITEM_BONUS_IDS, 0), setScores: each(ABILITIES, null), addScores: each(ABILITIES, null), walk: null,
   defenses: { resist: [], immune: [], vulnerable: [], conditionImmune: [] },
 };
@@ -100,7 +103,8 @@ function itemFields(d: ItemData | null): ItemFields {
       category: d.weapon.category, damage: d.weapon.damage, damageType: d.weapon.damageType, properties: d.weapon.properties, mastery: d.weapon.mastery ?? "",
       normal: range ? Number(range[1]) : null, long: range?.[2] ? Number(range[2]) : null,
     } : null,
-    armor: d.armor ? { ac: d.armor.ac, dex: Object.keys(DEX_CAPS).find((k) => DEX_CAPS[k] === d.armor!.dexCap) ?? "", stealth: d.armor.stealthDisadvantage } : null,
+    protects: d.weapon && d.armor ? { ac: d.armor.ac } : null,
+    armor: d.armor && !d.weapon ? { ac: d.armor.ac, dex: Object.keys(DEX_CAPS).find((k) => DEX_CAPS[k] === d.armor!.dexCap) ?? "", stealth: d.armor.stealthDisadvantage } : null,
     bonuses: Object.fromEntries(ITEM_BONUS_IDS.map((k) => [k, b[k] ?? 0])) as ItemFields["bonuses"],
     setScores: { ...NEW_ITEM.setScores, ...b.setScores }, addScores: { ...NEW_ITEM.addScores, ...b.addScores }, walk: b.walk ?? null,
     defenses: Object.fromEntries(DEFENSE_IDS.map((k) => [k, onlyNames(d.defenses?.[k])])) as ItemFields["defenses"],
@@ -118,8 +122,7 @@ function weaponOf(f: ItemFields, c: Checker, before: ItemBefore): ItemData["weap
   };
   one("category", WEAPON_CATEGORY_NAMES, false);
   one("mastery", MASTERY_NAMES, true);
-  if (w.damage !== was?.damage) c.dice("weapon.damage", w.damage);
-  const damage = w.damage.trim();
+  const damage = c.dice("weapon.damage", w.damage, { bare: true, kept: was ? [was.damage] : [] });
   one("damageType", DAMAGE_CODE_NAMES, !damage);
   const properties = c.someOf("weapon.properties", w.properties, Object.keys(WEAPON_PROPERTY_NAMES), was?.properties);
   if (!was && !damage && !properties.length) c.add("weapon.damage", "Escribe su daño o elige alguna propiedad.");
@@ -141,9 +144,16 @@ function armorOf(f: ItemFields, c: Checker, before: ItemBefore): ItemData["armor
   const sameDex = !!was && a.dex === before!.fields.armor?.dex;
   if (a.ac !== was?.ac) c.int("armor.ac", a.ac, 0, 30);
   if (!sameDex) c.oneOf("armor.dex", a.dex, Object.keys(DEX_CAPS));
-  // Un arma que también protege cuenta como escudo
   const category = ARMOR_CATEGORIES[f.type] ?? was?.category ?? "shield";
   return { ac: a.ac, dexCap: sameDex ? was.dexCap : DEX_CAPS[a.dex] ?? null, stealthDisadvantage: a.stealth, category };
+}
+
+// Un arma que también protege cuenta como escudo
+function protectionOf(f: ItemFields, c: Checker, before: ItemBefore): ItemData["armor"] {
+  if (!f.protects) return undefined;
+  const was = before?.fields.protects ? before.data.armor : undefined;
+  if (f.protects.ac !== was?.ac) c.int("protects.ac", f.protects.ac, 0, 30);
+  return { dexCap: null, stealthDisadvantage: false, category: "shield", ...was, ac: f.protects.ac };
 }
 
 function bonusesOf(f: ItemFields, c: Checker, before: ItemBefore): ItemBonuses | undefined {
@@ -205,7 +215,7 @@ export const itemForm = defineForm<"item", ItemFields>("item", {
       return { weight };
     } },
     { uses: ["shape", "type", "weapon"], writes: ["weapon"], build: (f, c, before) => ({ weapon: f.shape === "weapon" ? weaponOf(f, c, before) : undefined }) },
-    { uses: ["shape", "type", "armor"], writes: ["armor"], build: (f, c, before) => ({ armor: f.shape === "armor" || (f.shape === "weapon" && f.armor) ? armorOf(f, c, before) : undefined }) },
+    { uses: ["shape", "type", "armor", "protects"], writes: ["armor"], build: (f, c, before) => ({ armor: f.shape === "armor" ? armorOf(f, c, before) : f.shape === "weapon" ? protectionOf(f, c, before) : undefined }) },
     { uses: ["attunement"], writes: ["attunement"], build: (f) => ({ attunement: f.attunement || undefined }) },
     { uses: ["wearable"], writes: ["wearable"], build: (f) => ({ wearable: f.wearable || undefined }) },
     { uses: ["rarity", "bonuses", "setScores", "addScores", "walk"], writes: ["rarity", "bonuses"], build: (f, c, before) => {

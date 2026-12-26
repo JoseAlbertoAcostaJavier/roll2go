@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   db.results["Book.findOne"] = book;
   db.results["Book.findById"] = book;
+  db.results["Book.find"] = [];
   db.results["BookEntry.countDocuments"] = 0;
   db.results["BookEntry.create"] = { _id: ENTRY };
   db.results["BookEntry.updateOne"] = { matchedCount: 1 };
@@ -114,6 +115,23 @@ describe("editar", () => {
     db.results["BookEntry.findOne"] = mine;
     db.results["BookEntry.updateOne"] = { matchedCount: 0 };
     expect(await updateEntry(USER, BOOK, ENTRY, edit(mine, { name: "Otro" }))).toEqual(conflict);
+  });
+
+  it("mientras se importa en el libro no se guarda; si aquello se quedó a medias, sí", async () => {
+    db.results["BookEntry.findOne"] = mine;
+    db.results["Book.findOne"] = { ...book, importing: new Date() };
+    expect(await updateEntry(USER, BOOK, ENTRY, edit(mine, { name: "Otro" }))).toMatchObject({ ok: false, status: 409, error: expect.stringContaining("importando") });
+    expect(db.callsOf("BookEntry", "updateOne")).toEqual([]);
+    db.results["Book.findOne"] = { ...book, importing: new Date(Date.now() - 10 * 60_000) };
+    expect(await updateEntry(USER, BOOK, ENTRY, edit(mine, { name: "Otro" }))).toEqual({ ok: true });
+  });
+
+  it("un nombre o un texto importado demasiado largo no impide cambiar otra cosa", async () => {
+    const long = { ...imported, name: "x".repeat(130), description: "y".repeat(50_001) };
+    db.results["BookEntry.findOne"] = long;
+    const over = { name: long.name, description: long.description };
+    expect(await updateEntry(USER, BOOK, ENTRY, edit(long, over, { level: 3 }))).toEqual({ ok: true });
+    expect(await updateEntry(USER, BOOK, ENTRY, edit(long, { ...over, name: "z".repeat(130) }))).toMatchObject({ ok: false, errors: { name: expect.any(String) } });
   });
 
   it("lo importado queda marcado y conserva el original en inglés", async () => {

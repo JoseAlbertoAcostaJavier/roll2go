@@ -4,7 +4,7 @@ import { itemForm } from "./itemForm";
 import { monsterForm } from "./monsterForm";
 import { spellForm } from "./spellForm";
 
-export { DICE, type EntryForm, type FormErrors } from "./formKit";
+export { type EntryForm, type FormErrors } from "./formKit";
 
 export const ENTRY_FORMS = { spell: spellForm, item: itemForm, monster: monsterForm, background: backgroundForm };
 export type FormKind = keyof typeof ENTRY_FORMS;

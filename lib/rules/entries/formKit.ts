@@ -4,6 +4,7 @@
 import { validateEntryData } from "@/lib/rules/schemas";
 import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { EntryData, EntryKind, Ref } from "@/lib/rules/types";
+import { parseDice } from "@/lib/shared/dice";
 import { cleanText } from "@/lib/utils/utils";
 
 /** Mensaje de cada campo: su nombre o, en las listas, `actions.2.name`. */
@@ -18,8 +19,7 @@ export type EntryForm<K extends EntryKind, F> = {
 };
 
 export const MAX_SHORT_TEXT = 300;
-/** Dados: «8d6», «2d8+4», «1d10 + 2d6» o un número suelto (el daño de una cerbatana es 1). */
-export const DICE = /^(?:\d{1,3}d\d{1,4}|\d{1,4})(?:\s*[+-]\s*(?:\d{1,3}d\d{1,4}|\d{1,4})){0,5}$/;
+const FLAT = /^\d{1,4}$/;
 
 // ---------- leer ----------
 
@@ -62,9 +62,13 @@ export class Checker {
     if (!(value >= min && value <= max)) this.add(field, `Escribe un número entre ${min} y ${max}.`);
     return value;
   }
-  dice(field: string, value: string, required = false): string {
-    const v = value.trim();
-    if (!v ? required : v.length > 60 || !DICE.test(v)) this.add(field, "Escribe los dados así: 8d6 o 2d8+4.");
+  /** Dados que la ficha sabe tirar («8d6», «2d8+4») o un número suelto (el daño de una cerbatana es 1). Lo que ya estaba guardado
+      (`kept`) vale tal cual. `bare`: solo el dado, sin sumar nada. */
+  dice(field: string, value: string, { required = false, kept = [], bare = false }: { required?: boolean; kept?: readonly string[]; bare?: boolean } = {}): string {
+    if (value.trim() && kept.includes(value)) return value;
+    const v = value.replace(/\s/g, "");
+    const dice = parseDice(v);
+    if (v ? !FLAT.test(v) && (!dice || (bare && dice.modifier !== 0)) : required) this.add(field, bare ? "Escribe solo sus dados, como 1d8 o 2d6." : "Escribe los dados así: 8d6 o 2d8+4.");
     return v;
   }
   oneOf<T extends string>(field: string, value: T, options: readonly string[]): T {

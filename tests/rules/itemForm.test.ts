@@ -38,7 +38,25 @@ describe("equipo escrito a mano", () => {
   });
 
   it("un arma que también protege lleva los dos bloques", () => {
-    expect(ok({ ...sword, armor })).toMatchObject({ type: "M", weapon: { damage: "1d8" }, armor: { ac: 2, category: "shield" } });
+    const d = ok({ ...sword, protects: { ac: 1 } });
+    expect(d).toMatchObject({ type: "M", weapon: { damage: "1d8" }, armor: { ac: 1, dexCap: null, stealthDisadvantage: false, category: "shield" } });
+    expect(itemForm.fields(d, ctx)).toMatchObject({ protects: { ac: 1 }, armor: null });
+    expect(ok({ protects: { ac: 2 } }, d).armor?.ac).toBe(2);
+    expect(ok({ protects: null }, d).armor).toBeUndefined();
+    expect(errorsOf({ ...sword, protects: { ac: NaN } })).toEqual(["protects.ac"]);
+  });
+
+  it("pasar por la pestaña de armadura no convierte un arma en escudo", () => {
+    expect(ok({ ...sword, armor }).armor).toBeUndefined();
+    const plate = ok({ shape: "armor", type: "HA", armor: { ac: 18, dex: "none", stealth: true } });
+    expect(ok({ ...sword }, plate).armor).toBeUndefined();
+    expect(ok({ ...sword, protects: { ac: 2 } }, plate).armor).toEqual({ ac: 2, dexCap: null, stealthDisadvantage: false, category: "shield" });
+  });
+
+  it("el daño de un arma es solo su dado: la ficha le suma el resto", () => {
+    expect(ok({ ...sword, weapon: { ...weapon, damage: "2d6" } }).weapon?.damage).toBe("2d6");
+    expect(ok({ ...sword, weapon: { ...weapon, damage: "1" } }).weapon?.damage).toBe("1");
+    for (const damage of ["1d8+1", "1d8 + 1d6"]) expect(errorsOf({ ...sword, weapon: { ...weapon, damage } }), damage).toEqual(["weapon.damage"]);
   });
 
   it("lo escrito en otra pestaña no se guarda", () => {

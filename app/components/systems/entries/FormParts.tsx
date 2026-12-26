@@ -229,9 +229,9 @@ export function RowsField<T>({ name, label, addLabel, rowLabel, value, onChange,
       <legend className={hideLabel ? "sr-only" : labelClass}>{label}</legend>
       <ul className="space-y-3">
         {value.map((row, i) => (
-          <li key={ids[i]} data-row={`${id}:${ids[i]}`} className="flex items-start gap-2 rounded-md border border-line p-3">
-            <div className="min-w-0 flex-1">{children(row, (patch) => onChange(value.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}</div>
-            <div className="flex shrink-0 flex-col sm:flex-row">
+          <li key={ids[i]} data-row={`${id}:${ids[i]}`} className="flex flex-col gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-start">
+            <div className="min-w-0 sm:flex-1">{children(row, (patch) => onChange(value.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}</div>
+            <div className="flex shrink-0 self-end sm:self-auto">
               {sortable && value.length > 1 && (
                 <>
                   <button type="button" className={rowButton} disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Subir ${rowLabel(i)}`}><ArrowUp size={16} aria-hidden="true" /></button>

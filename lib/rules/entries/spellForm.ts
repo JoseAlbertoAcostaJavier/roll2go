@@ -181,9 +181,11 @@ export const spellForm = defineForm<"spell", SpellFields>("spell", {
       }
       return { range: rangeText(range) };
     } },
-    { uses: ["verbal", "somatic", "material"], writes: ["components"], build: (f, c) => ({
-      components: spellComponents({ v: f.verbal, s: f.somatic, m: f.material === null ? false : c.text("material", f.material) || {} }),
-    }) },
+    { uses: ["verbal", "somatic", "material"], writes: ["components"], build: (f, c, before) => {
+      const text = spellComponents({ v: f.verbal, s: f.somatic, m: f.material === null ? false : c.text("material", f.material) || {} });
+      // «R» (regalías) solo lo llevan algunos importados y no tiene campo
+      return { components: /(^|, )R$/.test(before?.data.components ?? "") ? [text, "R"].filter(Boolean).join(", ") : text };
+    } },
     { uses: ["duration", "concentration"], writes: ["duration", "concentration"], build: ({ duration, concentration }, c) => {
       c.oneOf("duration.kind", duration.kind, SPELL_DURATION_KINDS);
       if (duration.kind === "timed") {
@@ -193,15 +195,16 @@ export const spellForm = defineForm<"spell", SpellFields>("spell", {
       if (duration.kind === "text") c.text("duration.text", duration.text, undefined, true);
       return { duration: durationText(duration, concentration), concentration };
     } },
-    { uses: ["level", "damage", "scaling"], writes: ["damage"], build: (f, c) => {
+    { uses: ["level", "damage", "scaling"], writes: ["damage"], build: (f, c, before) => {
       const scaling = f.level === 0 ? f.scaling : [];
+      const kept = before?.fields.scaling.map((s) => s.dice);
       scaling.forEach((s, i) => {
         c.int(`scaling.${i}.level`, s.level, 2, 20);
-        c.dice(`scaling.${i}.dice`, s.dice, true);
+        c.dice(`scaling.${i}.dice`, s.dice, { required: true, kept });
       });
       if (scaling.length > 10) c.add("scaling", "Como máximo, 10.");
-      const dice = c.dice("damage", f.damage, scaling.length > 0);
-      const steps = scaling.map((s) => ({ level: s.level, dice: s.dice.trim() })).sort((a, b) => a.level - b.level);
+      const dice = c.dice("damage", f.damage, { required: scaling.length > 0, kept: before ? [before.fields.damage] : [] });
+      const steps = scaling.map((s) => ({ level: s.level, dice: kept?.includes(s.dice) ? s.dice : s.dice.replace(/\s/g, "") })).sort((a, b) => a.level - b.level);
       return dice ? { damage: { dice, ...(steps.length ? { scaling: steps } : {}) } } : {};
     } },
     { uses: ["healing"], writes: ["healing"], build: (f, c) => {

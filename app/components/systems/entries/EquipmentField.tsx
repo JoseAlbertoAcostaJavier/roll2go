@@ -57,7 +57,7 @@ function PackRow({ pack: p, set, name, options, search }: {
     <div className="grid items-start gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
       <SelectField name={`${name}.kind`} label="Tipo" value={p.kind} options={KINDS} onChange={(kind) => set({ ...NEW_PACK, kind: kind as PackField["kind"] })} />
       {p.kind === "item" && (
-        <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-start gap-3">
+        <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
           <div className="min-w-0">
             <RuleSelect id={fieldId(`${name}.ref`)} label="Objeto" options={options} loadOptions={search} value={p.ref} onChange={(ref) => set({ ref, text: "" })} placeholder="Busca un objeto" />
             <FieldError name={`${name}.ref`} />

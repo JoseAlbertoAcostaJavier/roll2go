@@ -17,11 +17,13 @@ type AcInput = {
   /** Armadura de cuerpo equipada (no el escudo), con el nombre del objeto. */
   armor: (ArmorData & { name: string }) | null;
   shield: boolean;
+  /** Lo que suma el escudo equipado; si falta, lo normal. */
+  shieldAc?: number;
   unarmored: UnarmoredClass[];
 };
 
 export function armorClassBreakdown(input: AcInput): Breakdown {
-  const { dex, con, wis, armor, shield, unarmored } = input;
+  const { dex, con, wis, armor, shield, shieldAc = SHIELD_BONUS, unarmored } = input;
   const dexPart = (value: number, label = "Modificador de Destreza"): Part => ({ label, value });
   let parts: Part[];
   if (armor) {
@@ -43,7 +45,7 @@ export function armorClassBreakdown(input: AcInput): Breakdown {
     const sumOf = (ps: Part[]) => ps.reduce((t, p) => t + p.value, 0);
     parts = options.reduce((best, o) => (sumOf(o) >= sumOf(best) ? o : best));
   }
-  if (shield) parts.push({ label: "Escudo", value: SHIELD_BONUS });
+  if (shield) parts.push({ label: "Escudo", value: shieldAc });
   return makeBreakdown(parts);
 }
 

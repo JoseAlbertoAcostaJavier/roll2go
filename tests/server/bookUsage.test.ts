@@ -132,6 +132,29 @@ describe("removeBookEntry", () => {
     expect(await entryUsage(BOOK, "e5")).toEqual({ characters: 0, dependents: 0 });
   });
 
+  it("un conjuro que concede una subclase, u otra referencia de cualquier parte de los datos, tampoco se borra", async () => {
+    const ref = { book: BOOK, key: "spell:d" };
+    for (const data of [{ spells: [{ level: 3, refs: [ref] }] }, { contents: [{ ref, quantity: 1 }] }, { options: { a: { b: [ref] } } }]) {
+      db.results["BookEntry.find"] = [...entries, { _id: "e8", key: "subclass:z", data }];
+      expect(await entryUsage(BOOK, "e4")).toEqual({ characters: 0, dependents: 1 });
+    }
+  });
+
+  it("cuenta también lo que lo cita desde los otros libros de su autor", async () => {
+    const OTHER = "b00000000000000000000002";
+    db.results["Book.findById"] = { _id: BOOK, owner: USER };
+    db.results["Book.find"] = [{ _id: OTHER }];
+    db.results["BookEntry.find"] = (filter: { book: unknown }) => (filter.book === BOOK ? entries : [
+      { key: "subclass:z", data: { spells: [{ book: BOOK, key: "spell:d" }] } }, { key: "subclass:y", data: { spells: [{ book: OTHER, key: "spell:d" }] } },
+      // Cuelga de su clase: ya la cuenta `countDocuments`
+      { key: "subclass:x", parent: { book: BOOK, key: "class:a" }, data: { spells: [{ book: BOOK, key: "class:a" }] } },
+    ]);
+    expect(await removeBookEntry(BOOK, "e4")).toEqual({ ok: true, superseded: true, characters: 0, dependents: 1 });
+    expect(await entryUsage(BOOK, CLASS)).toEqual({ characters: 0, dependents: 0 });
+    expect(await removeBook(BOOK)).toMatchObject({ archived: true, dependents: 1 });
+    expect(db.callsOf("Book", "find")[0]).toEqual([{ owner: USER, _id: { $ne: BOOK } }]);
+  });
+
   it("si otro libro depende de la entrada, no se borra", async () => {
     db.results["BookEntry.countDocuments"] = 1;
     expect(await removeBookEntry(BOOK, CLASS)).toEqual({ ok: true, superseded: true, characters: 0, dependents: 1 });

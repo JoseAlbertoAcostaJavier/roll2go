@@ -4,6 +4,7 @@ import { derive } from "@/lib/rules/dnd2024/derive";
 import { FEATURE_COLUMNS } from "@/lib/rules/dnd2024/derive/features";
 import type { Choice, Dnd2024Sheet, Dnd2024SheetV2, InventoryItem, LevelEntry } from "@/lib/rules/dnd2024/sheet/sheet";
 import { upgradeSheet } from "@/lib/rules/dnd2024/sheet/upgrade";
+import type { ItemData } from "@/lib/rules/types";
 import { B, buildCatalog as build, ref } from "../fixtureCatalog";
 
 const sheet = (): Dnd2024Sheet => ({
@@ -185,6 +186,10 @@ describe("derive", () => {
     it("el escudo suma 2 con armadura y sin ella", () => {
       expect(derive(sheet(), withGear("item:chain mail|xphb", "item:shield|xphb")).ac).toBe(18);
       expect(derive(sheet(), withGear("item:shield|xphb")).ac).toBe(15);
+      const strong = withGear("item:shield|xphb");
+      const entry = [...strong.values()].find((e) => e.ref.key === "item:shield|xphb")!;
+      entry.data = { ...(entry.data as ItemData), armor: { ...(entry.data as ItemData).armor!, ac: 3 } };
+      expect(derive(sheet(), strong).ac).toBe(16);
     });
     it("armadura ligera suma DES completo", () => {
       expect(derive(sheet(), withGear("item:studded leather armor|xphb")).ac).toBe(14);

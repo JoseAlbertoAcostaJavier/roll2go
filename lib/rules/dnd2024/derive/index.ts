@@ -236,9 +236,12 @@ export function derive(input: AnySheet, entries: Map<string, CatalogEntry>): Der
   // CA: la armadura de cuerpo equipada que más dé (solo debería haber una) y el escudo
   const unarmored = summary.map((c) => bareName(c.class.ref.key))
     .filter((k): k is UnarmoredClass => (UNARMORED_CLASSES as string[]).includes(k));
-  const shield = equipped.some((e) => e.data.armor?.category === SHIELD);
+  const shields = equipped.flatMap((e) => (e.data.armor?.category === SHIELD ? [e.data.armor.ac] : []));
+  const shield = shields.length > 0;
+  // Solo cuenta un escudo: el que más dé
+  const shieldAc = shield ? Math.max(...shields) : undefined;
   const acOf = (a: (ArmorData & { name: string }) | null) =>
-    armorClassBreakdown({ dex: mods.dex, con: mods.con, wis: mods.wis, armor: a, shield, unarmored });
+    armorClassBreakdown({ dex: mods.dex, con: mods.con, wis: mods.wis, armor: a, shield, shieldAc, unarmored });
   // Con el nombre del objeto equipado, para el desglose
   const bodyArmor = equipped.flatMap((e) => (e.data.armor && e.data.armor.category !== SHIELD
     ? [{ ...e.data.armor, name: e.name }] : []))

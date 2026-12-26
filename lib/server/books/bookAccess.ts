@@ -11,6 +11,9 @@ export const MAX_BOOK_NAME = 120;
 export const MAX_BOOK_DESCRIPTION = 20000;
 export const MAX_ENTRY_DESCRIPTION = 50000;
 
+/** Una importación que lleva más tiempo en marcha se da por cortada. */
+export const IMPORT_TIMEOUT = 2 * 60 * 1000;
+
 // Devuelve el libro y si el usuario puede leerlo / editarlo. Lo decide siempre el servidor.
 export async function loadBook(bookId: string, userId: string | null) {
   if (!mongoose.isValidObjectId(bookId)) return null;

@@ -40,6 +40,32 @@ describe("conjuro desde el formulario", () => {
       .toEqual({ ok: false, errors: { "time.text": msg, "duration.amount": msg } });
   });
 
+  it("los dados son los que la ficha sabe tirar, sin espacios", () => {
+    const damage = (v: string) => { const r = make({ level: 1, damage: v }); return r.ok ? r.data.damage?.dice : Object.keys(r.errors); };
+    expect(damage("2d8 + 4")).toBe("2d8+4");
+    expect(damage("70")).toBe("70");
+    for (const v of ["1d10 + 2d6", "100d6", "0d6", "1d8+1d6"]) expect(damage(v), v).toEqual(["damage"]);
+    expect(make({ level: 1, healing: "2d8+1d4" })).toMatchObject({ errors: { healing: msg } });
+  });
+
+  it("unos dados importados que no se saben tirar no impiden cambiar otra cosa", () => {
+    const first = make({ level: 0 });
+    if (!first.ok) throw new Error("datos no válidos");
+    const prev = { ...first.data, damage: { dice: "1d8 + {{spellcasting_mod}}", scaling: [{ level: 5, dice: "2d8 + 1d6" }] } };
+    const edit = (over: object) => spellForm.data({ ...(spellForm.fields(prev, ctx) as object), ...over }, prev, ctx);
+    expect(edit({ level: 2 })).toMatchObject({ ok: true, data: { level: 2, damage: { dice: "1d8 + {{spellcasting_mod}}" } } });
+    expect(edit({ scaling: [...prev.damage.scaling, { level: 11, dice: "3d8" }] })).toMatchObject({ ok: true, data: { damage: { scaling: [{ dice: "2d8 + 1d6" }, { dice: "3d8" }] } } });
+    expect(edit({ damage: "1d8 + 1d4" })).toMatchObject({ errors: { damage: msg } });
+  });
+
+  it("cambiar un componente conserva el que el formulario no enseña", () => {
+    const first = make({ level: 1 });
+    if (!first.ok) throw new Error("datos no válidos");
+    const prev = { ...first.data, components: "V, S, M (oro), R" };
+    const r = spellForm.data({ ...(spellForm.fields(prev, ctx) as object), verbal: false }, prev, ctx);
+    expect(r.ok && r.data.components).toBe("S, M (oro), R");
+  });
+
   it("solo los trucos escalan por nivel de personaje", () => {
     const scaling = [{ level: 5, dice: "2d10" }, { level: 11, dice: "3d10" }];
     expect(make({ level: 0, damageTypes: ["fire"], damage: "1d10", scaling })).toMatchObject({ data: { damage: { dice: "1d10", scaling } } });

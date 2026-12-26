@@ -29,13 +29,13 @@ export function readEntryInput(form: FormData): EntryInput | null {
   };
 }
 
-/** Errores de lo que tienen todos los tipos. */
-export function entryTextErrors({ name, description, lore }: EntryInput): Record<string, string> {
+/** Errores de lo que tienen todos los tipos. Lo que sigue como estaba guardado (`saved`) no da error. */
+export function entryTextErrors({ name, description, lore }: EntryInput, saved?: { name: string; description: string; lore: string }): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!name || name.length > MAX_BOOK_NAME) errors.name = `Escribe un nombre de ${MAX_BOOK_NAME} caracteres como máximo.`;
+  if (name !== saved?.name && (!name || name.length > MAX_BOOK_NAME)) errors.name = `Escribe un nombre de ${MAX_BOOK_NAME} caracteres como máximo.`;
   const tooLong = `No puede pasar de ${MAX_ENTRY_DESCRIPTION.toLocaleString("es-ES")} caracteres.`;
-  if (description.length > MAX_ENTRY_DESCRIPTION) errors.description = tooLong;
-  if (lore.length > MAX_ENTRY_DESCRIPTION) errors.lore = tooLong;
+  if (description !== saved?.description && description.length > MAX_ENTRY_DESCRIPTION) errors.description = tooLong;
+  if (lore !== saved?.lore && lore.length > MAX_ENTRY_DESCRIPTION) errors.lore = tooLong;
   return errors;
 }
 

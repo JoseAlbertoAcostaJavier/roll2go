@@ -15,7 +15,7 @@ import { normalizeName } from "@/lib/rules/schemas";
 import { entryHash, planUserImport, type StoredEntry } from "@/lib/rules/import/userPlan";
 import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { ClassData } from "@/lib/rules/types";
-import { MAX_BOOK_NAME, MAX_BOOKS_PER_USER, MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
+import { IMPORT_TIMEOUT, MAX_BOOK_NAME, MAX_BOOKS_PER_USER, MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
 import { loadBases } from "@/lib/server/books/importBases";
 import { readBrewFile } from "@/lib/server/books/importInput";
 import { IMPORT_SYSTEM, linkTargets } from "@/lib/server/books/importLinks";
@@ -148,7 +148,6 @@ export async function importCollection(userId: string): Promise<ImportCollection
 
 const BATCH = 500;
 // Pasado este tiempo, una importación que no ha terminado se da por cortada
-const IMPORT_TIMEOUT = 2 * 60 * 1000;
 const MAX_AUTHORS = 20;
 const BUSY = fail(409, "Ya hay una importación en marcha en este libro.");
 

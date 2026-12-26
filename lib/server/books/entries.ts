@@ -6,7 +6,7 @@ import { connectDB } from "@/lib/models/mongodb";
 import { Book } from "@/lib/models/Book";
 import { BookEntry } from "@/lib/models/BookEntry";
 import { CampaignImage } from "@/lib/models/CampaignImage";
-import { MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
+import { IMPORT_TIMEOUT, MAX_ENTRIES_PER_BOOK } from "@/lib/server/books/bookAccess";
 import { entryTextErrors, IMAGE_FIELDS, readEntryImages, readEntryInput, type EntryImages, type ImageField } from "@/lib/server/books/entryInput";
 import { unknownRefs } from "@/lib/server/books/entryRefs";
 import { storeImage } from "@/lib/server/campaigns/campaignInput";
@@ -18,7 +18,7 @@ import type { BookEdition } from "@/lib/rules/catalog/types";
 import type { EntryData, Ref } from "@/lib/rules/types";
 import { hasBookEdition } from "@/lib/shared/bookAccess";
 
-type OwnBook = { systemId: string; edition?: BookEdition; archived?: boolean };
+type OwnBook = { systemId: string; edition?: BookEdition; archived?: boolean; importing?: Date };
 type EntryDoc = {
   _id: unknown; kind: string; key: string; name: string; nameEs?: string; description?: string; descriptionEs?: string; lore?: string; loreEs?: string;
   data?: unknown; origin?: unknown; superseded?: boolean; updatedAt: Date; portraitId?: unknown; imageId?: unknown;
@@ -33,13 +33,15 @@ const NOT_FOUND = fail(404, "No encontrado.");
 const BAD_REQUEST = fail(400, "Petición no válida.");
 const CONFLICT = fail(409, "Este elemento ha cambiado mientras lo editabas. Recarga la página.");
 
+const IMPORTING = fail(409, "Se está importando contenido en este libro. Espera a que acabe y vuelve a guardar.");
+
 const formOf = (kind: FormKind) => ENTRY_FORMS[kind] as unknown as EntryForm<FormKind, unknown>;
 const slug = (name: string) => normalizeName(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
 
 async function ownBook(userId: string, bookId: string): Promise<OwnBook | null> {
   if (!isValidId(bookId)) return null;
   await connectDB();
-  return Book.findOne({ _id: bookId, owner: userId }).select("systemId edition archived").lean<OwnBook>();
+  return Book.findOne({ _id: bookId, owner: userId }).select("systemId edition archived importing").lean<OwnBook>();
 }
 // Por qué no se puede escribir en un libro propio, si no se puede
 const closed = (book: OwnBook) =>
@@ -140,15 +142,17 @@ export async function entryForEdit(userId: string, bookId: string, entryId: stri
   const edition = editionOf(book);
   const image = (id: unknown) => (id ? `/api/images/${id}` : null);
   return {
-    id: entryId, key: doc.key, kind: doc.kind, name: doc.nameEs || doc.name, description: doc.descriptionEs || doc.description || "",
-    lore: doc.loreEs || doc.lore || "", fields: formOf(doc.kind).fields(dataOf(doc), { edition }), version: doc.updatedAt.getTime(),
+    id: entryId, key: doc.key, kind: doc.kind, ...textsOf(doc), fields: formOf(doc.kind).fields(dataOf(doc), { edition }), version: doc.updatedAt.getTime(),
     imported: !!doc.origin, edition, images: { portrait: image(doc.portraitId), image: image(doc.imageId) },
   };
 }
 
+// Lo que enseña el formulario: el español y, si no lo hay, el original
+const textsOf = (doc: EntryDoc) => ({ name: doc.nameEs || doc.name, description: doc.descriptionEs || doc.description || "", lore: doc.loreEs || doc.lore || "" });
+
 // Un texto que ha cambiado va al español. Si se vacía, se vacía también el original: si no, volvería a verse el inglés
 function textChange(field: "description" | "lore", doc: EntryDoc, value: string): Record<string, string> {
-  if (value === (doc[`${field}Es`] || doc[field] || "")) return {};
+  if (value === textsOf(doc)[field]) return {};
   return { [`${field}Es`]: value, ...(value ? {} : { [field]: "" }) };
 }
 
@@ -157,6 +161,8 @@ export async function updateEntry(userId: string, bookId: string, entryId: strin
   if (!book) return NOT_FOUND;
   const refused = closed(book);
   if (refused) return refused;
+  // La importación ya ha leído lo que hay y lo escribiría encima
+  if (book.importing && book.importing.getTime() > Date.now() - IMPORT_TIMEOUT) return IMPORTING;
   const doc = await openEntry(bookId, entryId);
   if (!doc) return NOT_FOUND;
   const input = readEntryInput(form);
@@ -168,13 +174,13 @@ export async function updateEntry(userId: string, bookId: string, entryId: strin
   const built = formOf(doc.kind).data(input.fields, prev, { edition });
   const images = await readEntryImages(form, doc.kind);
   const errors = {
-    ...entryTextErrors(input), ...images.errors,
+    ...entryTextErrors(input, textsOf(doc)), ...images.errors,
     ...(built.ok ? await refErrors(doc.kind, input.fields, prev && formOf(doc.kind).fields(prev, { edition }), bookId, edition) : built.errors),
   };
   if (!built.ok || Object.keys(errors).length) return invalid(errors);
 
   const set: Record<string, unknown> = { ...textChange("description", doc, input.description), ...textChange("lore", doc, input.lore) };
-  if (input.name !== (doc.nameEs || doc.name)) {
+  if (input.name !== textsOf(doc).name) {
     set.nameEs = input.name;
     set.nameLower = normalizeName(input.name);
     if (!doc.origin) set.name = input.name;

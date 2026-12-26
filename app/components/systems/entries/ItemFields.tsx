@@ -33,7 +33,7 @@ const CONDITIONS = sorted(CONDITION_NAMES);
 const withCurrent = (options: Option[], value: string): Option[] => (!value || options.some(([v]) => v === value) ? options : [...options, [value, value]]);
 
 export default function ItemFields({ fields: f, set }: { fields: Fields; set: (patch: Partial<Fields>) => void }) {
-  const { price, weapon: w, armor: a } = f;
+  const { price, weapon: w, armor: a, protects } = f;
   const setWeapon = (patch: Partial<NonNullable<Fields["weapon"]>>) => set({ weapon: { ...(w ?? NEW_WEAPON), ...patch } });
   const setArmor = (patch: Partial<NonNullable<Fields["armor"]>>) => set({ armor: { ...(a ?? NEW_ARMOR), ...patch } });
   // Lo escrito en las otras pestañas se conserva hasta guardar
@@ -83,8 +83,8 @@ export default function ItemFields({ fields: f, set }: { fields: Fields; set: (p
               </>
             )}
           </Row>
-          <CheckField name="protects" label="También protege, como un escudo" checked={!!a} onChange={(on) => set({ armor: on ? { ac: 2, dex: "full", stealth: false } : null })} />
-          {a && <Row><NumberField name="armor.ac" label="CA que suma" min={0} max={30} value={a.ac} onChange={(ac) => setArmor({ ac })} /></Row>}
+          <CheckField name="protects" label="También protege, como un escudo" checked={!!protects} onChange={(on) => set({ protects: on ? { ac: 2 } : null })} />
+          {protects && <Row><NumberField name="protects.ac" label="CA que suma" min={0} max={30} value={protects.ac} onChange={(ac) => set({ protects: { ac } })} /></Row>}
         </Section>
       )}
 

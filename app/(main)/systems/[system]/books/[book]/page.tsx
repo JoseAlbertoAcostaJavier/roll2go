@@ -177,7 +177,9 @@ export default async function BookPage(props: Props) {
                       </summary>
                       <ul className="mb-2 mt-1 gap-x-6 pl-6 sm:columns-2">
                         {s.list.map(({ e, name }) => {
-                          const href = usable || canEdit ? hrefOf(system, e, keys, !!book.author) : null;
+                          // En uno archivado su autor solo abre lo que tiene página dentro del libro: las demás leen los que se ofrecen
+                          const href = usable ? hrefOf(system, e, keys, !!book.author)
+                            : canEdit && isFormKind(e.kind) && e.kind !== "monster" ? entryHref(system, e.ref.book, e.id) : null;
                           return (
                             <li key={e.ref.key} className="flex break-inside-avoid items-center gap-1.5 py-0.5">
                               {href ? <Link href={href} prefetch={false} className="text-brand-soft hover:underline">{name}</Link> : <span>{name}</span>}

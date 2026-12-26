@@ -21,6 +21,11 @@ describe("armorClass", () => {
     expect(armorClass({ ...base, dex: 4, armor: armor(14, "medium", 2), shield: true })).toBe(18);
     expect(armorClass({ ...base, dex: 2, shield: true })).toBe(14);
   });
+  it("un escudo que protege más o menos suma lo suyo", () => {
+    expect(armorClass({ ...base, dex: 2, shield: true, shieldAc: 3 })).toBe(15);
+    expect(armorClass({ ...base, dex: 2, shield: true, shieldAc: 0 })).toBe(12);
+    expect(armorClass({ ...base, dex: 2, shield: false, shieldAc: 3 })).toBe(12);
+  });
   it("sin armadura: 10 + DES", () => {
     expect(armorClass({ ...base, dex: 2 })).toBe(12);
   });
