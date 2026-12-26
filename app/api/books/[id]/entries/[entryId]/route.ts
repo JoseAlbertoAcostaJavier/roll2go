@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
-import { MAX_BOOK_NAME, MAX_ENTRY_DESCRIPTION, loadBook } from "@/lib/server/books/bookAccess";
-import { getBookEntry, updateBookEntry } from "@/lib/server/books/books";
+import { loadBook } from "@/lib/server/books/bookAccess";
+import { getBookEntry } from "@/lib/server/books/books";
+import { updateEntry } from "@/lib/server/books/entries";
 import { removeBookEntry } from "@/lib/server/books/bookUsage";
 import { isValidId } from "@/lib/server/ids";
-import { cleanText } from "@/lib/utils/utils";
+import { failureResponse } from "@/lib/server/result";
 
 type Ctx = { params: Promise<{ id: string; entryId: string }> };
 
@@ -32,24 +33,10 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   const limited = await rateLimit("book_entry", session.id, 300, 60 * 60);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
-  if (!isValidId(entryId)) return notFound();
-  const found = await loadBook(id, session.id);
-  if (!found?.canEdit) return notFound();
-
-  const body = await req.json().catch(() => null);
-  const update: { name?: string; description?: string } = {};
-  if (typeof body?.name === "string") {
-    const name = cleanText(body.name).replace(/\s+/g, " ").trim();
-    if (!name || name.length > MAX_BOOK_NAME)
-      return NextResponse.json({ error: "Nombre no válido." }, { status: 400 });
-    update.name = name;
-  }
-  if (typeof body?.description === "string")
-    update.description = cleanText(body.description).slice(0, MAX_ENTRY_DESCRIPTION);
-  if (Object.keys(update).length === 0)
-    return NextResponse.json({ error: "No hay nada que guardar." }, { status: 400 });
-
-  if (!(await updateBookEntry(id, entryId, update))) return notFound();
+  const form = await req.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
+  const result = await updateEntry(session.id, id, entryId, form);
+  if (!result.ok) return failureResponse(result);
   revalidateTag(`book:${id}`, { expire: 0 });
   return NextResponse.json({ ok: true });
 }

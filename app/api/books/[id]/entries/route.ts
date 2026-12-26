@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { sessionOf } from "@/lib/server/campaigns/campaignApi";
 import { rateLimit, tooManyRequests } from "@/lib/server/rateLimit";
-import { MAX_BOOK_NAME, MAX_ENTRY_DESCRIPTION, loadBook } from "@/lib/server/books/bookAccess";
-import { createBookEntry, listBookEntries } from "@/lib/server/books/books";
+import { MAX_BOOK_NAME, loadBook } from "@/lib/server/books/bookAccess";
+import { listBookEntries } from "@/lib/server/books/books";
+import { createEntry } from "@/lib/server/books/entries";
 import { failureResponse } from "@/lib/server/result";
-import { cleanText } from "@/lib/utils/utils";
 import { ENTRY_KINDS, type EntryKind } from "@/lib/rules/types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -25,6 +25,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ entries });
 }
 
+// Crea un elemento a partir de los campos de su formulario
 export async function POST(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const session = await sessionOf(req);
@@ -34,24 +35,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const limited = await rateLimit("book_entry", session.id, 300, 60 * 60);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
-  const found = await loadBook(id, session.id);
-  if (!found?.canEdit)
-    return NextResponse.json({ error: "Libro no encontrado." }, { status: 404 });
-
-  const body = await req.json().catch(() => null);
-  const name = cleanText(String(body?.name ?? "")).replace(/\s+/g, " ").trim();
-  const kind = String(body?.kind ?? "");
-  if (!name || name.length > MAX_BOOK_NAME)
-    return NextResponse.json({ error: `El nombre es obligatorio (máx. ${MAX_BOOK_NAME}).` }, { status: 400 });
-  if (!isKind(kind))
-    return NextResponse.json({ error: "Tipo de entrada no válido." }, { status: 400 });
-
-  const result = await createBookEntry(id, {
-    kind,
-    name,
-    description: cleanText(String(body?.description ?? "")).slice(0, MAX_ENTRY_DESCRIPTION),
-  });
+  const form = await req.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Petición no válida." }, { status: 400 });
+  const result = await createEntry(session.id, id, form);
   if (!result.ok) return failureResponse(result);
   revalidateTag(`book:${id}`, { expire: 0 });
-  return NextResponse.json({ id: result.id }, { status: 201 });
+  return NextResponse.json({ id: result.id, key: result.key }, { status: 201 });
 }

@@ -40,6 +40,9 @@ const BookEntrySchema = new Schema(
     page: { type: Number, default: null },
     // Campos normalizados según `kind` (ver lib/rules/schemas.ts)
     data: { type: Schema.Types.Mixed, default: {} },
+    // Imágenes que sube su autor: retrato para las listas e ilustración para la página (por ahora, en las criaturas)
+    portraitId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
+    imageId: { type: Schema.Types.ObjectId, ref: "CampaignImage" },
     // Activities y efectos de Foundry tal cual; solo para exportar
     foundry: { type: Schema.Types.Mixed },
     // Solo en lo importado de 5etools: fuente, huella de lo que llegó, si su dueño la ha cambiado y si ya no viene en el archivo
@@ -58,7 +61,7 @@ BookEntrySchema.index({ "parent.book": 1, "parent.key": 1 });
 
 // Como en Book: tras una recarga en caliente se descarta el modelo de antes de un cambio de esquema
 const previous = mongoose.models.BookEntry;
-if (previous && !previous.schema.path("origin")) mongoose.deleteModel("BookEntry");
+if (previous && !previous.schema.path("portraitId")) mongoose.deleteModel("BookEntry");
 
 export const BookEntry =
   mongoose.models.BookEntry || mongoose.model("BookEntry", BookEntrySchema);

@@ -36,11 +36,29 @@ export async function removeBook(bookId: string, { archive = false } = {}): Prom
   await Campaign.updateMany({ $or: [{ sharedBooks: bookId }, { allowedBooks: bookId }] }, { $pull: { sharedBooks: bookId, allowedBooks: bookId } });
   const [characters, dependents] = await Promise.all([charactersUsing(bookId), dependentsOf(bookId)]);
   if (archive || characters > 0 || dependents > 0) return { ok: true, archived: true, characters, dependents };
+  const images = await imagesOf(bookId);
   const book = await Book.findById(bookId).select("imageId").lean<{ imageId?: unknown }>();
   await BookEntry.deleteMany({ book: bookId });
   await Book.deleteOne({ _id: bookId });
   if (book?.imageId) await CampaignImage.deleteOne({ _id: book.imageId });
+  await dropImages(images);
   return { ok: true, archived: false, characters, dependents };
+}
+
+type WithImages = { portraitId?: unknown; imageId?: unknown };
+const imageIds = (entries: WithImages[]) => entries.flatMap((e) => [e.portraitId, e.imageId]).filter(Boolean);
+async function imagesOf(bookId: string) {
+  const entries = await BookEntry.find({ book: bookId, $or: [{ portraitId: { $exists: true } }, { imageId: { $exists: true } }] })
+    .select("portraitId imageId").lean<WithImages[]>();
+  return imageIds(entries ?? []);
+}
+async function dropImages(ids: unknown[]) {
+  if (!ids.length) return;
+  try {
+    await CampaignImage.deleteMany({ _id: { $in: ids } });
+  } catch (err) {
+    console.error("No se pudieron borrar las imágenes del libro:", err); // solo quedan huérfanas
+  }
 }
 
 /** Vuelve a ofrecer un libro archivado. false si no es suyo o no lo estaba. */
@@ -51,10 +69,12 @@ export async function restoreBook(userId: string, bookId: string): Promise<boole
   return res.matchedCount > 0;
 }
 
-/** Quita una entrada con todo lo que depende de ella (subclases, legados, rasgos). null si no es de este libro. */
-export async function removeBookEntry(bookId: string, entryId: string): Promise<{ ok: true; superseded: boolean; characters: number; dependents: number } | null> {
+/* Claves de una entrada y de todo lo que depende de ella (subclases, legados, rasgos), cuántos personajes la usan y cuántas
+   entradas de otros libros cuelgan de ella. null si no es de este libro. */
+async function usageOf(bookId: string, entryId: string) {
   await connectDB();
-  const all = await BookEntry.find({ book: bookId }).select("key parent").lean<{ _id: unknown; key: string; parent?: { book: unknown; key: string } }[]>();
+  const all = await BookEntry.find({ book: bookId }).select("key parent portraitId imageId")
+    .lean<({ _id: unknown; key: string; parent?: { book: unknown; key: string } } & WithImages)[]>();
   const entry = all.find((e) => String(e._id) === entryId);
   if (!entry) return null;
 
@@ -68,9 +88,26 @@ export async function removeBookEntry(bookId: string, entryId: string): Promise<
   const parentOf = (key: string) => all.find((e) => e.key === key && String(e.parent?.book) === bookId)?.parent?.key;
   for (let up = parentOf(entry.key); up && !used.includes(up); up = parentOf(up)) used.push(up);
   const [characters, dependents] = await Promise.all([charactersUsing(bookId, used), dependentsOf(bookId, keys)]);
+  return { keys, images: imageIds(all.filter((e) => keys.includes(e.key))), characters, dependents };
+}
+
+/** Lo que pasaría al quitar una entrada, para avisar antes. null si no es de este libro. */
+export async function entryUsage(bookId: string, entryId: string): Promise<{ characters: number; dependents: number } | null> {
+  const usage = await usageOf(bookId, entryId);
+  return usage && { characters: usage.characters, dependents: usage.dependents };
+}
+
+/** Quita una entrada con todo lo que depende de ella. null si no es de este libro. */
+export async function removeBookEntry(bookId: string, entryId: string): Promise<{ ok: true; superseded: boolean; characters: number; dependents: number } | null> {
+  const usage = await usageOf(bookId, entryId);
+  if (!usage) return null;
+  const { keys, images, characters, dependents } = usage;
   const superseded = characters > 0 || dependents > 0;
   const filter = { book: bookId, key: { $in: keys } };
   if (superseded) await BookEntry.updateMany(filter, { $set: { superseded: true } });
-  else await BookEntry.deleteMany(filter);
+  else {
+    await BookEntry.deleteMany(filter);
+    await dropImages(images);
+  }
   return { ok: true, superseded, characters, dependents };
 }

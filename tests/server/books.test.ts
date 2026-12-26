@@ -89,33 +89,11 @@ describe("libros propios", () => {
     expect(db.callsOf("Book", "updateOne")[0][0]).toEqual({ _id: BOOK, owner: USER, "imports.0": { $exists: false } });
   });
 
-  it("la clave de una entrada nueva lleva el tipo y el nombre normalizado", async () => {
-    db.results["BookEntry.countDocuments"] = 0;
-    db.results["BookEntry.create"] = { _id: ENTRY };
-    expect(await books.createBookEntry(BOOK, { kind: "spell", name: "Bola de Fuego", description: "" })).toEqual({
-      ok: true, id: ENTRY,
-    });
-    const doc = db.callsOf("BookEntry", "create")[0][0] as { key: string; nameLower: string };
-    expect(doc.key).toMatch(/^spell:bola-de-fuego\|[0-9a-f]{24}$/);
-    expect(doc.nameLower).toBe("bola de fuego");
-  });
-
-  it("buscar entradas por tipo y prefijo; editar una de otro libro no hace nada", async () => {
+  it("buscar entradas por tipo y prefijo", async () => {
     db.results["BookEntry.find"] = [];
     await books.listBookEntries(BOOK, "spell", "Bola");
     expect(db.callsOf("BookEntry", "find")[0][0]).toEqual({ book: BOOK, kind: "spell", nameLower: { $regex: "^bola" } });
-    db.results["BookEntry.updateOne"] = { matchedCount: 0 };
-    expect(await books.updateBookEntry(BOOK, ENTRY, { name: "Otro" })).toBe(false);
     expect(await books.getBookEntry(BOOK, "x")).toBeNull();
-  });
-
-  it("cambiar una entrada importada la marca como editada; una hecha a mano no gana origen", async () => {
-    db.results["BookEntry.updateOne"] = (f: { origin?: unknown }) => ({ matchedCount: f.origin ? 1 : 0 });
-    expect(await books.updateBookEntry(BOOK, ENTRY, { description: "mía" })).toBe(true);
-    expect(db.callsOf("BookEntry", "updateOne")).toEqual([[{ _id: ENTRY, book: BOOK, origin: { $exists: true } }, { $set: { description: "mía", "origin.edited": true } }]]);
-    db.results["BookEntry.updateOne"] = (f: { origin?: unknown }) => ({ matchedCount: f.origin ? 0 : 1 });
-    expect(await books.updateBookEntry(BOOK, ENTRY, { description: "mía" })).toBe(true);
-    expect(db.callsOf("BookEntry", "updateOne").at(-1)).toEqual([{ _id: ENTRY, book: BOOK }, { $set: { description: "mía" } }]);
   });
 });
 

@@ -10,7 +10,7 @@ for (const name of ["Book", "BookEntry", "Campaign", "CampaignImage", "Character
   vi.doMock(`@/lib/models/${name}`, () => ({ [name]: db.model(name) }));
 }
 
-const { charactersUsing, removeBook, removeBookEntry, restoreBook } = await import("@/lib/server/books/bookUsage");
+const { charactersUsing, entryUsage, removeBook, removeBookEntry, restoreBook } = await import("@/lib/server/books/bookUsage");
 
 const character = (...keys: string[]) => ({ sheet: { version: 2, levels: keys.map((key) => ({ class: { ref: { book: BOOK, key } } })) } });
 const other = { sheet: { version: 2, species: { ref: { book: "otro", key: "species:x" } } } };
@@ -40,6 +40,12 @@ describe("removeBook", () => {
     expect(db.callsOf("BookEntry", "deleteMany")).toEqual([[{ book: BOOK }]]);
     expect(db.callsOf("Book", "deleteOne")).toEqual([[{ _id: BOOK }]]);
     expect(db.callsOf("CampaignImage", "deleteOne")).toEqual([[{ _id: "img" }]]);
+  });
+
+  it("las imágenes de sus criaturas también se borran", async () => {
+    db.results["BookEntry.find"] = [{ portraitId: "p1", imageId: "i1" }, { imageId: "i2" }];
+    await removeBook(BOOK);
+    expect(db.callsOf("CampaignImage", "deleteMany")).toEqual([[{ _id: { $in: ["p1", "i1", "i2"] } }]]);
   });
 
   it("si lo usa algún personaje, se archiva y no se borra nada", async () => {
@@ -125,5 +131,23 @@ describe("removeBookEntry", () => {
   it("una entrada de otro libro no existe", async () => {
     expect(await removeBookEntry(BOOK, "e99")).toBeNull();
     expect(db.callsOf("BookEntry", "deleteMany")).toEqual([]);
+  });
+
+  it("contar el uso no escribe nada y da lo mismo que borrar", async () => {
+    db.results["Character.find"] = [character("class:a")];
+    db.results["BookEntry.countDocuments"] = 2;
+    expect(await entryUsage(BOOK, "e3")).toEqual({ characters: 1, dependents: 2 });
+    expect(await entryUsage(BOOK, "e4")).toEqual({ characters: 0, dependents: 2 });
+    expect(await entryUsage(BOOK, "e99")).toBeNull();
+    expect([...db.callsOf("BookEntry", "updateMany"), ...db.callsOf("BookEntry", "deleteMany")]).toEqual([]);
+  });
+
+  it("al borrarse se van sus imágenes; si solo deja de ofrecerse, se quedan", async () => {
+    db.results["BookEntry.find"] = [{ _id: "m1", key: "monster:x", portraitId: "p1", imageId: "i1" }, { _id: "m2", key: "monster:y", imageId: "i2" }];
+    await removeBookEntry(BOOK, "m1");
+    expect(db.callsOf("CampaignImage", "deleteMany")).toEqual([[{ _id: { $in: ["p1", "i1"] } }]]);
+    db.results["Character.find"] = [character("monster:y")];
+    await removeBookEntry(BOOK, "m2");
+    expect(db.callsOf("CampaignImage", "deleteMany")).toHaveLength(1);
   });
 });
