@@ -7,7 +7,7 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const num = (v: unknown, fallback: number): number => (typeof v === "number" ? v : fallback);
 const decimal = (n: number) => (Math.round(n * 10) / 10).toLocaleString("es-ES");
 
-const SCHOOL_NAMES: Record<string, string> = {
+export const SCHOOL_NAMES: Record<string, string> = {
   A: "Abjuración", C: "Conjuración", D: "Adivinación", E: "Encantamiento",
   V: "Evocación", I: "Ilusionismo", N: "Nigromancia", T: "Transmutación",
 };
@@ -100,3 +100,25 @@ export function spellDuration(duration: unknown): string {
     }
   }).join(" o ");
 }
+
+// ---------- etiquetas (las monta `spellTags` y, en los conjuros a mano, el formulario) ----------
+
+// Como en el SRD: «daño de fuego», pero «daño necrótico»
+export const DAMAGE_TAGS: Record<string, string> = {
+  acid: "Daño de ácido", bludgeoning: "Daño contundente", cold: "Daño de frío", fire: "Daño de fuego",
+  force: "Daño de fuerza", lightning: "Daño de relámpago", necrotic: "Daño necrótico", piercing: "Daño perforante",
+  poison: "Daño de veneno", psychic: "Daño psíquico", radiant: "Daño radiante", slashing: "Daño cortante",
+  thunder: "Daño de trueno",
+};
+export const AREA_TAGS: Record<string, string> = {
+  C: "cubo", N: "cono", Y: "cilindro", S: "esfera", R: "círculo", Q: "cuadrado", L: "línea", H: "semiesfera",
+  W: "muro", E: "emanación",
+};
+export const MISC_TAGS: Record<string, string> = {
+  HL: "Curación", THP: "Puntos de golpe temporales", SGT: "Requiere ver al objetivo", PRM: "Efecto permanente",
+  SCL: "Mejora con el nivel", SCT: "Más objetivos con el nivel", SMN: "Invoca criaturas", MAC: "Modifica la CA",
+  TP: "Teletransporte", FMV: "Movimiento forzado", RO: "Efectos aleatorios", LGTS: "Crea luz solar", LGT: "Crea luz",
+  PS: "Viaje planar", OBS: "Oscurece la visión",
+  DFT: "Terreno difícil", AAD: "Daño adicional al atacar", OBJ: "Afecta a objetos", ADV: "Da ventaja",
+  PIR: "Permanente si se repite", BO: "Quema objetos",
+};

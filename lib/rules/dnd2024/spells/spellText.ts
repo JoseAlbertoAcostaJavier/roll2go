@@ -3,6 +3,7 @@
 import { bbcodeToText } from "@/lib/utils/bbcode";
 import { ABILITY_NAMES } from "../sheet/labels";
 import es from "../../i18n/es.json";
+import { AREA_TAGS, DAMAGE_TAGS, MISC_TAGS } from "./spellTextClient";
 
 export {
   spellComponents, spellDuration, spellLevelLabel, spellRange, spellSchoolName, spellTime,
@@ -15,25 +16,6 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 // ---------- etiquetas ----------
 
-// Como en el SRD: «daño de fuego», pero «daño necrótico»
-const DAMAGE_TAGS: Record<string, string> = {
-  acid: "Daño de ácido", bludgeoning: "Daño contundente", cold: "Daño de frío", fire: "Daño de fuego",
-  force: "Daño de fuerza", lightning: "Daño de relámpago", necrotic: "Daño necrótico", piercing: "Daño perforante",
-  poison: "Daño de veneno", psychic: "Daño psíquico", radiant: "Daño radiante", slashing: "Daño cortante",
-  thunder: "Daño de trueno",
-};
-const AREA_TAGS: Record<string, string> = {
-  C: "cubo", N: "cono", Y: "cilindro", S: "esfera", R: "círculo", Q: "cuadrado", L: "línea", H: "semiesfera",
-  W: "muro", E: "emanación",
-};
-const MISC_TAGS: Record<string, string> = {
-  HL: "Curación", THP: "Puntos de golpe temporales", SGT: "Requiere ver al objetivo", PRM: "Efecto permanente",
-  SCL: "Mejora con el nivel", SCT: "Más objetivos con el nivel", SMN: "Invoca criaturas", MAC: "Modifica la CA",
-  TP: "Teletransporte", FMV: "Movimiento forzado", RO: "Efectos aleatorios", LGTS: "Crea luz solar", LGT: "Crea luz",
-  PS: "Viaje planar", OBS: "Oscurece la visión",
-  DFT: "Terreno difícil", AAD: "Daño adicional al atacar", OBJ: "Afecta a objetos", ADV: "Da ventaja",
-  PIR: "Permanente si se repite", BO: "Quema objetos",
-};
 const SAVE_ABILITIES: Record<string, keyof typeof ABILITY_NAMES> = {
   strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha",
 };

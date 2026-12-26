@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { ENTRY_FORMS, FORM_KINDS, isFormKind, type EntryForm, type FormKind } from "@/lib/rules/entries/form";
+import { validateEntryData } from "@/lib/rules/schemas";
+import type { EntryData } from "@/lib/rules/types";
+import { buildCatalog } from "../dnd2024/fixtureCatalog";
+
+const ctx = { edition: "2024" } as const;
+type AnyForm = EntryForm<FormKind, unknown>;
+const formOf = (k: FormKind) => ENTRY_FORMS[k] as unknown as AnyForm;
+
+// Datos válidos que el formulario no sabe enseñar del todo
+const ODD: { [K in FormKind]: EntryData[K][] } = {
+  spell: [{
+    level: 2, school: "Q", time: "1 acción o 1 minuto", range: "Personal (muro de 18 metros)", components: "V, R", duration: "8 horas o 24 horas",
+    concentration: true, ritual: false, classes: ["wizard", "subclass:life-domain", "x".repeat(200)], tags: ["Algo nuevo", "Salvación de Fuerza", "Salvación de Destreza"],
+    damage: { dice: "1d8 + 1d6", scaling: [{ level: 5, dice: "raro" }] }, healing: { dice: "2d8" }, higherLevels: "x".repeat(9000),
+  }],
+};
+
+describe("formularios de elementos", () => {
+  for (const kind of FORM_KINDS) {
+    describe(kind, () => {
+      const form = formOf(kind);
+      const fromCatalog = [...buildCatalog().values()].filter((e) => e.ref.key.startsWith(`${kind}:`)).map((e) => e.data);
+      it("abrir y guardar sin tocar nada no cambia los datos", () => {
+        const all = [...fromCatalog, ...ODD[kind]] as EntryData[FormKind][];
+        expect(all.length).toBeGreaterThan(0);
+        for (const d of all) for (const edition of ["2024", "2014"] as const) {
+          expect(validateEntryData(kind, d)).toMatchObject({ ok: true });
+          expect(form.data(form.fields(d, { edition }), d, { edition })).toEqual({ ok: true, data: d });
+          expect(form.data(JSON.parse(JSON.stringify(form.fields(d, { edition }))), d, { edition })).toEqual({ ok: true, data: d });
+        }
+      });
+      it("lo que no tiene forma de formulario da errores y no falla", () => {
+        for (const bad of [null, undefined, [], "x", 3, {}, { level: {}, range: [], time: null, tags: "x" }]) {
+          const r = form.data(bad, null, ctx);
+          expect(r.ok).toBe(false);
+          if (!r.ok) expect(Object.keys(r.errors).length).toBeGreaterThan(0);
+        }
+      });
+    });
+  }
+  it("solo estos tipos tienen formulario", () => {
+    expect([isFormKind("spell"), isFormKind("class"), isFormKind("toString"), isFormKind("")]).toEqual([true, false, false, false]);
+  });
+});
