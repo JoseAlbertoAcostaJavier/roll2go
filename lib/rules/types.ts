@@ -284,6 +284,8 @@ export type ItemData = {
   contents?: { ref: Ref; quantity: number }[];
   container?: ContainerData;
   defenses?: Defenses;
+  /** Se lleva puesto o en la mano. Solo en lo escrito a mano: lo importado se reconoce por su nombre (`canEquip`). */
+  wearable?: true;
 };
 
 export type LanguageData = { type: "standard" | "rare" };

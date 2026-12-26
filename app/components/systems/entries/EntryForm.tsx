@@ -10,8 +10,10 @@ import type { SpellListOption } from "@/lib/rules/dnd2024/spells/spellFilters";
 import type { FormKind } from "@/lib/rules/entries/form";
 import type { FormErrors } from "@/lib/rules/entries/formKit";
 import { KIND_LABELS } from "@/lib/rules/entries/labels";
+import type { ItemFields as ItemValues } from "@/lib/rules/entries/itemForm";
 import type { SpellFields as SpellValues } from "@/lib/rules/entries/spellForm";
 import { FieldError, fieldId, FormErrorsContext, SelectField, TextField } from "./FormParts";
+import ItemFields from "./ItemFields";
 import SpellFields from "./SpellFields";
 
 export type EntryInitial = { id: string; name: string; description: string; lore: string; version: number; imported: boolean };
@@ -118,6 +120,8 @@ export default function EntryForm({ kind, bookId, books, base, fields: first, op
         </section>
 
         {kind === "spell" && <SpellFields fields={fields as unknown as SpellValues} set={set as (p: Partial<SpellValues>) => void} classes={options.classes ?? []} imported={!!initial?.imported} />}
+
+        {kind === "item" && <ItemFields fields={fields as unknown as ItemValues} set={set as (p: Partial<ItemValues>) => void} />}
 
         <section className={card} aria-labelledby="entry-text">
           <h2 id="entry-text" className={cardTitle}>Descripción</h2>

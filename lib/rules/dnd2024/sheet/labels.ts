@@ -169,15 +169,15 @@ const TOOL_NAMES: Record<string, string> = {
 export const toolName = (id: string) => CHOICE_LABELS[id] ?? TOOL_NAMES[id.toLowerCase()] ?? id;
 
 // Armas: tipos de daño, propiedades y maestrías (códigos e ids de 5etools)
-const DAMAGE_CODE_NAMES: Record<string, string> = {
+export const DAMAGE_CODE_NAMES: Record<string, string> = {
   A: "ácido", B: "contundente", C: "frío", F: "fuego", I: "veneno", L: "relámpago", N: "necrótico", O: "fuerza",
   P: "perforante", R: "radiante", S: "cortante", T: "trueno", Y: "psíquico",
 };
-const WEAPON_PROPERTY_NAMES: Record<string, string> = {
+export const WEAPON_PROPERTY_NAMES: Record<string, string> = {
   A: "Munición", AF: "Munición (futurista)", BF: "Ráfaga", F: "Sutil", H: "Pesada", L: "Ligera", LD: "Carga",
   R: "Alcance", RLD: "Recarga", S: "Especial", T: "Arrojadiza", V: "Versátil", "2H": "A dos manos",
 };
-const MASTERY_NAMES: Record<string, string> = {
+export const MASTERY_NAMES: Record<string, string> = {
   cleave: "Hendir", graze: "Rozar", nick: "Mellar", push: "Empujar", sap: "Debilitar", slow: "Ralentizar",
   topple: "Derribar", vex: "Vejar",
 };
@@ -189,7 +189,7 @@ const DAMAGE_CODE_IDS: Record<string, string> = {
 export const damageTypeId = (code: string) => DAMAGE_CODE_IDS[code] ?? code.toLowerCase();
 export const damageTypeName = (code: string) => DAMAGE_CODE_NAMES[code] ?? code;
 export const weaponPropertyName = (code: string) => WEAPON_PROPERTY_NAMES[code] ?? code;
-const WEAPON_CATEGORY_NAMES: Record<string, string> = { simple: "Sencilla", martial: "Marcial" };
+export const WEAPON_CATEGORY_NAMES: Record<string, string> = { simple: "Sencilla", martial: "Marcial" };
 export const weaponCategoryName = (category: string) => WEAPON_CATEGORY_NAMES[category.toLowerCase()] ?? capitalize(category);
 export const masteryName = (id: string) => MASTERY_NAMES[id.toLowerCase()] ?? capitalize(id);
 
@@ -212,7 +212,7 @@ const ITEM_TYPE_NAMES: Record<string, string> = {
   RG: "Anillo", WD: "Varita", FD: "Comida y bebida", TG: "Bien comercial", MNT: "Montura", TAH: "Arreos",
   VEH: "Vehículo", EXP: "Explosivo", $G: "Gema", $A: "Objeto de arte",
 };
-const RARITY_NAMES: Record<string, string> = {
+export const RARITY_NAMES: Record<string, string> = {
   common: "Común", uncommon: "Poco común", rare: "Raro", "very rare": "Muy raro", legendary: "Legendario",
   artifact: "Artefacto", varies: "Variable",
 };

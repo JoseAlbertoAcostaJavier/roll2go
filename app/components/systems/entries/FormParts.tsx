@@ -106,6 +106,29 @@ export function CheckField({ name, label, checked, onChange, hint }: Omit<Common
   );
 }
 
+/** Una opción de unas pocas, todas a la vista. */
+export function ChoiceField({ name, label, value, onChange, options }: Omit<Common, "hint" | "className"> & { value: string; onChange: (v: string) => void; options: readonly Option[] }) {
+  const { id, aria } = useField(name);
+  return (
+    <fieldset id={id} tabIndex={-1} className="min-w-0 focus:outline-none" aria-describedby={aria["aria-describedby"]}>
+      <legend className={labelClass}>{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([v, text]) => (
+          <label
+            key={v}
+            className={`inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-soft ${
+              value === v ? "border-brand bg-brand/10 text-fg" : "border-line text-muted hover:border-line-strong hover:text-fg"}`}
+          >
+            <input type="radio" name={id} className="sr-only" checked={value === v} onChange={() => onChange(v)} />
+            {text}
+          </label>
+        ))}
+      </div>
+      <FieldError name={name} />
+    </fieldset>
+  );
+}
+
 /** Varias opciones de una lista, todas a la vista. Lo que ya tenía y no está en la lista se conserva como una opción más. */
 export function ChipsField({ name, label, hint, value, onChange, options, className = "", hide }: Common & {
   value: string[]; onChange: (v: string[]) => void; options: readonly Option[]; /** Valores que se conservan sin enseñarlos. */ hide?: (v: string) => boolean;

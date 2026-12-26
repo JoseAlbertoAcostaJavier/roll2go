@@ -17,7 +17,7 @@ const keyName = (key: string) => key.replace(/^[^:]*:/, "").split("|")[0].toLowe
 /** Si se puede equipar: armas, armaduras, objetos con efectos y lo que se lleva puesto o en la mano (ropa, mochila, anillo). */
 export function canEquip(d: ItemData | undefined, key = ""): boolean {
   if (!d) return false;
-  if (d.weapon || d.armor || d.defenses || d.bonuses) return true;
+  if (d.weapon || d.armor || d.defenses || d.bonuses || d.wearable) return true;
   const type = (d.type ?? "").split("|")[0];
   return HELD_TYPES.has(type) || (!NEVER_TYPES.has(type) && WORN.test(keyName(key)));
 }

@@ -15,6 +15,12 @@ const ODD: { [K in FormKind]: EntryData[K][] } = {
     concentration: true, ritual: false, classes: ["wizard", "subclass:life-domain", "x".repeat(200)], tags: ["Algo nuevo", "Salvación de Fuerza", "Salvación de Destreza"],
     damage: { dice: "1d8 + 1d6", scaling: [{ level: 5, dice: "raro" }] }, healing: { dice: "2d8" }, higherLevels: "x".repeat(9000),
   }],
+  item: [
+    { type: "G", weight: 10, value: 1200.5, contents: [{ ref: { book: "b", key: "item:rope|xphb" }, quantity: 1 }], container: { weight: 30, volume: null, items: [], weightless: false } },
+    { type: "SCF", weight: 0.0125, value: 0, rarity: "unknown (magic)", weapon: { damage: "", damageType: "", properties: ["Vst|x"], category: "", range: "20 pies" } },
+    { type: "OTH", weight: 0, value: 0, attunement: false, armor: { ac: 13, dexCap: 3, stealthDisadvantage: false, category: "natural" }, bonuses: { ac: 20, addScores: { str: 40 } }, defenses: { resist: [{ choose: { from: ["cold"], count: 1 } }, "algo"], conditionImmune: ["charmed"] } },
+    { type: "M", weight: 1, value: 1, weapon: { damage: "1d6 algo", damageType: "Z", properties: [], mastery: "nueva", category: "exotic" }, armor: { ac: 1, dexCap: null, stealthDisadvantage: false, category: "shield" } },
+  ],
 };
 
 describe("formularios de elementos", () => {

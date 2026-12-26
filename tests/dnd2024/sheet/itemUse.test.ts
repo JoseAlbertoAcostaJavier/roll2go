@@ -17,6 +17,13 @@ describe("canEquip", () => {
   });
 });
 
+describe("canEquip con lo escrito a mano", () => {
+  it("una capa escrita en español se puede equipar si se dice que se lleva puesta", () => {
+    expect(canEquip(data({ wearable: true }), "item:capa-del-zorro|abc")).toBe(true);
+    expect(canEquip(data({}), "item:capa-del-zorro|abc")).toBe(false);
+  });
+});
+
 describe("itemUses", () => {
   const uses = (descriptionEs: string, description = "") => itemUses({ descriptionEs, description });
   it("lee usos y cargas del texto, en español o inglés", () => {

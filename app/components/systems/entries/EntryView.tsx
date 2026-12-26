@@ -4,11 +4,14 @@ import { Dist } from "@/app/components/ui/DistanceUnit";
 import RoundIcon from "@/app/components/ui/RoundIcon";
 import type { CatalogEntry } from "@/lib/rules/catalog/types";
 import { spellClassNames, spellLevelLabel, spellSchoolName } from "@/lib/rules/dnd2024/spells/spellText";
+import type { InventoryItem } from "@/lib/rules/dnd2024/sheet/sheet";
 import type { FormKind } from "@/lib/rules/entries/form";
-import type { SpellData } from "@/lib/rules/types";
+import { itemDetails } from "@/lib/rules/dnd2024/sheet/itemDetails";
+import { ABILITY_NAMES, defenseTypeName, fmtMod, MASTERY_TEXTS, masteryName, weaponCategoryName } from "@/lib/rules/dnd2024/sheet/labels";
+import { ABILITIES, type ItemData, type SpellData } from "@/lib/rules/types";
 
 /** Lo que se enseña de un elemento: su icono, la línea bajo el nombre y sus datos (los vacíos se omiten). */
-type View = { icon?: ReactNode; subtitle: string; facts: [string, string][] };
+type View = { icon?: ReactNode; subtitle: string; facts: [string, string][]; after?: [title: string, text: string] };
 
 function spellView(d: SpellData, name: string): View {
   const roll = d.tags.filter((t) => t === "Ataque de conjuro" || t.startsWith("Salvación de"));
@@ -24,10 +27,37 @@ function spellView(d: SpellData, name: string): View {
   };
 }
 
+const BONUS_LABELS = { ac: "a la CA", saves: "a las salvaciones", attack: "al ataque", damage: "al daño", spellAttack: "al ataque de conjuro", spellDc: "a la CD de conjuros" } as const;
+const DEFENSE_LABELS = [["resist", "Resistencias"], ["immune", "Inmunidades"], ["vulnerable", "Vulnerabilidades"], ["conditionImmune", "Inmune a estados"]] as const;
+
+function itemView(d: ItemData, name: string, entry: CatalogEntry): View {
+  // Las mismas filas que la ficha de un objeto, sin lo que depende del personaje
+  const details = itemDetails({ id: "", name, ref: entry.ref, quantity: 1, notes: "" } as InventoryItem, entry, { capacityText: null, location: "" });
+  const b = d.bonuses ?? {};
+  const scores = (list: typeof b.setScores, text: (a: string, v: number) => string) => ABILITIES.flatMap((a) => (list?.[a] ? [text(ABILITY_NAMES[a], list[a])] : []));
+  const mastery = d.weapon?.mastery;
+  const masteryText = mastery && MASTERY_TEXTS[mastery.toLowerCase()];
+  return {
+    // eslint-disable-next-line @next/next/no-img-element
+    icon: <img src={`/assets/icons/${details.icon === "weapon" ? "Melee%20Weapons" : "Items"}.svg`} alt="" width={56} height={56} className="size-14 shrink-0 rounded-md" />,
+    subtitle: [details.subtitle, d.weapon?.category && weaponCategoryName(d.weapon.category).toLowerCase(), d.attunement && "requiere sintonización"].filter(Boolean).join(", "),
+    facts: [
+      ...details.rows.filter((r) => r.label !== "Competente" && r.label !== "Cantidad").map((r) => [r.label, r.value] as [string, string]),
+      ["Bonificadores", (Object.keys(BONUS_LABELS) as (keyof typeof BONUS_LABELS)[]).flatMap((k) => (b[k] ? [`${fmtMod(b[k])} ${BONUS_LABELS[k]}`] : [])).join(", ")],
+      ["Características", [...scores(b.setScores, (a, v) => `${a} ${v}`), ...scores(b.addScores, (a, v) => `${a} ${fmtMod(v)}`)].join(", ")],
+      ["Velocidad", b.walk ? `${b.walk} pies` : ""],
+      ...DEFENSE_LABELS.map(([kind, label]) => [
+        label, (d.defenses?.[kind] ?? []).map((x) => (typeof x === "string" ? defenseTypeName(kind, x) : `${x.choose.count} a elegir entre ${x.choose.from.map((t) => defenseTypeName(kind, t)).join(", ")}`)).join(", "),
+      ] as [string, string]),
+    ],
+    ...(masteryText ? { after: [`Maestría: ${masteryName(mastery)}`, masteryText] as [string, string] } : {}),
+  };
+}
+
 /* Página de un elemento de un libro propio: los mismos datos que su ficha en el resto de la web. */
 export default function EntryView({ kind, entry, actions }: { kind: FormKind; entry: CatalogEntry; actions?: ReactNode }) {
   const name = entry.nameEs ?? entry.name;
-  const view = VIEWS[kind](entry.data as never, name);
+  const view = VIEWS[kind](entry.data as never, name, entry);
   const facts = view.facts.filter(([, value]) => value);
   const description = entry.descriptionEs || entry.description;
   return (
@@ -45,8 +75,14 @@ export default function EntryView({ kind, entry, actions }: { kind: FormKind; en
         {facts.map(([label, value]) => <div key={label} className="min-w-0"><dt>{label}</dt><dd><Dist>{value}</Dist></dd></div>)}
       </dl>
       {description ? <Bbcode source={description} /> : <p className="text-sm text-muted">Sin descripción.</p>}
+      {view.after && (
+        <section className="mt-6 border-t border-line pt-5">
+          <h2 className="mb-1 font-bold">{view.after[0]}</h2>
+          <p className="text-muted"><Dist>{view.after[1]}</Dist></p>
+        </section>
+      )}
     </>
   );
 }
 
-const VIEWS: Record<FormKind, (data: never, name: string) => View> = { spell: spellView };
+const VIEWS: Record<FormKind, (data: never, name: string, entry: CatalogEntry) => View> = { spell: spellView, item: itemView };
